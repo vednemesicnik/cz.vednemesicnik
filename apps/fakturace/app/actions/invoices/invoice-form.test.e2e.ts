@@ -383,10 +383,15 @@ describe('leaving the editing of an issued invoice', () => {
     let refused = page.waitForResponse((response) => response.request().method() === 'POST')
     await card(page).getByRole('button', { name: 'Uložit změny' }).click()
     assert.equal((await refused).status(), 303)
-    await page.waitForLoadState('networkidle')
 
+    /* The question still stands, which a save taken for done would have closed on its way out. */
+    await card(page).getByRole('button', { name: 'Zpět' }).click()
+    await card(page).waitFor({ state: 'detached' })
     assert.equal(page.url(), here)
     assert.equal(await page.locator('#field-note').inputValue(), 'Tohle se neuložilo')
+
+    let invoices = await app.repository.listInvoices(new Date().getFullYear())
+    assert.ok(!invoices.some((invoice) => invoice.note === 'Tohle se neuložilo'), 'it was saved')
   })
 
   /* The head's own act, which the question has to recognise as an answer rather than ask about:

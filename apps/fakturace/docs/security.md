@@ -62,10 +62,10 @@ Google's `hd` and its verified address.
   sign-in page names the address that was refused.
 - **An unchecked group refuses, somebody signed in included**: a script that does not answer, one
   that answers nonsense, a group it does not know and an empty `AUTHORIZED_GROUP` all mean that
-  nobody can say. The last "yes" still counts until it is 10 minutes old. Such a request sees no
-  invoice and writes nothing. The session stays, so the next request asks again and an outage signs
-  nobody out. Žádosti lets such a person stay and shows them nothing; here every page is an invoice,
-  a customer or a setting.
+  nobody can say. Such a request sees no invoice and writes nothing. The session stays, so the next
+  request asks again and an outage signs nobody out. Žádosti lets such a person stay and shows them
+  nothing; here every page is an invoice, a customer or a setting. The kit's last "yes" about
+  somebody counts until it is 10 minutes old, and only then are they refused.
 - **Everybody inside may do everything**: issue, send, cancel, write off and change the settings. The
   group is the only right there is, and the history says who did what.
 
