@@ -68,7 +68,10 @@ describe('closing an issue (12g)', () => {
       let detail = await (await editor.get(DETAIL)).text()
       assert.ok(detail.includes('aria-label="Další akce vydání"'))
       assert.ok(detail.includes(`"href":"${CLOSE}"`))
-      assert.ok(textOf(detail).includes('Složka na Disku'))
+      assert.match(
+        detail,
+        /<div data-detail-header-actions=""[^>]*><span data-action-menu-group=""[^>]*><a [^>]*data-size="md"[^>]*>Složka na Disku/,
+      )
       assert.ok(detail.includes('Otevřít podklady pro tisk'))
 
       let overview = await (await editor.get('/?state=open')).text()
@@ -276,6 +279,8 @@ describe('a closed issue and reopening it (12h)', () => {
       assert.ok(!html.includes('Vydat nový odkaz'))
       assert.ok(!html.includes('Předat ke korektuře'))
       assert.ok(!text.includes('Složka na Disku'), 'the folder is in „⋯“')
+      assert.match(html, /data-detail-header-actions=""/)
+      assert.ok(!html.includes('data-action-menu-group'), '„⋯“ alone stays beside the title')
       assert.ok(html.includes('Otevřít složku na Disku'))
       assert.ok(html.includes(`"href":"${REOPEN}"`))
       assert.ok(!html.includes('Uzavřít vydání…'))
