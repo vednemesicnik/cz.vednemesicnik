@@ -7,6 +7,11 @@ import { execFileSync } from 'node:child_process'
  * stays in `Todo` until its PR opens. A board's Status is its own field, apart from the issue's
  * status, and Projects cannot group by the latter (log 0098).
  *
+ * `In Progress` takes every open issue above along, a split issue and the epic over it alike,
+ * since they are under way once their first part is: the board, the issue's own status, and the
+ * user of the `gh` token as the assignee where there is nobody yet. `Todo` stays with the issue
+ * itself, because a planned part starts nothing above it.
+ *
  * It never moves an item back, as a skill never moves an issue's status back. A board without
  * a Status field or without a column of that name is left alone, and the line says which, so a
  * renamed column shows up in the skill's report.
@@ -57,9 +62,43 @@ export function itemMove(item: ProjectItem, target: string): ItemMove {
   return { fieldId: field.id, option: field.options[targetIndex] }
 }
 
+/** The board column that takes the issues above along. */
+const STARTED = 'In Progress'
+
+/** An issue as the query below returns it. */
+export type Issue = {
+  assignees: { totalCount: number }
+  parent: { number: number; repository: { nameWithOwner: string } } | null
+  projectItems: { nodes: ProjectItem[] }
+  state: 'CLOSED' | 'OPEN'
+  status: { name: string } | null
+}
+
+/**
+ * What an issue above still needs once a part of it is being worked on. A closed one needs
+ * nothing, a status further along stays, and whoever leads it already is left alone.
+ */
+export function parentStart(
+  issue: Pick<Issue, 'assignees' | 'state' | 'status'>,
+): {
+  needsAssignee: boolean
+  needsStatus: boolean
+} {
+  const isOpen = issue.state === 'OPEN'
+  const status = issue.status?.name ?? 'Backlog'
+  return {
+    needsAssignee: isOpen && issue.assignees.totalCount === 0,
+    needsStatus: isOpen && (status === 'Backlog' || status === 'Todo'),
+  }
+}
+
 const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     issue(number: $number) {
+      state
+      status { name }
+      assignees(first: 1) { totalCount }
+      parent { number repository { nameWithOwner } }
       projectItems(first: 20) {
         nodes {
           id
@@ -93,20 +132,9 @@ function gh(args: string[]): string {
   }
 }
 
-function main(): void {
-  const [number, target] = process.argv.slice(2)
-  if (number === undefined || !/^\d+$/.test(number) || target === undefined) {
-    console.error('Usage: pnpm -s -w board:status <issue-number> <status>')
-    process.exit(2)
-  }
-  const [owner, name] = gh([
-    'repo',
-    'view',
-    '--json',
-    'nameWithOwner',
-    '-q',
-    '.nameWithOwner',
-  ]).split('/')
+/** Reads one issue; for a number that is none, `gh` fails and ends the script. */
+function readIssue(repository: string, number: string): Issue {
+  const [owner, name] = repository.split('/')
   const answer = JSON.parse(
     gh([
       'api',
@@ -121,10 +149,14 @@ function main(): void {
       `query=${QUERY}`,
     ]),
   )
-  const items: ProjectItem[] =
-    answer.data.repository.issue?.projectItems.nodes ?? []
+  return answer.data.repository.issue
+}
+
+/** Moves the issue on each of its boards and prints where it stands, each line after `label`. */
+function moveOnBoards(issue: Issue, target: string, label: string): void {
+  const items = issue.projectItems.nodes
   if (items.length === 0) {
-    console.log(`#${number} is on no board.`)
+    console.log(`${label}on no board`)
     return
   }
   for (const item of items) {
@@ -132,7 +164,9 @@ function main(): void {
     const current = item.fieldValueByName?.name ?? 'no Status'
     const move = itemMove(item, target)
     if ('reason' in move) {
-      console.log(`${title}: ${current}, left as it is (${move.reason})`)
+      console.log(
+        `${label}${title}: ${current}, left as it is (${move.reason})`,
+      )
       continue
     }
     gh([
@@ -147,8 +181,66 @@ function main(): void {
       '--single-select-option-id',
       move.option.id,
     ])
-    console.log(`${title}: ${current} → ${move.option.name}`)
+    console.log(`${label}${title}: ${current} → ${move.option.name}`)
   }
+}
+
+/** Starts every open issue above `issue`, up to the topmost one. */
+function startParents(issue: Issue): void {
+  let parent = issue.parent
+  while (parent !== null) {
+    const number = String(parent.number)
+    const repository = parent.repository.nameWithOwner
+    const label = `Parent ${repository}#${number}: `
+    const above = readIssue(repository, number)
+    if (above.state === 'OPEN') {
+      moveOnBoards(above, STARTED, label)
+      const { needsAssignee, needsStatus } = parentStart(above)
+      if (needsStatus) {
+        gh([
+          'api',
+          '-X',
+          'PATCH',
+          `repos/${repository}/issues/${number}`,
+          '-f',
+          'status=In progress',
+        ])
+        console.log(`${label}status → In progress`)
+      }
+      if (needsAssignee) {
+        gh([
+          'issue',
+          'edit',
+          number,
+          '--repo',
+          repository,
+          '--add-assignee',
+          '@me',
+        ])
+        console.log(`${label}assigned to you`)
+      }
+    }
+    parent = above.parent
+  }
+}
+
+function main(): void {
+  const [number, target] = process.argv.slice(2)
+  if (number === undefined || !/^\d+$/.test(number) || target === undefined) {
+    console.error('Usage: pnpm -s -w board:status <issue-number> <status>')
+    process.exit(2)
+  }
+  const repository = gh([
+    'repo',
+    'view',
+    '--json',
+    'nameWithOwner',
+    '-q',
+    '.nameWithOwner',
+  ])
+  const issue = readIssue(repository, number)
+  moveOnBoards(issue, target, `#${number}: `)
+  if (target === STARTED && issue.state === 'OPEN') startParents(issue)
 }
 
 if (import.meta.main) main()
