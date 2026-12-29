@@ -13,6 +13,7 @@ around: somebody who left went on signing, and only they could remove the image.
 
 - **The run asks the membership service about the signer before it issues.** Somebody in one of the
   groups signs. Somebody in none leaves a draft, with the reason in its history and over its content.
+  A group the domain no longer knows counts as a no.
 - **An answer that does not come is waited for.** Nothing is written, the run fails so that somebody
   hears of it, and the next one asks again in an hour. After 24 hours the invoice is left as a draft
   with that reason.

@@ -81,7 +81,8 @@ flowchart TB
   its own section of what is stored.
 - **Nothing is issued by itself under somebody who has left.** A standing order asks about the person who
   signs for the association before it issues, with the script asked anew. In none of the groups, or
-  unanswered for 24 hours, the invoice stays a draft (log 0244).
+  unanswered for 24 hours, the invoice stays a draft (log 0244). A group the domain does not know
+  counts as a no here, unlike at a sign-in, or a deleted group would hold the invoices up.
 - **Nobody removes themselves or the last administrator**, also when two do it at once.
 - **Every member may issue, send, cancel and write off**, and the history says who did what.
 
@@ -151,15 +152,16 @@ name, and the fakes are refused there. The fake app binds only to `127.0.0.1` an
 
 ## Personal data
 
-| Data                                         | Whose                                  | Why it is kept                           | Kept until                                                                                                                                                                     |
-| -------------------------------------------- | -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A saved customer                             | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                                                                                                         |
-| An invoice with the customer's details       | the same                               | the books                                | for good; only a draft can be deleted                                                                                                                                          |
-| Where an e-mail went, and that it failed     | the same                               | to know whether an invoice was delivered | with the invoice                                                                                                                                                               |
-| Address, name, signature, issuer's word      | members, administrators                | who issued and changed a document        | the night their last session ends, unless they set a signature or their word, sign for the association or administer the app; a name and a signature on an issued invoice stay |
-| An administrator's address, and who added it | administrators                         | who may change Nastavení                 | another administrator removes it; as who added somebody, while that one is on the list                                                                                         |
-| Sessions                                     | members, administrators                | sign-in                                  | the night after they expire                                                                                                                                                    |
-| Copies of the database                       | everybody above                        | the way back                             | 35 days for a nightly one, 2 years for one of a quarter or a migration, 5 days for a snapshot of the volume                                                                    |
+| Data                                                        | Whose                                  | Why it is kept                           | Kept until                                                                                                                                                                     |
+| ----------------------------------------------------------- | -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A saved customer                                            | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                                                                                                         |
+| An invoice with the customer's details                      | the same                               | the books                                | for good; only a draft can be deleted                                                                                                                                          |
+| Where an e-mail went, and that it failed                    | the same                               | to know whether an invoice was delivered | with the invoice                                                                                                                                                               |
+| Address, name, signature, issuer's word                     | members, administrators                | who issued and changed a document        | the night their last session ends, unless they set a signature or their word, sign for the association or administer the app; a name and a signature on an issued invoice stay |
+| The name of a signer a standing order could not issue under | whoever signs for the association      | why the draft was not issued             | with the invoice's history; in the record of the job's run 30 days                                                                                                             |
+| An administrator's address, and who added it                | administrators                         | who may change Nastavení                 | another administrator removes it; as who added somebody, while that one is on the list                                                                                         |
+| Sessions                                                    | members, administrators                | sign-in                                  | the night after they expire                                                                                                                                                    |
+| Copies of the database                                      | everybody above                        | the way back                             | 35 days for a nightly one, 2 years for one of a quarter or a migration, 5 days for a snapshot of the volume                                                                    |
 
 The association is the controller. A customer's IČO goes to the public business register when an editor
 asks for their details, and nothing else about them does.

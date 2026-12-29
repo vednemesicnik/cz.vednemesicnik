@@ -90,6 +90,13 @@ export type InvoiceEventKind =
   | 'written-off'
 
 /**
+ * Whom the scheduler could not issue under when it left a draft: the person who signed for the
+ * association that day. `outside` is in no access group. `unverified` could not be checked, for a
+ * whole day unless the event's `detail` names a reason of its own, which left the draft at once.
+ */
+export type RefusedSigner = { name: string; standing: 'outside' | 'unverified' }
+
+/**
  * One line of the document's history.
  *
  * Append-only by construction: nothing in the repository removes or rewrites an
@@ -98,12 +105,6 @@ export type InvoiceEventKind =
  * one payment edited or removed, all of them taken back, and cancellation — and not, for
  * instance, opening the preview.
  */
-/**
- * Whom the scheduler could not issue under when it left a draft: the person who signed for the
- * association that day, `outside` every access group or `unverified` for a whole day.
- */
-export type RefusedSigner = { name: string; standing: 'outside' | 'unverified' }
-
 export type InvoiceEvent = {
   /**
    * The money the entry is about, and null on every kind that is about none.
