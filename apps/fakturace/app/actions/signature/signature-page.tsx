@@ -151,9 +151,10 @@ export function SignaturePage(handle: Handle<SignaturePageProps>) {
                   the server never sees. */}
               <SignatureUploadIsland
                 serverError={signatureError}
-                storedSrc={
-                  signature === null ? null : routes.signature.image.href({ key: signature.key })
-                }
+                stored={{
+                  src:
+                    signature === null ? null : routes.signature.image.href({ key: signature.key }),
+                }}
               />
               {/*
                 The floor under the island, and the only place it may stand: `9i` draws no

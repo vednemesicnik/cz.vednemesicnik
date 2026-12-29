@@ -15,6 +15,8 @@ const PNG = Buffer.from(
   'base64',
 )
 
+const CHOSEN = { buffer: PNG, mimeType: 'image/png', name: 'podpis.png' }
+
 let app: TestPages
 
 beforeAll(async () => {
@@ -30,9 +32,7 @@ describe('uploading a signature', () => {
     await page.waitForLoadState('networkidle')
 
     for (let attempt of ['first', 'second']) {
-      await page
-        .locator('input[type=file]')
-        .setInputFiles({ buffer: PNG, mimeType: 'image/png', name: 'podpis.png' })
+      await page.locator('input[type=file]').setInputFiles(CHOSEN)
       await page.getByAltText('Vybraný podpis').waitFor()
 
       await page.getByRole('button', { name: 'Nahrát' }).click()
@@ -43,5 +43,45 @@ describe('uploading a signature', () => {
       assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 0, attempt)
       assert.equal(await page.getByRole('button', { name: 'Odebrat' }).count(), 1, attempt)
     }
+  })
+
+  it('keeps a file chosen after an upload nobody answered', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.goto(routes.signature.index.href())
+    await page.waitForLoadState('networkidle')
+
+    await page.route(`**${routes.signature.save.href()}`, (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.continue(),
+    )
+    await page.locator('input[type=file]').setInputFiles(CHOSEN)
+    let unanswered = page.waitForEvent('requestfailed')
+    await page.getByRole('button', { name: 'Nahrát' }).click()
+    await unanswered
+
+    await page.locator('input[type=file]').setInputFiles({ ...CHOSEN, name: 'druhy.png' })
+    await page.getByText('druhy.png').waitFor({ timeout: 5000 })
+    assert.equal(await page.getByAltText('Vybraný podpis').count(), 1)
+    assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 1)
+  })
+
+  it('takes back what it said about a wrong file once another form is answered', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.goto(routes.signature.index.href())
+    await page.waitForLoadState('networkidle')
+    if ((await page.getByAltText('Nahraný podpis').count()) === 0) {
+      await page.locator('input[type=file]').setInputFiles(CHOSEN)
+      await page.getByRole('button', { name: 'Nahrát' }).click()
+      await page.getByAltText('Nahraný podpis').waitFor({ timeout: 5000 })
+    }
+
+    let refusal = page.getByRole('alert').filter({ hasText: 'PNG' })
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ buffer: Buffer.from('text'), mimeType: 'text/plain', name: 'podpis.txt' })
+    await refusal.waitFor({ timeout: 5000 })
+
+    await page.getByRole('button', { name: 'Odebrat' }).click()
+    await page.getByAltText('Nahraný podpis').waitFor({ state: 'detached', timeout: 5000 })
+    assert.equal(await refusal.count(), 0)
   })
 })
