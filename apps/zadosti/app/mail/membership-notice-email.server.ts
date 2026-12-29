@@ -1,6 +1,6 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
-import { emailButton, houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
+import { emailButton, emailText, houseEnding, htmlDocument, SENDER_NAME } from './html.server.ts'
 import { noticeIdempotencyKey } from './notice-email.server.ts'
 
 /**
@@ -22,9 +22,9 @@ export function membershipNoticeEmail(details: {
   let { href, requestId, sentAt, to } = details
   let subject = 'Nová přihláška do spolku'
   let body = [
-    paragraph('Na rozhodnutí čeká nová přihláška do spolku.'),
-    paragraph('Údaje a nahraný soubor najdete v aplikaci.'),
-    emailButton(href, 'Otevřít přihlášku'),
+    emailText('Na rozhodnutí čeká nová přihláška do spolku.'),
+    emailText('Údaje a nahraný soubor najdete v aplikaci.'),
+    emailButton(href, 'Otevřít přihlášku', { isLast: true }),
     houseEnding({
       question: 'Na tento e-mail neodpovídejte, žadatel by odpověď nedostal.',
       reason:

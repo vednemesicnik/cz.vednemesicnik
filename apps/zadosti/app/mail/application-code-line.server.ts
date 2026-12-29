@@ -1,4 +1,4 @@
-import { escapeHtml, LABEL_STYLE, paragraph } from './html.server.ts'
+import { emailText, escapeHtml } from './html.server.ts'
 
 /* Spaced less than the code that is typed over by hand: this one is only quoted. */
 const APPLICATION_CODE_STYLE =
@@ -6,5 +6,5 @@ const APPLICATION_CODE_STYLE =
 
 /** The code an application for membership is named by, under its label. */
 export function applicationCodeLine(applicationCode: string): string {
-  return `${paragraph('Kód přihlášky:', LABEL_STYLE)}<p style="${APPLICATION_CODE_STYLE}">${escapeHtml(applicationCode)}</p>`
+  return `${emailText('Kód přihlášky:', 'label')}<p style="${APPLICATION_CODE_STYLE}">${escapeHtml(applicationCode)}</p>`
 }

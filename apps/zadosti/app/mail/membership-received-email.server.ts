@@ -1,7 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import { applicationCodeLine } from './application-code-line.server.ts'
-import { houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
+import { emailText, houseEnding, htmlDocument, SENDER_NAME } from './html.server.ts'
 
 /**
  * Tells whoever applied for membership that the application arrived with its signed declaration
@@ -18,13 +18,13 @@ export function membershipReceivedEmail(details: {
   let { applicationCode, replyTo, requestId, to } = details
   let subject = 'Přihlášku do spolku Vedneměsíčník máme'
   let body = [
-    paragraph('Dobrý den,'),
-    paragraph('děkujeme za přihlášku do spolku Vedneměsíčník. Máme ji i s nahraným souborem.'),
-    paragraph(
+    emailText('Dobrý den,'),
+    emailText('děkujeme za přihlášku do spolku Vedneměsíčník. Máme ji i s nahraným souborem.'),
+    emailText(
       'O přijetí rozhodne spolek. Odesláním přihlášky členství nevzniká. Pokud vás přijmeme, pošleme vám potvrzení na tuto adresu.',
     ),
     applicationCodeLine(applicationCode),
-    paragraph('Při případném dotazu nám kód pomůže najít vaši přihlášku.'),
+    emailText('Při případném dotazu nám kód pomůže najít vaši přihlášku.'),
     houseEnding({
       question: 'Máte dotaz? Odpovězte na tento e-mail.',
       reason:

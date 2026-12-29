@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { emailParagraph } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { describe, it } from 'remix/test'
 
 import { noticeEmail } from './notice-email.server.ts'
@@ -131,6 +132,16 @@ describe('every e-mail', () => {
       assert.equal(htmlBody.match(/(?<!-)color:/g)?.length, 2)
       assert.equal(htmlBody.match(/background-color:#7c3aed;color:#ffffff/g)?.length, 2)
     }
+  })
+})
+
+describe('the parts of an e-mail', () => {
+  it("are the kit's paragraphs, and a list indented where Outlook for Windows keeps it", () => {
+    let { htmlBody } = noticeEmail(CHANGED)
+    assert.ok(htmlBody.includes(emailParagraph('Dobrý den,')))
+    assert.ok(htmlBody.includes(emailParagraph('Nový termín:', 'label')))
+    assert.ok(htmlBody.includes(emailParagraph(`Přihlásíte se účtem ${LENKA}.`, 'small')))
+    assert.match(htmlBody, /<ul style="margin:0 0 16px 18px;padding:0;/)
   })
 })
 

@@ -7,10 +7,10 @@ import { ACCOUNT_ROLE_LABELS, type AccountRole } from '../domain/request-form.ts
 import { stamp } from '../domain/time.ts'
 import {
   emailButton,
+  emailText,
   escapeHtml,
   houseEnding,
   htmlDocument,
-  PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './html.server.ts'
 
@@ -39,7 +39,8 @@ const TABLE_STYLE = 'margin:0 0 24px;border-collapse:collapse;font-size:14px;lin
 
 const LABEL_STYLE = 'width:150px;padding:3px 12px 3px 0;vertical-align:top;opacity:0.7'
 
-const VALUE_STYLE = 'padding:3px 0;vertical-align:top'
+/* A long address breaks anywhere, so it never makes the e-mail wider than a phone. */
+const VALUE_STYLE = 'padding:3px 0;vertical-align:top;overflow-wrap:anywhere'
 
 /* The message keeps the applicant's line breaks. */
 const MESSAGE_STYLE = `${VALUE_STYLE};white-space:pre-wrap`
@@ -83,14 +84,14 @@ export function noticeEmail(details: {
   if (request.message !== '') rows.push(['Zpráva', escapeHtml(request.message), MESSAGE_STYLE])
 
   let body = [
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(`${name} žádá o účet na doméně spolku.`))}</p>`,
+    emailText(`${name} žádá o účet na doméně spolku.`),
     `<table role="presentation" style="${TABLE_STYLE}">`,
     ...rows.map(
       ([label, value, style]) =>
         `<tr><td style="${LABEL_STYLE}">${escapeHtml(label)}</td><td style="${style}">${value}</td></tr>`,
     ),
     '</table>',
-    emailButton(href, 'Otevřít žádost'),
+    emailButton(href, 'Otevřít žádost', { isLast: true }),
     houseEnding({
       question: 'Odpovědí na tento e-mail píšete žadateli.',
       reason: 'Upozornění posíláme na tuto adresu, když žadatel potvrdí kontaktní e-mail kódem.',

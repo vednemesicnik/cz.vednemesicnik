@@ -2,13 +2,12 @@ import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.t
 
 import { type DecidedRequest, decisionIdempotencyKey } from './decision-email.server.ts'
 import {
-  escapeHtml,
+  emailCard,
+  emailText,
   houseEnding,
   htmlDocument,
-  LABEL_STYLE,
-  paragraph,
-  QUOTE_STYLE,
   SENDER_NAME,
+  typedParagraphs,
 } from './html.server.ts'
 
 /* The same for both decisions, so the subject does not give the result away. */
@@ -30,23 +29,23 @@ export function enrolmentDecisionEmail(details: {
   let { contactEmail, decision } = request
 
   let accepted = [
-    paragraph('přijali jsme vás do redakce Vedneměsíčníku. Těšíme se na spolupráci.'),
+    emailText('přijali jsme vás do redakce Vedneměsíčníku. Těšíme se na spolupráci.'),
     ...(roles.length === 0
       ? []
       : [
-          paragraph(`Role vybrané při přijetí: ${roles.join(', ')}`),
-          paragraph('Do hodiny bude vaše jméno na webu u každé z těchto rolí.'),
+          emailText(`Role vybrané při přijetí: ${roles.join(', ')}`),
+          emailText('Do hodiny bude vaše jméno na webu u každé z těchto rolí.'),
         ]),
   ]
   let body = [
-    paragraph('Dobrý den,'),
+    emailText('Dobrý den,'),
     ...(decision.kind === 'done'
       ? accepted
       : [
-          paragraph('do redakce Vedneměsíčníku jsme vás nepřijali.'),
-          paragraph('Důvod:', LABEL_STYLE),
-          `<p style="${QUOTE_STYLE}">${escapeHtml(decision.reason)}</p>`,
-          paragraph('Děkujeme za váš zájem.'),
+          emailText('do redakce Vedneměsíčníku jsme vás nepřijali.'),
+          emailText('Důvod:', 'label'),
+          emailCard(typedParagraphs(decision.reason)),
+          emailText('Děkujeme za váš zájem.'),
         ]),
     houseEnding({
       question: 'Máte dotaz? Odpovězte na tento e-mail.',
