@@ -24,6 +24,7 @@ import { renderInvoiceDocumentHtml, renderInvoiceSheetHtml } from './invoice-doc
 const NO_SIGNATURES: SignatureStore = {
   read: async () => null,
   store: async () => '',
+  sweepSignatures: async () => {},
 }
 
 function anInvoice(qrOnInvoice: boolean): Invoice {

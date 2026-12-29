@@ -5,8 +5,11 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createJobRunStore } from '@vednemesicnik/server-kit/jobs/job-runs.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
+import type { Database } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createAssets } from './assets.ts'
@@ -17,6 +20,7 @@ import type { Environment } from './environment.server.ts'
 import { createFakturace, type FakturaceFakes } from './fakturace.server.ts'
 import { FAKE_ACCOUNTS, FAKE_GROUP, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices } from './gas/fake-services.server.ts'
+import { JOBS } from './jobs/jobs.ts'
 import { createFakeRegistry } from './registry/fake-registry.server.ts'
 import { routes } from './routes.ts'
 import { startTestApp } from './test-app.server.ts'
@@ -86,7 +90,7 @@ describe('createFakturace in production', () => {
         assert.equal(await response.text(), 'Not Found', path)
         assert.equal(response.headers.get('Set-Cookie'), null, path)
       }
-      // A loop would ask at once: when the last backup landed, what was returned, what is exported.
+      // The backup would ask at once when the last one landed.
       await new Promise((resolve) => setTimeout(resolve, 50))
     } finally {
       await app.close()
@@ -95,8 +99,8 @@ describe('createFakturace in production', () => {
     assert.equal(asked.mock.calls.length, 0)
   })
 
-  /* An empty database owes nothing, so the loop the gate is there for shows only over one with a
-     standing order that is due. */
+  /* A job that never ran waits for its time, so what the gate is there for shows only over a
+     database whose last run is old and whose standing order is due. */
   it('leaves a due standing order alone, which the same app elsewhere issues', async (testContext) => {
     testContext.mock.method(globalThis, 'fetch', async () => {
       throw new Error('nothing may be asked behind the release gate')
@@ -123,6 +127,8 @@ describe('createFakturace in production', () => {
 
       await runBriefly(elsewhere, { fakeServices: createFakeGasServices() })
       read('UPDATE recurrence_plans SET last_issued_on = NULL')
+      read(`INSERT INTO job_runs (id, job, started_at, finished_at, interval_minutes, outcome, run_key)
+        VALUES ('r1', 'standing-orders', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:01.000Z', 60, 'ok', 'k1')`)
       let before = read('SELECT id FROM invoices').length
 
       assert.equal(await runBriefly({ ...PRODUCTION, DATABASE_PATH: path }), before)
@@ -160,6 +166,7 @@ describe('createFakturace in production', () => {
   it('takes no fake', async () => {
     let fakes: FakturaceFakes = {
       checkMembership: createFakeMembership(FAKE_GROUPS).check,
+      failsJob: () => true,
       fakeGoogle: createFakeGoogle(FAKE_ACCOUNTS.editor),
       fakeRegistry: createFakeRegistry(),
       fakeServices: createFakeGasServices(),
@@ -185,7 +192,7 @@ describe('createFakturace elsewhere', () => {
     }
   })
 
-  it('runs its own work at once and stops it before the database closes', async () => {
+  it('backs up at once, and stops its work before the database closes', async () => {
     let services = createFakeGasServices()
     let app = await createFakturace(
       { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
@@ -196,6 +203,33 @@ describe('createFakturace elsewhere', () => {
     await app.close()
 
     assert.equal(services.snapshots.length, 1)
+  })
+
+  it('runs each background job, and fails the one it is told to', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let services = createFakeGasServices()
+    let database: Database | undefined
+    let app = await createFakturace(
+      { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
+      {
+        failsJob: (job) => job === 'bounces',
+        fakeServices: services,
+        lendDatabase: (lent) => {
+          database = lent
+        },
+      },
+    )
+    try {
+      for (let { key } of JOBS) await app.runJob(key)
+      let runs = createJobRunStore(database!, { newId: newRowId })
+      for (let { key } of JOBS) {
+        let run = await runs.latest(key)
+        assert.equal(run?.outcome, key === 'bounces' ? 'failed' : 'ok', key)
+      }
+    } finally {
+      await app.close()
+    }
+
     assert.equal(services.exported.size, 1)
   })
 })

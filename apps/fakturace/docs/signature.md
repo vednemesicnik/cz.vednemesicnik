@@ -120,8 +120,8 @@ Two consequences follow, and both are load-bearing:
 **Removing or replacing the signature never deletes the image.** Nastavení → Váš účet changes
 `people.signature_key` only. Every invoice issued while it was set still holds the old key, and
 deleting the bytes would blank the signature on documents the customer already has. The database
-refuses it as well: `issuing_parties.signature_key` refers to `signatures`. An image nobody uses is the
-cheaper mistake. Held by the cases in `app/data/issuing-parties.server.test.ts`.
+refuses it as well: `issuing_parties.signature_key` refers to `signatures`. An image that neither a
+person nor an issued document signs with goes with the nightly sweep. Held by the cases in `app/data/issuing-parties.server.test.ts`.
 
 **What `hashIssuer` mixes in is not an implementation detail.** It is the address every
 issued invoice already holds; change the recipe and every stored invoice points at a row

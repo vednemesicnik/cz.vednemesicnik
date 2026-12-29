@@ -6,6 +6,10 @@ import {
   sentChoice,
 } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import {
+  createFakeJobControls,
+  type FakeJobControls,
+} from '@vednemesicnik/server-kit/jobs/fake-job-controls.server.ts'
+import {
   createFakeGoogle,
   FAKE_GOOGLE_SESSIONS,
   type FakeAccount,
@@ -18,6 +22,7 @@ import type { Environment } from './environment.server.ts'
 import { createFakturace, type Fakturace } from './fakturace.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUP, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices, type FakeGasServices } from './gas/fake-services.server.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createFakeRegistry } from './registry/fake-registry.server.ts'
 import { routes } from './routes.ts'
 
@@ -31,6 +36,9 @@ import { routes } from './routes.ts'
 export const CONTROLS_PATH = '/_fake'
 const DOCUMENTS_PATH = `${CONTROLS_PATH}/documents`
 const MAIL_PATH = `${CONTROLS_PATH}/mail`
+
+const JOBS_EXAMPLE =
+  'a standing order due on the 1st is issued by a run as many days ahead, and dated on its own day.'
 
 type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
 
@@ -67,12 +75,19 @@ export type FakeApp = {
 
 type Choices = { google: AnswerKey; googleSession: GoogleSessionKey; membership: MembershipKey }
 
-function controlsPage(choices: Choices, services: FakeGasServices): Response {
+function controlsPage(
+  choices: Choices,
+  jobControls: FakeJobControls<JobKey>,
+  services: FakeGasServices,
+): Response {
   let mail = services.sent.map(
     ({ attachment, cc, subject, to }, index) =>
       html`<li>
         <a href="${MAIL_PATH}/${index}">${subject}</a> to ${to}${cc === undefined ? '' : `, ${cc}`}
         (${attachment === undefined ? 'nothing attached' : attachment.name})
+        <form action="${MAIL_PATH}/${index}/return" method="post">
+          <button type="submit">Return it as undeliverable</button>
+        </form>
       </li>`,
   )
   let documents = [...services.documents.keys()].map(
@@ -124,6 +139,10 @@ function controlsPage(choices: Choices, services: FakeGasServices): Response {
       <section>
         <h2>What left the app</h2>
         <h3>E-mails</h3>
+        <p>
+          A returned one marks its invoice once <em>Nedoručené e‑maily</em> runs, at the next
+          quarter of an hour or below.
+        </p>
         <ul>
           ${mail.length === 0 ? html`<li>none yet</li>` : mail}
         </ul>
@@ -138,6 +157,7 @@ function controlsPage(choices: Choices, services: FakeGasServices): Response {
           <li>${services.snapshots.length} snapshots of the database</li>
         </ul>
       </section>
+      ${jobControls.section(JOBS_EXAMPLE)}
       <section>
         <h2>Business register</h2>
         <p>
@@ -185,6 +205,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let choices: Omit<Choices, 'googleSession'> = { google: 'editor', membership: 'answers' }
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
   let services = createFakeGasServices(`${origin}${DOCUMENTS_PATH}`)
+  let jobControls = createFakeJobControls(CONTROLS_PATH, JOBS)
   let database: Database | undefined
   let app: Fakturace = await createFakturace(
     {
@@ -195,6 +216,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     },
     {
       checkMembership: membership.check,
+      failsJob: jobControls.fails,
       fakeGoogle: google,
       fakeRegistry: createFakeRegistry(),
       fakeServices: services,
@@ -233,7 +255,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
       let session = google.googleSession()
       let googleSession = session instanceof Error ? 'login_required' : session
-      return controlsPage({ ...choices, googleSession }, services)
+      return controlsPage({ ...choices, googleSession }, jobControls, services)
+    }
+
+    let backToControls = new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+    let returned = new RegExp(`^${MAIL_PATH}/(\\d+)/return$`).exec(pathname)?.[1]
+    if (returned !== undefined && services.returnMessage(Number(returned))) return backToControls
+    if (pathname.startsWith(`${CONTROLS_PATH}/jobs/`)) {
+      if (await jobControls.change(pathname, request, app.runJob)) return backToControls
     }
 
     let control = pathname.slice(CONTROLS_PATH.length + 1)
@@ -241,7 +270,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       return new Response('Not Found', { status: 404 })
     }
     return (await change(control, request))
-      ? new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      ? backToControls
       : new Response('Unknown choice', { status: 400 })
   }
 

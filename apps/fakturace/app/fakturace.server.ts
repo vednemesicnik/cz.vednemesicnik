@@ -1,20 +1,27 @@
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
-import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
+import { failingWork } from '@vednemesicnik/server-kit/jobs/failing-work.ts'
+import {
+  createJobRunner,
+  type JobRunner,
+} from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
+import { createJobRunStore } from '@vednemesicnik/server-kit/jobs/job-runs.server.ts'
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { releaseGate } from '@vednemesicnik/server-kit/release-gate.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import {
   createMembershipCheck,
   type MembershipCheck,
   membershipUnavailable,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import { sweepExpiredSessions } from '@vednemesicnik/server-kit/sign-in/session-sweep.server.ts'
 import type { Database } from 'remix/data-table'
 
-import { startAccountingExporter } from './accounting.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import { startBackupScheduler } from './backups.server.ts'
-import { startBounceSweeper } from './bounces.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -23,9 +30,8 @@ import {
 } from './data/database.server.ts'
 import { createSeedState } from './data/fixtures.server.ts'
 import { createInvoiceRepository } from './data/invoice-repository.server.ts'
-import type { InvoiceRepository } from './data/invoice-repository.ts'
 import { prepareDatabase } from './data/seed.server.ts'
-import { createSignatureStore, type SignatureStore } from './data/signatures.server.ts'
+import { createSignatureStore } from './data/signatures.server.ts'
 import {
   checkConfiguration,
   type Environment,
@@ -33,11 +39,13 @@ import {
   isProduction,
   isUnreleased,
 } from './environment.server.ts'
+import type { DatabaseBackup } from './gas/database-backup.server.ts'
 import { createGasServices, type GasServices } from './gas/services.server.ts'
+import { createJobWork } from './jobs/job-work.server.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createAresRegistry } from './registry/ares.server.ts'
 import type { Registry } from './registry/registry.server.ts'
 import { createAppRouter } from './router.ts'
-import { startRecurrenceScheduler } from './scheduler.server.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Fakturace = {
@@ -45,11 +53,15 @@ export type Fakturace = {
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
+  /** Runs one background job now as its schedule would, for the controls of the fake app. */
+  runJob(job: JobKey, workAt?: Temporal.Instant): Promise<void>
 }
 
 /** What only the suite and the fake app hand over, and what no production start takes. */
 export type FakturaceFakes = {
   checkMembership?: MembershipCheck
+  /** Which background jobs fail instead of doing their work. */
+  failsJob?: (job: JobKey) => boolean
   fakeGoogle?: FakeGoogle
   fakeRegistry?: Registry
   fakeServices?: GasServices
@@ -59,6 +71,7 @@ export type FakturaceFakes = {
 
 const FAKES_REFUSED: Record<keyof FakturaceFakes, string> = {
   checkMembership: 'Falešná služba členství nikdy neběží jako produkce.',
+  failsJob: 'Úlohy na pozadí v produkci neselhávají na povel.',
   fakeGoogle: 'Falešné přihlášení Googlem nikdy neběží jako produkce.',
   fakeRegistry: 'Falešný registr nikdy neběží jako produkce.',
   fakeServices: 'Falešné služby Googlu nikdy neběží jako produkce.',
@@ -72,9 +85,12 @@ function refuseFakesInProduction(environment: Environment, host: FakturaceFakes)
   }
 }
 
+/** How often the clock is looked at for a job whose time came. */
+const JOBS_TICK_MS = 60_000
+
 /**
- * Everything the app does with nobody at a screen: standing orders, returned e-mails, the backup
- * and the accountant's sheet.
+ * Starts what the app does with nobody at a screen: the background jobs at their times, and the
+ * backup.
  *
  * Behind the release gate as every path is: the app is on the server before the association
  * invoices from it, and a standing order must not issue here what the old script still issues.
@@ -82,21 +98,22 @@ function refuseFakesInProduction(environment: Environment, host: FakturaceFakes)
 function startBackgroundWork(
   environment: Environment,
   work: {
+    backup: DatabaseBackup
     database: Database
+    jobRunner: JobRunner<JobKey>
     reportError: ReportError
-    repository: InvoiceRepository
-    services: GasServices
-    signatures: SignatureStore
   },
 ): PeriodicJob[] {
   if (!isUnreleased(environment)) return []
 
-  let { database, reportError, repository, services, signatures } = work
+  let { backup, database, jobRunner, reportError } = work
   return [
-    startRecurrenceScheduler({ pdf: services.pdf, reportError, repository, signatures }),
-    startBounceSweeper({ bounces: services.bounces, reportError, repository }),
-    startBackupScheduler({ backup: services.backup, database, reportError }),
-    startAccountingExporter({ exporter: services.accounting, reportError, repository }),
+    startPeriodicJob(jobRunner.runDue, {
+      failure: 'The background jobs were not looked at',
+      intervalMs: JOBS_TICK_MS,
+      reportError,
+    }),
+    startBackupScheduler({ backup, database, reportError }),
   ]
 }
 
@@ -133,13 +150,22 @@ export async function createFakturace(
     /* Made-up invoices go into an empty database only outside production: in the association's
        books nobody could tell them from the real ones. */
     await prepareDatabase(database, isProduction(environment) ? null : createSeedState())
-    await sweepExpiredSessions(database, Temporal.Now.instant())
     host.lendDatabase?.(database)
 
     let endpoint = groupMembershipEndpoint(environment)
     let services = host.fakeServices ?? createGasServices(environment)
     let repository = createInvoiceRepository(database)
     let signatures = createSignatureStore(database)
+    let jobRunner = createJobRunner({
+      jobs: JOBS,
+      now: () => Temporal.Now.instant(),
+      reportError,
+      runs: createJobRunStore(database, { newId: newRowId }),
+      work: failingWork(
+        createJobWork({ database, reportError, repository, services, signatures }),
+        host.failsJob,
+      ),
+    })
 
     assets = await createAssets(environment)
     let router = createAppRouter({
@@ -158,11 +184,10 @@ export async function createFakturace(
       signatures,
     })
     let work = startBackgroundWork(environment, {
+      backup: services.backup,
       database,
+      jobRunner,
       reportError,
-      repository,
-      services,
-      signatures,
     })
 
     let openAssets = assets
@@ -170,7 +195,7 @@ export async function createFakturace(
 
     /* The background work first: a run in progress still writes into the database. */
     async function close(): Promise<void> {
-      await settleBeforeClosing(work.map((job) => job.stop()))
+      await settleBeforeClosing([...work.map((job) => job.stop()), jobRunner.stop()])
       await Promise.allSettled([openAssets.close(), opened.close()])
     }
 
@@ -193,6 +218,7 @@ export async function createFakturace(
         return closing
       },
       fetch: releaseGate(environment, answer),
+      runJob: jobRunner.runScheduled,
     }
   } catch (error) {
     await Promise.allSettled([assets?.close(), opened.close()])

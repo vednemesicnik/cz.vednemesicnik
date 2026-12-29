@@ -27,6 +27,7 @@ import { draftIssuer, issuingBy, storeIssuer } from './issuing-parties.server.ts
 import { allocateNumber } from './number-ledger.server.ts'
 import { invoices } from './schema.generated.ts'
 import { readSettings } from './settings.server.ts'
+import { storedTime } from './stored-time.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type InvoiceStore = {
@@ -76,6 +77,8 @@ export type InvoiceStore = {
    * years because a list shows one: an increase issued in January corrects a December invoice.
    */
   listCorrectionsFor(ids: readonly InvoiceId[]): Promise<Invoice[]>
+  /** Those an e-mail was sent about since then, whatever year they were issued in. */
+  listInvoicesEmailedSince(since: Temporal.PlainDateTime): Promise<Invoice[]>
   /** Newest first. Drafts stand above everything, having no number. */
   listInvoices(year: number): Promise<Invoice[]>
   /** Newest first, all years: the history table of a customer's detail. */
@@ -204,6 +207,21 @@ export function createInvoiceStore(database: Database): InvoiceStore {
         readInvoices(database, sql`i.issue_year = ${year}`),
       )
       return ofYear.sort(compareByNewest)
+    },
+
+    listInvoicesEmailedSince(since) {
+      return readInTurn(database, () =>
+        readInvoices(
+          database,
+          sql`EXISTS (
+            SELECT 1 FROM invoice_events
+            WHERE invoice_id = i.id
+              AND kind IN ('reminded', 'sent')
+              AND channel = 'email'
+              AND at >= ${storedTime(since)}
+          )`,
+        ),
+      )
     },
 
     async listInvoicesForCustomer(id) {

@@ -62,6 +62,11 @@ export function formatDateTime(value: Temporal.PlainDateTime): string {
   return `${formatDate(value.toPlainDate())}, ${clock(value)}`
 }
 
+/** What Prague's clock showed at an RFC 3339 instant. Throws for a text that is not one. */
+export function pragueTimeOf(instant: string): Temporal.PlainDateTime {
+  return Temporal.Instant.from(instant).toZonedDateTimeISO(TIMEZONE).toPlainDateTime()
+}
+
 /**
  * "3. 8. 2026, 3:00" from an RFC 3339 instant, or null when it is not one.
  *
@@ -71,9 +76,7 @@ export function formatDateTime(value: Temporal.PlainDateTime): string {
  */
 export function formatInstant(value: string): string | null {
   try {
-    return formatDateTime(
-      Temporal.Instant.from(value).toZonedDateTimeISO(TIMEZONE).toPlainDateTime(),
-    )
+    return formatDateTime(pragueTimeOf(value))
   } catch {
     return null
   }

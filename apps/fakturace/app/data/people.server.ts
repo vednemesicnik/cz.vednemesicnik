@@ -1,8 +1,9 @@
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
 
-import type { IssuerLabel, SignatureImage } from '../domain/invoice.ts'
+import { DEFAULT_ISSUER_LABEL, type IssuerLabel, type SignatureImage } from '../domain/invoice.ts'
 import type { Person, PersonId } from '../domain/person.ts'
 import { type PeopleRow, people } from './schema.generated.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
@@ -29,6 +30,13 @@ export type PeopleStore = {
    * already (`signatures.server.ts`); no document issued before changes with it.
    */
   savePersonSignature(id: PersonId, signature: SignatureImage | null): Promise<void>
+  /**
+   * Deletes the people nothing names and who set nothing (`security.md` § Personal data): not
+   * appointed to sign for the association, without a session, without a signature and under the
+   * word everybody starts with. One first seen since `seenBefore` stays, as their session may not
+   * be written yet.
+   */
+  sweepPeople(seenBefore: Temporal.Instant): Promise<void>
 }
 
 function personFrom(row: PeopleRow): Person {
@@ -111,6 +119,19 @@ export function createPeopleStore(database: Database): PeopleStore {
     async savePersonSignature(id, signature) {
       await writeInTurn(database, (transaction) =>
         transaction.updateMany(people, signatureColumns(signature), { where: { id } }),
+      )
+    },
+
+    async sweepPeople(seenBefore) {
+      await writeInTurn(database, (transaction) =>
+        transaction.exec(
+          sql`DELETE FROM people
+              WHERE first_seen_at < ${stamp(seenBefore)}
+                AND signature_key IS NULL
+                AND issuer_label = ${DEFAULT_ISSUER_LABEL}
+                AND NOT EXISTS (SELECT 1 FROM settings WHERE signing_person_id = people.id)
+                AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)`,
+        ),
       )
     },
   }
