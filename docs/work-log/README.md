@@ -258,5 +258,10 @@ Code comments cite an entry by its number (`log 0022`).
 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |
 | [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) | The sections of the administrators and of an app's accounts live in the packages | 2026-12-27 |  |
 | [0226](0226-a-task-of-ukoly-is-deleted-like-any-other-change-and-leaves-a-line-without-its-content.md) | A task of Úkoly is deleted like any other change, and leaves a line without its content | 2026-12-27 |  |
-| [0227](0227-settings-says-which-group-is-no-longer-known-and-waits-for-the-service-only-where-it-must.md) | Settings says which group is no longer known and waits for the service only where it must | 2026-12-27 |  |
+| [0227](0227-settings-says-which-group-is-no-longer-known-and-waits-for-the-service-only-where-it-must.md) | Settings says which group is no longer known and waits for the service only where it must | 2026-12-27 | [0233](0233-any-google-group-of-the-domain-works-in-an-app-without-being-listed-first.md) |
 | [0228](0228-the-manuals-are-open-to-anybody-and-kept-out-of-search-engines.md) | The manuals are open to anybody and kept out of search engines | 2026-12-27 |  |
+| [0229](0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md) | Fakturace joins the repository as a cleaned working tree, without its history | 2026-12-28 |  |
+| [0230](0230-fakturace-keeps-signatures-as-rows-reads-in-the-queue-and-knows-a-person-by-address.md) | Fakturace keeps signatures as rows, reads in the queue and knows a person by address | 2026-12-29 |  |
+| [0231](0231-whoever-fills-in-the-artworks-form-is-the-provider.md) | Whoever fills in the artworks form is the provider | 2026-12-29 |  |
+| [0232](0232-fakturaces-canvas-moved-with-its-bridge-and-its-token-record-and-left-real-details-behind.md) | Fakturace's canvas moved with its bridge and its token record, and left real details behind | 2026-12-29 |  |
+| [0233](0233-any-google-group-of-the-domain-works-in-an-app-without-being-listed-first.md) | Any Google group of the domain works in an app without being listed first | 2026-12-29 |  |

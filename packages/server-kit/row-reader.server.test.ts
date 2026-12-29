@@ -1,4 +1,4 @@
-import { column, table } from 'remix/data-table'
+import { column, table, type ColumnBuilder } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
@@ -15,6 +15,16 @@ const notes = table({
     kind: column.enum(['idea', 'task'] as const),
     position: column.integer(),
     removed_at: column.text().nullable(),
+  },
+})
+
+const files = table({
+  name: 'files',
+  columns: {
+    id: column.text(),
+    body: column.binary() as ColumnBuilder<Uint8Array>,
+    hours: column.decimal(15, 6),
+    rate: column.decimal(15, 6).nullable(),
   },
 })
 
@@ -39,6 +49,20 @@ describe('readRow', () => {
     assert.equal(row.oneOf('kind', ['idea', 'task']), 'idea')
     assert.equal(row.integer('position'), 2)
     assert.deepEqual(row.stamp('at'), Temporal.Instant.from(AT))
+  })
+
+  it('reads bytes and a number with a fraction, and refuses anything else by its kind', () => {
+    let row = readRow('files', { body: new Uint8Array([1, 2]), hours: 1.5, name: 'secret' })
+    assert.deepEqual([...row.bytes('body')], [1, 2])
+    assert.equal(row.real('hours'), 1.5)
+    assert.equal(
+      refusal(() => row.bytes('name')),
+      'files.name: expected bytes, got string',
+    )
+    assert.equal(
+      refusal(() => row.real('name')),
+      'files.name: expected a number, got string',
+    )
   })
 
   it('gives null for NULL only where it is asked for', () => {
@@ -126,6 +150,34 @@ describe('readTableRows', () => {
         readTableRows(notes, raw),
         (await database.findMany(notes, { orderBy: ['id', 'asc'] })).map((row) => ({ ...row })),
       )
+    } finally {
+      await close()
+    }
+  })
+
+  it('gives a number with a fraction and bytes as the query builder gives them', async () => {
+    let { close, database } = openDatabase(':memory:')
+    try {
+      await database.executeScript(`
+        CREATE TABLE files (
+          id TEXT PRIMARY KEY NOT NULL, body BLOB NOT NULL, hours REAL NOT NULL, rate REAL
+        ) STRICT;
+      `)
+      await database.create(files, {
+        id: 'f1',
+        body: new Uint8Array([137, 80]),
+        hours: 1.5,
+        rate: null,
+      })
+
+      let [raw] = readTableRows(files, await database.exec('SELECT * FROM files'))
+      let built = await database.find(files, 'f1')
+
+      for (let row of [raw, built]) {
+        assert.deepEqual([...row!.body], [137, 80])
+        assert.equal(row!.hours, 1.5)
+        assert.equal(row!.rate, null)
+      }
     } finally {
       await close()
     }

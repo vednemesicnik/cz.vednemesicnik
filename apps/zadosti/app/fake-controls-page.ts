@@ -28,7 +28,7 @@ export const SEED_MANY = 25
 export const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
   { key: 'answers', label: 'Answers as its groups say' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
-  { key: 'unknown-group', label: 'Knows no group (none in allowedGroups)' },
+  { key: 'unknown-group', label: 'Knows no group (none is on the domain)' },
 ]
 
 /** The fake roster's modes, and Publikace's own fake asked over HTTP. */
@@ -187,13 +187,13 @@ export function controlsPage(
       <section>
         <h2>Group-membership script</h2>
         <p>
-          The groups it knows; any other answers <code>unknown-group</code>, as one missing from its
-          <code>allowedGroups</code>. Žádosti keeps an answer 10 minutes, asked again in the
-          background from 5 on, and a failure 1 minute. No queue has a group at the start: sign in
-          as the administrator and give <code>${FAKE_ACCOUNT_GROUP}</code> to
-          <em>Žádosti o účet</em> in <em>Nastavení</em>, and ${FAKE_ACCOUNTS.decider.name} decides
-          them too. Until <em>Potvrzení o daru</em> has <code>${FAKE_DONATION_GROUP}</code> there,
-          the donor's form answers 404.
+          The groups it knows; any other answers <code>unknown-group</code>, as one that is not on
+          the domain. Žádosti keeps an answer 10 minutes, asked again in the background from 5 on,
+          and a failure 1 minute. No queue has a group at the start: sign in as the administrator
+          and give <code>${FAKE_ACCOUNT_GROUP}</code> to <em>Žádosti o účet</em> in
+          <em>Nastavení</em>, and ${FAKE_ACCOUNTS.decider.name} decides them too. Until
+          <em>Potvrzení o daru</em> has <code>${FAKE_DONATION_GROUP}</code> there, the donor's form
+          answers 404.
         </p>
         <ul>
           ${groups}

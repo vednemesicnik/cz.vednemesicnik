@@ -159,7 +159,8 @@ In order: each check uses what the one before it made.
 
 8. **The consent request arrives once, with every PDF.** The provider's address has one e-mail
    whose subject begins _Žádost o potvrzení souhlasu s užitím obrazových děl_ and ends with a
-   `[tag]`. It carries one PDF per artwork. Repeat with as many artworks as the page takes, up to
+   `[tag]`. It names the provider and their address above the terms, and
+   carries one PDF per artwork. Repeat with as many artworks as the page takes, up to
    20, to see the attachments under the Mailer's 25 MB. Then replay the send with the same form
    key, as in check 4: nobody gets a second e-mail.
 
@@ -206,9 +207,9 @@ Who is one is the address in Nastavení › Korektura, asked of the membership s
 in Přístup is. The suite fakes the service, so what Google and the service answer is checked
 here:
 
-- [ ] the group of proofreaders is in `allowedGroups` of `SCRIPT__Auth__Group_Membership`, as
-      every group in Přístup is (row 27 of `03`). Without it Nastavení shows the Callout under the
-      address and the proofreaders get `notlisted`;
+- [ ] the group of proofreaders exists on the domain, as every group in Přístup does (row 27 of
+      `03`). Once it is deleted, Nastavení shows the Callout under the address and the proofreaders
+      get `notlisted`;
 - [ ] a member of the group who is not in Přístup signs in and lands on `/proofreading`, whose
       panel has the one section _Korektura_; `/issues/…` answers _Sem má přístup jen šéfredakce_;
 - [ ] _Vzít si korekturu_ on an article handed over in check 1–2 shows _Korektura · od … · ‹the

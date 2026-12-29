@@ -14,7 +14,7 @@ marked _inferred_ was not stated by Google and must be tried in our tenant; what
 | Free/busy of domain users            | **yes, if the domain shares it**   | `freeBusy.query`, scope `calendar.events.freebusy`, as `schuzky.app@`                                                         | Admin › Calendar › Sharing › internal default is not _No sharing_                |
 | Search people                        | yes                                | People API `listDirectoryPeople`, scope `directory.readonly`, as `schuzky.app@`                                               | Admin › Directory › Contact sharing is on                                        |
 | Search groups and expand members     | **only groups open to the domain** | Cloud Identity Groups API, `cloud-identity.groups.readonly`, as `schuzky.app@`                                                | the group shows its members to the whole organisation (§ Directory)              |
-| Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                                                                            | add the organiser groups to its `allowedGroups`                                  |
+| Who may organise (group membership)  | yes                                | existing `SCRIPT__Auth__Group_Membership` (admin@)                                                                            | the organiser groups exist on the domain                                         |
 | Event in the association's calendar  | yes                                | `events.insert`, scope `calendar.events`, as `schuzky.app@`, `sendUpdates=all`                                                | `schuzky.app@` may make changes to events in it                                  |
 | Invitations to external guests       | yes                                | Google sends them with `sendUpdates=all`                                                                                      | the external-invitation setting only warns users, it does not block              |
 | Who sees an event's guests           | everybody on the domain            | the shared calendar shows each guest's name, address and answer; an open link's meeting hides the guests from each other only | —                                                                                |
@@ -304,8 +304,7 @@ already does in the estate: sending from a mailbox and admin-only directory look
    the calendar in Settings › _Kalendář spolku_. Organisers need no right to it: the app makes every
    change of theirs. The lesser right, _Provádět změny událostí_, would do as well (tried); the full
    one stays the setup, the one Settings names.
-7. `SCRIPT__Auth__Group_Membership`: the organiser groups in `allowedGroups`.
-8. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment that may write
+7. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment that may write
    outside the domain and remembers an idempotency key for 3 days
    (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64); its address and secret in `fly secrets` as
    `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`. The app names the sender itself,

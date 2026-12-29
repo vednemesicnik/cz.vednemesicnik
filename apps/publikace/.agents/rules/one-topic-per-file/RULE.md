@@ -12,7 +12,7 @@ description: |
   DO NOT trigger for:
   - Components in a package or in `app/ui/`, whose layout is Component Files
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.{ts,tsx}'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.{ts,tsx}'
   - 'packages/{ui,server-kit}/**/*.{ts,tsx}'
 ---
 

@@ -33,7 +33,7 @@ flowchart LR
   APP -- schuzky.app@ --> CAL
   APP -- schuzky.app@ --> PPL
   APP -- schuzky.app@ --> CIG
-  APP -- signed --> GM
+  APP -- "address, group, secret" --> GM
   APP -- signed --> MS
   APP -. link, signed status call .-> ACC
   PORTAL -. signed question .-> APP

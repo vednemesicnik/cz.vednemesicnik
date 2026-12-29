@@ -234,7 +234,7 @@ describe('settings, Přístup', () => {
       ).text()
       assert.ok(
         unknown.includes(
-          'Požádejte správce domény o\u00a0povolení ověřování členství ve skupině vybor@vednemesicnik.test.',
+          'Zkontrolujte adresu. Na adrese vybor@vednemesicnik.test není žádná skupina.',
         ),
       )
 

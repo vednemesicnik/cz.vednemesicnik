@@ -71,16 +71,16 @@ describe('the words of an access list', () => {
     assert.equal(groupRefusal({ groupName: null, status: 'not-member' }, group), undefined)
   })
 
-  it('says one step for a group the service does not know, at the field and under a row', () => {
+  it('says one step for an address that is no group, at the field and under a row', () => {
     let group = 'vybor@vednemesicnik.test'
     assert.equal(
       unknownGroupMessage(group),
-      'Požádejte správce domény o\u00a0povolení ověřování členství ve skupině vybor@vednemesicnik.test.',
+      'Zkontrolujte adresu. Na adrese vybor@vednemesicnik.test není žádná skupina.',
     )
     assert.equal(groupRefusal({ status: 'unknown-group' }, group), unknownGroupMessage(group))
     assert.equal(
       unknownGroupMessage(group, { mayBeAccount: true }),
-      'Pokud je to adresa skupiny, požádejte správce domény o\u00a0povolení ověřování členství ve skupině vybor@vednemesicnik.test.',
+      'Pokud má být vybor@vednemesicnik.test adresou skupiny, zkontrolujte ji. Na této adrese žádná skupina není.',
     )
   })
 

@@ -11,7 +11,7 @@ const CHECK = routes.settings.checkGroups.href()
 const ISLAND = '/unknown-groups-check/component.tsx'
 const BOARD = 'vybor@vednemesicnik.test'
 const NOTE =
-  /<div(?=[^>]* data-unknown-group="vybor@vednemesicnik\.test")(?=[^>]* hidden)[^>]*>.*?Požádejte správce domény o povolení ověřování členství ve skupině vybor@vednemesicnik\.test\. Bez ověření členství tato skupina neumožní zakládat schůzky\./s
+  /<div(?=[^>]* data-unknown-group="vybor@vednemesicnik\.test")(?=[^>]* hidden)[^>]*>.*?Na adrese vybor@vednemesicnik\.test není žádná skupina\. Přes tuto skupinu teď nikdo schůzku nezaloží\./s
 
 let testApp: TestApp
 

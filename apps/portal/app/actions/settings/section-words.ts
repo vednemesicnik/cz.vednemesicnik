@@ -61,12 +61,12 @@ export function contentsLine(links: number): string {
   return links === 0 ? EMPTY_SECTION_LINE : linkCount(links).replace(' ', '\u00a0')
 }
 
-/** `20d`: the note under a section whose group the membership service no longer knows. */
+/** `20d`: the note under a section whose group is no longer on the domain. */
 export function unknownGroupNote(groupEmail: string, keepsContent: boolean): string {
   let first = unknownGroupMessage(groupEmail)
   return keepsContent
-    ? tied`${first} Bez ověření členství se sekce na přehledu nezobrazí a nikdo nebude moct upravovat odkazy.`
-    : tied`${first} Bez ověření členství se sekce na přehledu nezobrazí.`
+    ? tied`${first} Sekci teď na přehledu nikdo nevidí a nikdo nemůže upravovat odkazy.`
+    : tied`${first} Sekci teď na přehledu nikdo nevidí.`
 }
 
 /**

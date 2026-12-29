@@ -96,8 +96,10 @@ before pushing and before the PR — that is `/ship-issue`.
    `pnpm -s -w board:status <number> 'In Progress'`. It moves the item forward only and
    prints where it stands ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md)
    § Priority and effort). Then **assign it to the user**:
-   `gh issue edit <number> --add-assignee @me`, which keeps anyone already assigned. A
-   sub-issue moves and assigns its parent the same way, issue and board.
+   `gh issue edit <number> --add-assignee @me`, which keeps anyone already assigned. The
+   issues above it, a split parent and the epic, need no command: `board:status` with
+   _In Progress_ starts every open one, issue and board, and assigns it to the user where
+   nobody is assigned yet.
 
 6. **Load what governs the files you'll touch** before the first edit: the app's **Rules**
    (its rule files, its guidance skills, the `modern-web-guidance` search for HTML, CSS and

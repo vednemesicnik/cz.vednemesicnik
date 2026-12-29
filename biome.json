@@ -21,6 +21,7 @@
     "includes": [
       "./**/*",
       "!apps/dokumenty",
+      "!apps/fakturace",
       "!apps/portal",
       "!apps/publikace",
       "!apps/schuzky",

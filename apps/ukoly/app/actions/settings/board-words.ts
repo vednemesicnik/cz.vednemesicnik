@@ -73,9 +73,9 @@ export function boardLine(
   return parts.join(' · ')
 }
 
-/** `20d`: the note under a board whose group the membership service no longer knows. */
+/** `20d`: the note under a board whose group is no longer on the domain. */
 export function unknownGroupNote(groupEmail: string): string {
-  return tied`${unknownGroupMessage(groupEmail)} Bez ověření členství se nástěnka na přehledu nezobrazí.`
+  return tied`${unknownGroupMessage(groupEmail)} Nástěnku teď na přehledu nikdo nevidí.`
 }
 
 export function addedMessage(name: string): string {

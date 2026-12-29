@@ -109,7 +109,10 @@ describe('Settings of Úkoly', () => {
     assert.equal((await errorsOf(foreign)).length, 1)
 
     let unknown = await addBoard(marie, { ...SPOLEK, group: 'nikdo' })
-    assert.match((await errorsOf(unknown)).join(), /nikdo@vednemesicnik\.test/)
+    assert.match(
+      (await errorsOf(unknown)).join(),
+      /Na adrese nikdo@vednemesicnik\.test není žádná skupina\./,
+    )
     assert.doesNotMatch(await settingsPage(), /\/boards\/spolek/)
   })
 
@@ -168,7 +171,7 @@ describe('Settings of Úkoly', () => {
 
   it('tells of a group the membership script stopped knowing, not of a script that is down', async () => {
     await addBoard(marie, SPOLEK)
-    let note = /Požádejte správce domény o povolení ověřování členství ve skupině vsichni@/
+    let note = /Na adrese vsichni@/
 
     /* Another administrator, for whom no answer is kept yet. */
     await send(routes.settings.admins.add.href(), { email: TOMAS.email })

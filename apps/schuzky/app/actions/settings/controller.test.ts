@@ -134,7 +134,7 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.equal(unknown.status, 400)
     assert.match(
       await textOf(unknown),
-      /Požádejte správce domény o povolení ověřování členství ve skupině neznama@vednemesicnik\.test\./,
+      /Zkontrolujte adresu\. Na adrese neznama@vednemesicnik\.test není žádná skupina\./,
     )
 
     testApp.membership.setMode('unavailable')

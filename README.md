@@ -33,6 +33,7 @@ Czech, because the people using them are Czech. The code and the documentation a
 | [**Schůzky**](apps/schuzky)       | Finds a meeting date by a vote and puts it into the shared calendar                                     | [schuzky.vednemesicnik.cz](https://schuzky.vednemesicnik.cz)       |
 | [**Portál**](apps/portal)         | The intranet: what waits for a person in the other apps, and their groups' links                        | [portal.vednemesicnik.cz](https://portal.vednemesicnik.cz)         |
 | [**Úkoly**](apps/ukoly)           | A task board for each group, where people take tasks on themselves                                      | [ukoly.vednemesicnik.cz](https://ukoly.vednemesicnik.cz)           |
+| [**Fakturace**](apps/fakturace)   | The association's invoices: issuing, sending, payments, repeated invoices                               | Not released yet                                                   |
 
 ## How it fits together
 
@@ -110,6 +111,9 @@ pnpm schuzky:app:fake
 | Portál      | `pnpm portal:app:fake`    | <http://127.0.0.1:44410/_fake> |
 | Úkoly       | `pnpm ukoly:app:fake`     | <http://127.0.0.1:44510/_fake> |
 
+Fakturace, not released yet, has no `app:fake`: `pnpm fakturace:app:dev` starts it on
+<http://localhost:44600> with made-up invoices, and signing in needs a Google client in its `.env`.
+
 To run one against real services, fill in its `.env` from the `.env.example` beside it and use
 `app:dev` instead.
 
@@ -165,6 +169,7 @@ The whole flow is in the [branching model](docs/_branching-model.md). Coding age
 - [Publikace](apps/publikace/README.md), [Žádosti](apps/zadosti/README.md),
   [Schůzky](apps/schuzky/README.md), [Portál](apps/portal/README.md) and
   [Úkoly](apps/ukoly/README.md): each with its product, architecture and security documents
+- [Fakturace](apps/fakturace/README.md): its product and architecture documents
 - [Shared components](packages/ui/docs/components.md) and
   [shared server modules](packages/server-kit/docs/modules.md)
 

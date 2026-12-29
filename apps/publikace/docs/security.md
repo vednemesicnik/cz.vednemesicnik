@@ -98,8 +98,8 @@ and it is why a link is never put where it would be read by more people than it 
   sessions in the same transaction. Removing a group or changing the proofreaders' address takes
   effect within 10 minutes; that is by design.
 - **Who may change access.** Only an administrator, always a named account, re-checked inside the
-  transaction. The last administrator cannot be removed or demoted. The membership service
-  answers only for groups in its own `allowedGroups` (`03` rows 26, 27).
+  transaction. The last administrator cannot be removed or demoted. An address that is no group of
+  the domain is refused as a group (`03` row 27).
 
 ### Who sees what
 
@@ -221,7 +221,9 @@ that needs a session belongs behind a guard instead.
   message of an answer that could not be parsed. The temporary Doc is made in the `Licence` where the PDF
   goes, so nobody sees it who may not see the PDF, and ends in the bin.
 - **The membership service** gets its secret in the body over HTTPS. A replayed request only
-  repeats a yes or a no (`03` row 40).
+  repeats a yes or a no (`03` row 40). The service answers about any group of the domain, so a leaked
+  secret could ask about each, one address and one group at a time, but could list neither groups nor
+  members; the remedy is a new secret in the service and in every app that calls it.
 - **The Drive token** is sealed with AES-256-GCM, with a random IV, and the key must be 32 bytes.
   Only `DRIVE_ACCOUNT_EMAIL` with the `drive` scope and a refresh token is accepted when the
   account is connected (`14h`). A revoked grant is noticed at the first `401` from Drive or the

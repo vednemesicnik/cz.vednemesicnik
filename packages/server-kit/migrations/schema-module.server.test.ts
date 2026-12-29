@@ -101,10 +101,42 @@ export type SourceAnswersRow = TableRow<typeof sourceAnswers>
     )
   })
 
+  it('describes a number with a fraction and bytes, and imports what the bytes need', async () => {
+    let written = await moduleOf(`
+      CREATE TABLE files (
+        id TEXT PRIMARY KEY NOT NULL,
+        body BLOB NOT NULL,
+        thumbnail BLOB,
+        hours REAL NOT NULL,
+        rate REAL
+      ) STRICT;
+    `)
+
+    assert.equal(
+      written,
+      `/* Written by \`pnpm db:types\` from the migrations in db/migrations, never by hand. */
+import { column, table, type ColumnBuilder, type TableRow } from 'remix/data-table'
+
+export const files = table({
+  name: 'files',
+  columns: {
+    id: column.text(),
+    body: column.binary() as ColumnBuilder<Uint8Array>,
+    thumbnail: (column.binary() as ColumnBuilder<Uint8Array>).nullable(),
+    hours: column.decimal(15, 6),
+    rate: column.decimal(15, 6).nullable(),
+  },
+})
+
+export type FilesRow = TableRow<typeof files>
+`,
+    )
+  })
+
   it('refuses a type the conventions do not use, naming the column', async () => {
     await assert.rejects(
-      moduleOf('CREATE TABLE files (id TEXT PRIMARY KEY NOT NULL, body BLOB) STRICT;'),
-      /files\.body: BLOB has no column type here/,
+      moduleOf('CREATE TABLE files (id TEXT PRIMARY KEY NOT NULL, body ANY) STRICT;'),
+      /files\.body: ANY has no column type here/,
     )
   })
 })

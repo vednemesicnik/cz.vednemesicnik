@@ -63,7 +63,7 @@ describe('the fake app', () => {
     let settings = await textOf(browser.get(routes.settings.index.href()))
     assert.match(settings, /Marie Horáková/)
     assert.match(settings, /nejste ve skupině/)
-    assert.match(settings, /ve skupině grafika@vednemesicnik\.test/)
+    assert.match(settings, /Na adrese grafika@vednemesicnik\.test/)
     assert.match(settings, />Zavřená</)
 
     let switched = await browser.post(`${CONTROLS_PATH}/google`, { as: 'outsider' })

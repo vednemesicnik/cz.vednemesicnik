@@ -14,7 +14,7 @@ description: |
   - Markup the design system already lays out: a `packages/ui` component's own `css()`, ported
     from the design system's `components/bundle.css`
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.tsx'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.tsx'
   - 'packages/ui/**/*.tsx'
 ---
 

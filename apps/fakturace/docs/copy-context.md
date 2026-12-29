@@ -1,0 +1,152 @@
+# Kontext pro copywriting
+
+Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
+čtení** — je to popis toho, co kód doopravdy dělá, a přepsat ho znamená přepsat aplikaci, ne text.
+
+Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
+každého vlákna**: jeho nářadí jsou nástroje `ask_*` a žádný z nich neotevírá soubor, takže cesta
+k němu by mu byla k ničemu. Co drží ve vlákně, je tedy otisk téhle chvíle — a když si všimneš, že
+něco tady nesedí s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
+
+## Co je to za aplikaci
+
+Fakturace pro spolek. Vystavuje faktury, posílá je odběratelům, hlídá, co je zaplacené a co
+uteklo. Uvnitř ji používají dva tři lidé, kteří spolek vedou.
+
+Texty ale nečte jen jeden druh člověka, a na tom hodně záleží:
+
+| Kde                               | Kdo to čte         | Jaký je to text                    |
+| --------------------------------- | ------------------ | ---------------------------------- |
+| obrazovka aplikace                | ten, kdo fakturuje | nástroj — smí být stručný a věcný  |
+| PDF faktury (`invoice-sheet.tsx`) | odběratel          | **doklad** — tón je formální       |
+| e‑mail s fakturou                 | odběratel          | **zpráva** — tón je lidský, krátký |
+
+Věta, která je správně na obrazovce, bývá špatně v dokladu a naopak. Otázka vždycky říká,
+o který ze tří případů jde; když to neříká, je to chyba otázky — zeptej se.
+
+## Termíny: co se nesmí přejmenovat
+
+Tohle nejsou slova, jsou to **jména věcí**. Každé z nich pojmenovává něco, co má v aplikaci
+svou obrazovku, svůj sloupec nebo svůj řádek na dokladu. Synonymum je rozpojí a od té chvíle
+jedna obrazovka mluví o něčem jiném než druhá.
+
+- **odběratel** — ten, komu fakturujeme. Ne „klient", ne „zákazník", ne „příjemce".
+- **dodavatel** — my. Nastavení spolku, které se otiskne na doklad.
+- **faktura** / **doklad** — nejsou totéž a nejde je prohodit: _faktura_ je záznam v aplikaci,
+  _doklad_ je ta věc, kterou drží odběratel v ruce. Když se mluví o tom, co je vytištěné a
+  neměnné, je to doklad.
+- **koncept** — faktura, která ještě nebyla vystavena. Ne „rozpracovaná", ne „návrh".
+- **vystavit** — účetní čin: spotřebuje číslo, zmrazí částky, rozjede splatnost.
+- **odeslat** — poslat to odběrateli. **Je to jiný čin než vystavit** a smí se stát o den
+  později, poštou, nebo vůbec.
+- **splatnost** — datum, ne počet dní (počet dní je jen nastavení, ze kterého datum vzniká).
+- **zaokrouhlení** — jak se sečtené řádky srovnají na částku k úhradě.
+- **položka** — jeden řádek faktury.
+- **upomínka** — připomenutí nezaplacené faktury.
+- **storno** — zrušení vystaveného dokladu.
+
+Když ti některý z těch termínů přijde špatný, **řekni to a pojmenuj ho**. Nevyměňuj ho potichu
+za lepší slovo — přejmenování termínu je změna aplikace, kterou musí někdo provést na všech
+místech naráz, a stojí za to ji udělat vědomě.
+
+Všechno ostatní je **slovní zásoba** a je volná: pořádek slov, spojky, jestli věta začíná
+slovesem, jestli je tam „prosím". Tam se ta práce odehrává.
+
+## Stavy faktury: přesná jména
+
+Faktura má v aplikaci právě jeden štítek, i když je pravda víc věcí naráz. Tohle jsou všechny
+(`app/domain/invoice.ts`):
+
+`Koncept` · `K odeslání` · `Odeslaná` · `Po splatnosti` · `Zaplacená` · `Částečně` ·
+`Přeplaceno` · `Nedoručeno` · `K opravě` · `Nedobytná` · `Storno` · `Opravný doklad`
+
+Doručení a platba mají svoje sady: `E‑mailem s PDF v příloze` / `Poštou` / `Osobně`, a
+zaokrouhlení `Na celé koruny` / `Na desetihaléře` / `Nezaokrouhlovat`.
+
+Tyhle řetězce jsou termíny. Věta, která o některém z nich mluví, ho **cituje přesně** — když
+štítek říká `Po splatnosti`, věta pod ním neříká „po termínu".
+
+## Co aplikace ví a co neví
+
+Tady vznikají chyby, kterých se tenhle celý postup bojí: **plynulé věty, které tvrdí něco, co
+aplikace nedělá.** Nepoznají se podle stylu, jen podle modelu. Tři skutečné případy, všechny
+z téhle aplikace:
+
+- _„Jednorázové faktury se nezaokrouhlují."_ — **vymýšlí entitu.** Nic takového jako jednorázová
+  faktura v datech není. Zaokrouhlení přichází z karty odběratele, takže faktura pro _uloženého_
+  odběratele nastaveného na `Nezaokrouhlovat` se taky nezaokrouhlí.
+- _„Zaokrouhlení se řídí nastavením odběratele."_ — **odporuje modelu.** Doklad si při vystavení
+  bere vlastní kopii; pozdější změna na kartě už se k němu nedostane.
+- _„— jednorázový odběratel —"_ — **tvrdí, co aplikace nemůže vědět.** Nic neříká, že tahle
+  strana bude fakturována jednou. Aplikace ví jen to, že faktura nemá vazbu na uložený záznam.
+
+Obecné pravidlo, ze kterého všechny tři plynou: **co je jednou vystavené, je zmrazené.**
+Dodavatel, odběratel, částky, zaokrouhlení i podpis se na doklad otisknou a pozdější změna
+v nastavení nebo na kartě se k nim nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo
+„aktualizuje", je skoro vždycky nepravda.
+
+_Zmrazené_ znamená „nic se nezmění samo", ne „nejde upravit". Fakturu `K odeslání` a fakturu
+`K opravě` jde výslovně upravit: číslo a datum vystavení zůstanou a uložení může založit **novou
+verzi dokladu**. Každá verze zůstává v aplikaci jako záznam toho, co v ní stálo. Soubor PDF je
+ale jeden a nové uložení ho přepíše — věta tedy smí mluvit o verzích, ne slibovat, že původní
+soubor zůstane.
+
+**Verze ani řádek v historii ale nevzniknou vždycky, a je to jedna a tatáž podmínka**: založí je
+jen změna toho, **co se na doklad tiskne** — odběratel a jeho adresa, IČO, DIČ, datum vystavení,
+splatnost, způsob úhrady, číslo objednávky, položky, zaokrouhlení a poznámka na faktuře. Formulář
+ale nese i pole, která se netisknou: _E‑mail pro odeslání_ a volbu _Doručení_. Uložení, které
+změnilo jen je — nebo nezměnilo nic — **verzi nezaloží a do historie nezapíše**. Věta, která
+vznik verze slibuje bez podmínky, je proto nepravda; to je chyba, kterou tenhle text sám nesl do 17. 9. 2026.
+
+Druhé pravidlo: **zaplaceno není stav dokladu.** Je to fakt o penězích, které dorazily, a může
+být napůl pravda (`Částečně`) i víc než pravda (`Přeplaceno`). Věta, která říká, že faktura
+„přejde do stavu zaplaceno", popisuje jinou aplikaci.
+
+## Hlas
+
+Aplikace mluví **neosobně a bez omluv**. Nemá já a nemá osobnost.
+
+- `Nepodařilo se uložit.` — ne `Nepodařilo se mi uložit.`
+- `Zatím není zaznamenaná žádná upomínka.` — ne `Zatím jsme neposlali žádnou upomínku.`
+  Nemá ani _my_: věta, kterou nejde říct bez mluvčího, není hláška aplikace.
+- `Vyplňte e‑mail — bez něj nelze fakturu odeslat.` — rozkaz, a za pomlčkou důvod.
+- `IČO musí mít osm číslic.` — konstatování, ne výtka.
+- `Datum splatnosti nemůže předcházet datu vystavení.`
+
+Z toho plyne zbytek:
+
+- **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, požadavek, server, validace, pole.
+  Člověk vyplňuje _e‑mail_, ne _pole e‑mail_.
+- **Důvod patří za pomlčku**, když věc bez něj nedává smysl. Ne do závorky a ne do druhé věty.
+- **Kratší vyhrává** a věta vyhrává nad souvětím — ale nikdy za cenu tvrzení, které není pravda.
+- Chybová věta říká, co udělat, ne co se stalo špatně. **Výjimka: když udělat nejde nic.**
+  Některé akty se odmítnou tak, že druhý pokus neexistuje — akt už je zapsaný a nejde vzít
+  zpět, nebo se doklad mezitím stornoval. Tam se rozkaz nevymýšlí: byl by to slib. Věta místo
+  toho řekne, co platí, a proč se to nedá obejít.
+
+## Formáty a typografie
+
+- Měna je koruna, píše se `Kč` za částkou s mezerou: `19 800 Kč`. Haléře patří na doklad a do
+  součtu, ke kterému se člověk chystá zavázat — nikdy do seznamu a do nadpisu.
+- Datum se **zobrazuje** jako `15. 8. 2026`, ale do formuláře se **zadává** jako `dd.mm.rrrr`,
+  a přesně tak to říká chybová hláška. Když věta o datu radí, co napsat, drží se druhého tvaru.
+- Pomlčka ve větě je **em dash** `—` s mezerami, ne spojovník.
+- V aplikaci se na pár místech používá **nezlomitelný spojovník** U+2011 (`e‑mail`). Je to
+  vědomé rozhodnutí pro konkrétní místa, ne obecné pravidlo. **Nenasazuj ho sám** — když si
+  myslíš, že tam patří, řekni to slovy. PDF i e‑mail sázejí Arial a ten ten znak nemusí mít.
+
+## Co v otázce nikdy nebude
+
+Žádná skutečná data. Jména odběratelů, adresy a částky v příkladech jsou vymyšlené, e‑maily
+končí na `external.test` a naše vlastní na `vednemesicnik.test`. Repozitář aplikace je veřejný a tohle je totéž pravidlo.
+
+Když v otázce uvidíš něco, co vypadá jako skutečný záznam, **je to nález** — řekni to.
+
+## Jak má vypadat odpověď
+
+- **Dvě nebo tři varianty**, ne jedna. U každé, co získává a co obětuje.
+- **Termín se smí napadnout, ale musí se pojmenovat** — a s důvodem.
+- Když věta nemůže být pravdivá a krátká zároveň, **řekni to** a nech rozhodnout; nevyber
+  potichu tu kratší.
+- Když otázka nenese kontext, který by odpověď rozhodl, **zeptej se** místo hádání. Odpověď
+  proti odhadu je horší než žádná, protože vypadá stejně dobře.

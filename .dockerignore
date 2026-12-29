@@ -33,6 +33,9 @@ apps/portal/db/*.sqlite-wal
 apps/ukoly/db/*.sqlite
 apps/ukoly/db/*.sqlite-shm
 apps/ukoly/db/*.sqlite-wal
+apps/fakturace/db/*.sqlite
+apps/fakturace/db/*.sqlite-shm
+apps/fakturace/db/*.sqlite-wal
 
 # Ignore local development files
 .idea
@@ -45,6 +48,7 @@ coverage
 tmp
 temp
 apps/publikace/tmp
+apps/fakturace/tmp
 
 # Ignore Docker files
 .dockerignore

@@ -68,6 +68,25 @@ describe('replyParts', () => {
     }
   })
 
+  it('folds an artworks request quoted under a reply, with the provider named in it or not', () => {
+    let greeting = ['Dobrý den,', 'prosíme vás o potvrzení souhlasu.']
+    let provider = 'Jako poskytovatele uvádíme vás: Jana Nováková, jana@external.test.'
+    let terms = ['Souhlas s užitím obrazových děl', 'Poskytovatel potvrzuje, že je oprávněn…']
+    for (let request of [
+      [...greeting, ...terms],
+      [...greeting, provider, ...terms],
+    ]) {
+      for (let headers of [OUTLOOK, SEZNAM]) {
+        let marked = [...headers, ...request].map((line) => `> ${line}`)
+        let parts = replyParts(['Souhlasím', '', ...marked, '', 'Ale ne.'].join('\n'))
+        assert.deepEqual(
+          parts?.map((part) => (part.kind === 'own' ? part.text : part.lineCount)),
+          ['Souhlasím', marked.length, 'Ale ne.'],
+        )
+      }
+    }
+  })
+
   it('hides no header the mail script left without a mark', () => {
     let typed = 'Předmět: Žádost o potvrzení souhlasu [k3x9] – ale bez třetího'
     let text = ['Souhlasím', ...OUTLOOK.slice(0, 4), typed, '> Dobrý den', 'Jana'].join('\n')

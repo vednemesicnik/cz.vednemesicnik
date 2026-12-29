@@ -443,7 +443,7 @@ describe('the groups in Settings', () => {
       let unknown = await save('account', 'neznama@vednemesicnik.test')
       assert.match(
         await unknown.text(),
-        /ověřování členství ve skupině neznama@vednemesicnik\.test/,
+        /Na adrese neznama@vednemesicnik\.test není žádná skupina\./,
       )
       let missing = await save('test', '')
       assert.match(await missing.text(), /Zadejte adresu skupiny\./)
@@ -504,8 +504,8 @@ describe('the groups in Settings', () => {
       )
       let browser = await signedIn(setup, MARIE)
       let settings = await (await browser.get(routes.admin.settings.index.href())).text()
-      assert.match(settings, /ověřování členství ve skupině zapomenuta@vednemesicnik\.test/)
-      assert.match(settings, /žádosti o\u00a0zkoušku nikdo nevidí/)
+      assert.match(settings, /Na adrese zapomenuta@vednemesicnik\.test není žádná skupina\./)
+      assert.match(settings, /Žádosti o\u00a0zkoušku teď nikdo nevidí\./)
     } finally {
       await setup.app.close()
     }

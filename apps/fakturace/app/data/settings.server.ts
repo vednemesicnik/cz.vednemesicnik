@@ -1,0 +1,84 @@
+import type { Database } from 'remix/data-table'
+
+import type { Settings } from '../domain/invoice.ts'
+import { DEFAULT_UNITS, readUnits } from '../domain/public/units.ts'
+import { type SettingsRow, settings as settingsTable } from './schema.generated.ts'
+import { supplierColumns, supplierFrom } from './supplier-columns.ts'
+import { readInTurn, writeInTurn } from './turn.server.ts'
+
+export type SettingsStore = {
+  getSettings(): Promise<Settings>
+  saveSettings(settings: Settings): Promise<Settings>
+}
+
+/**
+ * The units out of the JSON the column holds. One that cannot be read gives the defaults, so that a
+ * broken list of units does not close the whole app.
+ */
+function unitsFrom(stored: string): string[] {
+  try {
+    let parsed: unknown = JSON.parse(stored)
+    if (!Array.isArray(parsed)) return [...DEFAULT_UNITS]
+
+    let units = readUnits(parsed.filter((entry) => typeof entry === 'string'))
+    return units.length === 0 ? [...DEFAULT_UNITS] : units
+  } catch {
+    return [...DEFAULT_UNITS]
+  }
+}
+
+function settingsFrom(row: SettingsRow): Settings {
+  return {
+    invoice: {
+      dueDays: row.due_days,
+      emailTemplate: row.email_template,
+      footer: row.footer,
+      qrOnInvoice: row.has_payment_qr,
+      reminderTemplate: row.reminder_template,
+      vatNote: row.vat_note,
+    },
+    signingPersonId: row.signing_person_id,
+    supplier: supplierFrom(row),
+    units: unitsFrom(row.units),
+  }
+}
+
+export async function hasSettings(database: Database): Promise<boolean> {
+  return (await database.find(settingsTable, 1)) !== null
+}
+
+export async function readSettings(database: Database): Promise<Settings> {
+  let row = await database.find(settingsTable, 1)
+  if (row === null) throw new Error('The settings row is missing: the database was not prepared.')
+  return settingsFrom(row)
+}
+
+export async function writeSettings(transaction: Database, settings: Settings): Promise<void> {
+  await transaction.query(settingsTable).upsert({
+    due_days: settings.invoice.dueDays,
+    email_template: settings.invoice.emailTemplate,
+    footer: settings.invoice.footer,
+    has_payment_qr: settings.invoice.qrOnInvoice,
+    id: 1,
+    reminder_template: settings.invoice.reminderTemplate,
+    signing_person_id: settings.signingPersonId,
+    units: JSON.stringify(readUnits(settings.units)),
+    vat_note: settings.invoice.vatNote,
+    ...supplierColumns(settings.supplier),
+  })
+}
+
+export function createSettingsStore(database: Database): SettingsStore {
+  return {
+    getSettings() {
+      return readInTurn(database, readSettings)
+    },
+
+    saveSettings(next) {
+      return writeInTurn(database, async (transaction) => {
+        await writeSettings(transaction, next)
+        return readSettings(transaction)
+      })
+    },
+  }
+}
