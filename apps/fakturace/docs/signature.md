@@ -1,6 +1,6 @@
 # The signature
 
-One PNG per person, uploaded on Nastavení → Váš účet, printed above the issuer's name on the
+One PNG per person, uploaded on _Váš podpis_ (`/signature`), printed above the issuer's name on the
 documents that person issues. There is no organisation-wide signature and no fallback to one:
 a person with nothing uploaded issues documents with no signature.
 
@@ -13,7 +13,7 @@ The image is a row of `signatures`, keyed by the sha256 of its own content. Ever
 offers it holds the key and the original file name, never the image.
 
 ```
-  Váš účet                     app/domain/public/settings-form.ts
+  Váš podpis                   app/domain/public/settings-form.ts
   ┌──────────────┐             ┌───────────────────────────────────┐
   │ drop or pick │             │ readSignatureUpload()             │
   │ look at it   │──bytes────▶ │   non-empty · ≤ 500 kB · PNG magic│
@@ -61,7 +61,7 @@ Two different consumers need two different forms, and neither one dictates stora
      ▼                ▼
   browser           PDF (Apps Script)
   ────────          ─────────────────
-  GET /settings/signature/:key        signatureDataUrl(key, store)
+  GET /signature/:key                 signatureDataUrl(key, store)
   behind requireEditor()              → data:image/png;base64,…
   Cache-Control:                      built once, at render time
     private, max-age=31536000,
@@ -118,7 +118,7 @@ What the sheet prints follows three stages, and the last of them is nothing:
 
 Two consequences follow, and both are load-bearing:
 
-**Removing or replacing the signature never deletes the image.** Nastavení → Váš účet changes
+**Removing or replacing the signature never deletes the image.** _Váš podpis_ changes
 `people.signature_key` only. Every invoice issued while it was set still holds the old key, and
 deleting the bytes would blank the signature on documents the customer already has. The database
 refuses it as well: `issuing_parties.signature_key` refers to `signatures`. An image that neither a
@@ -144,5 +144,5 @@ every image an issued document refers to.
 | `app/data/issuing-parties.server.ts`       | the signature an issued document keeps, and `hashIssuer`  |
 | `app/domain/public/settings-form.ts`       | `readSignatureUpload` — whether bytes may be filed at all |
 | `app/domain/invoice.ts`                    | `SignatureImage` = `{ fileName, key }`                    |
-| `app/actions/settings/controller.tsx`      | upload, removal, and the serving route                    |
+| `app/actions/signature/`                   | the page, upload, removal, and the serving route          |
 | `app/actions/invoices/invoice-preview.tsx` | prints `invoice.issuer.signature`, never `settings`       |

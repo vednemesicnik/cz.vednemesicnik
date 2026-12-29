@@ -14,7 +14,7 @@ export type Person = {
   /** In lower case, and the only thing a sign-in is matched by. */
   email: string
   id: PersonId
-  /** *Vystavil* or *Vystavila*, chosen on Váš účet. `DEFAULT_ISSUER_LABEL` until somebody does. */
+  /** *Vystavil* or *Vystavila*, chosen on Váš podpis. `DEFAULT_ISSUER_LABEL` until somebody does. */
   issuerLabel: IssuerLabel
   signature: SignatureImage | null
 }

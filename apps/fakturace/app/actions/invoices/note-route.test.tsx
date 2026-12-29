@@ -225,7 +225,7 @@ describe('what a saved note answers', () => {
   for (let [name, from] of [
     ['another origin', 'https://external.test/invoices/issued'],
     ['a protocol-relative address', '//external.test/invoices/issued'],
-    ['a screen outside the section', '/settings/account'],
+    ['a screen outside the section', '/settings/invoicing'],
   ] as const) {
     it(`refuses ${name} and lands on the doklad`, async () => {
       let { invoice, router } = await anInvoice({ internalNote: '' })

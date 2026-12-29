@@ -61,7 +61,6 @@ async function hubHtml(nobodySigns = false): Promise<string> {
 
   return await pageHtml(
     <HubPage
-      appearance="Světlý"
       dueDays={settings.invoice.dueDays}
       editor={EDITOR}
       orgName={ORG}
@@ -116,7 +115,7 @@ describe('the rozcestník', () => {
     assert.equal([...html.matchAll(/href="\/settings"/g)].length, 1)
   })
 
-  it('opens all five sections', async () => {
+  it('opens all four sections', async () => {
     let html = await hubHtml()
 
     for (let path of [
@@ -124,7 +123,6 @@ describe('the rozcestník', () => {
       '/settings/invoicing',
       '/settings/email',
       '/settings/code-lists',
-      '/settings/account',
     ]) {
       assert.match(html, new RegExp(`href="${path}"`))
     }
@@ -132,14 +130,13 @@ describe('the rozcestník', () => {
 
   /*
    * What the rows report is the argument for the extra click: this is the only screen where the
-   * state of all five is visible at once.
+   * state of all four is visible at once.
    */
   it('carries live state and not just names', async () => {
     let html = await hubHtml()
 
     assert.match(html, /splatnost \d+ (den|dny|dní)/)
     assert.match(html, /\d+ (jednotka|jednotky|jednotek)/)
-    assert.match(html, />Světlý</)
   })
 
   /* No tabs and no column of sections: `9a` counts what a second navigation would cost —

@@ -92,13 +92,16 @@ reminder is written the same way, always by a person: none goes by itself. How m
 
 One page with a section for each topic, as in the other Remix apps: which Google group gets in, set
 by the deployment and only shown here; the organisation; invoicing (the account, the term, the
-footer, the QR code); the texts of the e-mails; the lists (subjects and units); the person's own
-account with their signature; the accountant's spreadsheet; and the background jobs. A long topic is
-a section with a sentence on its state and a link to its own page: the texts of the e-mails, the
-lists, one's own account and the jobs.
+footer, the QR code); the texts of the e-mails; the lists (subjects and units); the accountant's
+spreadsheet; and the background jobs. A long topic is a section with a sentence on its state and a
+link to its own page: the texts of the e-mails, the lists and the jobs.
 
-The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to five
-sections, with the person's appearance among them, and without the group, the list of subjects, the accountant's spreadsheet and the jobs.
+What belongs to one person is not here: their signature and the word printed before their name are on
+_Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
+switch of light and dark (#1976), the person's choice stands there too.
+
+The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to four
+sections, without the group, the list of subjects, the accountant's spreadsheet and the jobs.
 
 ## Decisions
 

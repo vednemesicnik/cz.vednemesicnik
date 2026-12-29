@@ -78,7 +78,7 @@ describe('the fake app', () => {
   it('takes an invoice from a draft to its correction, and keeps what left', async () => {
     let browser = aBrowser()
     await browser.signIn()
-    let token = await browser.csrfToken(routes.settings.account.href())
+    let token = await browser.csrfToken(routes.signature.index.href())
     let draft = (await fakeApp.repository.listInvoices(now().year)).find(
       ({ number }) => number === null,
     )
@@ -124,7 +124,7 @@ describe('the fake app', () => {
   it('has a sent invoice come back, which a run of the job then marks', async () => {
     let browser = aBrowser()
     await browser.signIn()
-    let token = await browser.csrfToken(routes.settings.account.href())
+    let token = await browser.csrfToken(routes.signature.index.href())
     let draft = (await fakeApp.repository.listInvoices(now().year)).find(
       ({ number }) => number === null,
     )

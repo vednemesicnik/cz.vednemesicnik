@@ -226,7 +226,7 @@ export const routes = route({
   },
 
   /*
-   * Five sections, one address each, and `10a` decides that rather than preference: it keeps
+   * Four sections, one address each, and `10a` decides that rather than preference: it keeps
    * one path per screen and the screen's own state in the query, and a settings section is
    * not the state of one screen — it has its own heading, its own content and its own way of
    * saving. So there is no `?section=`.
@@ -235,14 +235,9 @@ export const routes = route({
     /*
      * The rozcestník, and a screen rather than a redirect onto the first section: the panel
      * item needs an address that lights up, `Nastavení / …` needs a first crumb that opens,
-     * and this is the only place all five are visible at once.
+     * and this is the only place all four are visible at once.
      */
     index: get('/settings'),
-    /*
-     * The editor's own preferences — appearance, the signature, signing out. Nothing on it
-     * is typed into a field waiting for a button, so it has no `Uložit` at all.
-     */
-    account: get('/settings/account'),
     /*
      * The code lists — today the units the MJ column offers, tomorrow whatever else
      * turns out to be a list somebody maintains rather than a field somebody types.
@@ -260,30 +255,25 @@ export const routes = route({
     /* Who the association is — copied onto an invoice at the moment it is created. */
     organization: get('/settings/organization'),
     saveOrganization: post('/settings/organization'),
-    /*
-     * The named values that apply on the click instead of waiting for a button, behind one
-     * whitelisted key. One address for all of them even though they store themselves in
-     * different places — the theme in a cookie, QR platba in the settings row — because what
-     * they share is the shape: no validation to fail, nothing to lose by being written
-     * immediately, and a position that is its own confirmation.
-     *
-     * Two answers, because there are two callers. A submitted form needs somewhere to land
-     * and gets the redirect the key names. The island has already painted the choice and asks
-     * for `204` instead — which is what lets it tell a stored value from `requireEditor()`
-     * bouncing an expired session, since a fetch cannot see past a redirect it follows.
-     */
+    /* The QR code on an invoice, which applies on the click instead of waiting for a button.
+       `actions/preference-answer.ts` has the two answers it gives. */
     preference: post('/settings/preference'),
-    /* Under the account: what it writes belongs to the person, not to the association. */
-    signature: post('/settings/account/signature'),
+  },
+
+  /*
+   * What a person puts on the documents they issue (`9i`). Beside Settings and not under them:
+   * those are the association's, and everybody who issues has a signature.
+   */
+  signature: {
+    index: get('/signature'),
+    save: post('/signature'),
+    /** The word before the name and the theme, which apply on the click. */
+    preference: post('/signature/preference'),
     /*
-     * The signature's bytes, addressed by the sha256 they are stored under. A key can
-     * never point at different bytes than it did before, which is what makes the year
-     * of caching on the response honest rather than optimistic.
-     *
-     * Outside `/settings/account` and general on purpose: the preview of a document has to
-     * show the signature frozen onto it by whoever issued it, which is rarely the person
-     * looking.
+     * An image, addressed by the sha256 it is stored under, so an address never answers with
+     * different bytes. The preview of an invoice asks for the signature frozen onto it, which is
+     * rarely that of the person looking.
      */
-    signatureImage: get('/settings/signature/:key'),
+    image: get('/signature/:key'),
   },
 })

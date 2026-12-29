@@ -681,7 +681,7 @@ export type InvoiceDefaults = {
 }
 
 /**
- * The signature printed above the issuer's name, uploaded on Váš účet and belonging to
+ * The signature printed above the issuer's name, uploaded on Váš podpis and belonging to
  * the person who uploaded it — there is no organisation-wide one.
  *
  * A reference rather than the image: the sha256 of its bytes, under which the image is kept

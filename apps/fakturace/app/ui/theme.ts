@@ -36,12 +36,6 @@ export function parseTheme(raw: string | null | undefined): ThemeChoice | undefi
 /**
  * The three choices, in the words they are offered in.
  *
- * Here rather than in the switch that draws them, because two screens name the same choice:
- * the switch on the account, and the rozcestník's row saying which one is in force. Two
- * copies would mean relabelling one and leaving the other saying something nobody can find
- * on the control it describes — the argument `couldNotSave` makes for its half of the same
- * problem.
- *
  * `system` is not a `ThemeChoice`: it is the word the form posts to mean "no choice", and
  * the action turns anything it does not recognise into an expired cookie.
  */
@@ -50,8 +44,3 @@ export const THEME_OPTIONS = [
   { label: 'Tmavý', value: 'dark' },
   { label: 'Podle systému', value: 'system' },
 ]
-
-/** What the chosen theme is called, for a screen that reports it rather than sets it. */
-export function themeLabel(choice: ThemeChoice | undefined): string {
-  return THEME_OPTIONS.find((option) => option.value === (choice ?? 'system'))!.label
-}

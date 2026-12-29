@@ -109,7 +109,7 @@ describe('resolveFrame', () => {
     form.append('intent', 'upload')
 
     let recorded = await withFetch(html(200), () =>
-      resolveFrame('/settings/account/signature', {
+      resolveFrame('/signature', {
         encType: 'multipart/form-data',
         formData: form,
         method: 'post',
