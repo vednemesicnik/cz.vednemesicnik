@@ -305,6 +305,46 @@ describe('the customer and the issuer of an imported invoice', () => {
     ])
   })
 
+  it('is nobody when an IČO has more customers than one, or is no IČO', async () => {
+    let { importSheets, repository } = await openImport()
+    let alike = customer({ identificationNumber: '10000022', name: 'Škola' })
+    await repository.createCustomer(alike, EDITOR_NAME)
+    let odd = customer({ identificationNumber: '-', name: 'Petr Uložený' })
+    await repository.createCustomer(odd, EDITOR_NAME)
+    let numbers = ['2027001', '2027002', '2027003', '2027004']
+    let report = await importSheets({
+      Faktury: [
+        invoiceCells('2027001', { IČO: '10000022', Odběratel: 'Pobočka A' }),
+        invoiceCells('2027002', { IČO: '10000022', Odběratel: 'Pobočka B' }),
+        invoiceCells('2027003', { IČO: '10000022', Odběratel: 'Zrušená pobočka' }),
+        invoiceCells('2027004', { IČO: '-', Odběratel: 'Jan Jednorázový' }),
+      ],
+      Odběratelé: [
+        customerCells({ IČO: '10000022', Název: 'Pobočka A' }),
+        customerCells({ IČO: '10000022', Název: 'Pobočka B' }),
+      ],
+      Položky: numbers.map((number) => itemCells(number)),
+    })
+
+    assert.equal(report.addedCustomers, 0)
+    assert.deepEqual(
+      (await repository.listInvoices(2027)).map(({ customerId }) => customerId),
+      [null, null, null, null],
+    )
+    assert.deepEqual(
+      report.notices.map(({ column, row, sheet }) => `${sheet} ${row} ${column}`),
+      [
+        'Faktury 5 IČO',
+        'Odběratelé 2 Název',
+        'Odběratelé 3 Název',
+        'Faktury 2 Odběratel',
+        'Faktury 3 Odběratel',
+        'Faktury 4 Odběratel',
+        'Faktury 5 Odběratel',
+      ],
+    )
+  })
+
   it('may be known to Fakturace before', async () => {
     let { importSheets, repository } = await openImport()
     let when = Temporal.Instant.from('2027-01-31T10:00:00Z')

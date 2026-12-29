@@ -48,7 +48,10 @@ function readItem(sheetRow: SheetRow, notices: Finding[], problems: Finding[]): 
 
   let difference = Math.abs(lineTotal(quantity, unitPrice) - total)
   if (difference > toleranceOf(quantity, unitPrice)) {
-    reader.refuse('Celkem', 'it is not the quantity times the price. Are both shown whole?')
+    reader.refuse(
+      'Celkem',
+      'it is not the quantity times the price. Show both whole, the quantity with three decimal places.',
+    )
     return null
   }
   if (difference > ROUNDING) {

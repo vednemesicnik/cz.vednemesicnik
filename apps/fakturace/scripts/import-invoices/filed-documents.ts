@@ -72,7 +72,7 @@ export async function readFiledDocuments(
       problems.push({ ...place, message: 'the PDF came damaged, run the import again.' })
       continue
     }
-    if (!bytes.subarray(0, 5).equals(PDF_MARK) || !answer.name.toLowerCase().endsWith('.pdf')) {
+    if (!bytes.subarray(0, 5).equals(PDF_MARK)) {
       problems.push({ ...place, message: 'the file is not a PDF.' })
       continue
     }

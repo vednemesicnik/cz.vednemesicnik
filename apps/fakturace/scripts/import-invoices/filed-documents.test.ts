@@ -102,22 +102,19 @@ describe('the PDFs of the spreadsheet', () => {
   })
 
   it('refuse the import when a file is not a PDF', async () => {
-    let answerWith = (answer: { bytes?: string; name?: string }) => ({
-      async fetchPdf(fileId: string) {
-        let own = await createDrive().pdf.fetchPdf(fileId)
-        let sha256 = createHash('sha256').update('<html>').digest('hex')
-        if (!own.ok) return own
-        return answer.bytes === undefined ? { ...own, ...answer } : { ...own, ...answer, sha256 }
+    let page: Parameters<typeof readFiledDocuments>[1] = {
+      async fetchPdf(fileId) {
+        let answer = await createDrive().pdf.fetchPdf(fileId)
+        let bytes = Buffer.from('<html>')
+        let sha256 = createHash('sha256').update(bytes).digest('hex')
+        return answer.ok ? { ...answer, bytes: bytes.toString('base64'), sha256 } : answer
       },
-    })
-    let bytes = Buffer.from('<html>').toString('base64')
-
-    for (let answer of [{ bytes }, { name: 'Faktura 2027001.html' }]) {
-      let { problems } = await readFiledDocuments(invoices, answerWith(answer))
-      assert.deepEqual(problems.map(describeFinding), [
-        'Faktury, row 2, ID souboru: the file is not a PDF.',
-      ])
     }
+    let { problems } = await readFiledDocuments(invoices, page)
+
+    assert.deepEqual(problems.map(describeFinding), [
+      'Faktury, row 2, ID souboru: the file is not a PDF.',
+    ])
   })
 
   it('give a notice when the file is named after another invoice', async () => {

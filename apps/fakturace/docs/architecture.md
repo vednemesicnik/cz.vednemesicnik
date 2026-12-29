@@ -95,7 +95,9 @@ the invoices back and compares their counts and totals by year and state with th
 
 **It only adds.** An invoice whose number is here already, and a customer whose name or IČO is, stay
 as they are, so a second run is safe. Only a customer without an IČO who has been renamed here since
-would come twice. A difference that came after the first import shows in the totals.
+would come twice. Where one IČO has more customers, such as two branches of a school, and Fakturace
+knows it under another name, none is added and their invoices stay under nobody: the script names the
+rows, and the customers are added by hand. A difference that came after the first import shows in the totals.
 
 **The amounts are read as the cells show them.** Before the export the columns with amounts get two
 decimal places, or a price of 100,50 comes out as 101; the script gives a notice when a whole column
