@@ -208,6 +208,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let page = await textOf(jakub.get(show))
     let day = Temporal.PlainDate.from(inDays(7))
     assertSays(page, cancelledDateText(`${longDay(day)} ${day.year}, 18:00–19:30`))
+    assert.doesNotMatch(page, /<p data-detail-header-facts/)
     assert.match(page, new RegExp(CHOSEN_LABELS.moved))
     assert.doesNotMatch(page, /hlasovalo/)
     assert.match(page, /hlasy ostatních vidíte jen vy/)

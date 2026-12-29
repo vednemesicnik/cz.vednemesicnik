@@ -205,9 +205,12 @@ export async function moveSlot(slot: string, startsAt = yesterday()): Promise<vo
   await onDatabase((database) => database.update(slots, slot, { starts_at: startsAt }))
 }
 
-/** A sentence as the page writes it, with `tied`'s non-breaking spaces as plain ones. */
+/**
+ * A sentence as the page writes it, without what only keeps a line from breaking: `tied`'s spaces
+ * are plain ones and the word joiner of a meeting's hours is left out.
+ */
 export function plain(sentence: string): string {
-  return sentence.replaceAll('\u00a0', ' ')
+  return sentence.replaceAll('\u00a0', ' ').replaceAll('\u2060', '')
 }
 
 /** Yesterday at 18:00 on the association's clock, as a slot or an event stores it. */
@@ -299,7 +302,7 @@ export async function leaveEmails(key: string, left: number): Promise<void> {
 
 /** Whether `html` has `sentence`, its non-breaking spaces as plain ones. */
 export function assertSays(html: string, sentence: string): void {
-  assert.ok(html.includes(plain(sentence)), `the page says: ${plain(sentence)}`)
+  assert.ok(plain(html).includes(plain(sentence)), `the page says: ${plain(sentence)}`)
 }
 
 /** A guest's vote as the page draws it, with the name field. */

@@ -195,6 +195,9 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
 
     let own = plain(await textOf(jakub.get(show)))
     assert.match(own, /, 18:00–19:30</)
+    /* The facts stand under the date, not in the header above it. */
+    assert.doesNotMatch(own, /<p data-detail-header-facts/)
+    assert.match(own, /, 18:00–19:30<\/p><\/div><p [^>]*>[^<]* pozvan/)
     assert.ok(own.includes(plain(CONFIRMED_TEXT.openCalendar)))
     assert.ok(own.includes(plain(CONFIRMED_TEXT.openMeet)))
     assert.doesNotMatch(own, /mění v Kalendáři Google/)
