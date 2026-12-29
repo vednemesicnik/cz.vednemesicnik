@@ -12,7 +12,7 @@ import { EMAIL_COLORS } from './email-colors.ts'
 const TABLE = '<table role="presentation" cellpadding="0" cellspacing="0" border="0"'
 
 const PARAGRAPH_STYLES = {
-  /** The line that names the card or the list right under it. */
+  /** The line that names the card, the list or the button right under it. */
   label: 'margin:0 0 8px;font-size:15px;line-height:1.6',
   /** About the message itself, such as how long a link works. */
   small: 'margin:0 0 16px;font-size:13px;line-height:1.6',
@@ -61,7 +61,10 @@ const CARD_STYLE = [
   `font-family:${EMAIL_FONT_FAMILY};font-size:15px;line-height:1.6;overflow-wrap:anywhere`,
 ].join(';')
 
-/** A paragraph of a card: its HTML, or a record the text lists, which is indented. */
+/**
+ * A paragraph of a card: its HTML, or a record the text lists, which is indented. What a person
+ * typed comes through `typedParagraphs`, or escaped.
+ */
 export type CardParagraph = string | { record: string }
 
 /**

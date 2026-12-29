@@ -10,14 +10,15 @@ import { describe, it } from 'remix/test'
  */
 const OWN_PARTS: [string, RegExp][] = [
   ['a colour', /#[0-9a-f]{3,8}\b|\brgba?\(/i],
+  ['a card', /\bcard(?:Ground|Line|Text)\b/],
   ['a button', /<a\b[^>]*\bstyle=/],
-  ['a paragraph', /margin:0 0 (?:16px;font-size:1[35]|8px;font-size:15)px;line-height:1\.6/],
+  ['a paragraph', /margin:0 0 (?:8|16)px;font-size:1[345]px;line-height:1\.6/],
 ]
 
 const DIRECTORY = fileURLToPath(new URL('.', import.meta.url))
 
 describe('the e-mails of Publikace', () => {
-  it('write no colour, button or paragraph of their own', () => {
+  it('write no colour, card, button or paragraph of their own', () => {
     let files = readdirSync(DIRECTORY).filter(
       (name) => name.endsWith('.ts') && !name.includes('test'),
     )

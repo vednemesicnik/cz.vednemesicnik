@@ -6,17 +6,17 @@
 ## Context
 
 Since 18 November 2026 Publikace set the licence and the editorial clause apart by a border alone,
-with no ground, because a mail client in dark mode repaints what an e-mail colours. Žádosti and
-Schůzky set a person's reason on a tinted ground at the same time, so the same part looked
-different in each app, and Publikace built its frame twice. #1965 drew one card for all of them in
-the design system (`EmailMessage`).
+with no ground, because a mail client in dark mode repaints what an e-mail colours. Žádosti sets
+a person's reason on a tinted ground, so the same part looked different in each app, and Publikace
+built its frame twice. #1965 drew one card for all of them in the design system (`EmailMessage`).
 
 ## Outcome
 
 - **An e-mail sets no colour of text or ground, except on two filled areas**: the card and the
   primary button. Each sets its ground and its text's colour on the same element, so the pair stays
   readable whether a client keeps it, turns it or drops it. The one text with a colour and no ground
-  is the message quoted under an answer (`13h`), greyed as mail clients grey one.
+  is the message quoted under an answer (`13h`), greyed as mail clients grey one. Fakturace's
+  invoice e-mail follows the invoice's own drawing and stays outside this.
 - **The card is a table with one cell.** The cell carries the ground, the text's colour and the
   padding, because Outlook for Windows ignores a padding elsewhere. A contract and a person's
   reason use the same one.

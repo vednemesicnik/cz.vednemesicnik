@@ -31,7 +31,7 @@ function message() {
       {
         author: 'Ondřej "Beneš" <b>',
         pdfHash: HASH,
-        source: 'https://unsplash.com/photos/skolni-jidelna-obed-7Hk2pQ',
+        source: 'Kniha <b>Obrazy</b>, s. 12',
         storedName: `${'3'.repeat(64)}.jpg`,
       },
     ],
@@ -52,11 +52,11 @@ const WHOLE_REQUEST = [
   'Žádost o potvrzení souhlasu s užitím obrazových děl ke článku „Obědy <v> jídelně“ –',
   'VDM_2026_5 [20261118T134500] Dobrý den, v~souvislosti s~připravovanou publikací vašich',
   'obrazových děl v~časopisu Vedneměsíčník vás prosíme o~potvrzení níže uvedeného souhlasu',
-  's~jejich užitím. Jako poskytovatele uvádíme vás: Eva z Prahy , eva.prazska@external.test.',
+  's~jejich užitím. Jako poskytovatele uvádíme vás: Eva z Prahy, eva.prazska@external.test.',
   'Pokud jméno není vaše nebo je v~něm chyba, napište nám to do odpovědi místo „Souhlasím“.',
   'Po odeslání formuláře už jméno nejde opravit. Souhlas s~užitím obrazových děl Poskytovatel',
   'potvrzuje, že je oprávněn udělit licenci k~užití následujících obrazových děl určených',
-  'k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_5 : 1.',
+  'k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_5: 1.',
   '3333333333333333333333333333333333333333333333333333333333333333.jpg Autor: neuveden',
   'Zdroj: https://external.test/fotky?id=1&v=2 Ověřovací otisk přílohy:',
   'f27d03217672c1b563f228ed4f148afa4754d20a1fbdf9f46b4192f57fdba81d 2.',
@@ -80,7 +80,7 @@ const WHOLE_REQUEST = [
   'trvání majetkových autorských práv k~dílům. Potvrzení souhlasu bude redakcí uchováno jako',
   'doklad o~udělení licence. Přílohy tohoto e-mailu s~náhledy děl tvoří nedílnou součást',
   'tohoto souhlasu. Prosím, potvrďte souhlas odpovědí na tento e-mail jediným slovem',
-  '„Souhlasím“ . Takovou odpověď zpracujeme automaticky, jiné znění vyžaduje ruční kontrolu.',
+  '„Souhlasím“. Takovou odpověď zpracujeme automaticky, jiné znění vyžaduje ruční kontrolu.',
   'Pokud máte dotaz nebo připomínku, napište je do odpovědi. Děkujeme. Vedneměsíčník Máte',
   'dotaz? Odpovězte na tento e-mail. Vedneměsíčník, z. s. IČO: 22851356 Tento e-mail jste',
   'obdrželi na základě nahrání obrazových děl pro Vedneměsíčník.',
@@ -131,6 +131,7 @@ describe('the consent request', () => {
   it('writes the terms as the script does, a missing author as neuveden, and the house ending', () => {
     let html = message().htmlBody
     assert.ok(html.includes('Autor: Ondřej &quot;Beneš&quot; &lt;b&gt;'))
+    assert.ok(html.includes('Kniha &lt;b&gt;Obrazy&lt;/b&gt;, s. 12'))
     assert.ok(!html.includes('<b>'))
     assert.ok(visibleText(html).includes(`Ověřovací otisk přílohy: ${HASH}`))
     assert.ok(html.includes('IČO 22851356, bezúplatnou nevýhradní licenci'))

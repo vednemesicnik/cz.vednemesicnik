@@ -34,19 +34,19 @@ const SUBJECT =
 const OPENINGS = {
   first: [
     'Dobrý den, zasíláme vám finální verzi díla „Kavárna <v> knihovně & „u nás““ určeného',
-    'k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6 . Prosíme vás',
+    'k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6. Prosíme vás',
     'o~prostudování zaslaného dokumentu a~potvrzení následující redakční doložky.',
   ].join(' '),
   replacesEarlier: [
     'Dobrý den, zasíláme vám novou finální verzi díla „Kavárna <v> knihovně & „u nás““',
-    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6 . Pokud vám',
+    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6. Pokud vám',
     'přišla dřívější žádost, už na ni prosím neodpovídejte. Prostudujte si prosím přiloženou',
     'novou verzi a~potvrďte následující redakční doložku odpovědí na tento e-mail, i~pokud',
     'jste s~dřívější verzí už souhlasili.',
   ].join(' '),
   replacesAgreed: [
     'Dobrý den, zasíláme vám novou finální verzi díla „Kavárna <v> knihovně & „u nás““',
-    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6 . Váš předchozí',
+    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6. Váš předchozí',
     'souhlas se vztahuje k~dřívější verzi. Prostudujte si prosím přiložené PDF a~potvrďte',
     'následující redakční doložku odpovědí na tento e-mail.',
   ].join(' '),
@@ -70,7 +70,7 @@ const CLAUSE_AND_ENDING = [
   'souhlasí s~uvedením svého jména ve tvaru: „Tereza "Terka" Vlková“ Licence se poskytuje',
   'bez územního omezení a~na dobu trvání majetkových autorských práv k~dílu. Potvrzení',
   'souhlasu bude redakcí uchováno jako doklad o~udělení licence. Prosím, potvrďte souhlas',
-  'odpovědí na tento e-mail jediným slovem „Souhlasím“ . Takovou odpověď zpracujeme',
+  'odpovědí na tento e-mail jediným slovem „Souhlasím“. Takovou odpověď zpracujeme',
   'automaticky, jiné znění vyžaduje ruční kontrolu. Pokud máte dotaz nebo připomínku,',
   'napište je do odpovědi. Děkujeme. Vedneměsíčník Máte dotaz? Odpovězte na tento e-mail.',
   'Vedneměsíčník, z. s. IČO: 22851356 Tento e-mail jsme vám poslali, protože tato adresa je',

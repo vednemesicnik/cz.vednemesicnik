@@ -1,5 +1,5 @@
 /**
- * Every colour an e-mail of the apps sets, by what it is for. A mail client reads neither a
+ * Every colour an e-mail built from these parts sets, by what it is for. A mail client reads neither a
  * stylesheet nor a custom property, so a token of the design system stands here by its value, and
  * `email-colors.test.ts` holds each to `packages/ui/ds/tokens.json`.
  *
