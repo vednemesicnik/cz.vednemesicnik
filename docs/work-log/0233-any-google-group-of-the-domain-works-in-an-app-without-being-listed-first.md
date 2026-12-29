@@ -19,7 +19,7 @@ group at a time, and the list already held the group of all members.
 - **An unknown group now means there is no group at that address**: a typing mistake, a deleted or
   renamed group, or an account's address. The service does not tell which, so the apps do not guess.
 - **Settings say that and ask for the address to be checked**, in one wording of the server kit,
-  `unknownGroupMessage()`. The second sentence, each app's own, says what holds now, since checking
+  `unknownGroupMessage()`. The sentence after it, each app's own, says what holds now, since checking
   the address changes nothing by itself.
 - **How the apps treat the answers stays**: a no, an unknown group and an outage are three things, and
   where the note stands and when it is asked is still log 0227.

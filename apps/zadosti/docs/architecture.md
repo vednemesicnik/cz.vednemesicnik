@@ -98,7 +98,7 @@ administrator's right ([product.md](product.md#purpose)).
 | Identity                                             | Used for                                                    | Never used for                          |
 | ---------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
 | The signed-in person (administrator or decider)      | proving who they are (OAuth code flow + PKCE, userinfo)     | any Google API call                     |
-| The membership script (signed envelope)              | whether an address is in a kind's group                     | anything else                           |
+| The membership script (its secret in the body)       | whether an address is in a kind's group                     | anything else                           |
 | The applicant's contact address, proven by a code    | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
 | `zadosti@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
 | `zadosti.app@`, the app's Google account (#1807)     | Drive and Sheets: filing an admission (#1808)               | signing in; e-mails; the directory      |

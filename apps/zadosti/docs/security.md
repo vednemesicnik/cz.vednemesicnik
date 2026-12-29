@@ -307,11 +307,13 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   and both APIs read it, and nothing else decides. For an address it says whether it is the
   administrator and, per kind, _decides_, _not_ or _unknown_. The administrator decides the account
   kind always, and another kind only through its group: being the administrator opens no other
-  queue. A group is asked of the membership script, in the estate's signed envelope, through the
-  server kit's group answers: a yes or a no is kept 10 minutes from when it was asked, and asked
-  again in the background from 5 on; a failure is kept 1 minute, never in place of a yes or a no
-  that still holds. A group the
-  script does not know counts as no; only a failure is _unknown_.
+  queue. A group is asked of the membership script, with the script's secret in the body over
+  HTTPS, through the server kit's group answers: a yes or a no is kept 10 minutes from when it was
+  asked, and asked again in the background from 5 on; a failure is kept 1 minute, never in place of a
+  yes or a no that still holds. A group the script does not know counts as no; only a failure is
+  _unknown_. The script answers about any group of the domain, so a leaked secret could ask about
+  each, one address and one group at a time, but could list neither groups nor members; the remedy is
+  a new secret in the script and in every app that calls it.
 - **A kind not decided is not there**: its queue, its requests' pages and every action on them
   answer 404 and write nothing, so a member of one group learns nothing of another kind, not even
   that its request exists. **An uncertain answer shows nothing**: the queue and the request's page

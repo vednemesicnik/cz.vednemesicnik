@@ -154,7 +154,7 @@ about any group of the domain and keeps no list of them, so the secret is the on
 holds a leaked one can ask whether an address is in a group, one address and one group at a time, and
 learns the group's name and a member's name; it lists no groups and no members and changes nothing.
 The remedy is a new secret in the script and in every app that calls it. Saving a section whose group
-is not on the domain is refused, and a group deleted later is flagged on its row in Settings (`20a`),
+is not on the domain is refused, and a group deleted later is flagged on its row in Settings (`20d`),
 since such a section opens to nobody.
 
 ### Startup and configuration

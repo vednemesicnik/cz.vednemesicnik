@@ -98,8 +98,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   `zadosti.app@` in Settings (`app/actions/admin/settings/account/`, #1807), and an admission is
   filed as it (#1808); the mechanism is the server kit's `app-account/`. E-mails go
   from another account, the mailbox `zadosti@`, through the mail
-  service deployed under it (`GAS_MAIL_SEND_URL`), and the app asks the membership script
-  (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
+  service deployed under it (`GAS_MAIL_SEND_URL`), in the estate's signed envelope, and the app asks
+  the membership script (`GAS_GROUP_MEMBERSHIP_URL`) about groups with its secret in the body.
 - **Two kinds of visitor, and other apps.** An applicant uses a public form (`/form/account`,
   `/form/donation`, `/form/enrolment`, `/form/membership`) with no sign-in and proves the contact address by a code. A decider signs in with Google on
   `AUTHORIZED_DOMAIN` and must decide at least one kind: the administrator `ADMIN_EMAIL` names,

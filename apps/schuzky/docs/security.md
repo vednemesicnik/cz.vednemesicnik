@@ -378,8 +378,13 @@ meeting's event.
 | Google OAuth client ID and secret                          | `fly secrets`                                    |
 | `TOKEN_KEY` (encrypts the app account's refresh token)     | `fly secrets`                                    |
 | `SESSION_SECRET`                                           | `fly secrets`                                    |
-| Signing keys of the membership script and the mail service | `fly secrets` and the scripts' Script Properties |
+| Secret of the membership script (sent in the body)         | `fly secrets` and the script's Script Properties |
+| Signing key of the mail service                            | `fly secrets` and the script's Script Properties |
 | `ZADOSTI_STATUS_SECRET` (signs the status call to Žádosti) | `fly secrets` of both apps, the same value       |
 | `SOURCE_SECRET_PORTAL` (proves Portál's question)          | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.
+
+The membership script answers about any group of the domain, so a leaked secret could ask about each,
+one address and one group at a time, but could list neither groups nor members; the remedy is a new
+secret in the script and in every app that calls it.
