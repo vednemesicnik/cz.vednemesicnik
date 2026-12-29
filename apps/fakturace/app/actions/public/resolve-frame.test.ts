@@ -81,7 +81,7 @@ describe('resolveFrame', () => {
   })
 
   it('asks for HTML, because one route answers two ways', async () => {
-    let recorded = await withFetch(html(200), () => resolveFrame('/settings/preference'))
+    let recorded = await withFetch(html(200), () => resolveFrame('/signature/preference'))
 
     assert.equal(new Headers(recorded.init?.headers).get('Accept'), 'text/html')
   })
@@ -92,7 +92,7 @@ describe('resolveFrame', () => {
     form.append('value', 'dark')
 
     let recorded = await withFetch(html(200), () =>
-      resolveFrame('/settings/preference', {
+      resolveFrame('/signature/preference', {
         encType: 'application/x-www-form-urlencoded',
         formData: form,
         method: 'post',

@@ -12,7 +12,7 @@ import { createRouter } from 'remix/router'
 import { createSessionStorage, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
-import { createSignatureStore } from '../../data/signatures.server.ts'
+import type { SignatureStore } from '../../data/signatures.server.ts'
 import { openTestDatabase } from '../../data/test-repository.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
@@ -75,12 +75,12 @@ async function testRouter() {
       csrf(),
       loadTestEditor(repository),
       loadRepository(repository),
-      /* Never read here — the settings controller touches neither. They are in the stack
+      /* Never read here — the settings controller touches none of them. They are in the stack
          because `AppContext` is what the controller is typed against, and a stack missing
          an entry cannot be handed one. */
       loadDocuments({} as InvoicePdf),
       loadMail({} as MailSend),
-      loadSignatures(createSignatureStore(database)),
+      loadSignatures({} as SignatureStore),
       catchProblems(),
       takeToasts(),
       loadTheme(testThemeCookie),
@@ -248,12 +248,11 @@ describe('choosing QR platba', () => {
   })
 
   /*
-   * The failure the island could not otherwise see, and the one that shipped for an hour.
-   * A session with nobody in it still carries a CSRF token, so the POST gets past
-   * `csrf()` and is turned away by `requireEditor()` — with a **303**, the same status
-   * the success path used to answer with. Asking for a 204 is what makes these two
-   * distinguishable to a `fetch`, and refusing to follow the redirect is what keeps the
-   * sign-in page it points at from reporting `ok` on its behalf.
+   * The failure the island could not otherwise see. A session with nobody in it still carries a
+   * CSRF token, so the POST gets past `csrf()` and is turned away by `requireEditor()` — with a
+   * **303**, the same status a submitted form gets for a stored choice. Asking for a 204 is what
+   * makes these two distinguishable to a `fetch`, and refusing to follow the redirect is what
+   * keeps the sign-in page it points at from reporting `ok` on its behalf.
    */
   it('turns a session with no editor away with a redirect, never a 204', async () => {
     let router = await testRouter()

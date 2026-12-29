@@ -100,7 +100,7 @@ What belongs to one person is not here: their signature and the word printed bef
 _Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
 switch of light and dark (#1976), the person's choice stands there too.
 
-The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to four
+The canvas draws Nastavení as one page, and the code follows in #1954. Until then it is a signpost to four
 sections, without the group, the list of subjects, the accountant's spreadsheet and the jobs.
 
 ## Decisions
