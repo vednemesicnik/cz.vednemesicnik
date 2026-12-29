@@ -246,7 +246,7 @@ describe("the app's own router", () => {
       let draft = (await repository.listInvoices(now().year)).find(({ number }) => number === null)
       assert.ok(draft, 'the made-up invoices no longer hold a draft')
 
-      let token = await browser.csrfToken(routes.settings.account.href())
+      let token = await browser.csrfToken(routes.signature.index.href())
       let issued = await browser.post(routes.invoices.issue.href({ id: draft.id }), {
         _csrf: token,
       })
@@ -256,7 +256,7 @@ describe("the app's own router", () => {
       let filed = app.services.documents.get(`${number}.html`)?.bytes.toString('utf8') ?? ''
       assert.ok(filed.includes(`data:image/png;base64,${Buffer.from(image).toString('base64')}`))
 
-      let shown = await browser.get(routes.settings.signatureImage.href({ key }))
+      let shown = await browser.get(routes.signature.image.href({ key }))
       assert.equal(shown.status, 200)
     } finally {
       await app.close()

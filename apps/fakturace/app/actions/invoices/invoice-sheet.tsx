@@ -703,7 +703,7 @@ export function InvoiceSheetDocument(handle: Handle<InvoiceSheetProps>) {
       signature === null
         ? null
         : pdf === undefined
-          ? routes.settings.signatureImage.href({ key: signature.key })
+          ? routes.signature.image.href({ key: signature.key })
           : pdf.signatureDataUrl
 
     let pages = paginateSheet(invoice, draftSheet)

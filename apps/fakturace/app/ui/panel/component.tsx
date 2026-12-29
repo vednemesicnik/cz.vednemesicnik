@@ -18,12 +18,14 @@ import { NavLink } from './nav-link.tsx'
  * - it carries only navigation that works. Nothing greyed out and "coming soon";
  * - the account sits at the bottom of the panel, never in a top bar, and never
  *   with the person's Google photo — an initial in a circle;
- * - the way out sits under the account, as a third row: a quiet link, not a nav item,
- *   and it asks before it acts rather than signing out on the click.
+ * - the person's own page, _Váš podpis_, sits under their name and not among the sections, which
+ *   are the association's work (`9i`);
+ * - the way out is the last row: a quiet link, not a nav item, and it asks before it acts rather
+ *   than signing out on the click.
  */
 
 /** Which nav item is current. `null` for pages outside the tab set (preview, sign-in). */
-export type PanelSection = 'customers' | 'invoices' | 'settings' | null
+export type PanelSection = 'customers' | 'invoices' | 'settings' | 'signature' | null
 
 /** Shown under the wordmark when the caller has no settings loaded to pass a real one. */
 const DEFAULT_ORG = 'Vedneměsíčník, z. s.'
@@ -122,8 +124,8 @@ const brandOrgStyle = css({
 })
 
 /*
- * Two rows stacked: the person on one line and the way out under them, starting back at
- * the panel's own inset rather than indented past the avatar.
+ * Rows stacked: the person on one line and their two links under them, starting back at the
+ * panel's own inset rather than indented past the avatar.
  *
  * A column, not the grid this used to be, because the identity row is where the last 9 px
  * of the inset has to live — the avatar cannot carry it itself, the sign-out dialog shows
@@ -163,27 +165,23 @@ const accountEmailStyle = css({
   whiteSpace: 'nowrap',
 })
 
+/* One under the other with nothing between them: each brings its own padding. */
+const accountLinksStyle = css({
+  alignItems: 'start',
+  display: 'flex',
+  flexDirection: 'column',
+})
+
 /*
- * The design's `.sb a.out`, and the one place the panel's four links part company.
+ * The two links under the person's name, quieter than the sections above: their hover is
+ * typographic, with no wash, which would read as a fourth section.
  *
- * The three above are destinations, and any of them can become the current one — so their
- * hover is a run-up to the very fill that `aria-current` paints. Signing out is not a
- * destination in that list, it is an action on the account, so its hover is typographic:
- * accent and an underline, no wash. Give it the wash and it reads as a fourth section.
- *
- * The nav item's *box* it does take, because in the design this link sits inside the panel
- * and inherits it: `6px 9px` of padding, paid against the account's own inset the same way
- * a nav link pays it against the navigation's. It paints nothing — the words still start on
- * the panel's left edge — but it puts air between the e-mail and the link and makes the
- * target 26 px tall instead of 14. The radius is not decoration either: it is the shape the
- * focus ring follows.
- *
- * The design writes `background: transparent` on this hover to beat `.sb a:hover` in its own
- * cascade. Here the two are separate classes and no wash ever reaches this element, so that
- * declaration would null out something that was never set.
+ * The nav item's box they do take, paid against the account's own inset the same way a nav link
+ * pays it against the navigation's. The words start on the panel's left edge, and the target is
+ * 26 px tall instead of 14. The radius is the shape the focus ring follows, and the fill of
+ * _Váš podpis_ while it is the page on screen.
  */
-const signOutLinkStyle = css({
-  alignSelf: 'start',
+const accountLinkStyle = css({
   borderRadius: '8px',
   color: 'var(--color-ink-soft)',
   fontFamily: 'var(--font-body)',
@@ -198,6 +196,12 @@ const signOutLinkStyle = css({
   },
 
   ...focusRing,
+
+  '&[aria-current="page"]': {
+    background: 'var(--color-accent-100)',
+    color: 'var(--color-accent-800)',
+    fontWeight: 600,
+  },
 })
 
 export type PanelProps = {
@@ -262,9 +266,18 @@ export function Panel(handle: Handle<PanelProps>) {
                 <span mix={accountEmailStyle}>{editor.email}</span>
               </span>
             </div>
-            <a data-ask href={signOutHref} mix={signOutLinkStyle}>
-              Odhlásit se
-            </a>
+            <div mix={accountLinksStyle}>
+              <a
+                aria-current={section === 'signature' ? 'page' : undefined}
+                href={routes.signature.index.href()}
+                mix={accountLinkStyle}
+              >
+                Váš podpis
+              </a>
+              <a data-ask href={signOutHref} mix={accountLinkStyle}>
+                Odhlásit se
+              </a>
+            </div>
           </div>
         )}
       </aside>

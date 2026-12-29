@@ -4,6 +4,7 @@ import { clientEntry, css, on, ref } from 'remix/component'
 import { MAX_SIGNATURE_BYTES, SIGNATURE_REFUSED } from '../../../domain/public/settings-form.ts'
 import { ghostButton, primaryButton } from '../../../ui/public/button.ts'
 import { focusRing } from '../../../ui/public/focus.ts'
+import { watchRedraw } from '../../../ui/public/server-redraw.ts'
 
 /**
  * Choosing a signature, looking at it, and only then sending it.
@@ -176,8 +177,11 @@ const WITHOUT_ONE = 'Bez podpisu se tiskne jen jméno.'
 export type SignatureUploadProps = {
   /** The refusal the server gave the last attempt, if this is a re-render after one. */
   serverError?: string
-  /** The stored signature's bytes, addressed by content — null when nothing is stored. */
-  storedSrc: string | null
+  /**
+   * The stored signature's bytes, addressed by content — null when nothing is stored. An object, so
+   * that `watchRedraw` can tell the server's answer from a drawing of the island's own.
+   */
+  stored: { src: string | null }
 }
 
 export const SignatureUploadIsland = clientEntry(
@@ -191,6 +195,7 @@ export const SignatureUploadIsland = clientEntry(
        drop lands on the label, not on the control — so it has to be written in, or *Nahrát*
        would send a form with no file in it. */
     let field: HTMLInputElement | null = null
+    let isRedrawn = watchRedraw(handle.props.stored)
 
     function drop(): void {
       if (candidate !== null) URL.revokeObjectURL(candidate.url)
@@ -228,7 +233,15 @@ export const SignatureUploadIsland = clientEntry(
     }
 
     return () => {
-      let { serverError, storedSrc } = handle.props
+      let { serverError, stored } = handle.props
+      let storedSrc = stored.src
+      /* The page that answers a form draws this island again rather than anew. An answer without a
+         refusal settles the candidate and whatever was said about a file before it. */
+      if (isRedrawn(stored) && serverError === undefined) {
+        drop()
+        error = undefined
+        if (field !== null) field.value = ''
+      }
       let shown = candidate?.url ?? storedSrc
       let message = error ?? serverError
 

@@ -134,7 +134,7 @@ interface PreferenceIslandProps extends SerializableProps {
   /** Where the value holds, for a switch whose label lends no subject — *na dokladu*. */
   holds?: string
   options: PreferenceOption[]
-  /** The whitelisted key `preference` dispatches on — `theme`, `qr`. */
+  /** The key the form's address knows it by — `theme`, `qr`. */
   preference: string
   /** The name the chosen word stands in front of, on a switch that shows what it will print. */
   previewName?: string

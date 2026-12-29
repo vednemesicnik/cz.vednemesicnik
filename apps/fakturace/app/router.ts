@@ -23,7 +23,8 @@ import controller from './actions/controller.tsx'
 import customersController from './actions/customers/controller.tsx'
 import invoicesController from './actions/invoices/controller.tsx'
 import registryController from './actions/registry/controller.ts'
-import createSettingsController from './actions/settings/controller.tsx'
+import settingsController from './actions/settings/controller.tsx'
+import createSignatureController from './actions/signature/controller.ts'
 import type { Assets } from './assets.ts'
 import { createAccess } from './auth/access.server.ts'
 import {
@@ -205,7 +206,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.invoices, invoicesController)
   router.map(routes.customers, customersController)
   router.map(routes.registry, registryController)
-  router.map(routes.settings, createSettingsController({ themeCookie }))
+  router.map(routes.settings, settingsController)
+  router.map(routes.signature, createSignatureController({ themeCookie }))
 
   return router
 }

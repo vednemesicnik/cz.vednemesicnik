@@ -1,5 +1,4 @@
 import { redirect } from 'remix/response/redirect'
-import type { Cookie } from 'remix/cookie'
 import { createController } from 'remix/router'
 
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
@@ -9,14 +8,13 @@ import {
   validateCodeListsForm,
 } from '../../domain/code-lists-form.ts'
 import type { Settings } from '../../domain/invoice.ts'
-import { DEFAULT_ISSUER_LABEL, organisationName, readIssuerLabel } from '../../domain/invoice.ts'
+import { organisationName } from '../../domain/invoice.ts'
 import {
   applyEmailForm,
   noSettingsErrors,
   readEmailForm,
   readInvoicingForm,
   readOrganizationForm,
-  readSignatureUpload,
   toSettingsFormValues,
   validateInvoicingForm,
   validateOrganizationForm,
@@ -24,12 +22,9 @@ import {
 import { unsignedIssuingPlans } from '../../domain/recurrence.ts'
 import { requireEditor } from '../../middleware/auth.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
-import { Signatures } from '../../middleware/signatures.server.ts'
-import { serializeTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
-import { Theme, parseTheme, themeLabel } from '../../ui/theme.ts'
 import { flashToast } from '../../ui/toast.tsx'
-import { AccountPage } from './account.tsx'
+import { storedPreference, unknownPreference } from '../preference-answer.ts'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { HubPage } from './hub.tsx'
@@ -53,22 +48,6 @@ async function readUnsignedPlans(
 }
 
 /**
- * The preferences that apply on the click, and the only things `preference` can be asked
- * to do.
- *
- * The whole safety of that action is this table: it writes without validating anything, so
- * what it may write has to be a closed set rather than whatever key arrived.
- *
- * `back` is where a scriptless submission lands: a preference belongs to exactly one screen,
- * and there is nowhere else to send somebody.
- */
-const PREFERENCES: Record<string, { back: string }> = {
-  'issuer-label': { back: routes.settings.account.href() },
-  qr: { back: routes.settings.invoicing.href() },
-  theme: { back: routes.settings.account.href() },
-}
-
-/**
  * One text for every section that has a button.
  *
  * The fields look identical before and after a save, so without a word there is no telling
@@ -80,373 +59,189 @@ function flashSaved(context: Parameters<typeof flashToast>[0]): void {
   flashToast(context, { message: 'Nastavení uloženo' })
 }
 
-export type SettingsOptions = {
-  themeCookie: Cookie
-}
+export default createController(routes.settings, {
+  middleware: [requireEditor()],
+  actions: {
+    async index(context) {
+      let repository = context.get(Repository)
+      let settings = await repository.getSettings()
 
-export default function createSettingsController(options: SettingsOptions) {
-  return createController(routes.settings, {
-    middleware: [requireEditor()],
-    actions: {
-      async index(context) {
-        let repository = context.get(Repository)
-        let settings = await repository.getSettings()
+      return context.render(
+        <HubPage
+          dueDays={settings.invoice.dueDays}
+          editor={context.auth.identity}
+          nobodySigns={(await readUnsignedPlans(repository, settings)) > 0}
+          orgName={organisationName(settings)}
+          unitCount={settings.units.length}
+        />,
+      )
+    },
 
-        return context.render(
-          <HubPage
-            appearance={themeLabel(context.get(Theme))}
-            dueDays={settings.invoice.dueDays}
-            editor={context.auth.identity}
-            nobodySigns={(await readUnsignedPlans(repository, settings)) > 0}
-            orgName={organisationName(settings)}
-            unitCount={settings.units.length}
-          />,
-        )
-      },
+    async organization(context) {
+      let repository = context.get(Repository)
+      let [people, settings] = await Promise.all([
+        repository.listPeople(),
+        repository.getSettings(),
+      ])
 
-      async account(context) {
-        let repository = context.get(Repository)
-        let [person, settings] = await Promise.all([
-          repository.getPerson(context.auth.identity.id),
-          repository.getSettings(),
-        ])
+      return context.render(
+        <OrganizationPage
+          people={people}
+          editor={context.auth.identity}
+          errors={noSettingsErrors()}
+          orgName={organisationName(settings)}
+          unsignedPlans={await readUnsignedPlans(repository, settings)}
+          values={toSettingsFormValues(settings)}
+        />,
+      )
+    },
 
-        return context.render(
-          <AccountPage
-            editor={context.auth.identity}
-            issuerLabel={person?.issuerLabel ?? DEFAULT_ISSUER_LABEL}
-            orgName={organisationName(settings)}
-            signature={person?.signature ?? null}
-          />,
-        )
-      },
+    async saveOrganization(context) {
+      let repository = context.get(Repository)
+      let [people, current] = await Promise.all([repository.listPeople(), repository.getSettings()])
+      let values = readOrganizationForm(context.formData, current)
 
-      async organization(context) {
-        let repository = context.get(Repository)
-        let [people, settings] = await Promise.all([
-          repository.listPeople(),
-          repository.getSettings(),
-        ])
-
+      /* The same list the picker was drawn from decides which id may be stored — read here
+           rather than trusted from the body, because a `<select>` is a suggestion. */
+      let result = validateOrganizationForm(
+        values,
+        current,
+        people.map((person) => person.id),
+      )
+      if (!result.ok) {
         return context.render(
           <OrganizationPage
             people={people}
             editor={context.auth.identity}
-            errors={noSettingsErrors()}
-            orgName={organisationName(settings)}
-            unsignedPlans={await readUnsignedPlans(repository, settings)}
-            values={toSettingsFormValues(settings)}
+            errors={result.errors}
+            orgName={organisationName(current)}
+            unsignedPlans={await readUnsignedPlans(repository, current)}
+            values={values}
           />,
+          { status: 400 },
         )
-      },
+      }
 
-      async saveOrganization(context) {
-        let repository = context.get(Repository)
-        let [people, current] = await Promise.all([
-          repository.listPeople(),
-          repository.getSettings(),
-        ])
-        let values = readOrganizationForm(context.formData, current)
+      await repository.saveSettings(result.settings)
+      flashSaved(context)
 
-        /* The same list the picker was drawn from decides which id may be stored — read here
-           rather than trusted from the body, because a `<select>` is a suggestion. */
-        let result = validateOrganizationForm(
-          values,
-          current,
-          people.map((person) => person.id),
-        )
-        if (!result.ok) {
-          return context.render(
-            <OrganizationPage
-              people={people}
-              editor={context.auth.identity}
-              errors={result.errors}
-              orgName={organisationName(current)}
-              unsignedPlans={await readUnsignedPlans(repository, current)}
-              values={values}
-            />,
-            { status: 400 },
-          )
-        }
+      return redirect(routes.settings.organization.href(), 303)
+    },
 
-        await repository.saveSettings(result.settings)
-        flashSaved(context)
+    async invoicing(context) {
+      let settings = await context.get(Repository).getSettings()
 
-        return redirect(routes.settings.organization.href(), 303)
-      },
+      return context.render(
+        <InvoicingPage
+          editor={context.auth.identity}
+          errors={noSettingsErrors()}
+          orgName={organisationName(settings)}
+          values={toSettingsFormValues(settings)}
+        />,
+      )
+    },
 
-      async invoicing(context) {
-        let settings = await context.get(Repository).getSettings()
+    async saveInvoicing(context) {
+      let repository = context.get(Repository)
+      let current = await repository.getSettings()
+      let values = readInvoicingForm(context.formData, current)
 
+      let result = validateInvoicingForm(values, current)
+      if (!result.ok) {
         return context.render(
           <InvoicingPage
             editor={context.auth.identity}
-            errors={noSettingsErrors()}
-            orgName={organisationName(settings)}
-            values={toSettingsFormValues(settings)}
+            errors={result.errors}
+            orgName={organisationName(current)}
+            values={values}
           />,
+          { status: 400 },
         )
-      },
+      }
 
-      async saveInvoicing(context) {
-        let repository = context.get(Repository)
-        let current = await repository.getSettings()
-        let values = readInvoicingForm(context.formData, current)
+      await repository.saveSettings(result.settings)
+      flashSaved(context)
 
-        let result = validateInvoicingForm(values, current)
-        if (!result.ok) {
-          return context.render(
-            <InvoicingPage
-              editor={context.auth.identity}
-              errors={result.errors}
-              orgName={organisationName(current)}
-              values={values}
-            />,
-            { status: 400 },
-          )
-        }
+      return redirect(routes.settings.invoicing.href(), 303)
+    },
 
-        await repository.saveSettings(result.settings)
-        flashSaved(context)
+    async email(context) {
+      let settings = await context.get(Repository).getSettings()
 
-        return redirect(routes.settings.invoicing.href(), 303)
-      },
+      return context.render(
+        <EmailPage
+          editor={context.auth.identity}
+          orgName={organisationName(settings)}
+          values={toSettingsFormValues(settings)}
+        />,
+      )
+    },
 
-      async email(context) {
-        let settings = await context.get(Repository).getSettings()
+    async saveEmail(context) {
+      let repository = context.get(Repository)
+      let current = await repository.getSettings()
 
-        return context.render(
-          <EmailPage
-            editor={context.auth.identity}
-            orgName={organisationName(settings)}
-            values={toSettingsFormValues(settings)}
-          />,
-        )
-      },
+      await repository.saveSettings(
+        applyEmailForm(readEmailForm(context.formData, current), current),
+      )
+      flashSaved(context)
 
-      async saveEmail(context) {
-        let repository = context.get(Repository)
-        let current = await repository.getSettings()
+      return redirect(routes.settings.email.href(), 303)
+    },
 
-        await repository.saveSettings(
-          applyEmailForm(readEmailForm(context.formData, current), current),
-        )
-        flashSaved(context)
+    async codeLists(context) {
+      let settings = await context.get(Repository).getSettings()
 
-        return redirect(routes.settings.email.href(), 303)
-      },
+      return context.render(
+        <CodeListsPage
+          editor={context.auth.identity}
+          errors={{}}
+          orgName={organisationName(settings)}
+          values={toCodeListsFormValues(settings.units)}
+        />,
+      )
+    },
 
-      async codeLists(context) {
-        let settings = await context.get(Repository).getSettings()
+    async saveCodeLists(context) {
+      let repository = context.get(Repository)
+      let current = await repository.getSettings()
+      let values = readCodeListsForm(context.formData)
 
+      let result = validateCodeListsForm(values)
+      if (!result.ok) {
         return context.render(
           <CodeListsPage
             editor={context.auth.identity}
-            errors={{}}
-            orgName={organisationName(settings)}
-            values={toCodeListsFormValues(settings.units)}
+            errors={result.errors}
+            orgName={organisationName(current)}
+            values={values}
           />,
+          { status: 400 },
         )
-      },
+      }
 
-      async saveCodeLists(context) {
-        let repository = context.get(Repository)
-        let current = await repository.getSettings()
-        let values = readCodeListsForm(context.formData)
+      await repository.saveSettings({ ...current, units: result.units })
+      flashSaved(context)
 
-        let result = validateCodeListsForm(values)
-        if (!result.ok) {
-          return context.render(
-            <CodeListsPage
-              editor={context.auth.identity}
-              errors={result.errors}
-              orgName={organisationName(current)}
-              values={values}
-            />,
-            { status: 400 },
-          )
-        }
-
-        await repository.saveSettings({ ...current, units: result.units })
-        flashSaved(context)
-
-        return redirect(routes.settings.codeLists.href(), 303)
-      },
-
-      /**
-       * Every preference that applies on the click, behind one whitelisted key.
-       *
-       * The two it carries store themselves in different places — the theme in a cookie, QR
-       * platba in the settings row — so the key decides the write. What they share is the
-       * shape: no validation to fail, and a position that is its own confirmation, which is
-       * why neither gets a toast (`9g`, row *Nic*).
-       *
-       * **Two answers, because there are two callers.** A submitted form needs somewhere to
-       * land, and gets the redirect the key names. The island has already painted the choice
-       * and wants nothing back — so when it says as much in `Accept`, it gets `204`.
-       *
-       * That is not a convenience: it is what lets the island tell success from failure. With
-       * only a redirect to go on, `requireEditor()` bouncing an expired session to the sign-in
-       * page is a 303 too, and a fetch cannot see past it — the switch would move, the page
-       * would repaint, and nothing would be stored. `9g` says the position of the switch is
-       * the whole confirmation, so the position has to be able to be wrong.
-       */
-      async preference(context) {
-        let key = String(context.formData.get('preference') ?? '')
-
-        /*
-         * `Object.hasOwn`, never a bare lookup: `PREFERENCES` is an object literal, so it
-         * inherits `toString`, `constructor` and `valueOf`, and `PREFERENCES[key]` hands those
-         * back as truthy — `preference=toString` would walk past a `!== undefined` check.
-         *
-         * The dispatch below turns the same submission away a second time. Both are kept
-         * because they fail differently: this one keeps an inherited key out of the table, and
-         * that one keeps a *listed* key that nothing knows how to write from inheriting the
-         * write belonging to whichever arm happens to be last.
-         */
-        if (!Object.hasOwn(PREFERENCES, key)) {
-          return new Response('Neznámá předvolba.', {
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            status: 400,
-          })
-        }
-
-        let value = String(context.formData.get('value') ?? '')
-        let headers: HeadersInit = {}
-
-        /*
-         * Dispatched on the key rather than on "not the theme", so a third preference added to
-         * the table above lands here and is turned away instead of quietly inheriting the
-         * write belonging to `qr`.
-         */
-        if (key === 'theme') {
-          /* Anything that is not one of the two stored values means "podle systému", which is
-             the absence of a cookie rather than a third value, so an unrecognised submission
-             lands on the same expiry the third button sends. */
-          headers = { 'Set-Cookie': await serializeTheme(options.themeCookie, parseTheme(value)) }
-        } else if (key === 'issuer-label') {
-          /* The one preference that belongs to the person rather than to the association, so
-             it is written to their row and never to the settings singleton. */
-          await context
-            .get(Repository)
-            .savePersonIssuerLabel(context.auth.identity.id, readIssuerLabel(value))
-        } else if (key === 'qr') {
-          let repository = context.get(Repository)
-          let current = await repository.getSettings()
-          await repository.saveSettings({
-            ...current,
-            // Anything but an explicit "no" prints the code: the app has always printed one,
-            // and a submission that lost the word should not silently turn it off.
-            invoice: { ...current.invoice, qrOnInvoice: value !== 'no' },
-          })
-        } else {
-          return new Response('Neznámá předvolba.', {
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            status: 400,
-          })
-        }
-
-        if (context.request.headers.get('Accept')?.includes('application/json') === true) {
-          return new Response(null, { headers, status: 204 })
-        }
-
-        return redirect(PREFERENCES[key]!.back, { headers, status: 303 })
-      },
-
-      /**
-       * The signature's bytes, for the `<img>` on the account and on the invoice preview.
-       *
-       * Addressed by content and not by person, because the preview of a document has to
-       * show the signature frozen onto it by whoever issued it — keying this to the person
-       * asking would blank exactly that.
-       *
-       * Behind `requireEditor()` like everything else here, so the caching is `private`:
-       * this is a person's own signature, and a shared cache has no business holding a copy.
-       * `immutable` for a year is safe in a way it usually is not — the key *is* the content,
-       * so the answer cannot change without the URL changing.
-       */
-      async signatureImage(context) {
-        let bytes = await context.get(Signatures).read(context.params.key)
-
-        if (bytes === null) {
-          return new Response('Podpis nenalezen.', {
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            status: 404,
-          })
-        }
-
-        return new Response(bytes as BufferSource, {
-          headers: {
-            'Cache-Control': 'private, max-age=31536000, immutable',
-            'Content-Length': String(bytes.byteLength),
-            'Content-Type': 'image/png',
-          },
-        })
-      },
-
-      /**
-       * The signature has its own route and its own form: a failed upload must never disturb
-       * anything else on the account, and re-uploading an image must never risk rewriting a
-       * preference.
-       */
-      async signature(context) {
-        let repository = context.get(Repository)
-        let personId = context.auth.identity.id
-        let [current, stored] = await Promise.all([
-          repository.getSettings(),
-          repository.getPerson(personId),
-        ])
-
-        let renderError = async (message: string) =>
-          context.render(
-            <AccountPage
-              editor={context.auth.identity}
-              issuerLabel={stored?.issuerLabel ?? DEFAULT_ISSUER_LABEL}
-              orgName={organisationName(current)}
-              signature={stored?.signature ?? null}
-              signatureError={message}
-            />,
-            { status: 400 },
-          )
-
-        /*
-         * Removing forgets the signature; it deliberately does not delete the image.
-         *
-         * Every invoice issued while it was set froze its key into `issuing_parties`, and
-         * those rows are the document as the customer received it. Deleting the bytes here
-         * would reach backwards and blank the signature on every one of them — which is
-         * exactly what freezing the issuing party exists to prevent. The nightly sweep deletes
-         * an image nothing prints (`jobs/session-sweep.server.ts`).
-         */
-        if (context.formData.get('intent') === 'remove') {
-          await repository.savePersonSignature(personId, null)
-          // The image does disappear from the page, so the outcome is visible — but the
-          // *reason* it is gone is not, and "did I click remove or did it fail?" is the
-          // question a person asks when something vanishes.
-          flashToast(context, { message: 'Podpis odebrán' })
-
-          return redirect(routes.settings.account.href(), 303)
-        }
-
-        let uploaded = context.formData.get('signature')
-        if (!(uploaded instanceof File) || uploaded.size === 0) {
-          return renderError('Vyberte soubor s podpisem.')
-        }
-
-        let result = readSignatureUpload(new Uint8Array(await uploaded.arrayBuffer()))
-        if (!result.ok) {
-          return renderError(result.error)
-        }
-
-        await repository.savePersonSignature(personId, {
-          fileName: uploaded.name,
-          key: await context.get(Signatures).store(result.bytes),
-        })
-
-        flashToast(context, { message: 'Podpis uložen' })
-
-        return redirect(routes.settings.account.href(), 303)
-      },
+      return redirect(routes.settings.codeLists.href(), 303)
     },
-  })
-}
+
+    /**
+     * _QR platba_, the one choice here that applies on the click. It validates nothing, so the
+     * key it writes under is the only one it takes.
+     */
+    async preference(context) {
+      if (context.formData.get('preference') !== 'qr') return unknownPreference()
+
+      let repository = context.get(Repository)
+      let current = await repository.getSettings()
+      await repository.saveSettings({
+        ...current,
+        // Anything but an explicit "no" prints the code: a submission that lost the word should
+        // not silently turn it off.
+        invoice: { ...current.invoice, qrOnInvoice: context.formData.get('value') !== 'no' },
+      })
+      return storedPreference(context.request, { back: routes.settings.invoicing.href() })
+    },
+  },
+})

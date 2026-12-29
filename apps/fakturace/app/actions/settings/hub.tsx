@@ -8,7 +8,7 @@ import { focusRing } from '../../ui/public/focus.ts'
 import { days, units } from '../../ui/public/plurals.ts'
 
 /**
- * The rozcestník — five sections, and what each of them currently holds.
+ * The rozcestník — four sections, and what each of them currently holds.
  *
  * ## Why the extra click is worth paying for
  *
@@ -163,8 +163,6 @@ function Row(
 }
 
 export type HubPageProps = {
-  /** Whichever appearance is stored, in the words the switch on the account uses. */
-  appearance: string
   dueDays: number
   editor?: LayoutEditor
   /**
@@ -181,7 +179,7 @@ export type HubPageProps = {
 
 export function HubPage(handle: Handle<HubPageProps>) {
   return () => {
-    let { appearance, dueDays, editor, nobodySigns, orgName, unitCount } = handle.props
+    let { dueDays, editor, nobodySigns, orgName, unitCount } = handle.props
 
     return (
       <Layout
@@ -191,7 +189,7 @@ export function HubPage(handle: Handle<HubPageProps>) {
         heading="Nastavení"
         orgName={orgName}
         section="settings"
-        subtitle="Pět oblastí. Každá je vlastní obrazovka s vlastní adresou."
+        subtitle="Čtyři oblasti. Každá je vlastní obrazovka s vlastní adresou."
         title="Nastavení"
       >
         <div mix={listStyle}>
@@ -225,17 +223,6 @@ export function HubPage(handle: Handle<HubPageProps>) {
             meta={units(unitCount)}
             name="Číselníky"
             numeric
-          />
-          {/*
-            `9a` writes the description as *Jazyk, vzhled aplikace a přihlášení*. The first
-            word is the signature here instead: a rozcestník says what is behind the link, and
-            the language switch is drawn but not built while the signature is on the screen.
-          */}
-          <Row
-            description="Podpis, vzhled aplikace a přihlášení"
-            href={routes.settings.account.href()}
-            meta={appearance}
-            name="Váš účet"
           />
         </div>
       </Layout>

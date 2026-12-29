@@ -86,8 +86,8 @@ The way back after a sign-in is a path of this app; any other address ends on th
 
 A person is known by e-mail address alone (log 0230). **An address handed to a colleague hands on what
 belongs to it**: the signature, the word their documents are issued under, the appointment to sign for
-the association, and the sign-ins still open. Whoever hands an address on first removes the signature
-and the appointment in Nastavení, or the colleague's invoices carry the hand of somebody else. Google
+the association, and the sign-ins still open. Before an address is handed on, the person who leaves removes
+their signature on _Váš podpis_ and the appointment is changed in Nastavení, or the colleague's invoices carry the hand of somebody else. Google
 ends no session here, so an open sign-in lasts to the end of its 7 days while the address is in the
 group.
 

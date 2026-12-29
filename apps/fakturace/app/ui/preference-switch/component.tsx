@@ -1,7 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { routes } from '../../routes.ts'
 import { CsrfField } from '../csrf-field.tsx'
 import type { PreferenceOption } from '../public/preference-island.tsx'
 import { PreferenceIsland } from '../public/preference-island.tsx'
@@ -53,6 +52,8 @@ const labelStyle = css({
 })
 
 export type PreferenceSwitchProps = {
+  /** The address that stores it: a person's choices and the association's have one each. */
+  action: string
   /** Whatever the server last stored; one of `options`. */
   current: string
   /**
@@ -66,7 +67,7 @@ export type PreferenceSwitchProps = {
   /** What stands to the left of the segment. */
   label: string
   options: PreferenceOption[]
-  /** The whitelisted key `routes.settings.preference` dispatches on. */
+  /** The key `action` knows it by. */
   preference: string
   /**
    * The name the chosen word stands in front of, where the switch shows what it will print.
@@ -82,10 +83,10 @@ export type PreferenceSwitchProps = {
 
 export function PreferenceSwitch(handle: Handle<PreferenceSwitchProps>) {
   return () => {
-    let { current, holds, label, options, preference, previewName, subject } = handle.props
+    let { action, current, holds, label, options, preference, previewName, subject } = handle.props
 
     return (
-      <form action={routes.settings.preference.href()} method="post" mix={rowStyle}>
+      <form action={action} method="post" mix={rowStyle}>
         <CsrfField />
         {/* Read by the action and left alone by the island, which only ever sets `value`. */}
         <input name="preference" type="hidden" value={preference} />

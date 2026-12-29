@@ -180,7 +180,7 @@ describe('the issuing party is frozen onto the document', () => {
   })
 
   /*
-   * The document holds the image's key and not the image. Taking the signature off Váš účet
+   * The document holds the image's key and not the image. Taking the signature off Váš podpis
    * must therefore leave the key on documents already issued, and removing never deletes the
    * image, or every past invoice would reprint blank.
    */

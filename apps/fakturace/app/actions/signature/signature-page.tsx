@@ -8,27 +8,10 @@ import { Fieldset } from '../../ui/field.tsx'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { PreferenceSwitch } from '../../ui/preference-switch/component.tsx'
-import { ghostButton, secondaryButton } from '../../ui/public/button.ts'
+import { secondaryButton } from '../../ui/public/button.ts'
 import { ThemeSwitch } from '../../ui/theme-switch/component.tsx'
 import { SignatureUploadIsland } from './public/signature-upload-island.tsx'
 
-/**
- * The editor's own preferences, on the one settings screen with no `Uložit`.
- *
- * `9i` gives this section nothing that is typed into a field and left waiting — an identity,
- * a way out, a preference that applies on the click, and a signature that carries its own
- * two buttons. That absence is what the screen is for: on a page holding both kinds of
- * control, the design had to write a sentence beside the button explaining which half it
- * saved. Here the question cannot be asked, so nothing has to answer it.
- *
- * The signature is here because it is this person's: it prints above their name, and nobody
- * else's document may carry it. `9a` still draws it in Údaje spolku, which is the drawing
- * lagging the decision rather than a second answer — and why the blocks the drawing does put
- * here stand above it.
- */
-
-/* Capped like the preferences below it, so `Odhlásit` sits at the same right edge as the
-   segments instead of being flung to the far side of a pane twice the drawn width. */
 const rowStyle = css({
   alignItems: 'center',
   display: 'flex',
@@ -71,8 +54,6 @@ const emailStyle = css({
   whiteSpace: 'nowrap',
 })
 
-const signOutStyle = css({ marginLeft: 'auto' })
-
 const preferencesStyle = css({ maxWidth: '440px' })
 
 /*
@@ -104,7 +85,7 @@ function initials(name: string): string {
     .join('')
 }
 
-export type AccountPageProps = {
+export type SignaturePageProps = {
   /** Never optional here: `requireEditor()` guarantees one, and this screen is about them. */
   editor: LayoutEditor
   /** The account's own choice, read from its row — unlike the theme, which is a cookie. */
@@ -114,22 +95,24 @@ export type AccountPageProps = {
   signatureError?: string
 }
 
-export function AccountPage(handle: Handle<AccountPageProps>) {
+/**
+ * _Váš podpis_ (`9i`): the picture and the word that a person puts on the documents they issue,
+ * and until every app shares one switch of the theme (#1976), that switch.
+ *
+ * It has no way back to Settings, which are the association's, and no `Uložit`: everything here
+ * applies on the click or carries a button of its own.
+ */
+export function SignaturePage(handle: Handle<SignaturePageProps>) {
   return () => {
     let { editor, issuerLabel, orgName, signature, signatureError } = handle.props
 
     return (
       <Layout
-        breadcrumbs={[
-          { href: routes.settings.index.href(), label: 'Nastavení' },
-          { label: 'Váš účet' },
-        ]}
         editor={editor}
-        heading="Váš účet"
+        heading="Váš podpis"
         orgName={orgName}
-        section="settings"
-        subtitle="Co patří vám, ne spolku."
-        title="Váš účet"
+        section="signature"
+        title="Váš podpis"
       >
         <div mix={rowStyle}>
           <span aria-hidden="true" mix={avatarStyle}>
@@ -139,17 +122,6 @@ export function AccountPage(handle: Handle<AccountPageProps>) {
             {editor.displayName}
             <span mix={emailStyle}>{editor.email} · přihlášeno přes Google</span>
           </span>
-          {/*
-            The second way out, and the plain one: the panel's `Odhlásit se` opens a
-            confirmation first. This one posts, because it is beside the identity it
-            signs out of — which is how `9i` draws the card.
-          */}
-          <form action={routes.auth.signOut.href()} method="post" mix={signOutStyle}>
-            <CsrfField />
-            <button mix={ghostButton} type="submit">
-              Odhlásit
-            </button>
-          </form>
         </div>
 
         <div mix={preferencesStyle}>
@@ -168,7 +140,7 @@ export function AccountPage(handle: Handle<AccountPageProps>) {
         <div mix={signatureBlockStyle}>
           <Fieldset legend="Podpis">
             <form
-              action={routes.settings.signature.href()}
+              action={routes.signature.save.href()}
               enctype="multipart/form-data"
               method="post"
               data-rmx-reset-scroll="false"
@@ -179,11 +151,10 @@ export function AccountPage(handle: Handle<AccountPageProps>) {
                   the server never sees. */}
               <SignatureUploadIsland
                 serverError={signatureError}
-                storedSrc={
-                  signature === null
-                    ? null
-                    : routes.settings.signatureImage.href({ key: signature.key })
-                }
+                stored={{
+                  src:
+                    signature === null ? null : routes.signature.image.href({ key: signature.key }),
+                }}
               />
               {/*
                 The floor under the island, and the only place it may stand: `9i` draws no
@@ -206,6 +177,7 @@ export function AccountPage(handle: Handle<AccountPageProps>) {
             */}
             <div mix={issuerLabelStyle}>
               <PreferenceSwitch
+                action={routes.signature.preference.href()}
                 current={issuerLabel}
                 holds="na dokladu"
                 label="Na dokladu se podepisujete jako"

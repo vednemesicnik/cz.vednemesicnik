@@ -12,7 +12,7 @@ import { createRouter } from 'remix/router'
 import { createSessionStorage, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
-import { createSignatureStore, signatureKey } from '../../data/signatures.server.ts'
+import type { SignatureStore } from '../../data/signatures.server.ts'
 import { openTestDatabase } from '../../data/test-repository.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
@@ -21,11 +21,11 @@ import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { loadRepository, Repository } from '../../middleware/repository.server.ts'
-import { loadSignatures, Signatures } from '../../middleware/signatures.server.ts'
+import { loadSignatures } from '../../middleware/signatures.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
-import createSettingsController from './controller.tsx'
+import settingsController from './controller.tsx'
 import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 
 /**
@@ -55,9 +55,6 @@ const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test
 
 const SIGN_IN_PROBE = '/__seed-session'
 
-/** The first bytes of a PNG, which is all the store and the upload look at. */
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02])
-
 async function testRouter() {
   /*
    * A real database, and the real session store on top of it, rather than the memory store
@@ -78,12 +75,12 @@ async function testRouter() {
       csrf(),
       loadTestEditor(repository),
       loadRepository(repository),
-      /* Never read here — the settings controller touches neither. They are in the stack
+      /* Never read here — the settings controller touches none of them. They are in the stack
          because `AppContext` is what the controller is typed against, and a stack missing
          an entry cannot be handed one. */
       loadDocuments({} as InvoicePdf),
       loadMail({} as MailSend),
-      loadSignatures(createSignatureStore(database)),
+      loadSignatures({} as SignatureStore),
       catchProblems(),
       takeToasts(),
       loadTheme(testThemeCookie),
@@ -104,14 +101,6 @@ async function testRouter() {
         .get(Repository)
         .recordSignIn(EDITOR.email, EDITOR.displayName, Temporal.Now.instant())
 
-      // A signature already uploaded, for the cases about showing and removing one.
-      if (context.url.searchParams.has('signature')) {
-        let key = await context.get(Signatures).store(PNG)
-        await context
-          .get(Repository)
-          .savePersonSignature(person.id, { fileName: 'podpis.png', key })
-      }
-
       context.get(Session)?.set(EDITOR_SESSION_KEY, {
         displayName: person.displayName,
         email: person.email,
@@ -121,7 +110,7 @@ async function testRouter() {
     return new Response(getCsrfToken(context), { status: 200 })
   })
 
-  router.map(routes.settings, createSettingsController({ themeCookie: testThemeCookie }))
+  router.map(routes.settings, settingsController)
 
   return router
 }
@@ -140,7 +129,7 @@ async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>
 /**
  * The same, but with the token read off the rendered screen rather than the probe.
  *
- * Worth the extra request: it is the only place that proves `/settings/account` renders
+ * Worth the extra request: it is the only place that proves `/settings/invoicing` renders
  * a token the action will accept. A switch drawn outside its form, or a page that lost
  * `<CsrfField />`, looks perfectly fine until the first click.
  */
@@ -148,12 +137,12 @@ async function signedIn(router: Awaited<ReturnType<typeof testRouter>>) {
   let { cookie } = await browserWithSession(router)
 
   let page = await router.fetch(
-    new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
+    new Request(`http://localhost${routes.settings.invoicing.href()}`, { headers: { cookie } }),
   )
   assert.equal(page.status, 200)
 
   let token = /name="_csrf"[^>]*value="([^"]+)"/.exec(await page.text())
-  assert.ok(token, 'the account page rendered no CSRF token')
+  assert.ok(token, 'the page rendered no CSRF token')
 
   return { cookie, token: token[1]! }
 }
@@ -163,7 +152,7 @@ async function post(
   {
     accept,
     cookie,
-    preference = 'theme',
+    preference = 'qr',
     token,
     value,
   }: {
@@ -188,130 +177,10 @@ async function post(
   )
 }
 
-describe('choosing a theme', () => {
-  it('sends a submitted form somewhere to land', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedIn(router)
-
-    let response = await post(router, { cookie, token, value: 'dark' })
-
-    assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), routes.settings.account.href())
-    assert.match(response.headers.get('Set-Cookie') ?? '', /^fakturace_theme=/)
-  })
-
-  it('answers the island with nothing at all', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedIn(router)
-
-    let response = await post(router, {
-      accept: 'application/json',
-      cookie,
-      token,
-      value: 'dark',
-    })
-
-    assert.equal(response.status, 204)
-    assert.equal(response.headers.get('Location'), null)
-    assert.match(response.headers.get('Set-Cookie') ?? '', /^fakturace_theme=/)
-  })
-
-  /*
-   * The third choice is the absence of a cookie, so this answer has to expire one —
-   * whichever shape it comes in. A 204 that forgot the header would leave the island
-   * showing "podle systému" over a page still pinned to the old colour.
-   */
-  it('forgets the choice in both shapes', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedIn(router)
-
-    for (let accept of [undefined, 'application/json']) {
-      let response = await post(router, { accept, cookie, token, value: 'system' })
-
-      assert.match(response.headers.get('Set-Cookie') ?? '', /Max-Age=0/)
-    }
-  })
-
-  /*
-   * The failure the island could not otherwise see, and the one that shipped for an hour.
-   * A session with nobody in it still carries a CSRF token, so the POST gets past
-   * `csrf()` and is turned away by `requireEditor()` — with a **303**, the same status
-   * the success path used to answer with. Asking for a 204 is what makes these two
-   * distinguishable to a `fetch`, and refusing to follow the redirect is what keeps the
-   * sign-in page it points at from reporting `ok` on its behalf.
-   */
-  it('turns a session with no editor away with a redirect, never a 204', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await browserWithSession(router, false)
-
-    let response = await post(router, { accept: 'application/json', cookie, token, value: 'dark' })
-
-    assert.equal(response.status, 303)
-    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\//)
-    /* The session cookie rides along on every response; the theme's must not. */
-    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /fakturace_theme/)
-  })
-
-  /* And with no session at all it never even gets that far — `csrf()` is two layers up. */
-  it('refuses a post carrying no session', async () => {
-    let response = await post(await testRouter(), {
-      accept: 'application/json',
-      cookie: '',
-      token: 'whatever',
-      value: 'dark',
-    })
-
-    assert.equal(response.status, 403)
-    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /fakturace_theme/)
-  })
-})
-
-describe('choosing Vystavil or Vystavila', () => {
-  /*
-   * The third store this one address writes to, and the first that belongs to a person: the
-   * theme is a cookie, QR platba is a column on the association's row, and this is a column
-   * on the person who is signed in.
-   */
-  it('stores the choice on the person and sends a submitted form back to Váš účet', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedIn(router)
-
-    let response = await post(router, {
-      cookie,
-      preference: 'issuer-label',
-      token,
-      value: 'Vystavila',
-    })
-
-    assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), routes.settings.account.href())
-
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    assert.match(await page.text(), /aria-pressed="true"[^>]*name="value"[^>]*value="Vystavila"/)
-  })
-
-  /* Read back rather than trusted, like every other stored choice in this app: a submission
-     carrying a third word leaves the person issuing under the one it issued under before. */
-  it('keeps the plain form when the word is one it does not know', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedIn(router)
-
-    await post(router, { cookie, preference: 'issuer-label', token, value: 'Vystavilo' })
-
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    assert.match(await page.text(), /aria-pressed="true"[^>]*name="value"[^>]*value="Vystavil"/)
-  })
-})
-
 describe('choosing QR platba', () => {
   /*
-   * The same route and the same two answers as the theme, and a different store: this one
-   * is a column on the settings row, because a QR code is printed on a document and "which
-   * person asked for it" is not something an invoice could honour.
+   * A column on the settings row and not on the person's, because a QR code is printed on a
+   * document and "which person asked for it" is not something an invoice could honour.
    */
   it('stores the choice and sends a submitted form back to Fakturace', async () => {
     let router = await testRouter()
@@ -359,17 +228,14 @@ describe('choosing QR platba', () => {
   })
 
   /*
-   * The keys every object literal carries whether or not anybody put them there. A plain
-   * `PREFERENCES[key]` hands `toString` and friends back as truthy, which walks straight
-   * past the whitelist, writes, and then redirects to an address that does not exist — a
-   * 500 on a request that has already changed something. A word nobody would think to try
-   * is exactly why this is asserted rather than assumed.
+   * A person's own choices have an address of their own, and a word nobody would think to try
+   * writes nothing either.
    */
-  it('refuses the keys it inherits from Object.prototype', async () => {
+  it('refuses the keys of the signature page, and what an object inherits', async () => {
     let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
-    for (let preference of ['toString', 'constructor', 'valueOf', 'hasOwnProperty']) {
+    for (let preference of ['theme', 'issuer-label', 'toString', 'constructor']) {
       let response = await post(router, { cookie, preference, token, value: 'no' })
       assert.equal(response.status, 400, preference)
     }
@@ -379,6 +245,35 @@ describe('choosing QR platba', () => {
       new Request(`http://localhost${routes.settings.invoicing.href()}`, { headers: { cookie } }),
     )
     assert.match(await page.text(), /aria-pressed="true"[^>]*name="value"[^>]*value="yes"/)
+  })
+
+  /*
+   * The failure the island could not otherwise see. A session with nobody in it still carries a
+   * CSRF token, so the POST gets past `csrf()` and is turned away by `requireEditor()` — with a
+   * **303**, the same status a submitted form gets for a stored choice. Asking for a 204 is what
+   * makes these two distinguishable to a `fetch`, and refusing to follow the redirect is what
+   * keeps the sign-in page it points at from reporting `ok` on its behalf.
+   */
+  it('turns a session with no editor away with a redirect, never a 204', async () => {
+    let router = await testRouter()
+    let { cookie, token } = await browserWithSession(router, false)
+
+    let response = await post(router, { accept: 'application/json', cookie, token, value: 'no' })
+
+    assert.equal(response.status, 303)
+    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\//)
+  })
+
+  /* And with no session at all it never even gets that far — `csrf()` is two layers up. */
+  it('refuses a post carrying no session', async () => {
+    let response = await post(await testRouter(), {
+      accept: 'application/json',
+      cookie: '',
+      token: 'whatever',
+      value: 'no',
+    })
+
+    assert.equal(response.status, 403)
   })
 })
 
@@ -478,168 +373,4 @@ describe('saving a section', () => {
       assert.match(form[0], /data-rmx-reset-scroll="false"/, path)
     }
   })
-
-  /*
-   * *Váš účet* is the section whose act is not a save, and it asks for the same thing: it
-   * answers `/settings/account` with a `303`, so the reader is left standing beside the signature
-   * they just replaced. *Odhlásit* is the one form on that screen that
-   * leaves, and it is checked here for asking nothing.
-   */
-  it('keeps the reader in place on Váš účet, except where the act signs them out', async () => {
-    let router = await testRouter()
-    let { cookie } = await signedIn(router)
-
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    let html = await page.text()
-    let formPostingTo = (action: string) =>
-      new RegExp(`<form[^>]*action="${action}"[^>]*>`).exec(html)?.[0]
-
-    let signature = formPostingTo(routes.settings.signature.href())
-
-    assert.ok(signature, 'Váš účet drew no form for the signature')
-    assert.match(signature, /data-rmx-reset-scroll="false"/)
-
-    let signOut = formPostingTo(routes.auth.signOut.href())
-
-    assert.ok(signOut, 'Váš účet drew no sign-out form')
-    assert.ok(
-      !signOut.includes('data-rmx-reset-scroll'),
-      'the sign-in page would open partway down, where the account screen was left',
-    )
-  })
-})
-
-/*
- * Whose signature the screen shows, and whose it takes off. Both answers are the signed-in
- * person and neither is the settings row, which is the whole of the rule as a controller sees
- * it: two editors on one association must not be able to sign each other's documents.
- */
-describe('the signature on Váš účet', () => {
-  async function signedInWithSignature(router: Awaited<ReturnType<typeof testRouter>>) {
-    let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}?signature`))
-    let setCookie = seeded.headers.get('Set-Cookie')
-    assert.ok(setCookie, 'the probe route stored no session')
-    let cookie = setCookie.slice(0, setCookie.indexOf(';'))
-
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    let html = await page.text()
-    let token = /name="_csrf"[^>]*value="([^"]+)"/.exec(html)
-    assert.ok(token, 'the account page rendered no CSRF token')
-
-    return { cookie, html, token: token[1]! }
-  }
-
-  it('shows the signature stored for the person who is signed in', async () => {
-    let { html } = await signedInWithSignature(await testRouter())
-
-    assert.match(html, new RegExp(`src="/settings/signature/${signatureKey(PNG)}"`))
-  })
-
-  /* A person with nothing uploaded draws no image and no Odebrat — the area invites, and
-     what it invites is a first upload rather than an exchange. */
-  it('invites a first upload when the person has none', async () => {
-    let router = await testRouter()
-    let { cookie } = await signedIn(router)
-    let html = await accountHtml(router, cookie)
-
-    assert.match(html, /Přetáhněte sem PNG/)
-    assert.doesNotMatch(html, />Odebrat</)
-  })
-
-  it('takes it off the person, and says it did', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedInWithSignature(router)
-
-    let body = new FormData()
-    body.set('_csrf', token)
-    body.set('intent', 'remove')
-
-    let response = await router.fetch(
-      new Request(`http://localhost${routes.settings.signature.href()}`, {
-        body,
-        headers: { cookie },
-        method: 'POST',
-      }),
-    )
-
-    assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), routes.settings.account.href())
-    assert.match(await accountHtml(router, cookie), /Přetáhněte sem PNG/)
-  })
-
-  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    assert.equal(page.status, 200)
-
-    return await page.text()
-  }
-})
-
-/*
- * The route the `<img>` on every preview and on Váš účet points at.
- *
- * Worth its own case because nothing else could see it fail: a route that throws reaches the
- * page as a broken image and nothing else.
- */
-describe('serving the signature bytes', () => {
-  it('answers with the bytes that were stored', async () => {
-    let router = await testRouter()
-    let { cookie, token } = await signedIn(router)
-
-    let body = new FormData()
-    body.set('_csrf', token)
-    body.set('signature', new File([PNG], 'podpis.png', { type: 'image/png' }))
-    let saved = await router.fetch(
-      new Request(`http://localhost${routes.settings.signature.href()}`, {
-        body,
-        headers: { cookie },
-        method: 'POST',
-      }),
-    )
-    assert.equal(saved.status, 303)
-
-    let key = /\/settings\/signature\/([a-f0-9]+)"/.exec(await accountHtml(router, cookie))?.[1]
-    assert.ok(key, 'the account page draws no signature to fetch')
-
-    let image = await router.fetch(
-      new Request(`http://localhost${routes.settings.signatureImage.href({ key })}`, {
-        headers: { cookie },
-      }),
-    )
-
-    assert.equal(image.status, 200)
-    assert.equal(image.headers.get('Content-Type'), 'image/png')
-    assert.deepEqual(new Uint8Array(await image.arrayBuffer()), PNG)
-  })
-
-  it('is a 404 for a key nothing was ever stored under', async () => {
-    let router = await testRouter()
-    let { cookie } = await signedIn(router)
-
-    let image = await router.fetch(
-      new Request(
-        `http://localhost${routes.settings.signatureImage.href({ key: 'a'.repeat(64) })}`,
-        {
-          headers: { cookie },
-        },
-      ),
-    )
-
-    assert.equal(image.status, 404)
-  })
-
-  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    assert.equal(page.status, 200)
-
-    return await page.text()
-  }
 })
