@@ -27,6 +27,7 @@
     "app/**/.client/**/*",
     "prisma/**/*",
     "scripts/**/*",
+    ".storybook/**/*",
     ".react-router/types/**/*"
   ]
 }
