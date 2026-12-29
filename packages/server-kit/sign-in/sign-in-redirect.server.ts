@@ -57,6 +57,12 @@ export function createSignInRedirect({
     return formPagePath(context.request, origin, pages) ?? fallbackPath
   }
 
+  function setupOf(context: SignInContext): SignInSetup {
+    let setup = context.get(SignIn)
+    if (setup === undefined) throw new Error('signInRedirect() runs behind withSignInSetup()')
+    return setup
+  }
+
   return {
     /** Whether this browser's sign-in ran out on its own, which `signInRedirect` then says once. */
     async hasSignInExpired(context: SignInContext): Promise<boolean> {
@@ -70,9 +76,7 @@ export function createSignInRedirect({
      *   a token must not reach the sign-in's query.
      */
     async signInRedirect(context: SignInContext, returnTo?: string): Promise<Response> {
-      let setup = context.get(SignIn)
-      if (setup === undefined) throw new Error('signInRedirect() runs behind withSignInSetup()')
-      let { origin, signedInUntil } = setup
+      let { origin, signedInUntil } = setupOf(context)
       let redirectTo = returnTo ?? returnPath(context, origin)
 
       let end = await readSignInEnd(signedInUntil, context.request, now())
@@ -82,6 +86,27 @@ export function createSignInRedirect({
           : redirect(silentStartPath(googleStartPath, redirectTo), 303)
       if (end !== 'none')
         response.headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
+      return response
+    },
+
+    /**
+     * The sign-in page with the app's reason, for somebody who is signed in and whom the app does
+     * not let on: a silent sign-in would end on that page without a word.
+     *
+     * @param options.isSignInKept Whether the session still holds, so that a later request may be
+     *   let on. Otherwise the marker goes, and its time passing is not taken for an expiry.
+     */
+    async refusedRedirect(
+      context: SignInContext,
+      error: string,
+      { isSignInKept }: { isSignInKept: boolean },
+    ): Promise<Response> {
+      let { origin, signedInUntil } = setupOf(context)
+      let params = new URLSearchParams({ redirectTo: returnPath(context, origin), error })
+      let response = redirect(`${signInPath}?${params}`, 303)
+      if (!isSignInKept) {
+        response.headers.append('Set-Cookie', await forgetSignInEnd(signedInUntil))
+      }
       return response
     },
 

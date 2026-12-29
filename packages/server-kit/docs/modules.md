@@ -52,6 +52,9 @@ mechanism of your own; paths are relative to the package. The rules are in
 
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
+- **`release-gate.server.ts`** — `releaseGate(environment, answer)`, the gate of a whole app before
+  its first version: around the app's finished `fetch`, a bare 404 on every path in production. The
+  app asks `isUnreleased()` before it starts its background work too.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
 - **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 
@@ -318,7 +321,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, googleStartPath, pages,
     signInPath })`, the answer to a request that needs a sign-in and has none
     (`signInRedirect()`, also for `csrf()`): a silent sign-in through Google, or the sign-in page
-    with `expired`, since an expiry is said rather than renewed; `hasSignInExpired()`, and
+    with `expired`, since an expiry is said rather than renewed; `refusedRedirect()`, the sign-in
+    page with the app's own reason for somebody signed in whom it does not let on;
+    `hasSignInExpired()`, and
     `withSignInSetup()`, which wraps the app's identity middleware so that both read its origin
     and marker;
   - `fake-group-membership.server.ts` — `createFakeMembership(groups)`, the membership script of
