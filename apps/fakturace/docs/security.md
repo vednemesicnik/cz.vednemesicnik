@@ -1,0 +1,145 @@
+# Security and privacy
+
+What Fakturace protects, from whom, and how. Read it with [architecture.md](architecture.md).
+
+**Status: before its first version.** In production every path answers 404 and nothing runs in the
+background until #1956. Where Fakturace does what Publikace or Úkoly does, the control is theirs
+([../../publikace/docs/security.md](../../publikace/docs/security.md),
+[../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. **No path but the
+sign-in answers a person without a session**; the favicon, the logos and the built styles and scripts
+hold nothing of the association's.
+
+## What is worth protecting
+
+| Asset                                                          | Why it matters                                                                             | Where it lives                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| The invoices, their numbers and the payments                   | the association's books: a changed amount or a second number is an accounting fault        | `invoices`, `payments`, `number_ledger`, `document_versions`      |
+| The customers                                                  | names, addresses and e-mails, some of them of private people                               | `customers`, and the copy in every invoice                        |
+| The signatures and who signs for the association               | an image of a person's hand on a document they are taken to have issued                    | `signatures`, `people`, `settings.signing_person_id`              |
+| The right to send from the invoicing mailbox                   | an invoice with another account number, from the association's own address                 | `GAS_MAIL_SEND_SECRET`                                            |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, the scripts' secrets | forge a session, ask about group membership, file, send, read the bounces, write the sheet | `.env` locally, `fly secrets` as `FAKTURACE_<name>` in production |
+
+What the app does **not** hold is part of the design: no Google token, no password, no access to Drive
+or to the mailbox but through the scripts, and none to the bank account.
+
+## Trust boundaries
+
+```mermaid
+flowchart TB
+  subgraph Internet
+    EDITOR["Editor<br/>session cookie"]
+  end
+  subgraph App["One process"]
+    APP["Fakturace<br/>createFakturace(environment)"]
+    DB[("SQLite")]
+  end
+  subgraph Google["Google"]
+    OAUTH["Google sign-in"]
+    GM["Group-membership script"]
+    SCRIPTS["Five signed scripts<br/>PDF, mail, bounces, sheet, backup"]
+  end
+  ARES["Business register"]
+  EDITOR -- "session cookie, CSRF; /sign-in without one" --> APP
+  APP --> DB
+  APP -- "code + PKCE, userinfo" --> OAUTH
+  APP -- "address, group, secret" --> GM
+  APP -- "HMAC envelope" --> SCRIPTS
+  APP -- "IČO" --> ARES
+```
+
+## Threats and controls
+
+### Who gets in
+
+**The members of the one Google group of `AUTHORIZED_GROUP`, and nobody while the group cannot be
+checked** (`app/auth/access.server.ts`). The account has to be on `AUTHORIZED_DOMAIN` as well, by
+Google's `hd` and its verified address.
+
+- **At a sign-in the script is asked anew**, whatever answer is kept, so a person just added gets in
+  at once and one just removed does not.
+- **On every request the rule is asked again**, from answers the kit keeps for 10 minutes. Somebody
+  taken out of the group loses the app within that time, their identity leaves the session, and the
+  sign-in page names the address that was refused.
+- **An unchecked group refuses, somebody signed in included**: a script that does not answer, one that
+  answers nonsense, a group it does not know and an empty `AUTHORIZED_GROUP` all mean that nobody can
+  say. Such a request sees no invoice and writes nothing. The session stays, so the next request asks
+  again and an outage signs nobody out. Žádosti lets such a person stay and shows them nothing; here
+  every page is an invoice, a customer or a setting.
+- **Everybody inside may do everything**: issue, send, cancel, write off and change the settings. The
+  group is the only right there is, and the history says who did what.
+
+### Signing in
+
+As the other apps, by the kit: Google's code flow with `state` and PKCE (S256), userinfo over the back
+channel, `email_verified` and `hd` equal to `AUTHORIZED_DOMAIN`, and Fakturace's own Internal OAuth
+client. A sign-in lasts 7 days from its start, fixed. The cookie is `HttpOnly`, `SameSite=Lax`,
+`Secure` in production and for this host alone; its id changes at sign-in and at sign-out, and sign-out
+is a `POST`. A request without a sign-in tries Google silently first (log 0171), never after a sign-out
+here and at most once in 10 minutes.
+
+The way back after a sign-in is a path of this app; any other address ends on the invoices.
+
+### A person is their address
+
+A person is known by e-mail address alone (log 0230). **An address handed to a colleague hands on what
+belongs to it**: the signature, the word their documents are issued under, the appointment to sign for
+the association, and the sign-ins still open. Whoever hands an address on first removes the signature
+and the appointment in Nastavení, or the colleague's invoices carry the hand of somebody else. Google
+ends no session here, so an open sign-in lasts to the end of its 7 days while the address is in the
+group.
+
+A session holds the address and the name; the rest is read from the person's row on every request, and
+a session whose person has no row is nobody's.
+
+### What an editor sends and what leaves
+
+- **CSRF**: `Sec-Fetch-Site` or `Origin` against `APP_ORIGIN`, and a token in the session, on every form
+  and on what the islands post.
+- **Everything typed is text**: rendered through JSX into the page, the document and the e-mail.
+- **The only file taken is a signature**: one PNG of 500 kB at most, judged by its first bytes and cut
+  off while it is read. It is served to somebody signed in only.
+- **The calls to Apps Script are signed**: `HMAC-SHA256(secret, timestamp.payload)`, with a secret for
+  each script and only the Google scope that script needs. One leaked secret does not open the others:
+  the script that files the documents cannot send, and the one that sends cannot read the mailbox. The
+  membership script alone gets its secret in the body.
+- **A write carries a key of its act**, so a repeated call sends no second e-mail and files no second
+  document.
+- **No customer in the request log**: the searches, the business register and the sign-in lose their
+  query there. `Referrer-Policy: same-origin` keeps an invoice's address from other sites.
+
+### Startup and configuration
+
+As Publikace: production is the default and never falls back, a missing variable refuses the start by
+name, and the fakes are refused there. The fake app binds only to `127.0.0.1` and reads no `.env`.
+`.env` is never opened by tools or agents, and the repository holds only fictional data
+([AGENTS.md § Data rules](../AGENTS.md#data-rules)).
+
+## Accepted risks
+
+- **Up to 10 minutes after leaving the group** a person is still in, as in Publikace.
+- **One member can issue and send a wrong invoice alone.** The association is small and nobody signs
+  off another's invoice; a wrong one is corrected or cancelled, never deleted, and the history stays.
+- **The web's process will hold Fakturace's secrets** once the host serves it (#1953), as it holds the
+  other apps' (log 0084).
+- **The accountant's sheet and the documents on Drive are read by whoever Drive shares them with.** The
+  app sets no sharing and cannot take it back.
+
+## Not there yet
+
+- A filed document is served by the type its name on Drive says, without
+  `X-Content-Type-Options: nosniff` (#1982).
+- Nothing deletes a person nothing names any more, or the image of a signature nobody uses (#1982).
+
+## Personal data
+
+| Data                                     | Whose                                  | Why it is kept                           | Kept until                                                                                         |
+| ---------------------------------------- | -------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A saved customer                         | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                             |
+| An invoice with the customer's details   | the same                               | the books                                | for good; only a draft can be deleted                                                              |
+| Where an e-mail went, and that it failed | the same                               | to know whether an invoice was delivered | with the invoice                                                                                   |
+| Address, name, signature, issuer's word  | members of the group                   | who issued and changed a document        | for good, until #1982 sweeps those nothing names; a name and a signature on an issued invoice stay |
+| Sessions                                 | the same                               | sign-in                                  | swept at the next start after they expire                                                          |
+| Copies of the database on Drive          | everybody above                        | the way back                             | until somebody deletes them on Drive; the app cannot                                               |
+
+The association is the controller. A customer's IČO goes to the public business register when an editor
+asks for their details, and nothing else about them does.

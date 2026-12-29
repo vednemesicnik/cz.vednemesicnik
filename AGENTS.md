@@ -48,9 +48,9 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   first released as `ukoly-v1.0.0` (#1842). The host serves it on
   `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **Fakturace lives in `apps/fakturace`** (package `fakturace`): a Remix 3 app taken over from a
-  private repository, without its history (log 0229). It runs on its own and draws with its own
-  components: the host does not serve it yet, and #1603 and #1954 bring it onto the shared
-  packages.
+  private repository, without its history (log 0229). It stands on `packages/server-kit` and
+  draws with its own components: the host does not serve it yet (#1953), and #1954 brings it onto
+  `packages/ui`.
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,

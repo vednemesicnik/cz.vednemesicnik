@@ -269,3 +269,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0235](0235-one-appearance-switch-for-all-the-remix-apps-and-no-signpost-in-settings.md) | One appearance switch for all the Remix apps, and no signpost in Settings | 2026-12-29 |  |
 | [0236](0236-an-e-mail-fills-only-its-card-and-its-button-and-sets-their-text-colour-with-them.md) | An e-mail fills only its card and its button, and sets their text colour with them | 2026-12-29 |  |
 | [0237](0237-fakturace-takes-over-the-old-invoices-as-sent-and-only-what-the-spreadsheet-knows.md) | Fakturace takes over the old invoices as sent, and only what the spreadsheet knows | 2026-12-29 |  |
+| [0238](0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md) | Fakturace's release gate holds its background work too, and an unchecked group lets nobody in | 2026-12-29 |  |
