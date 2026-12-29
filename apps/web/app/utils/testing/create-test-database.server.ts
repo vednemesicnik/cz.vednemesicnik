@@ -1,5 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { PrismaClient } from '@generated/prisma/client'
@@ -21,15 +20,16 @@ const readStatements = (migration: string) =>
 /**
  * A throwaway SQLite database with every migration applied, for a test that
  * must run a write the way the app's adapter runs it (a `where` comparing
- * dates, for one). Each call gets its own file in the system's temp directory.
+ * dates, for one). Each call gets its own database, in memory: every statement
+ * of a migration is a commit of its own, and in a file each would wait for the
+ * disk, long enough on CI to outlast a hook's time limit.
  *
- * @returns The Prisma client and `cleanup`, which disconnects and deletes the
- *   file.
+ * @returns The Prisma client and `cleanup`, which disconnects it; the database
+ *   goes with the connection.
  */
 export const createTestDatabase = async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vdm-test-database-'))
   const prisma = new PrismaClient({
-    adapter: createDatabaseAdapter(`file:${join(directory, 'test.db')}`),
+    adapter: createDatabaseAdapter(':memory:'),
   })
 
   const migrations = readdirSync(MIGRATIONS_DIRECTORY, { withFileTypes: true })
@@ -48,10 +48,7 @@ export const createTestDatabase = async () => {
     }
   }
 
-  const cleanup = async () => {
-    await prisma.$disconnect()
-    rmSync(directory, { force: true, recursive: true })
-  }
+  const cleanup = () => prisma.$disconnect()
 
   return { cleanup, prisma }
 }
