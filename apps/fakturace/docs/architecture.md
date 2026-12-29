@@ -185,7 +185,7 @@ older than the latest e-mail about the invoice says nothing of it.
 **The backup is not the app's work.** The host copies the database every night into its bucket and keeps
 a copy 35 days, whether the app runs or not
 ([log 0240](../../../docs/work-log/0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md)).
-A restored database needs its numbers raised by hand first
+A restore raises the numbers and pauses the standing orders by hand
 ([\_manual-database-restore.md](../../../docs/_manual-database-restore.md#restoring-fakturace)).
 
 ## Apps Script services

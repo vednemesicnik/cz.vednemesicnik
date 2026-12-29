@@ -194,8 +194,9 @@ describe('createFakturace elsewhere', () => {
   it('closes once, however often it is asked to', async () => {
     let app = await createFakturace({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' })
 
-    await app.close()
-    await app.close()
+    let first = app.close()
+    assert.equal(app.close(), first)
+    await first
   })
 
   it('runs each background job, and fails the one it is told to', async (testContext) => {

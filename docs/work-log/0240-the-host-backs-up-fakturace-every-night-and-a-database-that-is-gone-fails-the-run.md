@@ -15,7 +15,8 @@ the screen that showed its state was one somebody had to open. The plan of #1603
 the host's backup as it stood, which would have been a step back.
 
 An old copy is also more dangerous here than in the other apps. It gives the numbers of the invoices it
-does not know out again, and the hourly job rewrites the accountant's spreadsheet without them.
+does not know out again, and within a minute the overdue jobs issue the standing orders' invoices a
+second time and rewrite the accountant's spreadsheet without the first ones.
 
 ## Outcome
 
@@ -29,7 +30,8 @@ does not know out again, and the hourly job rewrites the accountant's spreadshee
 - **A deletion that fails fails the run**, unlike in the common backup, since 35 days is what the app's
   security document says about customers. The run lists and deletes keys of its own exact shape only.
 - **The app has no backup**, and no screen of one. GitHub's e-mail says when a night failed.
-- **A restore copies the accountant's spreadsheet first and raises the numbers in the same command.**
+- **A restore copies the accountant's spreadsheet first, and one command restores the database, raises
+  the numbers and pauses the standing orders**, which a person switches on again one by one.
 - `object-store get` downloads a copy on the machine, so trying a restore takes no customer off it.
 
 ## What follows

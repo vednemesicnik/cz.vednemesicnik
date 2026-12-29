@@ -120,28 +120,33 @@ rm -f /tmp/fakturace-trial.db*
 ## Restoring Fakturace
 
 An older database does not know the invoices issued after it was copied. Left alone, it would give
-**their numbers to other invoices**, and within the hour rewrite the accountant's spreadsheet without
-them. So the spreadsheet is copied first, and the numbers are raised in the same command as the restore.
+**their numbers to other invoices**, issue what the standing orders issued since a second time, and
+rewrite the accountant's spreadsheet without all of it. **The jobs do this within a minute**, since the
+older database says they are overdue. So the spreadsheet is copied first, and one command restores the
+database, raises the numbers and pauses the standing orders.
 
 1. **Take the newest copy there is**: a nightly one, at most a day old, or a daily snapshot of the volume
    when that is newer.
 2. **Make a copy of the accountant's spreadsheet** in Google Drive (_File → Make a copy_). It is the list
-   of what was issued after the copy of the database.
+   of what was issued after the copy of the database. When Fakturace has already run on an emptied
+   database, the spreadsheet is emptied too: take an older version of it (_File → Version history_).
 3. **Find the highest number in use in each series**, invoices (`20260014`) and corrective documents
-   (`ODD20260003`), in that spreadsheet and among the PDFs on Drive. What counts is the order in the
-   year, the last four digits: 14 and 3.
+   (`ODD20260003`), in that spreadsheet and among the PDFs on Drive. What counts is what follows the
+   year: 14 and 3 here, and 15 in `2026015`, as the imported invoices are written. When the copy is from
+   before New Year, find them for both years.
 4. In the console, get the copy and keep the database as it is now, when it still opens:
 ```shell
 object-store get db/fakturace-nightly-<YYYY-MM-DD-HHMMSS>.db.gz /tmp/fakturace.db.gz
 gunzip /tmp/fakturace.db.gz
 sqlite3 "$FAKTURACE_DATABASE_PATH" ".backup /data/fakturace.before-restore.sqlite"
 ```
-5. **Restore and raise the numbers in one command**, with the year and both numbers of step 3 in it, a
-   series with none left out. The hourly jobs run at the full hour, so do it soon after one, and do
-   step 6 before the next. A number already higher in the copy stays.
+5. **Restore, raise the numbers and pause the standing orders in one command**, with a pair of brackets
+   for each series and year of step 3, one with no document left out. A number already higher in the copy
+   stays.
 ```shell
 sqlite3 -bail "$FAKTURACE_DATABASE_PATH" ".restore /tmp/fakturace.db" \
   "INSERT INTO number_ledger (series, year, sequence) VALUES ('invoice', 2026, 14), ('correction', 2026, 3) ON CONFLICT (series, year) DO UPDATE SET sequence = max(sequence, excluded.sequence);" \
+  "UPDATE recurrence_plans SET paused_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), paused_by = 'obnovou ze zálohy' WHERE ended_at IS NULL AND paused_at IS NULL;" \
   "SELECT * FROM number_ledger;"
 rm -f /tmp/fakturace.db*
 ```
@@ -153,8 +158,10 @@ fly machine restart --app cz-vednemesicnik
    their rows in the copied spreadsheet, and Fakturace cannot enter one under a given number, so agree
    with the accountant how they are kept. Payments, deliveries and changes to customers made since are
    entered again, and a customer deleted since is deleted again.
-8. **Cancel what the standing orders issued a second time.** A plan that came due after the copy is due
-   again, and the job issues it at the next full hour under a new number.
+8. **Switch the standing orders on again**, one by one at their customers, those that say _pozastaveno
+   obnovou ze zálohy_. One switched on issues the invoice of its last date at once when the copy does not
+   have it. So when that invoice is among those of step 7, leave the plan paused until its next date and
+   switch it on that day.
 9. When the books are right, delete `/data/fakturace.before-restore.sqlite`, which holds every customer.
 
 ## Restoring the object stores (volume driver)
