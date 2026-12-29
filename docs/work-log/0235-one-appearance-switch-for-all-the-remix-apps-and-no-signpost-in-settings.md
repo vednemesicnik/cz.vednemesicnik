@@ -18,17 +18,19 @@ otherwise. Log 0222 drew one Settings page for every app and did not weigh a sig
 - **The Remix apps get one switch together, with one choice** (#1976), kept in a cookie on
   `.vednemesicnik.cz` that holds a colour and nothing else. Fakturace's own switch goes; until the
   shared one comes, it follows the system as the others do.
-- **It stands in the panel's foot**, the one place everybody signed in sees. Settings is for
-  administrators, in Publikace for editors.
+- **It stands in the panel's foot**, the one place everybody signed in sees. In most apps
+  Settings opens to administrators alone, in Publikace to editors.
 - **It holds in the browser, not for the account.** The apps share no store of people. The web's
   administration keeps its own choice, stored with the account.
 - **Settings is one page in every app.** A long topic is a section with a sentence on its state and
   a link to its own page, as _Úlohy na pozadí_ already is. In Fakturace that is the texts of the
-  e-mails, the lists and one's own account.
-- **Fakturace signs out at once**, as the others do, where it used to ask.
+  e-mails, the lists and one's own account (its canvas, `9a`, `9i` to `9l`).
+- **Fakturace signs out at once** (`3g`), as the others do, where it used to ask.
 
 ## What follows
 
+- Fakturace's part is drawn, and the code follows in #1954. Until then the app keeps its switch, its
+  signpost and the question at signing out.
 - `Document` in `packages/ui` has to read the cookie on every page it draws, sign-in and error pages
   included, or a page would flip between the modes. The manuals are cached publicly and keep
   following the system.

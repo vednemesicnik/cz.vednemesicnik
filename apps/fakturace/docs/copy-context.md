@@ -27,7 +27,8 @@ o který ze tří případů jde; když to neříká, je to chyba otázky — ze
 ## Co má Fakturace společné s ostatními aplikacemi
 
 Tíž lidé pracují i v Publikaci, Žádostech, Schůzkách, Portálu a Úkolech. Panel, přihlášení, odhlášení,
-chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se nemění jen tady**:
+chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se nemění jen tady**. Takhle je
+Fakturace nakreslená. Kód ji dohání v #1954 a do té doby na některých místech mluví ještě po svém:
 
 - Z dialogu se odchází tlačítkem **Zpět**. _Zrušit_ v těchhle aplikacích pojmenovává čin.
 - `Přihlásit se přes Google`, `Odhlásit se`, `Jste odhlášeni`, `Stránka nenalezena`,
@@ -94,9 +95,10 @@ z téhle aplikace:
   strana bude fakturována jednou. Aplikace ví jen to, že faktura nemá vazbu na uložený záznam.
 
 Obecné pravidlo, ze kterého všechny tři plynou: **co je jednou vystavené, je zmrazené.**
-Dodavatel, odběratel a zaokrouhlení má faktura vlastní už od založení konceptu, číslo, jméno a podpis
-dostane až při vystavení. Pozdější změna v nastavení nebo na kartě se k nim nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo
-„aktualizuje", je skoro vždycky nepravda.
+Dodavatele, odběratele a zaokrouhlení má faktura vlastní už od založení konceptu, číslo, jméno a
+podpis dostane až při vystavení a tím se zmrazí i částky. Pozdější změna v nastavení nebo na
+kartě se k nim nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo „aktualizuje", je
+skoro vždycky nepravda.
 
 _Zmrazené_ znamená „nic se nezmění samo", ne „nejde upravit". Fakturu `K odeslání` a fakturu
 `K opravě` jde výslovně upravit: číslo a datum vystavení zůstanou a uložení může založit **novou

@@ -95,7 +95,8 @@ a section with a sentence on its state and a link to its own page: the texts of 
 lists, one's own account and the jobs.
 
 The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to six
-sections, with the person's appearance and sign-ins and the Drive backup among them.
+sections, with the person's appearance and sign-ins and the Drive backup among them, and without the
+group, the list of subjects, the accountant's spreadsheet and the jobs.
 
 ## Decisions
 
