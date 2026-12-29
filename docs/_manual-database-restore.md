@@ -71,6 +71,9 @@ sqlite3 "$SCHUZKY_DATABASE_PATH" ".restore /srv/backup.db"
 ```shell
 sqlite3 "$PORTAL_DATABASE_PATH" ".restore /srv/backup.db"
 ```
+   For Fakturace, follow [its own steps](#restoring-fakturace) instead: an older database would give the
+   numbers of issued invoices out again.
+
    For Úkoly, the same from a `db/ukoly-backup-…` key into its own file, and a restart after the
    console too. A task an administrator deleted after the backup is back and has to be deleted again;
    whatever is past its three years goes by itself, at the nightly deletion.
@@ -82,13 +85,77 @@ sqlite3 "$UKOLY_DATABASE_PATH" ".restore /srv/backup.db"
 rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
-9. For Publikace, Žádosti, Schůzky, Portál or Úkoly, restart the machine from your own computer. Each
+9. For Publikace, Žádosti, Schůzky, Portál, Úkoly or Fakturace, restart the machine from your own computer. Each
    migrates only at its start, so a `-pre-migration` backup keeps its old schema until then. In a
    [rollback](_deploy-to-fly.md#rolling-back), deploy the previous image instead: a restart of the
    newer one would apply its migrations again.
 ```shell
 fly machine restart --app cz-vednemesicnik
 ```
+
+## Trying a nightly copy of Fakturace
+
+Everything stays on the machine, so no customer leaves it, and nothing touches the live database.
+
+1. In the console (`fly ssh console --app cz-vednemesicnik`), list the copies and take the newest key:
+```shell
+object-store ls db/fakturace-nightly-
+```
+2. Download it beside nothing else and unpack it. `object-store get` refuses a file that is there, and
+   the one it writes can be read only by its owner.
+```shell
+object-store get db/fakturace-nightly-<YYYY-MM-DD-HHMMSS>.db.gz /tmp/fakturace-trial.db.gz
+gunzip /tmp/fakturace-trial.db.gz
+```
+3. Open it. The first line has to be `ok`, the second is the number of invoices and the third the number
+   of rows of settings, always 1. Before the go-live there are no invoices, so the second is 0.
+```shell
+sqlite3 /tmp/fakturace-trial.db "PRAGMA integrity_check; SELECT count(*) FROM invoices; SELECT count(*) FROM settings;"
+```
+4. Delete it.
+```shell
+rm -f /tmp/fakturace-trial.db*
+```
+
+## Restoring Fakturace
+
+An older database does not know the invoices issued after it was copied. Left alone, it would give
+**their numbers to other invoices**, and within the hour rewrite the accountant's spreadsheet without
+them. So the spreadsheet is copied first, and the numbers are raised in the same command as the restore.
+
+1. **Take the newest copy there is**: a nightly one, at most a day old, or a daily snapshot of the volume
+   when that is newer.
+2. **Make a copy of the accountant's spreadsheet** in Google Drive (_File → Make a copy_). It is the list
+   of what was issued after the copy of the database.
+3. **Find the highest number in use in each series**, invoices (`20260014`) and corrective documents
+   (`ODD20260003`), in that spreadsheet and among the PDFs on Drive. What counts is the order in the
+   year, the last four digits: 14 and 3.
+4. In the console, get the copy and keep the database as it is now, when it still opens:
+```shell
+object-store get db/fakturace-nightly-<YYYY-MM-DD-HHMMSS>.db.gz /tmp/fakturace.db.gz
+gunzip /tmp/fakturace.db.gz
+sqlite3 "$FAKTURACE_DATABASE_PATH" ".backup /data/fakturace.before-restore.sqlite"
+```
+5. **Restore and raise the numbers in one command**, with the year and both numbers of step 3 in it, a
+   series with none left out. The hourly jobs run at the full hour, so do it soon after one, and do
+   step 6 before the next. A number already higher in the copy stays.
+```shell
+sqlite3 -bail "$FAKTURACE_DATABASE_PATH" ".restore /tmp/fakturace.db" \
+  "INSERT INTO number_ledger (series, year, sequence) VALUES ('invoice', 2026, 14), ('correction', 2026, 3) ON CONFLICT (series, year) DO UPDATE SET sequence = max(sequence, excluded.sequence);" \
+  "SELECT * FROM number_ledger;"
+rm -f /tmp/fakturace.db*
+```
+6. **Restart the machine** from your own computer, which applies the migrations the copy does not have:
+```shell
+fly machine restart --app cz-vednemesicnik
+```
+7. **Go through what the copy does not know.** The invoices issued after it have their PDFs on Drive and
+   their rows in the copied spreadsheet, and Fakturace cannot enter one under a given number, so agree
+   with the accountant how they are kept. Payments, deliveries and changes to customers made since are
+   entered again, and a customer deleted since is deleted again.
+8. **Cancel what the standing orders issued a second time.** A plan that came due after the copy is due
+   again, and the job issues it at the next full hour under a new number.
+9. When the books are right, delete `/data/fakturace.before-restore.sqlite`, which holds every customer.
 
 ## Restoring the object stores (volume driver)
 

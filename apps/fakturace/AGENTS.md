@@ -9,12 +9,13 @@ works is [docs/product.md](docs/product.md), [docs/architecture.md](docs/archite
 
 ## Where the project stands
 
-**Not released, and the host does not serve it.** The app was written in a repository of its own and
-joined this one as a cleaned working tree, without its history
+**Not released: the host serves it behind the release gate**, on `fakturace.vednemesicnik.cz` (#1953).
+The app was written in a repository of its own and joined this one as a cleaned working tree, without
+its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
 It runs on the server kit's database (#1951), sign-in and configuration (#1981), background jobs, signed
-calls and mailer (#1982), and it still stands apart from the other Remix apps in its backup and its components. The parts of #1603 bring it over
-one by one, and
+calls and mailer (#1982), and it still stands apart from the other Remix apps in its components. The
+parts of #1603 bring it over one by one, and
 [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
 issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
 app into it, and do not take its own as the example for another app.
