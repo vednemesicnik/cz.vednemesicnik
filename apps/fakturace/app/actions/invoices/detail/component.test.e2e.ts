@@ -29,7 +29,7 @@ import { ACT_UNANSWERED, QUESTION_UNREACHABLE } from '../../../ui/public/questio
 /** Put on `window` before the act. Its survival says the document was never swapped. */
 const MARKER = 'the same document'
 
-/** Who issues the invoice a check makes for itself. No account behind it, so no signature. */
+/** Who issues the invoice a check makes for itself. Nobody in `people` behind it, so no signature. */
 const ISSUER = { displayName: 'Eva Vzorová', id: 'e2e-issuer' }
 
 let app: AppHarness

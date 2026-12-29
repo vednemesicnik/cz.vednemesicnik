@@ -6,8 +6,7 @@ import { defaultDatabase } from './database.server.ts'
 /**
  * The images of signatures, read with `context.get(Signatures)`.
  *
- * No default value, for the reason `Repository` has none: reading it before the middleware has run
- * should fail loudly.
+ * No default value: which store it is, only the middleware is told.
  */
 export const Signatures = createContextKey<SignatureStore>()
 

@@ -219,9 +219,8 @@ export function validateOrganizationForm(
       ...current,
       invoice: { ...current.invoice, vatNote: values.invoice.vatNote },
       /* An id the app does not know is nobody, which is also what the picker offers as
-         *Zatím nikdo*. It cannot be an error the person has to fix: the only ways to post
-         one are a tampered form and a person deleted between drawing and saving, and
-         neither is something to explain in a field. */
+         *Zatím nikdo*. It is no error for the person to fix: the form posts such an id
+         only when somebody tampered with it. */
       signingPersonId: personIds.includes(values.signingPersonId) ? values.signingPersonId : null,
       supplier: {
         ...current.supplier,

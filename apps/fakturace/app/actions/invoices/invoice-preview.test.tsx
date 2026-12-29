@@ -223,9 +223,7 @@ function aCancelledInvoice(): Invoice {
 
 /*
  * The fixtures file nothing, so an invoice with a document has to be given one — and it
- * has to be a whole one. The store deep-clones a version through its `snapshot`
- * (`in-memory-invoice-repository.server.ts:105-108`), so the stub other suites get away
- * with dies here rather than in the assertion.
+ * has to be a whole one: the store writes the `snapshot` of a version with it.
  */
 function seedWithVersion(invoice: Invoice) {
   let state = createSeedState()

@@ -18,7 +18,7 @@ export const SESSION_LIFETIME_HOURS = 12
  *
  * Only the session id travels in it; the contents are a row in `fakturace.sqlite`. That is
  * what makes signing out an act rather than a hope — and what lets `/settings/account`
- * list the sign-ins an account holds and end one of them.
+ * list the sign-ins a person has and end one of them.
  *
  * `sameSite: 'lax'` rather than `'strict'`: the Google OAuth callback is a
  * top-level navigation from accounts.google.com, and a strict cookie would not be

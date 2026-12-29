@@ -31,9 +31,13 @@ in the transaction that stores its document.
 ## What follows
 
 - One backup file carries the whole state of Fakturace.
-- An address handed on to a colleague hands on the signature until they replace it, and an address
-  that changes starts a new person, who uploads theirs again and is chosen again as the one who signs
-  for the association. An invoice already issued does not change with either.
+- **An address handed on to a colleague hands on the whole row**: the signature until they replace it,
+  under their own name, and the appointment to sign for the association, so the standing orders print
+  the new name over the old signature. The former holder's open sign-ins last until they expire, as in
+  the other apps. Whoever hands an address on uploads the new signature the same day.
+- An address that changes starts a new person, who uploads theirs again and is chosen again as the one
+  who signs for the association. An invoice already issued does not change with either.
+- Nothing deletes a person. Úkoly sweeps the ones nothing names; here it comes with the jobs (#1952).
 - Should Fakturace take on the hourly rewrite of its database (`eraseDeletedRows`), the images are
   copied with it, which a few of this size bear.
 - Nothing sweeps an image no document refers to. It is worth doing only if there are ever many.

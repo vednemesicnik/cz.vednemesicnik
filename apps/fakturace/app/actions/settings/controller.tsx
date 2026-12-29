@@ -102,7 +102,7 @@ const PREFERENCES: Record<string, { back: string }> = {
   theme: { back: routes.settings.account.href() },
 }
 
-/** `message` because the only 404 here is a question this account has no reason to be asked. */
+/** `message` because the only 404 here is a question this person has no reason to be asked. */
 function notFound(message: string): Response {
   return new Response(message, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

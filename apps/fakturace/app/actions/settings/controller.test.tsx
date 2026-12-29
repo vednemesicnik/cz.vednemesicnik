@@ -296,9 +296,9 @@ describe('choosing Vystavil or Vystavila', () => {
   /*
    * The third store this one address writes to, and the first that belongs to a person: the
    * theme is a cookie, QR platba is a column on the association's row, and this is a column
-   * on the account of whoever is signed in.
+   * on the person who is signed in.
    */
-  it('stores the choice on the account and sends a submitted form back to Váš účet', async () => {
+  it('stores the choice on the person and sends a submitted form back to Váš účet', async () => {
     let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
@@ -319,7 +319,7 @@ describe('choosing Vystavil or Vystavila', () => {
   })
 
   /* Read back rather than trusted, like every other stored choice in this app: a submission
-     carrying a third word leaves the account issuing under the one it issued under before. */
+     carrying a third word leaves the person issuing under the one it issued under before. */
   it('keeps the plain form when the word is one it does not know', async () => {
     let router = await testRouter()
     let { cookie, token } = await signedIn(router)
@@ -791,7 +791,7 @@ describe('ending every other sign-in', () => {
 
 /*
  * Whose signature the screen shows, and whose it takes off. Both answers are the signed-in
- * account and neither is the settings row, which is the whole of the rule as a controller sees
+ * person and neither is the settings row, which is the whole of the rule as a controller sees
  * it: two editors on one association must not be able to sign each other's documents.
  */
 describe('the signature on Váš účet', () => {
@@ -811,15 +811,15 @@ describe('the signature on Váš účet', () => {
     return { cookie, html, token: token[1]! }
   }
 
-  it('shows the signature stored on the account that is signed in', async () => {
+  it('shows the signature stored for the person who is signed in', async () => {
     let { html } = await signedInWithSignature(await testRouter())
 
     assert.match(html, new RegExp(`src="/settings/signature/${signatureKey(PNG)}"`))
   })
 
-  /* An account with nothing uploaded draws no image and no Odebrat — the area invites, and
+  /* A person with nothing uploaded draws no image and no Odebrat — the area invites, and
      what it invites is a first upload rather than an exchange. */
-  it('invites a first upload when the account has none', async () => {
+  it('invites a first upload when the person has none', async () => {
     let router = await testRouter()
     let { cookie } = await signedIn(router)
     let html = await accountHtml(router, cookie)
@@ -828,7 +828,7 @@ describe('the signature on Váš účet', () => {
     assert.doesNotMatch(html, />Odebrat</)
   })
 
-  it('takes it off the account, and says it did', async () => {
+  it('takes it off the person, and says it did', async () => {
     let router = await testRouter()
     let { cookie, token } = await signedInWithSignature(router)
 

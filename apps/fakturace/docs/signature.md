@@ -125,7 +125,7 @@ cheaper mistake. Held by the cases in `app/data/issuing-parties.server.test.ts`.
 
 **What `hashIssuer` mixes in is not an implementation detail.** It is the address every
 issued invoice already holds; change the recipe and every stored invoice points at a row
-that no longer exists. Pinned by _"the address an issued invoice files its issuer under"_ in
+that no longer exists. Pinned by _"has the key it has always had"_ in
 `app/data/issuing-parties.server.test.ts`.
 
 ## Backup

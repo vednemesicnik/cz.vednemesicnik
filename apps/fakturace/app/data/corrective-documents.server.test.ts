@@ -201,8 +201,7 @@ describe('issueCorrection', () => {
       isRepositoryError,
     )
     /* These two name the control they are about, which is what puts the sentence under a
-       field rather than over the card. Both implementations reach it through the one copy
-       in `invoice-transitions.ts`, so it is a store guarantee and belongs here. */
+       field rather than over the card. */
     await assert.rejects(
       () => repository.issueCorrection(invoice.id, { ...correction, reason: '  ' }, EDITOR),
       (error: unknown) => isRepositoryError(error) && error.field === 'reason',

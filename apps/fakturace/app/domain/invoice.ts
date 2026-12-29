@@ -687,8 +687,8 @@ export type InvoiceDefaults = {
  * (`docs/signature.md`).
  *
  * Google's HTML-to-PDF converter resolves no external images, so the printable document
- * needs a `data:` URI; `signatureDataUrl()` builds one at render time. What the renderer wants does not decide what every row mentioning the issuer has
- * to store.
+ * needs a `data:` URI; `signatureDataUrl()` builds one at render time. What the renderer
+ * wants does not decide what every row mentioning the issuer has to store.
  *
  * Note there is no stored width. The Apps Script version reads one out of the PNG's
  * IHDR chunk because its renderer needs explicit dimensions; CSS does not.

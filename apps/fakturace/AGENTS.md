@@ -12,7 +12,8 @@ works is [docs/product.md](docs/product.md) and [docs/architecture.md](docs/arch
 joined this one as a cleaned working tree, without its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
 It runs on the server kit's database (#1951), and it still stands apart from the other Remix apps in
-its sign-in, its settings, its background work and its components. The parts of #1603 bring it over one by one, and
+its sign-in, its settings, its background work and its components. The parts of #1603 bring it over
+one by one, and
 [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
 issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
 app into it, and do not take its own as the example for another app.
@@ -107,7 +108,8 @@ What the repository's workflow skills read for Fakturace. Their map is the repos
   `document`, `mail`, `settings`, `auth`, `data`, `ui`, `copy` — `feat(fakturace/invoices): …`. The
   repository's own work keeps its scopes.
 - **Rules** — § Agent Rules below and the repository's shared rules; for a migration or a new table,
-  the server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the `remix` skill and `modern-web-guidance`.
+  the server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the
+  `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `fakturace`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed until
   `fakturace-v1.0.0` against **the go-live** (#1956): an invoice is issued, sent and paid here and the
@@ -159,7 +161,8 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 **Never edit a migration that has run.** The journal keeps a sha256 of `up.sql`, so changing even a
 comment makes the runner refuse the database with `Migration checksum drift detected`, and the
 repository's commit hook refuses the change. A local database from before #1951 is refused with
-`is missing from current migrations`: delete `db/fakturace.sqlite` and start again.
+`is missing from current migrations`: delete `db/fakturace.sqlite`, with the
+signatures of that time in `db/blobs/`, and start again.
 
 **A turn inside a turn waits for itself, for good.** Every public method of the store is one turn in
 the queue (`app/data/turn.server.ts`), so a function under one takes the handle it is given and never

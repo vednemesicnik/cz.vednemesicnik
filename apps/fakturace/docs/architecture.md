@@ -19,9 +19,10 @@ for the browsers in `.browserslistrc`.
 - **`app/domain/`** holds the rules: the invoice's states, money as whole hellers, the numbering, the
   standing orders, the payment descriptor behind the QR code. It imports no store.
 - **`app/data/`** holds the store, a module for each thing it keeps: customers, invoices, deliveries,
-  payments, filed documents, standing orders, issuing parties, settings, people and signatures.
-  `invoice-repository.server.ts` joins them into the `InvoiceRepository` the controllers take, and
-  what an act does to an invoice is in `invoice-transitions.ts`, which touches no table.
+  payments, filed documents, standing orders, issuing parties, settings and people.
+  `invoice-repository.server.ts` joins them into the `InvoiceRepository` the controllers take. The
+  signatures (`signatures.server.ts`) and the sessions (`session-storage.server.ts`) are apart. What
+  an act does to an invoice is in `invoice-transitions.ts`, which touches no table.
 - **`app/actions/`** holds a controller and its pages for each route group; **`app/ui/`** the
   components they share.
 - **`app/gas/`** and **`app/registry/`** are what the app calls outside.
@@ -35,21 +36,21 @@ Remix app here ([migrations.md](../../../packages/server-kit/docs/migrations.md)
 server migrates it, gives an empty one its first data and drops the sessions that are over, and only
 then listens.
 
-| Table                                  | What it holds                                                                    |
-| -------------------------------------- | -------------------------------------------------------------------------------- |
-| `customers`                            | the saved customers                                                              |
-| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy         |
-| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added         |
-| `payments`                             | money that arrived                                                               |
-| `invoice_events`                       | the history; rows are only added                                                 |
-| `document_versions`                    | each filed PDF: its Drive file, its hash and the whole invoice as it stood       |
-| `recurrence_plans`, `recurrence_items` | the standing orders                                                              |
-| `number_ledger`                        | the highest number given out, by series and year; it never goes down             |
-| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word |
-| `signatures`                           | the images of signatures, addressed by their own hash; rows are only added       |
-| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association    |
-| `sessions`                             | the server side of the session cookie                                            |
-| `job_runs`, `job_starts`               | the background jobs, in the server kit's shape; nothing writes them until #1952  |
+| Table                                  | What it holds                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `customers`                            | the saved customers                                                                           |
+| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy                      |
+| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added                      |
+| `payments`                             | money that arrived                                                                            |
+| `invoice_events`                       | the history; rows are only added                                                              |
+| `document_versions`                    | each filed PDF: its Drive file, its hash and the whole invoice as it stood                    |
+| `recurrence_plans`, `recurrence_items` | the standing orders                                                                           |
+| `number_ledger`                        | the highest number given out, by series and year; it never goes down                          |
+| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word              |
+| `signatures`                           | the images of signatures, addressed by their own hash; rows are only added                    |
+| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association                 |
+| `sessions`                             | the server side of the session cookie, with the browser and the IP address it was opened from |
+| `job_runs`, `job_starts`               | the background jobs, in the server kit's shape; nothing writes them until #1952               |
 
 The lines of an invoice and of a standing order have no id: their key is the parent and the position,
 every save writes them anew, and nothing refers to a line.
@@ -80,6 +81,7 @@ can see their sign-ins and end one.
 
 A person is known by their e-mail address alone, as in the other apps. An address handed on to a
 colleague hands on the row with its signature, and an address that changes starts a new one.
+Nothing deletes a person yet: a sweep of those nothing names, as Úkoly has, comes with the jobs (#1952).
 
 ## Work in the background
 
