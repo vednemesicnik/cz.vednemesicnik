@@ -186,6 +186,7 @@ describe('the stored data cannot be mutated through a returned object', () => {
       detail: '',
       kind: 'cancelled',
       occurredOn: null,
+      signer: null,
       versionNumber: null,
     })
 

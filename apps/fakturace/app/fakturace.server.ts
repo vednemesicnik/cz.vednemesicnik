@@ -28,6 +28,7 @@ import {
 import type { Database } from 'remix/data-table'
 
 import { type Assets, createAssets } from './assets.ts'
+import { createSignerStanding } from './auth/signer-standing.server.ts'
 import { createAccessGroupStore } from './data/access-groups.server.ts'
 import {
   databasePath,
@@ -167,6 +168,7 @@ export async function createFakturace(
       reportError,
     )
     let groupAnswers = createGroupAnswers(checkMembership, () => Temporal.Now.instant())
+    let askSignerStanding = createSignerStanding(groupAnswers, accessGroups)
     let services = host.fakeServices ?? createGasServices(environment)
     let repository = createInvoiceRepository(database)
     let signatures = createSignatureStore(database)
@@ -176,7 +178,14 @@ export async function createFakturace(
       reportError,
       runs: createJobRunStore(database, { newId: newRowId }),
       work: failingWork(
-        createJobWork({ database, reportError, repository, services, signatures }),
+        createJobWork({
+          askSignerStanding,
+          database,
+          reportError,
+          repository,
+          services,
+          signatures,
+        }),
         host.failsJob,
       ),
     })
@@ -185,6 +194,7 @@ export async function createFakturace(
     let router = createAppRouter({
       accessGroups,
       administrators: createAdministratorStore(database),
+      askSignerStanding,
       assets,
       checkMembership,
       database,

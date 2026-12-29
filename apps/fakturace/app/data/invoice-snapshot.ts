@@ -57,6 +57,8 @@ export function invoiceFromSnapshot(text: string): Invoice {
           ...event,
           at: timeFrom(event['at'] as string),
           occurredOn: optionalDay(event['occurredOn']),
+          /* A snapshot filed before drafts told of their signer has none. */
+          signer: event['signer'] ?? null,
         }) as InvoiceEvent,
     ),
     issueDate: day(plain['issueDate']),

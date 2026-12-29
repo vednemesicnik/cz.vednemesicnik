@@ -104,9 +104,10 @@ Two editors issuing on the same day write two rows and two `issuer_hash` values.
 table working, not a defect: the documents print differently, so they are different parties.
 
 At four in the morning nobody is signed in, so Nastavení names a person —
-_Za spolek podepisuje_, `settings.signing_person_id`. The scheduler issues under them: their
-display name on _Vystavil_, their signature above. With nobody named the run still issues,
-unsigned, and says so in the log.
+_Za spolek podepisuje_, `settings.signing_person_id`. The scheduler issues under them while they are
+in one of the groups with access: their display name on _Vystavil_, their signature above. With nobody
+named the run still issues, without a name. For somebody in no group it leaves a draft, and
+[product.md § Standing orders](product.md#standing-orders) says what it does when nobody can tell.
 
 What the sheet prints follows three stages, and the last of them is nothing:
 
@@ -118,8 +119,8 @@ What the sheet prints follows three stages, and the last of them is nothing:
 
 Two consequences follow, and both are load-bearing:
 
-**Removing or replacing the signature never deletes the image.** _Váš podpis_ changes
-`people.signature_key` only. Every invoice issued while it was set still holds the old key, and
+**Removing or replacing the signature never deletes the image.** _Váš podpis_, and an
+administrator in _Podpisy_, change `people.signature_key` only. Every invoice issued while it was set still holds the old key, and
 deleting the bytes would blank the signature on documents the customer already has. The database
 refuses it as well: `issuing_parties.signature_key` refers to `signatures`. An image that neither a
 person nor an issued document signs with goes with the nightly sweep. Held by the cases in `app/data/issuing-parties.server.test.ts` and

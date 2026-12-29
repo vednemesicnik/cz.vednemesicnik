@@ -133,6 +133,8 @@ async function addHistory(transaction: Database, invoice: Invoice): Promise<void
       invoice_id: invoice.id,
       kind: event.kind,
       occurred_on: storedDay(event.occurredOn),
+      signer_name: event.signer?.name ?? null,
+      signer_standing: event.signer?.standing ?? null,
       version: event.versionNumber,
     })
   }

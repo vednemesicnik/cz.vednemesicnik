@@ -85,6 +85,17 @@ wants to read it first; with billing details missing it leaves a draft too. It n
 one keeps who did it and when. After an outage it owes one invoice, the latest, and not the whole
 backlog.
 
+It issues under the person who signs for the association, and asks first whether they are still in one
+of the groups:
+
+- **in one**, it issues; so it does without a name while nobody is appointed;
+- **in none**, it leaves a draft at once;
+- **nobody can say**, it writes nothing and tries again every hour. 24 hours after the first attempt it
+  leaves a draft.
+
+A draft it left where it was to issue says why, over its content and in its history. Whoever issues it
+then signs it themselves.
+
 ## Sending
 
 The e-mail goes from the association's own mailbox with the PDF attached, in the text of the template
@@ -95,7 +106,7 @@ reminder is written the same way, always by a person: none goes by itself. How m
 ## Nastavení
 
 Open to administrators alone. One page with a section for each topic, as in the other Remix apps:
-access (the Google groups whose members get in, and the administrators); the organisation; invoicing
+access (the Google groups whose members get in, and the administrators); signatures; the organisation; invoicing
 (the account, the term, the footer, the QR code); the texts of the e-mails; the lists (subjects and
 units); the accountant's spreadsheet; and the background jobs. A long topic is a section with a sentence
 on its state and a link to its own page: the texts of the e-mails, the lists and the jobs.
@@ -103,12 +114,18 @@ on its state and a link to its own page: the texts of the e-mails, the lists and
 Nobody can remove themselves or the last administrator. The last group can go, and then nobody works
 with invoices until another is added. An administrator who is in no group is told so on the page.
 
-What belongs to one person is not here: their signature and the word printed before their name are on
+_Podpisy_ name who signs for the association, chosen among the people who have signed in, and list whose
+signatures are stored, without showing them. Only somebody in one of the groups can be appointed, and
+the page says when the appointed person has left them. An administrator removes a signature and ends an
+appointment, each on its own: without a signature the documents carry the name alone. An issued invoice
+keeps the signature it went out with.
+
+What a person sets for themselves is not here: their signature and the word printed before their name are on
 _Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
 switch of light and dark (#1976), the person's choice stands there too.
 
-The canvas draws Nastavení as one page, and the code follows in #1954. Until then the section on access
-stands on it with a signpost to four pages under it, without the list of subjects, the accountant's
+The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
+and signatures stand on it with a signpost to four pages under it, without the list of subjects, the accountant's
 spreadsheet and the jobs.
 
 ## Decisions

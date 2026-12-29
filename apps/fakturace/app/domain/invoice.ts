@@ -98,6 +98,12 @@ export type InvoiceEventKind =
  * one payment edited or removed, all of them taken back, and cancellation — and not, for
  * instance, opening the preview.
  */
+/**
+ * Whom the scheduler could not issue under when it left a draft: the person who signed for the
+ * association that day, `outside` every access group or `unverified` for a whole day.
+ */
+export type RefusedSigner = { name: string; standing: 'outside' | 'unverified' }
+
 export type InvoiceEvent = {
   /**
    * The money the entry is about, and null on every kind that is about none.
@@ -135,6 +141,8 @@ export type InvoiceEvent = {
    * rather than with `at`, and the entry is a hand-made record precisely when there is one.
    */
   occurredOn: Temporal.PlainDate | null
+  /** On the line of a draft the scheduler left because of who signs; `null` on every other. */
+  signer: RefusedSigner | null
   /**
    * Which PDF version the entry is about, or null when it is about none.
    *

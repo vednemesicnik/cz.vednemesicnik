@@ -376,6 +376,7 @@ function buildHistory(
       kind: event.kind,
       // Every seeded entry is one the app watched happen, so none carries a day of its own.
       occurredOn: null,
+      signer: null,
       // The seeded history predates any render, so no entry points at a version.
       versionNumber: null,
     }))
@@ -782,6 +783,7 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       paused: null,
       period: 'monthly',
       startsOn: reference.with({ day: 1 }).subtract({ months: 3 }),
+      waitingSince: null,
     },
     {
       customerId: fixedId('c', 3),
@@ -808,6 +810,7 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       },
       period: 'quarterly',
       startsOn: reference.with({ day: 15 }).subtract({ months: 6 }),
+      waitingSince: null,
     },
   ]
 }

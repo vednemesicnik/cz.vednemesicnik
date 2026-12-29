@@ -43,6 +43,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: day('2026-08-01'),
+    waitingSince: null,
     ...overrides,
   }
 }

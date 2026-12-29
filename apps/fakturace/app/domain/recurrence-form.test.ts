@@ -67,6 +67,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: Temporal.PlainDate.from('2026-08-01'),
+    waitingSince: null,
     ...overrides,
   }
 }
@@ -464,6 +465,7 @@ describe('toRecurrenceFormValues', () => {
       'issued',
       'lastIssuedOn',
       'paused',
+      'waitingSince',
     ]
     let expected = Object.fromEntries(
       Object.entries(plan).filter(([key]) => !stored.includes(key as keyof RecurrencePlan)),

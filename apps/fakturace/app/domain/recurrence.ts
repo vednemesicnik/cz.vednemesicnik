@@ -150,6 +150,11 @@ export type RecurrencePlan = {
    * whatever month the record happened to be saved in.
    */
   startsOn: Temporal.PlainDate
+  /**
+   * When a due invoice first waited for the check whether the person who signs for the association
+   * is in an access group; `null` while nothing waits (`scheduled-act.ts`).
+   */
+  waitingSince: Temporal.Instant | null
 }
 
 /**
@@ -161,7 +166,7 @@ export type RecurrencePlan = {
  */
 export type RecurrencePlanDraft = Omit<
   RecurrencePlan,
-  'customerId' | 'ended' | 'id' | 'issued' | 'lastIssuedOn' | 'paused'
+  'customerId' | 'ended' | 'id' | 'issued' | 'lastIssuedOn' | 'paused' | 'waitingSince'
 >
 
 /**
@@ -219,23 +224,6 @@ function laterOf(left: Temporal.PlainDate, right: Temporal.PlainDate): Temporal.
  * "zbývá 9 z 12". The other two endings are not a countdown, and returning 0 for them
  * would read as "finished".
  */
-/**
- * The plans that would write an invoice with no signature strip on it.
- *
- * Counted for the sentence Nastavení prints when nobody is appointed to sign for the
- * association, so it counts what that sentence claims: plans that **issue**. A plan that is
- * ended or paused writes nothing at all, and one whose outcome is a draft writes a document
- * that carries no strip in any case — a draft has been issued by nobody.
- *
- * Zero is what keeps a freshly started association from being warned on its first day about
- * a state that has no consequence yet: until a rule runs, whoever presses the button signs.
- */
-export function unsignedIssuingPlans(plans: readonly RecurrencePlan[]): number {
-  return plans.filter(
-    (plan) => plan.ended === null && plan.paused === null && plan.outcome === 'issued',
-  ).length
-}
-
 export function remainingIssues(plan: RecurrencePlan): number | null {
   return plan.end.kind === 'after-count' ? Math.max(0, plan.end.count - plan.issued) : null
 }
@@ -364,6 +352,23 @@ export function dueIssueDate(
   }
 
   return null
+}
+
+/**
+ * How many rules still have an invoice to issue, now or on a day to come, for the sentences of
+ * Nastavení about who signs for the association. One that is paused, ended or has issued its last
+ * issues nothing, and one that leaves drafts names nobody.
+ */
+export function countIssuingPlans(
+  plans: readonly RecurrencePlan[],
+  on: Temporal.PlainDate,
+): number {
+  return plans.filter(
+    (plan) =>
+      plan.outcome === 'issued' &&
+      plan.paused === null &&
+      (dueIssueDate(plan, on) !== null || nextIssueOn(plan, on) !== null),
+  ).length
 }
 
 /**

@@ -275,3 +275,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0241](0241-what-an-action-needs-to-know-is-asked-in-a-dialog-not-under-a-split-button.md) | What an action needs to know is asked in a dialog, not under a split button | 2026-12-29 |  |
 | [0242](0242-every-action-in-a-workflow-is-pinned-to-a-commit-githubs-own-too.md) | Every action in a workflow is pinned to a commit, GitHub's own too | 2026-12-29 |  |
 | [0243](0243-fakturace-has-administrators-and-its-groups-in-the-database-as-the-other-apps.md) | Fakturace has administrators and its groups in the database, as the other apps | 2026-12-29 |  |
+| [0244](0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md) | A standing order signs only for somebody the groups still name, and waits a day for the answer | 2026-12-29 |  |

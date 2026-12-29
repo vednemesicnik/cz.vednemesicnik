@@ -1,7 +1,7 @@
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { AdministratorRemovalDialog } from '@vednemesicnik/ui/administrator-removal-dialog/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 import { QuestionDialog } from '@vednemesicnik/ui/question-dialog/component.tsx'
 import type { Handle } from 'remix/component'
 
@@ -15,12 +15,22 @@ export type RemovalQuestion =
 
 const GROUP_REMOVAL = tied`Členové skupiny do 10 minut ztratí přístup k fakturám a odběratelům. Kdo je členem další skupiny v tomto seznamu, má přístup dál. Faktury, uložené podpisy i samotná skupina v Google Workspace zůstanou.`
 
-const LAST_GROUP_REMOVAL = tied`Odebíráte poslední skupinu v seznamu. Do 10 minut už nebude moct s fakturami pracovat nikdo, ani správce. Uložené podpisy i samotná skupina v Google Workspace zůstanou.`
+/** With a signer appointed and a rule to run, what follows for them stands among what else does. */
+function lastGroupRemoval(leavesDrafts: boolean): string {
+  let drafts = leavesDrafts ? 'Další faktury z pravidel opakování zůstanou jako koncepty. ' : ''
+  return tied`Odebíráte poslední skupinu v seznamu. Do 10 minut už nebude moct s fakturami pracovat nikdo, ani správce. ${keepOneLetterWords(drafts)}Uložené podpisy i samotná skupina v Google Workspace zůstanou.`
+}
+
+export type RemovalDialogProps = {
+  /** Whether standing orders issue under somebody who has to be in a group. */
+  leavesDrafts: boolean
+  question: RemovalQuestion
+}
 
 /** `9m`, the questions before a removal, at their own address over the page. */
-export function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
+export function RemovalDialog(handle: Handle<RemovalDialogProps>) {
   return () => {
-    let { question } = handle.props
+    let { leavesDrafts, question } = handle.props
     if (question.kind === 'administrator') {
       let { displayName, email, id } = question.administrator
       return (
@@ -42,7 +52,7 @@ export function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         backHref={routes.settings.index.href()}
         subject={{ email, name }}
       >
-        <DialogText>{question.isLast ? LAST_GROUP_REMOVAL : GROUP_REMOVAL}</DialogText>
+        <DialogText>{question.isLast ? lastGroupRemoval(leavesDrafts) : GROUP_REMOVAL}</DialogText>
       </QuestionDialog>
     )
   }

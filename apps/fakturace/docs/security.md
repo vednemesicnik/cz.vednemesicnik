@@ -79,6 +79,9 @@ flowchart TB
   fails there. A refusal is the same for an invoice that exists and for one that does not.
 - **A write of Nastavení checks the administrator once more inside its transaction**, and changes only
   its own section of what is stored.
+- **Nothing is issued by itself under somebody who has left.** A standing order asks about the person who
+  signs for the association before it issues, with the script asked anew. In none of the groups, or
+  unanswered for 24 hours, the invoice stays a draft (log 0244).
 - **Nobody removes themselves or the last administrator**, also when two do it at once.
 - **Every member may issue, send, cancel and write off**, and the history says who did what.
 
@@ -99,8 +102,8 @@ to the invoices and an administrator outside the groups to Nastavení.
 A person is known by e-mail address alone (log 0230). **An address handed to a colleague hands on what
 belongs to it**: the signature, the word their documents are issued under, the appointment to sign for
 the association, the right of an administrator and the sign-ins still open. Before an address is handed
-on, the person who leaves removes their signature on _Váš podpis_, and an administrator changes the
-appointment and takes the address off the list in Nastavení, or the colleague's invoices carry the hand
+on, an administrator removes the signature, changes the appointment and takes the address off the list
+of administrators, all in Nastavení, or the colleague's invoices carry the hand
 of somebody else. Google ends no session here, so an open sign-in lasts to the end of its 7 days while
 the address is in a group or on the list.
 

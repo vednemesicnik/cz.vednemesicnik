@@ -87,6 +87,17 @@ describe('people', () => {
     )
   })
 
+  it('keep their signature from somebody who administers no more', async () => {
+    let { repository, signatures } = await openTestStore(emptyState())
+    let { id } = await repository.recordSignIn(MAREK, 'Marek Vzorový', MORNING)
+    let key = await signatures.store(new Uint8Array([1, 2, 3]))
+    await repository.savePersonSignature(id, { fileName: 'podpis.png', key })
+
+    assert.equal(await repository.removeSignature('jana@vednemesicnik.test', id), false)
+
+    assert.equal((await repository.getPerson(id))?.signature?.key, key)
+  })
+
   it('issue under Vystavil until they say otherwise', async () => {
     let { repository } = await openTestStore(emptyState())
     let marek = await repository.recordSignIn(MAREK, 'Marek Vzorový', MORNING)

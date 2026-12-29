@@ -1,4 +1,5 @@
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
@@ -32,6 +33,11 @@ export type PeopleStore = {
     when: Temporal.Instant,
     options?: { keepsKnownName?: boolean },
   ): Promise<Person>
+  /**
+   * Takes off somebody's signature for an administrator, as `savePersonSignature` does for its
+   * owner. `false` when `actor` administers no more, and nothing is written.
+   */
+  removeSignature(actor: string, id: PersonId): Promise<boolean>
   /** Stores the word a document this person issues prints in front of their name. */
   savePersonIssuerLabel(id: PersonId, issuerLabel: IssuerLabel): Promise<void>
   /**
@@ -117,6 +123,15 @@ export function createPeopleStore(database: Database): PeopleStore {
           { returnRow: true },
         )
         return personFrom(created)
+      })
+    },
+
+    removeSignature(actor, id) {
+      return writeInTurn(database, async (transaction) => {
+        if (!(await administers(transaction, actor))) return false
+
+        await transaction.updateMany(people, signatureColumns(null), { where: { id } })
+        return true
       })
     },
 

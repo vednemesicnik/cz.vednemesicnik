@@ -76,7 +76,7 @@ describe('validating Údaje spolku', () => {
   let current = createSeedSettings()
 
   it('accepts a complete form', () => {
-    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), current), [])
+    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), current))
 
     assert.equal(result.ok, true)
     assert.equal(result.ok && result.change(current).supplier.name, 'Vedneměsíčník, z. s.')
@@ -85,7 +85,6 @@ describe('validating Údaje spolku', () => {
   it('requires a supplier name', () => {
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'supplier.name': '' }), current),
-      [],
     )
 
     assert.equal(result.ok, false)
@@ -95,13 +94,11 @@ describe('validating Údaje spolku', () => {
   it('rejects a malformed e-mail but allows an empty one', () => {
     let bad = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'supplier.email': 'nope' }), current),
-      [],
     )
     assert.equal(bad.ok, false)
 
     let empty = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'supplier.email': '' }), current),
-      [],
     )
     assert.equal(empty.ok, true)
   })
@@ -111,50 +108,14 @@ describe('validating Údaje spolku', () => {
   it('saves the VAT note beside the address it belongs to', () => {
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'invoice.vatNote': 'Neplátce DPH.' }), current),
-      [],
     )
 
     assert.equal(result.ok, true)
     assert.equal(result.ok && result.change(current).invoice.vatNote, 'Neplátce DPH.')
   })
 
-  it('names the person the picker chose', () => {
-    let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm({ signingPersonId: 'a1' }), current),
-      ['a1', 'a2'],
-    )
-
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && result.change(current).signingPersonId, 'a1')
-  })
-
-  /* *Zatím nikdo* is a real choice, not the absence of one — an appointment has to be
-     revocable or the field only ever ratchets. */
-  it('takes the appointment back when nobody is chosen', () => {
-    let appointed = { ...current, signingPersonId: 'a1' }
-
-    let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm({ signingPersonId: '' }), appointed),
-      ['a1'],
-    )
-
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && result.change(appointed).signingPersonId, null)
-  })
-
-  /* A `<select>` is a suggestion: what may be stored is what the picker was drawn from. */
-  it('stores nobody when the posted person is not one the app knows', () => {
-    let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm({ signingPersonId: 'a9' }), current),
-      ['a1'],
-    )
-
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && result.change(current).signingPersonId, null)
-  })
-
   it('round-trips through toSettingsFormValues', () => {
-    let result = validateOrganizationForm(toSettingsFormValues(current), [])
+    let result = validateOrganizationForm(toSettingsFormValues(current))
 
     assert.equal(result.ok, true)
     assert.deepEqual(result.ok && result.change(current).supplier, current.supplier)
@@ -225,16 +186,18 @@ describe('validating Fakturace', () => {
 describe('a section saved over settings somebody changed meanwhile', () => {
   let read = createSeedSettings()
 
-  it('keeps the bank account and the units under Údaje spolku', () => {
+  it('keeps the bank account, the signer and the units under Údaje spolku', () => {
     let stored = {
       ...read,
+      signingPersonId: 'somebody',
       supplier: { ...read.supplier, iban: 'CZ4403000000000987654321' },
       units: ['výtisk'],
     }
-    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), read), [])
+    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), read))
 
     assert.ok(result.ok)
-    let { supplier, units } = result.change(stored)
+    let { signingPersonId, supplier, units } = result.change(stored)
+    assert.equal(signingPersonId, 'somebody')
     assert.equal(supplier.name, 'Vedneměsíčník, z. s.')
     assert.equal(supplier.iban, 'CZ4403000000000987654321')
     assert.deepEqual(units, ['výtisk'])

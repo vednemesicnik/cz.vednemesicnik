@@ -13,8 +13,9 @@ import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { SharedLook } from '../../ui/shared-look/component.tsx'
 import { AccessSection, type AddForm } from './access/access-section.tsx'
-import { RemovalDialog, type RemovalQuestion } from './access/removal-dialog.tsx'
 import { StandingCallout } from './access/standing-callout.tsx'
+import { SettingsDialog, type SettingsQuestion } from './settings-dialog.tsx'
+import { SignaturesSection, type SignaturesSectionProps } from './signatures/signatures-section.tsx'
 import { Signpost, type SignpostProps } from './signpost.tsx'
 
 export type SettingsPageProps = {
@@ -30,23 +31,27 @@ export type SettingsPageProps = {
    */
   groupsCheckLoad: string | null
   orgName: string
-  question?: RemovalQuestion
+  question?: SettingsQuestion
+  signatures: Omit<SignaturesSectionProps, 'self'>
   signpost: SignpostProps
 }
 
 const signpostRowStyle = css({ marginTop: '28px' })
 
-/** Nastavení (`9a`): _Přístup_, and under it the way to the other sections. */
+/** Nastavení (`9a`): _Přístup_, _Podpisy_, and under them the way to the other sections. */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { groups, groupsCheckLoad, question, signpost, ...page } = handle.props
+    let { groups, groupsCheckLoad, question, signatures, signpost, ...page } = handle.props
 
     return (
       <Layout
         dialog={
           question === undefined ? undefined : (
             <SharedLook>
-              <RemovalDialog question={question} />
+              <SettingsDialog
+                leavesDrafts={signatures.signer !== null && signatures.issuingPlans > 0}
+                question={question}
+              />
             </SharedLook>
           )
         }
@@ -65,7 +70,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               groups={groups}
               self={page.editor.email}
             />
-            {/* After a closed question the focus goes back to the _Odebrat_ that opened it. */}
+            <SignaturesSection {...signatures} self={page.editor.email} />
+            {/* After a closed question the focus goes back to the button that opened it. */}
             <DialogReturn />
             {groupsCheckLoad === null ? null : (
               <UnknownGroupsCheck

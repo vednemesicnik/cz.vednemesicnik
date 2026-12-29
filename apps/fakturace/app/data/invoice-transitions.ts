@@ -1,5 +1,5 @@
 import type { Customer, CustomerId } from '../domain/customer.ts'
-import { isReadyToInvoice, toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
+import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
 import { now, today } from '../domain/dates.ts'
 import { documentHeading } from '../domain/document-name.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
@@ -22,6 +22,7 @@ import type {
   Payment,
   PaymentDraft,
   PaymentId,
+  RefusedSigner,
   SendChannel,
   Settings,
   SignatureImage,
@@ -44,7 +45,6 @@ import type {
   RecurrenceEnd,
   RecurrenceId,
   RecurrenceItem,
-  RecurrenceOutcome,
   RecurrencePlan,
   RecurrencePlanDraft,
 } from '../domain/recurrence.ts'
@@ -108,6 +108,7 @@ function withEvent(
       detail,
       kind,
       occurredOn: carries.occurredOn ?? null,
+      signer: null,
       versionNumber: carries.versionNumber ?? null,
     },
   ]
@@ -155,6 +156,7 @@ export function buildDraft(
         detail: '',
         kind: 'created',
         occurredOn: null,
+        signer: null,
         versionNumber: null,
       },
     ],
@@ -238,6 +240,7 @@ export function buildDuplicate(
         detail: invoice.number === null ? '' : `z faktury ${invoice.number}`,
         kind: 'created',
         occurredOn: null,
+        signer: null,
         versionNumber: null,
       },
     ],
@@ -452,6 +455,7 @@ export function buildCorrection(
         detail: '',
         kind: 'issued',
         occurredOn: null,
+        signer: null,
         versionNumber: null,
       },
     ],
@@ -836,6 +840,17 @@ function copiedEnd(end: RecurrenceEnd): RecurrenceEnd {
   return { ...end }
 }
 
+/** What stands on the first line of a draft the scheduler leaves: why it did not issue it. */
+export function applyDraftReason(
+  invoice: Invoice,
+  { detail, signer }: { detail: string; signer: RefusedSigner | null },
+): Invoice {
+  let [created, ...rest] = invoice.history
+  return created === undefined
+    ? invoice
+    : { ...invoice, history: [{ ...created, detail, signer }, ...rest] }
+}
+
 /**
  * Marks an invoice as the output of a plan.
  *
@@ -865,6 +880,7 @@ export function buildRecurrencePlan(
     items: positionedPlanItems(draft),
     lastIssuedOn: null,
     paused: null,
+    waitingSince: null,
   }
 }
 
@@ -940,19 +956,7 @@ export function applyRecurrenceResume(plan: RecurrencePlan): RecurrencePlan {
 
 /** The plan after the scheduler has written the invoice for `on`. */
 export function applyRecurrenceRun(plan: RecurrencePlan, on: Temporal.PlainDate): RecurrencePlan {
-  return { ...plan, issued: plan.issued + 1, lastIssuedOn: on }
-}
-
-/**
- * What the day actually produces for this customer — the design's safety catch.
- *
- * *"Když odběrateli chybí povinné údaje, plánovač místo vystavení nechá koncept a řádek
- * dostane Chybí údaje."* The condition is `missingBillingDetails` and nothing else: a
- * second opinion about what a complete customer is would drift from the one the invoice
- * form already refuses on, and then the two screens would disagree in public.
- */
-export function recurrenceOutcome(plan: RecurrencePlan, customer: Customer): RecurrenceOutcome {
-  return plan.outcome === 'issued' && isReadyToInvoice(customer) ? 'issued' : 'draft'
+  return { ...plan, issued: plan.issued + 1, lastIssuedOn: on, waitingSince: null }
 }
 
 /**

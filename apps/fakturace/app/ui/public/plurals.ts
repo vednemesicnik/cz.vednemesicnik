@@ -50,6 +50,11 @@ export function recurrencePlansIssuing(count: number): string {
   return `${count} pravidel opakování vystavuje`
 }
 
+/** "1 pravidla opakování", "2 pravidel opakování": after _z_. */
+export function recurrencePlansGenitive(count: number): string {
+  return `${count} ${count === 1 ? 'pravidla' : 'pravidel'} opakování`
+}
+
 /** "1 upomínka", "2 upomínky", "5 upomínek". */
 export function reminders(count: number): string {
   if (count === 1) return '1 upomínka'

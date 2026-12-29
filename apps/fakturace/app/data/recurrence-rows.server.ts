@@ -1,4 +1,5 @@
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { optionalInstant, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database, SqlStatement } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
@@ -61,6 +62,7 @@ function planFrom(row: RecurrencePlansRow, items: RecurrenceItem[]): RecurrenceP
     paused: markFrom(row.paused_at, row.paused_by),
     period: row.period,
     startsOn: Temporal.PlainDate.from(row.starts_on),
+    waitingSince: optionalInstant(row.waiting_since),
   }
 }
 
@@ -123,6 +125,7 @@ export async function writePlan(transaction: Database, plan: RecurrencePlan): Pr
     paused_by: plan.paused?.by ?? null,
     period: plan.period,
     starts_on: plan.startsOn.toString(),
+    waiting_since: plan.waitingSince === null ? null : stamp(plan.waitingSince),
   })
 
   await transaction.deleteMany(recurrenceItems, { where: { recurrence_id: plan.id } })
@@ -136,4 +139,11 @@ export async function writePlan(transaction: Database, plan: RecurrencePlan): Pr
       unit_price: item.unitPrice,
     })
   }
+}
+
+/** Forgets since when any rule waits for the signer's check. */
+export async function forgetWaits(transaction: Database): Promise<void> {
+  await transaction.exec(
+    sql`UPDATE recurrence_plans SET waiting_since = NULL WHERE waiting_since IS NOT NULL`,
+  )
 }

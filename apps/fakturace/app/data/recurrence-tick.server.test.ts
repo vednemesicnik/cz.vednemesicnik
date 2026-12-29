@@ -50,7 +50,9 @@ describe('the scheduler tick', () => {
       signingPersonId: hana.id,
     })
 
-    let [invoice] = await repository.runDueRecurrences(AUGUST)
+    let [invoice] = await repository.runDueRecurrences(AUGUST, {
+      signer: { personId: hana.id, standing: 'member' },
+    })
 
     assert.equal(invoice?.issuedBy, 'Hana Vzorová')
     assert.equal(invoice?.issuer.signature?.key, key)

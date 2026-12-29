@@ -16,7 +16,7 @@ import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { InvoicingPage } from './invoicing.tsx'
 import { OrganizationPage } from './organization.tsx'
-import { SettingsPage } from './settings-page.tsx'
+import { SettingsPage, type SettingsPageProps } from './settings-page.tsx'
 import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 import type { RemixNode } from 'remix/component'
 
@@ -61,7 +61,9 @@ async function seedSettings(): Promise<Settings> {
   return await (await createTestRepository()).getSettings()
 }
 
-async function settingsHtml(nobodySigns = false): Promise<string> {
+async function settingsHtml(
+  signatures: Partial<SettingsPageProps['signatures']> = {},
+): Promise<string> {
   let settings = await seedSettings()
 
   return await pageHtml(
@@ -72,9 +74,9 @@ async function settingsHtml(nobodySigns = false): Promise<string> {
       groups={[]}
       groupsCheckLoad={null}
       orgName={ORG}
+      signatures={{ checkLoad: null, issuingPlans: 0, signed: [], signer: null, ...signatures }}
       signpost={{
         dueDays: settings.invoice.dueDays,
-        nobodySigns,
         unitCount: settings.units.length,
       }}
     />,
@@ -88,16 +90,7 @@ async function sectionHtml(): Promise<Record<string, string>> {
   let errors = noSettingsErrors()
 
   let [organization, invoicing, email, codeLists] = await Promise.all([
-    pageHtml(
-      <OrganizationPage
-        people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
-        editor={EDITOR}
-        errors={errors}
-        orgName={ORG}
-        unsignedPlans={0}
-        values={values}
-      />,
-    ),
+    pageHtml(<OrganizationPage editor={EDITOR} errors={errors} orgName={ORG} values={values} />),
     pageHtml(<InvoicingPage editor={EDITOR} errors={errors} orgName={ORG} values={values} />),
     pageHtml(<EmailPage editor={EDITOR} orgName={ORG} values={values} />),
     pageHtml(
@@ -230,38 +223,20 @@ describe('QR platba on Fakturace', () => {
   })
 })
 
-/*
- * The state the app has to say out loud, because it is how every association starts: until
- * somebody is appointed, the scheduler issues invoices with no signature strip.
- */
+/* The scheduler issues invoices without a name while nobody is appointed, which is worth a word once a
+   rule does. */
 describe('when nobody signs for the association', () => {
-  it('tags the row that leads to the field', async () => {
-    assert.match(await settingsHtml(true), />Za spolek nikdo nepodepisuje</)
+  it('says how many rules issue without a name', async () => {
+    let html = await settingsHtml({ issuingPlans: 2 })
+
+    assert.match(html, /Zatím nikdo\./)
+    assert.match(html, /2 pravidla opakování vystavují faktury bez\u00a0?\s?jména a\u00a0podpisu/)
   })
 
-  /* Silent until it has a consequence: before the first standing order, whoever presses the
-     button signs, so there is nothing to warn about. */
-  it('says nothing while no rule is issuing', async () => {
-    assert.doesNotMatch(await settingsHtml(), />Za spolek nikdo nepodepisuje</)
-  })
+  it('says nothing more while no rule issues', async () => {
+    let html = await settingsHtml()
 
-  it('counts the rules in the banner over the section', async () => {
-    let settings = await seedSettings()
-    let html = await pageHtml(
-      <OrganizationPage
-        people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
-        editor={EDITOR}
-        errors={noSettingsErrors()}
-        orgName={ORG}
-        unsignedPlans={2}
-        values={toSettingsFormValues(settings)}
-      />,
-    )
-
-    assert.match(html, /2 pravidla opakování vystavují faktury bez podpisového pruhu/)
-  })
-
-  it('leaves the section without a banner when somebody signs', async () => {
-    assert.doesNotMatch((await sectionHtml()).organization!, /nikdo nepodepisuje/)
+    assert.match(html, /Zatím nikdo\./)
+    assert.doesNotMatch(html, /bez jména/)
   })
 })
