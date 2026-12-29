@@ -7,6 +7,7 @@ import {
   approvalMailKey,
 } from './approval-email.server.ts'
 import { licenceAttachment } from './consent-email.server.ts'
+import { visibleText } from './test-visible-text.ts'
 
 const HASH = 'f27d03217672c1b563f228ed4f148afa4754d20a1fbdf9f46b4192f57fdba81d'
 
@@ -26,7 +27,6 @@ const DETAILS: ApprovalEmailDetails = {
 /*
  * What `SCRIPT__Publication__Article_Approvals` made of the same details with its own template, so
  * that an author reads the same e-mail and agrees to the same clause whichever of them sent it.
- * `~` is a no-break space.
  */
 const SUBJECT =
   'Žádost o potvrzení finální verze článku „Kavárna <v> knihovně & „u nás““ – VDM_2026_6 [20261121T081200_1]'
@@ -76,19 +76,6 @@ const CLAUSE_AND_ENDING = [
   'Vedneměsíčník, z. s. IČO: 22851356 Tento e-mail jsme vám poslali, protože tato adresa je',
   'uvedená u~vašeho jména mezi autory článku.',
 ].join(' ')
-
-/** What the e-mail reads as: its tags gone, its entities and its lines as text. */
-function visibleText(html: string): string {
-  return html
-    .replaceAll(/<[^>]+>/g, ' ')
-    .replaceAll(/&nbsp;|\u00a0/g, '~')
-    .replaceAll(/\s+/g, ' ')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&amp;', '&')
-    .trim()
-}
 
 describe('the e-mail with a final version', () => {
   it('reads word for word as the script’s, with each of its three openings', () => {
