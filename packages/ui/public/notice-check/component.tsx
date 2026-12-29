@@ -5,6 +5,8 @@ import { Callout } from '../callout/component.tsx'
 
 /** What the server answers a `NoticeCheck` with: at most one thing to mend. */
 export type NoticeAnswer = {
+  /** What the service calls the value now, for a check with a `nameId`; `null` when it did not say. */
+  name?: string | null
   notice: { text: string; tone: 'error' | 'warning' } | null
 }
 
@@ -18,6 +20,8 @@ export type NoticeCheckProps = {
    * island tells a new load from a render of the same one.
    */
   load: string
+  /** The element with the value's name, which gets the one the service has now. */
+  nameId?: string
 }
 
 /* The empty region is still a child of the section's column, so it takes back the 12 px gap over
@@ -52,6 +56,8 @@ export const NoticeCheck = clientEntry(
         /* A check that failed says nothing. */
       }
       if (signal.aborted) return
+      let name = props.nameId === undefined ? null : document.getElementById(props.nameId)
+      if (name !== null && answer.name != null) name.textContent = answer.name
       notice = answer.notice
       void handle.update()
     }

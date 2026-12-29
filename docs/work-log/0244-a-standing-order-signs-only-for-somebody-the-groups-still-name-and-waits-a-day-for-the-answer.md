@@ -20,13 +20,12 @@ around: somebody who left went on signing, and only they could remove the image.
 - **An administrator can remove anybody's signature**, and the appointment apart from it. The image on
   an issued invoice stays, since the document is frozen.
 - **`NoticeCheck` of `packages/ui`** says beside a value what a service outside the app knows about it,
-  after the page stands. Settings use it for the signer.
+  after the page stands. It took over the check Schůzky had of its calendar.
 
 ## What follows
 
 - The wait is stored on the rule (`recurrence_plans.waiting_since`), counts from the first unanswered
   check and starts again when somebody else is appointed.
-- Schůzky's `CalendarCheck` works the same way and can move onto `NoticeCheck`.
 - [apps/fakturace/docs/product.md](../../apps/fakturace/docs/product.md#standing-orders) says what a
   rule does in each case.
 
