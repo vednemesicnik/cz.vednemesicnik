@@ -2356,6 +2356,12 @@ export default createController(routes.invoices, {
         updated = await repository.recordDocumentVersion(updated.id, filed, by)
       }
 
+      /* `5f`'s dialog saves without wanting a page, and needs an answer that a redirect to the
+         sign-in cannot be taken for. */
+      if (context.request.headers.get('Accept')?.includes('application/json') === true) {
+        return new Response(null, { status: 204 })
+      }
+
       /*
        * The preview comes after the re-file, not instead of it: `6d` puts `Stáhnout PDF`
        * on the bar of a just-corrected invoice precisely because the sheet on screen and

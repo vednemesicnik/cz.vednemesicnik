@@ -15,7 +15,7 @@ export type PeopleStore = {
   /** Everybody who has signed in, in name order: for naming who signs for the association. */
   listPeople(): Promise<Person[]>
   /**
-   * Writes a sign-in: the row if the address has none, and the name Google gave now.
+   * Writes a sign-in: the row if the address has none, and the name given now, the membership service's or Google's.
    *
    * Called only after the group has said yes, so it decides nothing. The address is all a sign-in
    * is matched by: one handed on to a colleague hands on the row with its signature, and one that

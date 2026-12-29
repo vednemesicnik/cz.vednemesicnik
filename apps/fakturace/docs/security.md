@@ -56,15 +56,16 @@ checked** (`app/auth/access.server.ts`). The account has to be on `AUTHORIZED_DO
 Google's `hd` and its verified address.
 
 - **At a sign-in the script is asked anew**, whatever answer is kept, so a person just added gets in
-  at once and one just removed does not.
+  at once and one just removed does not. Only when it does not answer does a kept one still count.
 - **On every request the rule is asked again**, from answers the kit keeps for 10 minutes. Somebody
   taken out of the group loses the app within that time, their identity leaves the session, and the
   sign-in page names the address that was refused.
-- **An unchecked group refuses, somebody signed in included**: a script that does not answer, one that
-  answers nonsense, a group it does not know and an empty `AUTHORIZED_GROUP` all mean that nobody can
-  say. Such a request sees no invoice and writes nothing. The session stays, so the next request asks
-  again and an outage signs nobody out. Žádosti lets such a person stay and shows them nothing; here
-  every page is an invoice, a customer or a setting.
+- **An unchecked group refuses, somebody signed in included**: a script that does not answer, one
+  that answers nonsense, a group it does not know and an empty `AUTHORIZED_GROUP` all mean that
+  nobody can say. The last "yes" still counts until it is 10 minutes old. Such a request sees no
+  invoice and writes nothing. The session stays, so the next request asks again and an outage signs
+  nobody out. Žádosti lets such a person stay and shows them nothing; here every page is an invoice,
+  a customer or a setting.
 - **Everybody inside may do everything**: issue, send, cancel, write off and change the settings. The
   group is the only right there is, and the history says who did what.
 

@@ -24,7 +24,7 @@ export type StoredEditor = { displayName: string; email: string }
 
 /*
  * `fakturace_session`, `fakturace_signed_in_until` and `fakturace_choose_account`, sent under `/`,
- * since every page of the app but the sign-in reads them; the rows of Fakturace's `sessions`
+ * since every page of the app reads them; the rows of Fakturace's `sessions`
  * table, seven days from the sign-in.
  */
 export const {

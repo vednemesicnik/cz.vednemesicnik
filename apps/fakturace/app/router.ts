@@ -5,11 +5,11 @@ import { asyncContext } from 'remix/middleware/async-context'
 import { compression } from 'remix/middleware/compression'
 import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
-import { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
 import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -65,7 +65,7 @@ export type AppContext = MiddlewareContext<
   [
     ReturnType<typeof logger>,
     ReturnType<typeof render>,
-    ReturnType<typeof formData>,
+    ReturnType<typeof readForm>,
     ReturnType<typeof session>,
     ReturnType<typeof loadEditor>,
     ReturnType<typeof loadOrigin>,
@@ -132,7 +132,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     the page shell,
      *   - `asyncContext()` above everything that draws a page and before `csrf()`, so
      *     `<CsrfField />` can reach the token without every page being handed it as a prop,
-     *   - `formData()` before anything that reads a submitted body,
+     *   - `readForm()` before anything that reads a submitted body,
      *   - `session()` before `loadEditor()`, which resolves identity out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadEditor()` before `csrf()`, so a refused form can tell a lost sign-in apart.
@@ -151,7 +151,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       serveAssets(assets),
       asyncContext(),
       render(assets),
-      formData({ maxFileSize: MAX_SIGNATURE_BYTES, maxFiles: 1 }),
+      readForm({ maxFileSize: MAX_SIGNATURE_BYTES, maxFiles: 1 }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadEditor({ access, people: repository }, { origin, signedInUntil }),
       csrf({

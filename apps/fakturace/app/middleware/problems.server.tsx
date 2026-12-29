@@ -10,7 +10,7 @@ import { ProblemPage } from '../actions/problem-page.tsx'
  *
  * Every rule this app enforces throws `RepositoryError` with a Czech sentence written for
  * whoever is at the screen — *"Přílohu se nepodařilo načíst z Disku."*, *"Odběratel nemá
- * e-mailovou adresu."* Until this existed, all of them ended at the catch in `server.ts`
+ * e-mailovou adresu."* Until this existed, all of them ended at the catch in `fakturace.server.ts`
  * and came back as a bare **500 Internal Server Error**: the sentence went to the server
  * log and the person got nothing to act on.
  *

@@ -358,6 +358,37 @@ describe('leaving the editing of an issued invoice', () => {
     await page.waitForURL((url) => url.pathname === routes.invoices.index.href())
   })
 
+  it('saves on the way out, and then lets the exit through', async (testContext) => {
+    let page = await openIssuedEdit(testContext)
+    let form = page.url()
+
+    await page.locator('#field-note').fill('Uloženo při odchodu')
+    await page.getByLabel('Cesta ke stránce').getByRole('link', { name: 'Faktury vydané' }).click()
+    await card(page).getByRole('button', { name: 'Uložit změny' }).click()
+    await page.waitForURL((url) => url.pathname === routes.invoices.index.href())
+
+    await page.goto(form)
+    assert.equal(await page.locator('#field-note').inputValue(), 'Uloženo při odchodu')
+  })
+
+  /* The refusal is a redirect too, so it must not pass for the save. */
+  it('stays with the changes when the sign-in is gone and nothing was saved', async (testContext) => {
+    let page = await openIssuedEdit(testContext)
+    let here = page.url()
+
+    await page.locator('#field-note').fill('Tohle se neuložilo')
+    await page.getByLabel('Cesta ke stránce').getByRole('link', { name: 'Faktury vydané' }).click()
+    await card(page).waitFor()
+    await page.context().clearCookies()
+    let refused = page.waitForResponse((response) => response.request().method() === 'POST')
+    await card(page).getByRole('button', { name: 'Uložit změny' }).click()
+    assert.equal((await refused).status(), 303)
+    await page.waitForLoadState('networkidle')
+
+    assert.equal(page.url(), here)
+    assert.equal(await page.locator('#field-note').inputValue(), 'Tohle se neuložilo')
+  })
+
   /* The head's own act, which the question has to recognise as an answer rather than ask about:
      it navigates to this same address, and the server redraws the form from the stored record. */
   it('throws the changes away from the head without asking', async (testContext) => {
