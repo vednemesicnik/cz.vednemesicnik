@@ -1,6 +1,7 @@
 import { documentHeading } from './document-name.ts'
 import type { Invoice } from './invoice.ts'
 import { invoiceState, settledOn, settledTotal, stateLabel } from './invoice.ts'
+import { compareDocumentNumbers } from './invoice-number.ts'
 import { formatAmount } from './public/money.ts'
 
 /**
@@ -83,7 +84,7 @@ export function accountingExportRows(
 ): string[][] {
   return invoices
     .filter((invoice) => invoice.number !== null && invoice.status !== 'draft')
-    .toSorted((left, right) => (left.number ?? '').localeCompare(right.number ?? ''))
+    .toSorted((left, right) => compareDocumentNumbers(left.number ?? '', right.number ?? ''))
     .map((invoice) => {
       let paid = settledTotal(invoice.payments)
 

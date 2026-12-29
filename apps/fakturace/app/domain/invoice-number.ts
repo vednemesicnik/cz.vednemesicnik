@@ -6,6 +6,10 @@
  * | Invoice                  | `YYYYNNNN`    | `20260015`    |
  * | Corrective tax document  | `ODDYYYYNNNN` | `ODD20260003` |
  *
+ * An invoice taken over from the spreadsheet keeps the number it was issued under, `YYYYNNN`
+ * (`2026015`). It stands in the same series, so it is read and counted here, and the app itself
+ * never writes one.
+ *
  * An invoice number doubles as the variable symbol, which is what makes matching a
  * bank payment a plain equality check. That is also why the invoice series is
  * purely numeric: a variable symbol is at most ten digits and carries no letters.
@@ -44,7 +48,8 @@
 /** The two independent sequences. Each restarts at 0001 every January. */
 export type DocumentSeries = 'correction' | 'invoice'
 
-const INVOICE_PATTERN = /^(\d{4})(\d{4})$/
+/** Four sequence digits as the app writes them, or the three of the spreadsheet. */
+const INVOICE_PATTERN = /^(\d{4})(\d{3,4})$/
 
 const CORRECTION_PREFIX = 'ODD'
 
@@ -106,6 +111,21 @@ export function parseDocumentNumber(value: string): ParsedDocumentNumber | null 
   if (invoice === null) return null
 
   return { sequence: Number(invoice[2]), series: 'invoice', year: Number(invoice[1]) }
+}
+
+/**
+ * The order of the series, lowest first: by year and by sequence.
+ *
+ * Not the order of the strings, which puts the spreadsheet's `2027004` after the `20270005` that
+ * followed it. Two numbers of different series, or a value that is no number, keep that one.
+ */
+export function compareDocumentNumbers(left: string, right: string): number {
+  let first = parseDocumentNumber(left)
+  let second = parseDocumentNumber(right)
+  if (first === null || second === null || first.series !== second.series) {
+    return left.localeCompare(right)
+  }
+  return first.year - second.year || first.sequence - second.sequence
 }
 
 /** An empty ledger, or one restored from persisted entries. */

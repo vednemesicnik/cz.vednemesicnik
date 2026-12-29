@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import {
   allocateDocumentNumber,
+  compareDocumentNumbers,
   createNumberLedger,
   formatDocumentNumber,
   ledgerKey,
@@ -43,11 +44,19 @@ describe('formatDocumentNumber / parseDocumentNumber', () => {
   })
 
   it('rejects anything that is neither', () => {
-    // '2026001' is the old seven-digit shape: too short now, and deliberately in
-    // the list so a slip back to three sequence digits fails here.
-    for (let value of ['', '2026001', '202600011', 'abcdefg', '2026-0001', 'ODD2026001', ' ']) {
+    // `ODD2026001` has three sequence digits, which only an invoice of the spreadsheet may have.
+    for (let value of ['', '202601', '202600011', 'abcdefg', '2026-0001', 'ODD2026001', ' ']) {
       assert.equal(parseDocumentNumber(value), null, `expected null for ${JSON.stringify(value)}`)
     }
+  })
+
+  it('reads a number of the spreadsheet, and never writes one', () => {
+    assert.deepEqual(parseDocumentNumber('2026015'), {
+      sequence: 15,
+      series: 'invoice',
+      year: 2026,
+    })
+    assert.equal(formatDocumentNumber('invoice', 2026, 15), '20260015')
   })
 
   it('tolerates surrounding whitespace, since sheet cells often carry it', () => {
@@ -56,6 +65,31 @@ describe('formatDocumentNumber / parseDocumentNumber', () => {
       series: 'invoice',
       year: 2026,
     })
+  })
+})
+
+describe('compareDocumentNumbers', () => {
+  it('orders a year by its sequence, however many digits the number has', () => {
+    let numbers = ['20270005', '2027004', '20280001', '2027010', '2026999']
+
+    assert.deepEqual(numbers.toSorted(compareDocumentNumbers), [
+      '2026999',
+      '2027004',
+      '20270005',
+      '2027010',
+      '20280001',
+    ])
+  })
+
+  it('keeps the invoices before the corrective documents', () => {
+    let numbers = ['ODD20260002', '20270001', 'ODD20260001', '20260009']
+
+    assert.deepEqual(numbers.toSorted(compareDocumentNumbers), [
+      '20260009',
+      '20270001',
+      'ODD20260001',
+      'ODD20260002',
+    ])
   })
 })
 
@@ -120,6 +154,12 @@ describe('reconcileNumberLedger', () => {
     let ledger = reconcileNumberLedger(createNumberLedger(), ['20260001', '20260007', '20260003'])
 
     assert.equal(allocateDocumentNumber(ledger, 'invoice', 2026).number, '20260008')
+  })
+
+  it('goes on after the numbers of the spreadsheet', () => {
+    let ledger = reconcileNumberLedger(createNumberLedger(), ['2027003', '2027004'])
+
+    assert.equal(allocateDocumentNumber(ledger, 'invoice', 2027).number, '20270005')
   })
 
   it('never lowers the mark', () => {

@@ -32,6 +32,7 @@ pnpm test             # remix test --type server
 pnpm test:e2e         # the tests that drive a browser; needs `pnpm exec playwright install chromium` once
 pnpm app:doctor       # remix doctor, strict: a warning fails it
 pnpm db:status        # which migrations have run — also db:migrate, db:rollback
+pnpm import:invoices  # the old spreadsheet's invoices, once at the go-live; writes only with --write
 pnpm db:types         # the row types from up.sql — also db:down, the generated down.sql, and db:rebuild
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
@@ -59,6 +60,7 @@ app/
   registry/     the business register (ARES)
   **/public/    source the browser may fetch, beside whoever owns it, compiled
 db/migrations/  the schema as SQL
+scripts/        the import of the old invoices, removed after the go-live
 public/         files served as they are: the favicon and the logos
 ```
 
