@@ -11,7 +11,7 @@ and #1989 was to build all four in `packages/ui`.
 
 Two of them answer a question the other apps had answered another way. The web's administration had
 a split button, _Zveřejnit_ and _Zveřejnit zpětně_, and dropped it for _Publikovat…_ with the choice
-in its dialog (#592, #841). No Remix app has one. Fakturace's popover edits an internal note, and the
+in its dialog (#592, #841). No other Remix app has one. Fakturace's popover edits an internal note, and the
 Remix apps edit a small thing in a `FormDialog`.
 
 ## Outcome

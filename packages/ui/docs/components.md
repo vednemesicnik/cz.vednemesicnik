@@ -267,8 +267,8 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
 `data-action-menu-group`).
 
-What an action needs to know before it runs is asked in a dialog. There is no split button and no
-panel that edits in place (log 0241).
+What an action needs to know before it runs is asked in a dialog, and a small thing is edited in a
+`FormDialog`. There is no split button and no panel that edits in place (log 0241).
 
 `DialogSubject` is the first thing in a question's body: the name of what it asks about over its
 address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its

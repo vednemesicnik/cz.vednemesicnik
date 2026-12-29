@@ -178,7 +178,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__row--lifted` with its `::before` into `public/order-row/`, `__lead`, `__grip` and `__position` into
   `public/order-row-lead/`, `__moves` into `public/order-row-moves/` and its rules on the buttons into
   `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
-  no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
+  no component draws is ported nowhere until one does (`.vdm-split` and `.vdm-popover` never, log 0241): `.vdm-layer`, `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,
