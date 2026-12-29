@@ -24,7 +24,7 @@ flowchart LR
     SHEETS["Sheet scripts<br/>membership, editorial board"]
   end
   PORTAL --> OAUTH
-  PORTAL -- signed --> GM
+  PORTAL -- "address, group, secret" --> GM
   PORTAL -- "signed query" --> PUB
   PORTAL -- "signed query" --> ZADOSTI
   PORTAL -- "signed query" --> SCH

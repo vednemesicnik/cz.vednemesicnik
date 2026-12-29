@@ -56,7 +56,7 @@ flowchart TB
   APP --> DB
   APP -- "code + PKCE, then userinfo" --> OAUTH
   APP -- "HMAC with a timestamp" --> MAIL
-  APP -- "HMAC: is this address in this group?" --> MEMBER
+  APP -- "address, group, secret" --> MEMBER
   APP -- "as zadosti.app@" --> DRIVE
   ADM -.-> CONSOLE
 ```

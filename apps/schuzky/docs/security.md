@@ -43,7 +43,7 @@ flowchart TB
   APP -- OAuth token of schuzky.app@ --> CAL
   APP -- OAuth token of schuzky.app@ --> PEOPLE
   APP -- OAuth token of schuzky.app@ --> GROUPS
-  APP -- signed request --> DIR
+  APP -- "address, group, secret" --> DIR
   APP -- signed request --> MAIL
   APP -- signed request, a guest's address --> ACC
   PORTAL -- signed request, a member's address --> APP
