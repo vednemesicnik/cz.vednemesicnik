@@ -157,8 +157,9 @@ fly machine restart --app cz-vednemesicnik
 ```
 7. **Go through what the copy does not know.** The invoices issued after it have their PDFs on Drive and
    their rows in the copied spreadsheet, and Fakturace cannot enter one under a given number, so agree
-   with the accountant how they are kept. Payments, deliveries and changes to customers made since are
-   entered again, and a customer deleted since is deleted again.
+   with the accountant how they are kept. Payments, deliveries and changes to customers and their
+   standing orders made since are entered again, before step 8, and a customer deleted since is deleted
+   again.
 8. **Switch the standing orders on again**, one by one at their customers, but only those step 5
    printed: somebody paused the others on purpose. One switched on issues the invoice of its last date at
    the next full hour when the copy does not have it. So when that invoice is among those of step 7, leave
