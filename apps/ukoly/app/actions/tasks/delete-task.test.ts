@@ -97,12 +97,12 @@ describe('deleting a task (14d)', () => {
     let show = (browser: TestBrowser, number: number, key?: string) =>
       pageOf(browser, routes.tasks.show.href(addressOf(number, key)))
     let line = /"isSeparator":true/
-    assert.match(await show(marie, READY), /Zrušit úkol[\s\S]*Smazat úkol/)
+    assert.match(await show(marie, READY), /Zrušit úkol…[\s\S]*Smazat úkol…/)
     assert.match(await show(marie, READY), line)
     /* Nothing else is in the menu of a task that is over. */
     for (let number of [DONE, CANCELLED]) {
       let page = await show(marie, number)
-      assert.match(page, /Smazat úkol/)
+      assert.match(page, /Smazat úkol…/)
       assert.doesNotMatch(page, line)
     }
     for (let number of [READY, DONE, CANCELLED]) {
@@ -112,7 +112,7 @@ describe('deleting a task (14d)', () => {
 
   it('is all an administrator outside the group can do, and nothing on a closed board (13e)', async () => {
     let outside = await pageOf(marie, routes.tasks.show.href(addressOf(READY, 'sefredakce')))
-    assert.match(outside, /<a[^>]*href="\/boards\/sefredakce\/tasks\/1\/delete"[^>]*>Smazat úkol</)
+    assert.match(outside, /<a[^>]*href="\/boards\/sefredakce\/tasks\/1\/delete"[^>]*>Smazat úkol…</)
     assert.doesNotMatch(outside, /Vezmu si to|Upravit|Další akce/)
     let closed = await pageOf(marie, routes.tasks.show.href(addressOf(READY, 'redakce')))
     assert.doesNotMatch(closed, /Smazat úkol/)

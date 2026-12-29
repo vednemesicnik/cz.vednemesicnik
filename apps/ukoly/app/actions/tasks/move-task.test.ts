@@ -133,20 +133,20 @@ describe('a move of a task', () => {
 
     assert.equal(
       await offered(tomas, BACKLOG),
-      'Vezmu si to · Do sloupce K řešení · Upravit · ⋯ · Zrušit úkol',
+      'Vezmu si to · Do sloupce K řešení · Upravit · ⋯ · Zrušit úkol…',
     )
     assert.equal(
       await offered(tomas, TAKEN),
-      'Vezmu si to · Upravit · ⋯ · Vrátit do zásobníku · Zrušit úkol',
+      'Vezmu si to · Upravit · ⋯ · Vrátit do zásobníku… · Zrušit úkol…',
     )
     assert.equal(
       await offered(jana, TAKEN),
-      'Začít · Upravit · ⋯ · Vrátit do zásobníku · Zrušit úkol · Pustím to',
+      'Začít · Upravit · ⋯ · Vrátit do zásobníku… · Zrušit úkol… · Pustím to',
     )
-    assert.equal(await offered(tomas, STARTED), 'Vezmu si to · Upravit · ⋯ · Zrušit úkol')
+    assert.equal(await offered(tomas, STARTED), 'Vezmu si to · Upravit · ⋯ · Zrušit úkol…')
     assert.equal(
       await offered(jana, STARTED),
-      'Hotovo · Přestat · Upravit · ⋯ · Zrušit úkol · Pustím to',
+      'Hotovo · Přestat · Upravit · ⋯ · Zrušit úkol… · Pustím to',
     )
     assert.equal(await offered(jana, DONE), 'Znovu otevřít · Upravit')
     assert.equal(await offered(jana, CANCELLED), 'Obnovit')

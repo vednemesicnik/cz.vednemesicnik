@@ -159,7 +159,7 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
                   tone="danger"
                   variant="ghost"
                 >
-                  Smazat úkol
+                  Smazat úkol…
                 </ButtonLink>
               </div>
             ) : null}
