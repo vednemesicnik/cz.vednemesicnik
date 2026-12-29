@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { WRONG_NAME_TEXT } from '../domain/artwork.ts'
 import { consentEmail, licenceAttachment } from './consent-email.server.ts'
 import { welcomeEmail } from './welcome-email.server.ts'
 
@@ -36,6 +37,7 @@ function message() {
     attachments: [licenceAttachment(HASH, new Uint8Array([1, 2, 3]))],
     formKey: 'form-1',
     issueName: 'VDM_2026_5',
+    providerName: 'Ondřej <i>Beneš</i>',
     tag: '20261118T134500',
     to: 'ondrej.benes@external.test',
   })
@@ -80,6 +82,19 @@ describe('the consent request', () => {
     )
   })
 
+  it('names the provider above the terms, and says what to do about a wrong name', () => {
+    let html = message().htmlBody
+    let named = html.indexOf(
+      'Jako poskytovatele uvádíme vás: <strong>Ondřej &lt;i&gt;Beneš&lt;/i&gt;</strong>, ondrej.benes@external.test.',
+    )
+    let wrongName = html.indexOf(WRONG_NAME_TEXT)
+    let terms = html.indexOf('border:1px solid #6B7280')
+    assert.ok(named !== -1)
+    assert.ok(named < wrongName)
+    assert.ok(wrongName < terms)
+    assert.ok(!html.slice(terms).includes('Beneš&lt;/i&gt;'))
+  })
+
   it('asks for the „Souhlasím“ reply in a paragraph of its own', () => {
     let html = message().htmlBody
     assert.ok(html.includes('jediným slovem <strong>„Souhlasím“</strong>.</p>'))
@@ -107,18 +122,20 @@ describe('the consent request', () => {
       attachments: [],
       formKey: 'form-1',
       issueName: 'VDM_2026_5',
+      providerName: 'Eva z Prahy',
       tag: '20261118T134500',
       to: 'jan.brna@external.test',
     })
     let html = sent.htmlBody
     assert.ok(
       !LOOSE_ONE_LETTER_WORD.test(
-        ownText(html, ['Obědy v jídelně', 'Jan z Brna', 'Archiv k výročí']),
+        ownText(html, ['Obědy v jídelně', 'Jan z Brna', 'Archiv k výročí', 'Eva z Prahy']),
       ),
     )
     assert.ok(html.includes('k\u00a0užití výše uvedených děl'))
     assert.ok(html.includes('a\u00a0to v\u00a0tištěné i\u00a0digitální podobě'))
     assert.ok(html.includes('Autor: Jan z Brna'))
+    assert.ok(html.includes('<strong>Eva z Prahy</strong>'))
     assert.ok(html.includes('Zdroj: Archiv k výročí'))
     assert.ok(html.includes('Vedneměsíčník, z. s., IČO 22851356'))
     assert.ok(sent.subject.includes('ke článku „Obědy v jídelně“'))

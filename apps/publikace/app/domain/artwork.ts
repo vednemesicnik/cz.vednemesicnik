@@ -352,11 +352,15 @@ export function sentLead(count: number, holder: HolderName): string {
 
 export const CONSENT_CALLOUT_TITLE = 'Ještě souhlas e-mailem'
 
-export function consentCalloutText(email: string): string {
-  return tied`Na ${email} jsme poslali žádost o souhlas. K potvrzení souhlasu stačí odpověď jediným slovem „Souhlasím“. Bez souhlasu se díla do tisku nedostanou.`
-}
+/* `Na ‹e-mail› jsme vám poslali žádost o souhlas. Zkontrolujte své jméno: ‹jméno›.` */
+export const CONSENT_SENT_BEFORE_EMAIL = 'Na '
+export const CONSENT_SENT_AFTER_EMAIL = tied` jsme vám poslali žádost o souhlas. `
+export const CHECK_NAME_LEAD = 'Zkontrolujte své jméno: '
+export const CONSENT_HOW_TEXT = tied`K potvrzení souhlasu stačí odpověď jediným slovem „Souhlasím“. Bez souhlasu se díla do tisku nedostanou.`
 
-export const CONSENT_CALLOUT_NOTE = tied`Žádost může být i ve spamu. Odesílatelem je publikace@vednemesicnik.cz.`
+/** What to do about a wrong provider's name: on the page after sending and in the request alike. */
+export const WRONG_NAME_TEXT = tied`Pokud jméno není vaše nebo je v něm chyba, napište nám to do odpovědi místo „Souhlasím“. Po odeslání formuláře už jméno nejde opravit.`
+export const CONSENT_CALLOUT_NOTE = tied`Žádost může být i ve spamu. Odesílatelem je publikace@vednemesicnik.cz. Pokud je chyba v adrese, napište šéfredakci.`
 export const ANOTHER_BATCH_LABEL = 'Nahrát další díla'
 
 /* `21d`: the submit's failures, a step as the Callout's title and the result under it. */
@@ -396,6 +400,9 @@ export function refusedOnSent(email: string): { text: string; title: string } {
     title: 'Další postup je na šéfredakci.',
   }
 }
+
+/** After the provider's name there: no request arrived, so there is nothing to reply to. */
+export const REFUSED_WRONG_NAME_TEXT = ' Pokud jméno nebo e-mail nesedí, napište šéfredakci.'
 
 /* `02f`: one page for a replaced link, a closed issue and a key nobody issued. */
 export const ARTWORKS_LINK_GONE_TITLE = tied`Z tohoto odkazu nejde nahrát obrazová díla`

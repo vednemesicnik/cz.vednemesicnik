@@ -33,8 +33,8 @@ import {
   MAX_ARTWORKS,
   PROVIDER_EMAIL_HINT,
   PROVIDER_EMAIL_LABEL,
-  PROVIDER_HINT,
   PROVIDER_LEGEND,
+  PROVIDER_NAME_HINT,
   PROVIDER_NAME_LABEL,
   REMOVE_ARTWORK_LABEL,
   removeArtworkName,
@@ -813,12 +813,13 @@ export const ArtworksForm = clientEntry(
             </div>
           )}
           <RequiredLegend />
-          <FieldGroup hint={PROVIDER_HINT}>
+          <FieldGroup>
             <FieldGroupLegend>{PROVIDER_LEGEND}</FieldGroupLegend>
             <div mix={stackStyle}>
               {field({
                 autocomplete: 'name',
                 error: errorFor('provider-name'),
+                hint: PROVIDER_NAME_HINT,
                 id: 'provider-name',
                 isRequired: true,
                 label: PROVIDER_NAME_LABEL,
