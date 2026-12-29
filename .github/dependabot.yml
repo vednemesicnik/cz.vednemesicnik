@@ -6,7 +6,12 @@ updates:
       interval: monthly
     labels:
       - dependencies
+    # Storybook's packages only work at one version, so a major moves them together too.
     groups:
+      storybook:
+        patterns:
+          - storybook
+          - '@storybook/*'
       minor-and-patch:
         update-types:
           - minor
