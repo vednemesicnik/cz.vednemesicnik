@@ -68,4 +68,19 @@ describe('measuredPlace', () => {
     assert.equal(nearEnd.isFromStart, false)
     assert.equal(nearEnd.edge, 980)
   })
+
+  it('takes the edges from the group and the room above and below from `⋯`', () => {
+    let group = box(20, 640, 160, 160)
+    let trigger = box(140, 740, 40, 40)
+    let place: Place = {
+      edge: group.right,
+      isFromStart: false,
+      minWidth: 160,
+      offset: { left: 0, top: 0 },
+      top: trigger.bottom + 6,
+    }
+    let drawn = box(group.right - 200, place.top, 200, 100)
+    let measured = measuredPlace({ anchor: group, drawn, place, trigger, visible: VISIBLE })
+    assert.deepEqual(measured, { ...place, edge: 20, isFromStart: true, top: 740 - 6 - 100 })
+  })
 })
