@@ -52,7 +52,12 @@ import {
  * and still typecheck.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 

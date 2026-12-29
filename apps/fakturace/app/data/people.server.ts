@@ -16,13 +16,22 @@ export type PeopleStore = {
   /** Everybody who has signed in, in name order: for naming who signs for the association. */
   listPeople(): Promise<Person[]>
   /**
-   * Writes a sign-in: the row if the address has none, and the name given now, the membership service's or Google's.
+   * Writes a sign-in: the row if the address has none, and the name given now, the
+   * membership service's or Google's.
    *
-   * Called only after the group has said yes, so it decides nothing. The address is all a sign-in
-   * is matched by: one handed on to a colleague hands on the row with its signature, and one that
-   * changes starts a new row (log 0230).
+   * Called only after the app has let the person in, so it decides nothing. The address is all a
+   * sign-in is matched by: one handed on to a colleague hands on the row with its signature, and one
+   * that changes starts a new row (log 0230).
+   *
+   * @param options.keepsKnownName Leaves a name already stored: while the membership service does
+   *   not answer only Google's is at hand, and a document prints the directory's.
    */
-  recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<Person>
+  recordSignIn(
+    email: string,
+    displayName: string,
+    when: Temporal.Instant,
+    options?: { keepsKnownName?: boolean },
+  ): Promise<Person>
   /** Stores the word a document this person issues prints in front of their name. */
   savePersonIssuerLabel(id: PersonId, issuerLabel: IssuerLabel): Promise<void>
   /**
@@ -32,9 +41,9 @@ export type PeopleStore = {
   savePersonSignature(id: PersonId, signature: SignatureImage | null): Promise<void>
   /**
    * Deletes the people nothing names and who set nothing (`security.md` § Personal data): not
-   * appointed to sign for the association, without a session, without a signature and under the
-   * word everybody starts with. One first seen since `seenBefore` stays, as their session may not
-   * be written yet.
+   * appointed to sign for the association, no administrator, without a session, without a signature
+   * and under the word everybody starts with. One first seen since `seenBefore` stays, as their
+   * session may not be written yet.
    */
   sweepPeople(seenBefore: Temporal.Instant): Promise<void>
 }
@@ -90,11 +99,12 @@ export function createPeopleStore(database: Database): PeopleStore {
         .sort((left, right) => left.displayName.localeCompare(right.displayName, 'cs'))
     },
 
-    recordSignIn(typedEmail, displayName, when) {
+    recordSignIn(typedEmail, displayName, when, { keepsKnownName = false } = {}) {
       let email = typedEmail.toLowerCase()
 
       return writeInTurn(database, async (transaction) => {
         let known = await transaction.findOne(people, { where: { email } })
+        if (known !== null && keepsKnownName) return personFrom(known)
         if (known !== null) {
           return personFrom(
             await transaction.update(people, known.id, { display_name: displayName }),
@@ -130,6 +140,7 @@ export function createPeopleStore(database: Database): PeopleStore {
                 AND signature_key IS NULL
                 AND issuer_label = ${DEFAULT_ISSUER_LABEL}
                 AND NOT EXISTS (SELECT 1 FROM settings WHERE signing_person_id = people.id)
+                AND NOT EXISTS (SELECT 1 FROM administrators WHERE email = people.email)
                 AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)`,
         ),
       )

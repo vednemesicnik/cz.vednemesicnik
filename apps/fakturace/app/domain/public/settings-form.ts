@@ -93,7 +93,8 @@ export type SettingsFormErrors = {
 
 export type SettingsValidationResult =
   | { errors: SettingsFormErrors; ok: false }
-  | { ok: true; settings: Settings }
+  /** `change` puts the section's own fields into the settings it is given, and nothing else. */
+  | { change: (stored: Settings) => Settings; ok: true }
 
 /** Czech IBAN: CZ followed by 22 digits. Same check the Apps Script version applies. */
 const IBAN_PATTERN = /^CZ\d{22}$/
@@ -194,7 +195,6 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
  */
 export function validateOrganizationForm(
   values: SettingsFormValues,
-  current: Settings,
   personIds: readonly PersonId[],
 ): SettingsValidationResult {
   let errors = noSettingsErrors()
@@ -214,16 +214,15 @@ export function validateOrganizationForm(
   if (hasSettingsErrors(errors)) return { errors, ok: false }
 
   return {
-    ok: true,
-    settings: {
-      ...current,
-      invoice: { ...current.invoice, vatNote: values.invoice.vatNote },
+    change: (stored) => ({
+      ...stored,
+      invoice: { ...stored.invoice, vatNote: values.invoice.vatNote },
       /* An id the app does not know is nobody, which is also what the picker offers as
          *Zatím nikdo*. It is no error for the person to fix: the form posts such an id
          only when somebody tampered with it. */
       signingPersonId: personIds.includes(values.signingPersonId) ? values.signingPersonId : null,
       supplier: {
-        ...current.supplier,
+        ...stored.supplier,
         city: values.supplier.city,
         email: values.supplier.email,
         ico: values.supplier.ico,
@@ -233,15 +232,13 @@ export function validateOrganizationForm(
         web: values.supplier.web,
         zip: values.supplier.zip,
       },
-    },
+    }),
+    ok: true,
   }
 }
 
 /** Fakturace: what the document says about being paid. */
-export function validateInvoicingForm(
-  values: SettingsFormValues,
-  current: Settings,
-): SettingsValidationResult {
+export function validateInvoicingForm(values: SettingsFormValues): SettingsValidationResult {
   let errors = noSettingsErrors()
 
   // Whitespace is stripped before checking, because an IBAN copied off a bank
@@ -261,16 +258,16 @@ export function validateInvoicingForm(
   if (hasSettingsErrors(errors)) return { errors, ok: false }
 
   return {
-    ok: true,
-    settings: {
-      ...current,
-      invoice: { ...current.invoice, dueDays, footer: values.invoice.footer },
+    change: (stored) => ({
+      ...stored,
+      invoice: { ...stored.invoice, dueDays, footer: values.invoice.footer },
       supplier: {
-        ...current.supplier,
+        ...stored.supplier,
         accountNumber: values.supplier.accountNumber,
         iban,
       },
-    },
+    }),
+    ok: true,
   }
 }
 

@@ -60,6 +60,10 @@ const ALLOWED = new Map([
     'actions/auth/sign-in-page.tsx',
     "the Google mark's four brand hexes, fixed by Google's brand guidelines and the same in either theme",
   ],
+  [
+    'ui/shared-look/component.tsx',
+    "the shared design system's values for the names both token sheets hold, given back to its parts",
+  ],
 ])
 
 /**
@@ -69,6 +73,10 @@ const ALLOWED = new Map([
  * reasons, two lists.
  */
 const SIZED = new Map([
+  [
+    'ui/shared-look/component.tsx',
+    "the shared design system's values for the names both token sheets hold, given back to its parts",
+  ],
   ['ui/tokens.ts', 'the token sheet itself — this is where the ladder is defined'],
   [
     'actions/invoices/invoice-sheet.tsx',

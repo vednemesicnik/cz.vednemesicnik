@@ -36,9 +36,11 @@ chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se n
 Takhle je Fakturace nakreslená. Kód ji dohání v #1954 a do té doby na některých místech mluví ještě
 po svém.
 
-**Dovnitř smějí členové jedné skupiny Google** a všichni v ní mohou všechno: role ani správce aplikace
-tu nejsou. Která skupina to je, určuje nasazení, v aplikaci se změnit nedá. Její členy mění správce
-domény, takže věta o chybějícím přístupu posílá za ním.
+**Kdo co smí, určují dvě věci: správci a skupiny.** _Správce_ je účet a otevře jen Nastavení: přístup,
+údaje spolku, bankovní účet, texty. _Člen_ je kdokoli z některé skupiny Google, kterou správce
+v Nastavení přidal, a otevře faktury, odběratele a svůj podpis; mezi členy rozdíl není. Správce, který
+v žádné z těch skupin není, faktury nevidí. Člověk může být obojí. Kdo je ve které skupině, mění
+_správce domény_ v Google Workspace; to je někdo jiný než správce Fakturace a věta je nesmí splést.
 
 ## Termíny: co se nesmí přejmenovat
 

@@ -21,7 +21,12 @@ import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
  * switch reads the current choice from context rather than a prop.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function pageHtml(node: RemixNode): Promise<string> {
   let router = createRouter({

@@ -1,6 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { Session } from 'remix/session'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/google-controller.server.ts'
 
 import type { AccessRule } from '../../../auth/access.server.ts'
@@ -19,6 +20,7 @@ import { routes } from '../../../routes.ts'
 
 export type GoogleSignIn = {
   access: AccessRule
+  administrators: Pick<AdministratorStore, 'isAdministrator'>
   chooseAccount: ChooseAccountCookie
   /** Fakturace's own OAuth client, or `null` outside production when none is configured. */
   credentials: GoogleCredentials | null
@@ -33,11 +35,13 @@ export type GoogleSignIn = {
 
 /**
  * Google's sign-in on the kit's controller, against Fakturace's policy: an account on the domain
- * that is in the group. The group is asked anew here even while an answer is kept, so somebody just
- * added to it gets in at once. The person's row is written only after its yes.
+ * that is in a listed group, or an administrator. The groups are asked anew here even while an
+ * answer is kept, so somebody just added to one gets in at once. The person's row is written only
+ * once they are let in.
  */
 export default function createGoogleController({
   access,
+  administrators,
   chooseAccount,
   credentials,
   domain,
@@ -50,10 +54,13 @@ export default function createGoogleController({
     chooseAccount,
     credentials,
     decide: (_context, profile) =>
-      decideSignIn(profile, domain, (email) => access.decide(email, { renew: true })),
+      decideSignIn(profile, domain, {
+        decideAccess: (email) => access.decide(email, { renew: true }),
+        isAdministrator: (email) => administrators.isAdministrator(email),
+      }),
     domain,
     fake,
-    home: routes.invoices.index.href(),
+    home: routes.home.href(),
     lifetime: SESSION_LIFETIME,
     open(session, { displayName, email }) {
       session.unset(REFUSED_EMAIL_SESSION_KEY)
@@ -61,7 +68,9 @@ export default function createGoogleController({
     },
     origin,
     async record(_context, { admission, at }) {
-      await people.recordSignIn(admission.email, admission.displayName, at)
+      await people.recordSignIn(admission.email, admission.displayName, at, {
+        keepsKnownName: admission.standing === 'unverified',
+      })
     },
     refuse(context, { email, reason }, redirectTo) {
       let error: SignInError = reason

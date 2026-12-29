@@ -27,7 +27,12 @@ import { renderPages } from '../../test-middleware.server.ts'
  * `undefined`, so `ToastStack` renders nothing and this stays about the shell.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 function testRouter(editor: typeof EDITOR | undefined, dialog?: RemixNode) {
   let router = createRouter({

@@ -20,7 +20,12 @@ import { renderPages } from '../../test-middleware.server.ts'
  * where the counting is checked.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function detailsHtml(): Promise<string> {
   let customer = createSeedState().customers[0]

@@ -48,7 +48,7 @@ export default function createAuthController({
         let error = readSignInError(params.get('error'))
 
         if (context.auth.ok && error === undefined) {
-          return redirect(redirectTo ?? routes.invoices.index.href(), 303)
+          return redirect(redirectTo ?? routes.home.href(), 303)
         }
 
         let session = context.get(Session)
@@ -80,8 +80,8 @@ export default function createAuthController({
        * `10a` (90 Adresy a routování) gives leaving its own path, and this is the page a browser
        * running no script reaches there. **No trail above it:** signing out belongs to no screen —
        * the panel offers it on all of them — so a crumb would have to name one and would name the
-       * wrong one as often as not. Staying signed in comes back to the invoices, which is where
-       * the app opens.
+       * wrong one as often as not. Staying signed in comes
+       * back to where the app opens.
        *
        * Nobody signed in has nothing to be asked, so the sign-in screen answers instead.
        */
@@ -95,7 +95,7 @@ export default function createAuthController({
 
         return context.render(
           <QuestionSurface
-            closeHref={routes.invoices.index.href()}
+            closeHref={routes.home.href()}
             editor={editor}
             orgName={organisationName(settings)}
             question={signOutQuestion(editor)}

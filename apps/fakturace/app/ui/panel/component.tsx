@@ -15,7 +15,8 @@ import { NavLink } from './nav-link.tsx'
  *
  * - the panel is 212 px, filled with the surface tone, and has no vertical rule
  *   beside it — the fill is the separation;
- * - it carries only navigation that works. Nothing greyed out and "coming soon";
+ * - it carries only what the person may open (`2b`): invoices and customers for a member of the
+ *   groups, Settings for an administrator. Nothing greyed out and "coming soon";
  * - the account sits at the bottom of the panel, never in a top bar, and never
  *   with the person's Google photo — an initial in a circle;
  * - the person's own page, _Váš podpis_, sits under their name and not among the sections, which
@@ -219,6 +220,7 @@ export type PanelProps = {
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
     let { editor, orgName = DEFAULT_ORG, section = null, signOutHref } = handle.props
+    let isMember = editor?.standing === 'member'
 
     return (
       <aside aria-label="Panel aplikace" mix={panelStyle}>
@@ -233,27 +235,33 @@ export function Panel(handle: Handle<PanelProps>) {
             role, which is why none of the three carries the word *navigace*. */}
         <nav aria-label="Sekce aplikace" mix={navStyle}>
           <ul mix={navListStyle}>
-            <li>
-              <NavLink current={section === 'invoices'} href={routes.invoices.index.href()}>
-                Faktury vydané
-              </NavLink>
-            </li>
             {/*
               No "Nová faktura" here. The panel is for places, and a new invoice is
               an action — it already has the primary button on the overview and on
               every customer's page, which is where somebody is standing when they
               decide to write one.
             */}
-            <li>
-              <NavLink current={section === 'customers'} href={routes.customers.index.href()}>
-                Odběratelé
-              </NavLink>
-            </li>
-            <li>
-              <NavLink current={section === 'settings'} href={routes.settings.index.href()}>
-                Nastavení
-              </NavLink>
-            </li>
+            {isMember ? (
+              <>
+                <li>
+                  <NavLink current={section === 'invoices'} href={routes.invoices.index.href()}>
+                    Faktury vydané
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink current={section === 'customers'} href={routes.customers.index.href()}>
+                    Odběratelé
+                  </NavLink>
+                </li>
+              </>
+            ) : null}
+            {editor?.isAdministrator === true ? (
+              <li>
+                <NavLink current={section === 'settings'} href={routes.settings.index.href()}>
+                  Nastavení
+                </NavLink>
+              </li>
+            ) : null}
           </ul>
         </nav>
 
@@ -267,13 +275,15 @@ export function Panel(handle: Handle<PanelProps>) {
               </span>
             </div>
             <div mix={accountLinksStyle}>
-              <a
-                aria-current={section === 'signature' ? 'page' : undefined}
-                href={routes.signature.index.href()}
-                mix={accountLinkStyle}
-              >
-                Váš podpis
-              </a>
+              {isMember ? (
+                <a
+                  aria-current={section === 'signature' ? 'page' : undefined}
+                  href={routes.signature.index.href()}
+                  mix={accountLinkStyle}
+                >
+                  Váš podpis
+                </a>
+              ) : null}
               <a data-ask href={signOutHref} mix={accountLinkStyle}>
                 Odhlásit se
               </a>

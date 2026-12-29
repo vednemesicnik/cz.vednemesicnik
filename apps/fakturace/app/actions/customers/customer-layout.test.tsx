@@ -24,7 +24,12 @@ import { renderPages } from '../../test-middleware.server.ts'
  * an archived customer's head is a POST form, so it renders a token.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const TABS: CustomerTab[] = ['overview', 'recurrence', 'details']
 

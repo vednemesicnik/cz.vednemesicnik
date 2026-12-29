@@ -8,7 +8,8 @@ import { startTestApp } from './test-app.server.ts'
 
 /*
  * Who gets in (`docs/security.md` § Who gets in), through the whole app: the fake Google says who
- * somebody is and the fake membership service whether they are in the group.
+ * somebody is and the fake membership service whether they are in the group. What a member and an administrator may open is
+ * `access.test.ts`.
  */
 
 const HOME = routes.invoices.index.href()
@@ -79,14 +80,14 @@ describe('signing in', () => {
     })
   })
 
-  it('refuses everybody while the group cannot be checked', async (testContext) => {
+  it('refuses a member while the group cannot be checked', async (testContext) => {
     testContext.mock.method(console, 'error', () => {})
     await withApp(async (app) => {
       for (let mode of ['unavailable', 'unknown-group'] as const) {
         app.membership.setMode(mode)
         let browser = app.browser()
 
-        let refused = await browser.signIn(FAKE_ACCOUNTS.editor)
+        let refused = await browser.signIn(FAKE_ACCOUNTS.colleague)
 
         assert.equal(refusal(refused).error, 'unavailable', mode)
         assert.equal((await browser.get(HOME)).status, 303, mode)
@@ -110,7 +111,7 @@ describe('signing in', () => {
 describe('somebody already signed in', () => {
   async function signedIn(app: TestApp) {
     let browser = app.browser()
-    await browser.signIn(FAKE_ACCOUNTS.editor)
+    await browser.signIn(FAKE_ACCOUNTS.colleague)
     assert.equal((await browser.get(HOME)).status, 200)
     return browser
   }
@@ -123,9 +124,9 @@ describe('somebody already signed in', () => {
 
       let refused = await browser.get(HOME)
       assert.deepEqual(refusal(refused), { error: 'notlisted', path: routes.auth.signIn.href() })
-      assert.match(await pageAfter(browser, refused), /marie\.horakova@vednemesicnik\.test/)
+      assert.match(await pageAfter(browser, refused), /jana\.novakova@vednemesicnik\.test/)
 
-      app.membership.setMembers(FAKE_GROUP, [FAKE_ACCOUNTS.editor.email])
+      app.membership.setMembers(FAKE_GROUP, [FAKE_ACCOUNTS.colleague.email])
       await app.restart()
       assert.equal((await browser.get(HOME)).status, 303)
     })
@@ -148,18 +149,21 @@ describe('somebody already signed in', () => {
   it('cannot write while the group cannot be checked', async () => {
     await withApp(async (app) => {
       let browser = await signedIn(app)
-      let token = await browser.csrfToken(routes.settings.organization.href())
+      let token = await browser.csrfToken(routes.signature.index.href())
       app.membership.setMode('unavailable')
       await app.restart()
 
-      let refused = await browser.post(routes.settings.saveOrganization.href(), {
+      let refused = await browser.post(routes.signature.preference.href(), {
         _csrf: token,
-        'supplier.name': 'Spolek Příklad 7',
+        preference: 'issuer-label',
+        value: 'Vystavila',
       })
 
       assert.equal(refusal(refused).error, 'unavailable')
-      let { rows = [] } = await app.database().exec(sql`SELECT * FROM settings`)
-      assert.equal(JSON.stringify(rows).includes('Spolek Příklad 7'), false)
+      let { rows = [] } = await app
+        .database()
+        .exec(sql`SELECT issuer_label FROM people WHERE issuer_label = 'Vystavila'`)
+      assert.deepEqual(rows, [])
     })
   })
 
@@ -203,7 +207,7 @@ describe('the way back after a sign-in', () => {
         .browser()
         .signIn(FAKE_ACCOUNTS.editor, 'https://phishing.external.test/')
 
-      assert.equal(signedIn.headers.get('Location'), HOME)
+      assert.equal(signedIn.headers.get('Location'), routes.home.href())
     })
   })
 })

@@ -1,6 +1,30 @@
 /* Written by `pnpm db:types` from the migrations in db/migrations, never by hand. */
 import { column, table, type ColumnBuilder, type TableRow } from 'remix/data-table'
 
+export const accessGroups = table({
+  name: 'access_groups',
+  columns: {
+    id: column.text(),
+    email: column.text(),
+    name: column.text().nullable(),
+    added_at: column.text(),
+  },
+})
+
+export type AccessGroupsRow = TableRow<typeof accessGroups>
+
+export const administrators = table({
+  name: 'administrators',
+  columns: {
+    id: column.text(),
+    email: column.text(),
+    added_by: column.text().nullable(),
+    added_at: column.text(),
+  },
+})
+
+export type AdministratorsRow = TableRow<typeof administrators>
+
 export const customers = table({
   name: 'customers',
   columns: {

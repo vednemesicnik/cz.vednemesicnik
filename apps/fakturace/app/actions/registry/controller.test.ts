@@ -17,7 +17,12 @@ import type { AppContext } from '../../router.ts'
 import controller from './controller.ts'
 import { loadTestEditor, onlyPerson } from '../../test-middleware.server.ts'
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 

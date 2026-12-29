@@ -11,7 +11,8 @@ import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-gro
 
 import type { Environment } from './environment.server.ts'
 import { createFakturace, type Fakturace } from './fakturace.server.ts'
-import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUP, FAKE_GROUPS } from './fake-people.ts'
+import { listFakeAccess } from './fake-access.server.ts'
+import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices } from './gas/fake-services.server.ts'
 import { createFakeRegistry } from './registry/fake-registry.server.ts'
 import { routes } from './routes.ts'
@@ -26,12 +27,16 @@ export const ORIGIN = 'http://127.0.0.1:44610'
 export const ENVIRONMENT: Environment = {
   APP_ORIGIN: ORIGIN,
   AUTHORIZED_DOMAIN: FAKE_DOMAIN,
-  AUTHORIZED_GROUP: FAKE_GROUP,
+  INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.editor.email,
   NODE_ENV: 'test',
 }
 
-/** Starts the app on a temporary database; `close()` removes it. */
-export async function startTestApp() {
+/**
+ * Starts the app on a temporary database; `close()` removes it.
+ *
+ * @param options.isNew A deployment nobody has opened yet: its first administrator and no group.
+ */
+export async function startTestApp({ isNew = false }: { isNew?: boolean } = {}) {
   let directory = await mkdtemp(join(tmpdir(), 'fakturace-'))
   let google = createFakeGoogle(FAKE_ACCOUNTS.editor)
   let membership = createFakeMembership(FAKE_GROUPS)
@@ -53,6 +58,7 @@ export async function startTestApp() {
     )
   }
   let app = await start()
+  if (!isNew) await listFakeAccess(database!)
 
   return {
     /** A browser with a cookie jar, following no redirect, that signs in through the fake Google. */
