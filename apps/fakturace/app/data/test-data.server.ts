@@ -75,8 +75,7 @@ export async function issued(given?: InvoiceRepository, overrides: Partial<Invoi
 /**
  * One rendered PDF, as the caller hands it over after the render came back.
  *
- * `id` is the caller's, minted before the render and used as its idempotency key,
- * so the tests below can hand the same one over twice on purpose.
+ * `id` is the caller's, so a test can hand the same one over twice on purpose.
  */
 export function rendered(
   invoice: Invoice,

@@ -150,8 +150,9 @@ async function attemptSigned<T>(endpoint: SignedEndpoint, payload: string): Prom
       // the whole exchange rather than on each half of it.
       AbortSignal.timeout(endpoint.timeoutMs ?? 30_000),
     )
-  } catch {
+  } catch (error) {
     // Timeout, DNS failure, connection refused — never reached, so always worth retrying.
+    console.error(`[gas] ${endpoint.url} was not reached: ${String(error)}`)
     return gasFailure('unreachable')
   }
 

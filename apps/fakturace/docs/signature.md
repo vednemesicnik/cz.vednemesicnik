@@ -104,8 +104,8 @@ table working, not a defect: the documents print differently, so they are differ
 
 At four in the morning nobody is signed in, so Nastavení names a person —
 _Za spolek podepisuje_, `settings.signing_person_id`. The scheduler issues under them: their
-display name on _Vystavil_, their signature above. With nobody named the tick still issues,
-unsigned, and says so in its summary.
+display name on _Vystavil_, their signature above. With nobody named the run still issues,
+unsigned, and says so in the log.
 
 What the sheet prints follows three stages, and the last of them is nothing:
 
@@ -121,7 +121,8 @@ Two consequences follow, and both are load-bearing:
 `people.signature_key` only. Every invoice issued while it was set still holds the old key, and
 deleting the bytes would blank the signature on documents the customer already has. The database
 refuses it as well: `issuing_parties.signature_key` refers to `signatures`. An image that neither a
-person nor an issued document signs with goes with the nightly sweep. Held by the cases in `app/data/issuing-parties.server.test.ts`.
+person nor an issued document signs with goes with the nightly sweep. Held by the cases in `app/data/issuing-parties.server.test.ts` and
+`app/jobs/session-sweep.server.test.ts`.
 
 **What `hashIssuer` mixes in is not an implementation detail.** It is the address every
 issued invoice already holds; change the recipe and every stored invoice points at a row

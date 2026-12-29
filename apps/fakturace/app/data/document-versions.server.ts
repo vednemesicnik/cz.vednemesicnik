@@ -2,7 +2,11 @@ import type { Database } from 'remix/data-table'
 
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import type { Invoice, InvoiceId } from '../domain/invoice.ts'
-import { applyDocumentVersion, applyRefiledDocument } from './invoice-transitions.ts'
+import {
+  applyDocumentVersion,
+  applyMissingDocument,
+  applyRefiledDocument,
+} from './invoice-transitions.ts'
 import { changeInvoice } from './invoice-writing.server.ts'
 
 /** The PDFs filed for a document. */
@@ -12,14 +16,17 @@ export type DocumentVersionStore = {
    * number is given here, in the transaction that stores the row, so two renders cannot both be
    * version 2.
    *
-   * **Idempotent on `draft.id`**, which was the render's idempotency key: a caller that rendered,
-   * lost the response and tried again brings the same id and the same file, and storing it twice
-   * would invent a version that never was.
+   * **Idempotent on `draft.id`**: storing one draft twice would invent a version that never was.
    *
    * It writes *Vytvořeno PDF — verze N* to the history without an actor: the line of the act that
    * caused the render names who did it.
    */
   recordDocumentVersion(id: InvoiceId, draft: DocumentVersionDraft, by: string): Promise<Invoice>
+  /**
+   * The same for a document made with nobody at the screen, where the invoice may change while it is
+   * rendered: nothing is stored once somebody edited or cancelled it, or filed its document.
+   */
+  recordMissingDocument(id: InvoiceId, draft: DocumentVersionDraft, by: string): Promise<Invoice>
   /**
    * The same for a document made again because the filed one no longer matched (`8b`): a new
    * version, with the previous row and its hash left as they are, and a history entry that says why
@@ -32,6 +39,10 @@ export function createDocumentVersionStore(database: Database): DocumentVersionS
   return {
     recordDocumentVersion(id, draft, by) {
       return changeInvoice(database, id, (invoice) => applyDocumentVersion(invoice, draft, by))
+    },
+
+    recordMissingDocument(id, draft, by) {
+      return changeInvoice(database, id, (invoice) => applyMissingDocument(invoice, draft, by))
     },
 
     refileDocument(id, draft, by) {

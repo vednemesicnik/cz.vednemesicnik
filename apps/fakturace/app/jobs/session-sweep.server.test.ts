@@ -79,6 +79,17 @@ describe('the nightly sweep of sign-ins', () => {
     assert.deepEqual(await namesLeft(database), ['eva'])
   })
 
+  it('keeps an old image that was uploaded again and nobody signs with yet', async () => {
+    let { database, signatures } = await openTestStore()
+    let key = await signatures.store(new Uint8Array([1]))
+    await database.exec(sql`UPDATE signatures SET stored_at = ${stamp(LONG_AGO)}`)
+    await signatures.store(new Uint8Array([1]))
+
+    await sweepSessions(database, Temporal.Now.instant())
+
+    assert.notEqual(await signatures.read(key), null)
+  })
+
   it('deletes a signature nothing refers to, and keeps what a person or a document signs with', async () => {
     let { database, repository, signatures } = await openTestStore()
     let { id } = await repository.recordSignIn(address('eva'), 'Eva Malá', LONG_AGO)

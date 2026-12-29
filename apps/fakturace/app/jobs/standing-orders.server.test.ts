@@ -276,6 +276,27 @@ describe('a run of the standing orders', () => {
     )
   })
 
+  /* The edit files a document of its own, and the older content must not become the newer version. */
+  it('drops its document when somebody edited the invoice while it was rendered', async () => {
+    let { repository, run } = await aJob()
+    let { issued } = await runRecurrenceTick(repository, REFERENCE)
+    let { id } = issued[0]!
+    let { pdf, rendered } = aConverter()
+    let editedMeanwhile: InvoicePdf = {
+      ...pdf,
+      async render(request) {
+        let invoice = await repository.getInvoice(id)
+        await repository.updateInvoice(id, { ...invoice!, note: 'Opraveno' }, 'Petr Vzorový')
+        return pdf.render(request)
+      },
+    }
+
+    assert.equal((await run(editedMeanwhile)).error, null)
+
+    assert.equal(rendered.length, 1)
+    assert.equal((await repository.getInvoice(id))?.versions.length, 0)
+  })
+
   /* Whoever issued by hand is at a screen, which says itself that the document is missing. */
   it('leaves alone what a person issued, a draft and a cancelled invoice', async () => {
     let { repository, run } = await aJob({

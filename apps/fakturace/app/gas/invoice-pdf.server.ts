@@ -59,10 +59,9 @@ export type PdfRequest = {
   /**
    * The same value on every attempt at one logical render.
    *
-   * Not optional, and not derived from the request here: a retry after a timeout is a new
-   * signature, so this is the only thing that tells the far end two attempts are one
-   * render. Without it a lost response costs a duplicate document. What the key *is* —
-   * the document-version id, most likely — belongs to whatever ends up calling this.
+   * Not optional: a retry after a timeout is a new signature, so this is the only thing that
+   * tells the far end two attempts are one render. Without it a lost response costs a duplicate
+   * document. What the key is made of is the caller's to decide.
    */
   idempotencyKey: string
   /**

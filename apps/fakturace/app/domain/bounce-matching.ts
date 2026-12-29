@@ -39,7 +39,8 @@ export const LONGEST_RETURN = Temporal.Duration.from({ days: 6 })
 
 /**
  * How much earlier than the recorded send a failure of it may come: the send is recorded once the
- * mail service has answered, on a clock rounded to the minute.
+ * mail service has answered, on a clock rounded to the minute. One recorded later than that, after
+ * an answer was lost and somebody pressed the button again, leaves its failure unmatched.
  */
 const RECORDED_LATE_BY = Temporal.Duration.from({ minutes: 2 })
 

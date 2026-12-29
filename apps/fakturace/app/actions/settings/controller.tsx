@@ -466,8 +466,8 @@ export default function createSettingsController(options: SettingsOptions) {
          * Every invoice issued while it was set froze its key into `issuing_parties`, and
          * those rows are the document as the customer received it. Deleting the bytes here
          * would reach backwards and blank the signature on every one of them — which is
-         * exactly what freezing the issuing party exists to prevent. An image nothing prints
-         * is the cheaper mistake, and re-uploading the same image lands on the same key.
+         * exactly what freezing the issuing party exists to prevent. The nightly sweep deletes
+         * an image nothing prints (`jobs/session-sweep.server.ts`).
          */
         if (context.formData.get('intent') === 'remove') {
           await repository.savePersonSignature(personId, null)

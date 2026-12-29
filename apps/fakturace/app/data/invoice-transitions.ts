@@ -4,7 +4,11 @@ import { now, today } from '../domain/dates.ts'
 import { documentHeading } from '../domain/document-name.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import { currentVersion } from '../domain/document-version.ts'
-import { describeChanges, describePaymentChange } from '../domain/invoice-diff.ts'
+import {
+  describeChanges,
+  describePaymentChange,
+  hasEditSinceFiled,
+} from '../domain/invoice-diff.ts'
 import { missingBeforeIssue } from '../domain/invoice-form.ts'
 import type {
   ActKey,
@@ -667,12 +671,10 @@ export function applyPaymentRemoval(invoice: Invoice, paymentId: PaymentId, by: 
  *
  * ## Idempotent on the draft's id, deliberately
  *
- * That id was the render's idempotency key, so a caller that rendered, lost the response
- * and tried again arrives holding the same id and the same file. Appending it a second
- * time would invent a version 2 that nobody was ever sent — and since `5c` shows version
- * numbers to the customer ("version 1 went out on 9 Jul"), an invented one is not a
- * cosmetic problem. Recognising the id and returning the invoice unchanged is what makes
- * the retry safe.
+ * A draft is one render. Appending it a second time would invent a version 2 that nobody was
+ * ever sent — and since `5c` shows version numbers to the customer ("version 1 went out on
+ * 9 Jul"), an invented one is not a cosmetic problem. A repeated call of the render itself is
+ * settled before this, by its own key (`document-filing.ts`).
  *
  * ## Why a draft is refused
  *
@@ -723,6 +725,25 @@ export function applyDocumentVersion(
 }
 
 /**
+ * Files the document an issued invoice was left without, unless the invoice moved on while it was
+ * rendered.
+ *
+ * A render takes seconds, and somebody may edit the invoice meanwhile. Their own document is filed
+ * by the edit, so this one would become the newer version with the older content.
+ */
+export function applyMissingDocument(
+  invoice: Invoice,
+  draft: DocumentVersionDraft,
+  by: string,
+): Invoice {
+  let isMoved =
+    invoice.status === 'cancelled' ||
+    invoice.versions.length > 0 ||
+    hasEditSinceFiled(invoice, draft.snapshot)
+  return isMoved ? invoice : applyDocumentVersion(invoice, draft, by)
+}
+
+/**
  * The repair for a filed document that stopped being ours: the same data, rendered again,
  * as a **new** version.
  *
@@ -753,9 +774,7 @@ export function applyRefiledDocument(
   }
 
   let filed = applyDocumentVersion(invoice, draft, by)
-  /* Unchanged means the draft was already stored — `applyDocumentVersion` is idempotent on
-     its id, and a retry after a lost response must not write a second history entry for one
-     render. */
+  /* Unchanged means the draft was already stored, and one render has one history entry. */
   if (filed === invoice) return invoice
 
   return {

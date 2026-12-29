@@ -5,8 +5,9 @@ import { createPeopleStore } from '../data/people.server.ts'
 import { createSignatureStore } from '../data/signatures.server.ts'
 
 /**
- * A sign-in writes its person a moment before the session, and an upload its image a moment before
- * whoever signs with it. Either is left to the next night.
+ * A first sign-in writes its person a moment before the session, and an upload its image a moment
+ * before whoever signs with it. Either is left to the next night. Somebody known, whose sign-in the
+ * sweep lands in the middle of, has set nothing to lose and signs in again.
  */
 const HALF_WRITTEN_GRACE = Temporal.Duration.from({ hours: 1 })
 

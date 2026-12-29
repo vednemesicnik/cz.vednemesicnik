@@ -30,7 +30,9 @@ the message that failed. So hardly any real notice would have marked an invoice.
 - **A notice older than the latest e-mail about the invoice says nothing of it**, or a failure of the
   first try would mark an invoice sent again since.
 - **Every signed call keeps its second try**, which no other app has: Fakturace measured that `/exec`
-  answers 404 to about one call in seven while the script works, and the keys make a repeat harmless.
+  answers 404 to about one call in seven while the script works, and the keys make a repeat harmless. The PDFs and
+  the sheet also follow the script's redirect by hand, where the 404s came from. The kit's mailer, which
+  sends the e-mails of every app, lets `fetch` follow it.
 
 ## What follows
 

@@ -94,12 +94,8 @@ describe('document versions', () => {
     assert.equal(stored.versions[1]?.fileId, 'drive-file-2')
   })
 
-  /*
-   * The retry case, and the reason the id belongs to the caller. A render that
-   * succeeded but whose response was lost is repeated with the same key, so the far
-   * end returns the same file — storing it again would invent a version nobody was
-   * ever sent, and 5c shows version numbers to the customer.
-   */
+  /* Storing one render twice would invent a version nobody was ever sent, and 5c shows version
+     numbers to the customer. */
   it('recognises a repeat of the same render and files nothing further', async () => {
     let { invoice, repository } = await issued()
     let render = rendered(invoice)

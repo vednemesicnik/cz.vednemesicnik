@@ -163,12 +163,13 @@ there are and what people read of them is `app/jobs/jobs.ts`; what each does, `a
 Each decides from what is stored and not from when it last ran, so running twice does nothing twice.
 A service that did not answer is a failed run, never a quiet one.
 
-**A standing order never issues an invoice twice, and no invoice stays without its document.** The
+**A standing order never issues an invoice twice, and none it issued stays without its document.** The
 number, the invoice and the plan's date are one transaction, so a run that dies in it has issued
 nothing. One that dies later leaves an invoice without a PDF, and every run files the PDF of each
 invoice _Plánovač_ issued that has none. Its render has a key made of the document's content, so the
-file a dead run left on Drive is taken over and not made again. A PDF that could not be filed is a
-failed run that names the invoice, and the next run tries again
+file a dead run left on Drive is taken over and not made again. An invoice somebody edited while its PDF was made
+keeps the document of the edit. A PDF that could not be filed is a failed run that names the invoice, and
+the next run tries again
 ([log 0239](../../../docs/work-log/0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md)).
 
 **A returned e-mail finds its invoice by the number in its subject, or by its address and time**

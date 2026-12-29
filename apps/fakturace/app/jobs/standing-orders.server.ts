@@ -76,18 +76,17 @@ export async function fileMissingDocuments(
   reportError: ReportError,
 ): Promise<string[]> {
   let unfiled: string[] = []
-  for (let { id } of await repository.listUnfiledRecurringInvoices()) {
-    /* Read again: a render takes seconds, and somebody may have edited this one meanwhile, which
-       files its document. */
-    let invoice = await repository.getInvoice(id)
-    if (invoice === null || invoice.versions.length > 0) continue
+  for (let { id, number } of await repository.listUnfiledRecurringInvoices()) {
     try {
+      /* Read again: the renders before this one took seconds, and an edit files the document. */
+      let invoice = await repository.getInvoice(id)
+      if (invoice === null || invoice.versions.length > 0) continue
       let filed = await fileInvoiceDocument({ by: SCHEDULER, invoice, pdf, renderHtml })
-      await repository.recordDocumentVersion(id, filed, SCHEDULER)
+      await repository.recordMissingDocument(id, filed, SCHEDULER)
     } catch (error) {
-      console.error(`Plánovač nezaložil PDF faktury ${invoice.number ?? id}.`, error)
+      console.error(`Plánovač nezaložil PDF faktury ${number ?? id}.`, error)
       if (!isRepositoryError(error)) reportError(error, 'jobs')
-      unfiled.push(invoice.number ?? id)
+      unfiled.push(number ?? id)
     }
   }
   return unfiled
