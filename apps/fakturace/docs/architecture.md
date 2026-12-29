@@ -72,6 +72,40 @@ on the way in and back on the way out.
 An act that must not happen twice carries a key (`act_key`): the same press sent again finds its
 first result instead of writing a second payment.
 
+## The import of the old invoices
+
+`scripts/import-invoices.ts` takes the invoices issued before Fakturace out of the spreadsheet behind
+`SCRIPT__Billing__Invoices`. It reads the lists _Faktury_, _Položky_, _Odběratelé_ and _Nastavení_,
+each exported as CSV into one folder outside the repository, since they hold real customers.
+
+```sh
+pnpm import:invoices --from <folder> --issuer "<account>=<name>"          # tries it, writes nothing
+pnpm import:invoices --from <folder> --issuer "<account>=<name>" --write
+```
+
+The script reads `DATABASE_PATH`, `GAS_INVOICE_PDF_URL` and `GAS_INVOICE_PDF_SECRET`, first with the
+prefix `FAKTURACE_`. Without a database a trial runs on an empty one in memory, and without the
+service of the PDFs it leaves them unchecked and says so; `--write` refuses to run without either.
+`--issuer` gives a name to an account of the column _Vystavil_ that has never signed in here, once
+for each, and `"=<name>"` to the rows where the column is empty.
+
+**All or nothing.** The script lists every problem at once, by the list, the row and the column and
+never by what a cell holds, and one is enough for nothing to be written. Before it commits, it reads
+the invoices back and compares their counts and totals by year and state with the spreadsheet's.
+
+**It only adds.** An invoice whose number is here already, and a customer whose name is, stay as they
+are, so a second run is safe. A difference that came after the first import shows in the totals.
+
+**An imported invoice is one that has gone out.** It is _Odeslaná_, _Zaplacená_ or _Stornovaná_, with
+no day or way of sending, since the spreadsheet holds neither. A payment is written as a bank transfer. Our own
+details come from _Nastavení_ and are therefore today's; what the customer received is the PDF on
+Drive, which the script reads once for its hash and neither renders nor changes.
+
+**The way back** is the copy of the database the script makes beside it before it writes
+(`<database>.before-import-<time>`), and prints. Stop the app, put the copy in the database's place
+without its `-wal` and `-shm`, and start the app again. It is a way back only until somebody works in
+the app: what they do after the import is not in the copy.
+
 ## Sign-in
 
 Google says who a person is; a separate check says whether they may come in. `AUTHORIZATION_MODE` is

@@ -50,7 +50,9 @@ above an undelivered e-mail, and that above being overdue.
   reaches it, so a reprint two years on says what the customer received.
 - **A number is never given out twice**, even when the document that had it is gone. A gap in the
   series is allowed. An invoice's number is `YYYYNNNN` and is its variable symbol; a corrective
-  document's is `ODDYYYYNNNN`. Both start again every January.
+  document's is `ODDYYYYNNNN`. Both start again every January. An invoice taken over from the old
+  spreadsheet keeps the shorter `YYYYNNN` it was issued with, and the series goes on after it: after
+  `2027004` comes `20270005`.
 - **Every version of the document is kept as a record** of what it said. A new one is made when
   something printed changes, and when somebody has the file on Drive written again because it no
   longer matches. The PDF on Drive is one file, which the new version overwrites.
