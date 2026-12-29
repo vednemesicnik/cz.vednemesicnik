@@ -433,4 +433,4 @@ mechanism of your own; paths are relative to the package. The rules are in
   is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
   for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
   app's `fake-app.server.ts` imports it, never its router. `choiceList()` is its list of buttons
-  with the one that holds locked and marked.
+  with the one that holds locked and marked, and `sentChoice()` reads what one of them sent.
