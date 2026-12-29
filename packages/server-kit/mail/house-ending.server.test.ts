@@ -46,6 +46,11 @@ describe('the ending of an e-mail', () => {
     assert.ok(order.every((at, index) => at > (order[index - 1] ?? -1)))
   })
 
+  it('keeps its space above when the name of the magazine signs alone', () => {
+    let html = houseEnding({ reason: 'Proto.' })
+    assert.match(html, /^<p style="margin:24px 0 24px;[^"]*">Vedneměsíčník<\/p>/)
+  })
+
   it('leaves lines the e-mail tied itself as they are', () => {
     let html = houseEnding({ areTied: true, reason: 'Schůzka Co s tím.', signOff: 'Ahoj' })
     assert.match(html, /Schůzka Co s tím\./)

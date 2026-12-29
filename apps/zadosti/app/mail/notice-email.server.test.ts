@@ -17,11 +17,11 @@ const REQUEST: NoticeRequest = {
 
 const HREF = 'https://zadosti.vednemesicnik.test/requests/cm4k9w2xq7h5n3p8r6t1v0zb'
 
-/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+/* A style that sets a text colour sets its ground too, and the other way round (the kit's `email-colors.ts`). */
 function unpairedColours(html: string): string[] {
   return [...html.matchAll(/style="([^"]*)"/g)]
     .map((match) => match[1] ?? '')
-    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background(-color)?:/.test(style))
 }
 
 describe('the notice to the administrator', () => {
@@ -105,6 +105,17 @@ describe('the notice to the administrator', () => {
     assert.match(message.htmlBody, /&lt;a href=&quot;x&quot;&gt;/)
   })
 
+  it('lets a long address break, so the table of details fits a phone', () => {
+    let proposedAddress = `${'a'.repeat(40)}@vednemesicnik.test`
+    let { htmlBody } = noticeEmail({
+      href: HREF,
+      request: { ...REQUEST, proposedAddress },
+      to: 'admin@vednemesicnik.test',
+    })
+
+    assert.match(htmlBody, new RegExp(`overflow-wrap:anywhere">${proposedAddress}</td>`))
+  })
+
   it('colours a filled area alone, and always its ground and text together', () => {
     let html = noticeEmail({
       href: HREF,
@@ -112,6 +123,6 @@ describe('the notice to the administrator', () => {
       to: 'admin@vednemesicnik.test',
     }).htmlBody
     assert.deepEqual(unpairedColours(html), [])
-    assert.ok(html.includes('background:#7c3aed;'))
+    assert.ok(html.includes('background-color:#7c3aed;'))
   })
 })

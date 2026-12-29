@@ -798,7 +798,7 @@ describe('the requests', () => {
     assert.equal(declined.status, 303)
     let message = mailer.sent.at(-1)
     assert.equal(message?.to, 'tereza.mala@external.test')
-    assert.match(message?.htmlBody ?? '', /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\.<\/p>/)
+    assert.match(message?.htmlBody ?? '', /nenacházíme\.<br>&lt;b&gt;Napište&lt;\/b&gt; nám\.<\/p>/)
 
     let page = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)

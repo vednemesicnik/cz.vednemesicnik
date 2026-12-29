@@ -1,13 +1,12 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import {
-  escapeHtml,
+  emailCard,
+  emailText,
   houseEnding,
   htmlDocument,
-  LABEL_STYLE,
-  QUOTE_STYLE,
-  paragraph,
   SENDER_NAME,
+  typedParagraphs,
 } from './html.server.ts'
 
 /** The same for every attempt at ending one request, so the donor gets the e-mail once. */
@@ -31,13 +30,13 @@ export function donationEndedEmail(details: {
   let { reason, replyTo, requestId, to, year } = details
   let subject = `Vaše žádost o potvrzení o daru za rok ${year}`
   let body = [
-    paragraph('Dobrý den,'),
-    paragraph(
+    emailText('Dobrý den,'),
+    emailText(
       `vaši žádost o potvrzení o daru za rok ${year} jsme ukončili bez vystavení potvrzení.`,
     ),
-    paragraph('Důvod:', LABEL_STYLE),
-    `<p style="${QUOTE_STYLE}">${escapeHtml(reason)}</p>`,
-    paragraph(
+    emailText('Důvod:', 'label'),
+    emailCard(typedParagraphs(reason)),
+    emailText(
       'Po odeslání tohoto e-mailu aplikace žádost smaže. V zálohách údaje zůstanou nejdéle 5 dní.',
     ),
     houseEnding({

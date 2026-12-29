@@ -1,7 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import { noticeIdempotencyKey } from './notice-email.server.ts'
-import { emailButton, houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
+import { emailButton, emailText, houseEnding, htmlDocument, SENDER_NAME } from './html.server.ts'
 
 /**
  * The notice to the editors-in-chief's group (`11j`), once the right code was entered. One per
@@ -22,9 +22,9 @@ export function enrolmentNoticeEmail(details: {
   let { href, requestId, to, verifiedAt } = details
   let subject = 'Nová přihláška do redakce'
   let body = [
-    paragraph('Na rozhodnutí čeká nová přihláška do redakce.'),
-    paragraph('Kontaktní údaje najdete v aplikaci. Před rozhodnutím se se zájemcem spojte.'),
-    emailButton(href, 'Otevřít přihlášku'),
+    emailText('Na rozhodnutí čeká nová přihláška do redakce.'),
+    emailText('Kontaktní údaje najdete v aplikaci. Před rozhodnutím se se zájemcem spojte.'),
+    emailButton(href, 'Otevřít přihlášku', { isLast: true }),
     houseEnding({
       question: 'Na tento e-mail neodpovídejte, zájemce by odpověď nedostal.',
       reason: 'Upozornění posíláme na tuto adresu, když zájemce potvrdí kontaktní e-mail kódem.',

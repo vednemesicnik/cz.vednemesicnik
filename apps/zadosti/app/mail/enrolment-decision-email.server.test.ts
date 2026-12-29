@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { emailCard } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { describe, it } from 'remix/test'
 
 import { enrolmentDecisionEmail } from './enrolment-decision-email.server.ts'
@@ -38,7 +39,7 @@ describe('the e-mails about an enrolment’s decision', () => {
     assert.doesNotMatch(accepted([]).htmlBody, /Role vybrané|na webu/)
   })
 
-  it('quotes the reason of a refusal, escaped, under the same subject', () => {
+  it('sets the reason of a refusal in the shared card, escaped, under the same subject', () => {
     let message = enrolmentDecisionEmail({
       replyTo: REPLY_TO,
       request: {
@@ -51,7 +52,9 @@ describe('the e-mails about an enrolment’s decision', () => {
 
     assert.equal(message.subject, 'Vaše přihláška do redakce')
     assert.match(message.htmlBody, /jsme vás nepřijali\./)
-    assert.match(message.htmlBody, /Je nás &lt;b&gt;dost&lt;\/b&gt;\.\nZkuste září\./)
+    assert.ok(
+      message.htmlBody.includes(emailCard(['Je nás &lt;b&gt;dost&lt;/b&gt;.<br>Zkuste září.'])),
+    )
     assert.match(message.htmlBody, /Děkujeme za váš zájem\./)
   })
 })

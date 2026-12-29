@@ -1234,19 +1234,46 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-list-header__action { flex: none; display: flex; align-items: center; gap: 8px; }
 
 /* ---------- Detail header ----------
-   One record's page title and its StatusTag on one row at every width, like
-   .vdm-list-header: the row never wraps, so the state stands in the same place
-   whatever the length of the title. The title is as wide as its text, at
-   most the rest of the row, and wraps inside itself, a word without a space
-   anywhere. The tag stays at the
-   end, level with the top of the title's first line, never under it; inside its
-   block the tag and its detail are flush to the end, so the row has one clean
-   end edge whichever of the two is wider. Elsewhere a StatusTag keeps them at
-   the start. Rozhodnuto 3. 12. 2026, z Účtů. */
-.vdm-detail-header { display: flex; align-items: flex-start; gap: 16px; }
-.vdm-detail-header > .vdm-page-title { flex: 0 1 auto; min-width: 0; margin-inline-end: auto; overflow-wrap: anywhere; }
-.vdm-detail-header > .vdm-status { flex: none; }
-.vdm-detail-header > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; }
+   One record's header, the same in every app: __about holds the name
+   (.vdm-page-title) with the record's StatusTag beside it and the line of
+   facts (__facts) under them; __actions holds what can be done with the
+   record. ParentLink stands above the header, 12 px over it, and is not part
+   of it.
+   The state belongs to the name and the end of the row to the actions, as in
+   .vdm-list-header. The tag stands beside the name when the whole name and
+   the tag fit on one line, otherwise under it at the start: the length of the
+   name decides, never the window. The tag and its detail stand side by side
+   here, one line high; the header lays them out, the markup needs no
+   --inline. A name takes the width there is and wraps inside itself, a word
+   without a space anywhere.
+   __actions: the main action, at most one beside it, "⋯" last, 40 px high
+   (md); the last button and "⋯" in .vdm-actionmenu__group. One order on every
+   width. From a 732 px header, where .vdm-detail gets its second column, they
+   stand at the end of the row, level with the name's first line, and an open
+   menu holds the row's end edge; below it, or where they would leave the name
+   under 280 px, they stand under __about at the start. "⋯" alone stands
+   beside the name on every width. Where a role can do nothing, __note is the
+   one sentence in their place that says who can.
+   Replaces the state at the end of the row (3. 12. 2026).
+   Rozhodnuto 29. 12. 2026, pro všechny aplikace. */
+.vdm-detail-header { container: vdm-detail-header / inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; font-family: var(--font-family); }
+/* In some browsers a size container is a stacking context: an open menu has to lie over what follows the header. */
+.vdm-detail-header:has(.vdm-menu) { position: relative; z-index: var(--z-nav-dropdown); }
+.vdm-detail-header__about { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.vdm-detail-header__about > .vdm-page-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.vdm-detail-header__about .vdm-status { flex: 0 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: 8px; }
+.vdm-detail-header__facts { flex: 1 0 100%; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+.vdm-detail-header__actions { --vdm-detail-header-level: calc((var(--page-title-font-size) * var(--page-title-line-height) - 40px) / 2); flex: 0 1 auto; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vdm-detail-header__note { min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+/* Beside the name the 40 px buttons are centred on its first line. */
+.vdm-detail-header:has(> .vdm-detail-header__actions > .vdm-actionmenu:only-child) > .vdm-detail-header__about { flex-basis: 0; }
+.vdm-detail-header__actions:has(> .vdm-actionmenu:only-child) { margin-block-start: var(--vdm-detail-header-level); }
+@container vdm-detail-header (width >= 732px) {
+  .vdm-detail-header__about { flex-basis: 0; min-width: 280px; }
+  .vdm-detail-header__actions { justify-content: flex-end; margin-block-start: var(--vdm-detail-header-level); }
+  .vdm-detail-header__actions .vdm-actionmenu__group .vdm-menu--start { left: auto; right: 0; }
+  .vdm-detail-header__note { padding-block: 10px; }
+}
 
 /* ---------- Page title ----------
    Focus lands on it where what opened a dialog is gone or a step has taken its
@@ -1624,8 +1651,7 @@ img.vdm-paper__sheet { width: auto; height: auto; }
    --shadow-sm) without overflow: hidden, so the "⋯" menu is never clipped.
    __head decides by its own width, the same for every card on a screen: from 438 px (280 px of text, the 16 px gap and 142 px, the
    widest tag) the StatusTag stands at the end beside the text, level with
-   its top, and the tag and its detail are flush to the end, as in
-   .vdm-detail-header; the block takes at most what 280 px of text leave and
+   its top, and the tag and its detail are flush to the end; the block takes at most what 280 px of text leave and
    a longer detail wraps inside it. Below 438 px it stands under the text at
    the start, both flush to the start, as a StatusTag does elsewhere.
    __quote keeps the sender's line breaks and

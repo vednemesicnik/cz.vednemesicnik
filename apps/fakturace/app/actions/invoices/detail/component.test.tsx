@@ -15,6 +15,7 @@ import type { DocumentVersion } from '../../../domain/document-version.ts'
 import type { Invoice, InvoiceEvent, InvoicePayment } from '../../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
 import { SCHEDULER } from '../../../domain/recurrence.ts'
+import { INVOICE_SPREADSHEET } from '../../../domain/spreadsheet-source.ts'
 import { render } from '../../../middleware/render.tsx'
 import { routes } from '../../../routes.ts'
 import { internalNoteFrameName } from '../../../ui/invoice-actions.ts'
@@ -1188,6 +1189,20 @@ describe('who a history line ends with', () => {
 
     assert.ok(card.includes('Vystaveno · podle pravidla opakování'), card)
     assert.ok(!/lánovač/.test(card), 'the app names no machine on a screen')
+  })
+
+  /* The day is on the row, and nobody here wrote the line down, so *zaznamenáno ručně* would be
+     untrue of it. */
+  it('gives an invoice of the old spreadsheet its source, with no hand behind it', async () => {
+    let occurredOn = today().subtract({ days: 30 })
+    let card = await historyFor(
+      anEvent({ by: INVOICE_SPREADSHEET, kind: 'issued', occurredOn }),
+      anEvent({ amount: 4500_00, by: INVOICE_SPREADSHEET, kind: 'paid', occurredOn }),
+    )
+
+    assert.ok(card.includes('Vystaveno · z původní tabulky faktur'), card)
+    assert.match(card, /\d{4}Platba 4.500,00.Kč · z původní tabulky faktur/)
+    assert.ok(!card.includes('ručně'), card)
   })
 
   /* *Vystaveno*, not *Vystavena*: the feminine agrees with `faktura`, and a corrective

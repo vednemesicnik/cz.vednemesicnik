@@ -4,10 +4,13 @@ import type { Digest, DigestCandidate } from '../domain/proofreading-digest.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import { formatDate, formatDayMonth } from '../domain/time.ts'
 import {
+  EMAIL_COLORS,
+  emailButton,
+  emailParagraph,
+  emailText,
   escapeHtml,
   houseEnding,
   htmlDocument,
-  PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
@@ -21,9 +24,8 @@ import { WELCOME_QUESTION_LINE } from './welcome-email.server.ts'
  * authors nor button: there is nothing on it to do now. Who handed it over is left out, because
  * an editor-in-chief always does.
  *
- * Like every e-mail of the app, the HTML is written by hand with inline styles and sets no text
- * or background colour but the primary button's. Its own sentences keep a one-letter word with
- * the next; the names of articles, issues and authors go in as typed.
+ * Its own sentences keep a one-letter word with the next; the names of articles, issues and
+ * authors go in as typed.
  */
 
 export type DigestDetails = {
@@ -88,11 +90,11 @@ export function digestIdempotencyKey(
 }
 
 const PART_TITLE = 'margin:24px 0 8px;font-size:18px;line-height:1.4;font-weight:700'
-const ITEM = 'border-top:1px solid #cad5e2;padding:12px 0 0;margin:12px 0 0'
+const ITEM = `border-top:1px solid ${EMAIL_COLORS.line};padding:12px 0 0;margin:12px 0 0`
 const ITEM_TITLE = 'margin:0 0 4px;font-size:16px;line-height:1.5;font-weight:700'
 const ITEM_LINE = 'margin:0 0 4px;font-size:14px;line-height:1.6'
-const PRIMARY =
-  'display:inline-block;margin:8px 0 0;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;background:#7c3aed;color:#ffffff'
+/* The line above the button carries the space between them. */
+const ITEM_LAST_LINE = 'margin:0 0 12px;font-size:14px;line-height:1.6'
 
 function articleBlock(article: DigestCandidate, origin: string, isCancelled: boolean): string {
   let name = escapeHtml(article.name)
@@ -106,8 +108,11 @@ function articleBlock(article: DigestCandidate, origin: string, isCancelled: boo
   ]
   if (!isCancelled) {
     lines.push(
-      `<p style="${ITEM_LINE}">Autoři: ${escapeHtml(article.authors.join(', '))}</p>`,
-      `<a href="${escapeHtml(articleCardUrl(origin, article.id))}" style="${PRIMARY}" aria-label="${escapeHtml(`${OPEN_IN_APP_LABEL} „${article.name}“`)}">${OPEN_IN_APP_LABEL}</a>`,
+      `<p style="${ITEM_LAST_LINE}">Autoři: ${escapeHtml(article.authors.join(', '))}</p>`,
+      emailButton(articleCardUrl(origin, article.id), OPEN_IN_APP_LABEL, {
+        ariaLabel: `${OPEN_IN_APP_LABEL} „${article.name}“`,
+        isLast: true,
+      }),
     )
   }
   return `<div style="${ITEM}">${lines.join('')}</div>`
@@ -122,9 +127,7 @@ function part(
   if (articles.length === 0) return ''
   return [
     `<h2 style="${PART_TITLE}">${escapeHtml(title)}</h2>`,
-    options.text === undefined
-      ? ''
-      : `<p style="${ITEM_LINE}">${escapeHtml(keepOneLetterWords(options.text))}</p>`,
+    options.text === undefined ? '' : emailText(options.text),
     ...articles.map((article) => articleBlock(article, origin, options.isCancelled === true)),
   ].join('')
 }
@@ -135,15 +138,17 @@ export function digestEmail(details: DigestDetails): MailMessage {
   let step = `${escapeHtml(keepOneLetterWords(DIGEST_STEP_BEFORE))} <a href="${escapeHtml(`${origin}/proofreading`)}">${DIGEST_STEP_PAGE}</a> ${escapeHtml(keepOneLetterWords(DIGEST_STEP_AFTER))}`
 
   let body = [
-    `<p style="${PARAGRAPH_STYLE}">${DIGEST_GREETING}</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(DIGEST_LEAD))}</p>`,
+    emailText(DIGEST_GREETING),
+    emailText(DIGEST_LEAD),
+    '<div style="margin:0 0 24px">',
     part(NEW_PART_TITLE, digest.handedOver, origin),
     part(CANCELLED_PART_TITLE, digest.cancelled, origin, {
       isCancelled: true,
       text: CANCELLED_PART_TEXT,
     }),
     part(WAITING_PART_TITLE, digest.waiting, origin),
-    `<p style="margin:24px 0 16px;font-size:15px;line-height:1.6">${step}</p>`,
+    '</div>',
+    emailParagraph(step),
     houseEnding({
       question: WELCOME_QUESTION_LINE,
       reason: DIGEST_REASON_LINE,

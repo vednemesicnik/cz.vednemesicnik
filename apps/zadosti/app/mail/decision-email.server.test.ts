@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { emailCard } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { describe, it } from 'remix/test'
 
 import { type DecidedRequest, decisionEmail } from './decision-email.server.ts'
@@ -23,16 +24,17 @@ const DECLINED: DecidedRequest = {
     by: 'Marie Horáková',
     kind: 'declined',
     mailedAt: null,
-    reason: 'V evidenci členů vás nenacházíme.\n<b>Napište</b> nám, kdy jste přihlášku podali.',
+    reason:
+      'V evidenci členů vás nenacházíme.\n<b>Napište</b> nám, kdy jste přihlášku podali.\n\nNovou žádost můžete poslat hned.',
   },
   rowid: 13,
 }
 
-/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+/* A style that sets a text colour sets its ground too, and the other way round (the kit's `email-colors.ts`). */
 function unpairedColours(html: string): string[] {
   return [...html.matchAll(/style="([^"]*)"/g)]
     .map((match) => match[1] ?? '')
-    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background(-color)?:/.test(style))
 }
 
 describe('the e-mails about a decision', () => {
@@ -59,15 +61,22 @@ describe('the e-mails about a decision', () => {
     )
   })
 
-  it('quotes the reason as typed, escaped and with its line breaks', () => {
+  it('sets the reason in the shared card as typed, escaped and with its line breaks', () => {
     let message = decisionEmail({ replyTo: 'admin@vednemesicnik.test', request: DECLINED })
 
     assert.equal(message.subject, 'Vaše žádost o účet na doméně spolku')
     assert.equal(message.idempotencyKey, 'zadosti-declined:13:2026-12-03T09:12:00.000Z')
     assert.match(message.htmlBody, /vaši žádost o účet jsme zamítli\./)
-    assert.match(
-      message.htmlBody,
-      /white-space:pre-line">V evidenci členů vás nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám/,
+    assert.ok(
+      message.htmlBody.includes(
+        emailCard(
+          [
+            'V evidenci členů vás nenacházíme.<br>&lt;b&gt;Napište&lt;/b&gt; nám, kdy jste přihlášku podali.',
+            'Novou žádost můžete poslat hned.',
+          ],
+          { isLast: true },
+        ),
+      ),
     )
     assert.match(message.htmlBody, /Máte dotaz\? Odpovězte na tento e-mail\./)
     assert.match(message.htmlBody, /ve vyřízené žádosti o\u00a0účet\./)
@@ -86,6 +95,6 @@ describe('the e-mails about a decision', () => {
   it('colours a filled area alone, and always its ground and text together', () => {
     let html = decisionEmail({ replyTo: 'admin@vednemesicnik.test', request: DECLINED }).htmlBody
     assert.deepEqual(unpairedColours(html), [])
-    assert.ok(html.includes('background:#f4f6f8;'))
+    assert.match(html, /background-color:#f0f4f8;color:#121418/)
   })
 })

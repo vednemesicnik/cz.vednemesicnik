@@ -11,6 +11,7 @@ import {
   correctionDirection,
   correctionSize,
   awaitsHandover,
+  compareByNewest,
   hasDueDateStarted,
   invoiceState,
   isOutstanding,
@@ -85,6 +86,18 @@ describe('the sentence that stands where the QR code would be', () => {
  * The direction lives in the data: a corrective document stores its change with its sign, and
  * everything that treats a decrease differently from a raise asks this one question.
  */
+describe('the order of a list of invoices', () => {
+  it('has the drafts on top and the newest number under them, however long the numbers are', () => {
+    let numbers = ['2027004', null, '20270005', '2027003', '20260012']
+    let sorted = numbers.map((number) => anInvoice({ number })).toSorted(compareByNewest)
+
+    assert.deepEqual(
+      sorted.map(({ number }) => number),
+      [null, '20270005', '2027004', '2027003', '20260012'],
+    )
+  })
+})
+
 describe('which way a corrective document moves its invoice', () => {
   it('reads the direction off the sign of what the document stores', () => {
     assert.equal(correctionDirection(anInvoice({ series: 'correction', total: -5000 })), 'decrease')

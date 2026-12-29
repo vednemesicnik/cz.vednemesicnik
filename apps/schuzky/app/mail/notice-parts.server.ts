@@ -1,4 +1,8 @@
-import { emailButton, PARAGRAPH_STYLE } from '@vednemesicnik/server-kit/mail/body.server.ts'
+import {
+  emailButton,
+  emailParagraph,
+  type ParagraphKind,
+} from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { escapeHtml, htmlDocument } from '@vednemesicnik/server-kit/mail/document.server.ts'
 import { houseEnding } from '@vednemesicnik/server-kit/mail/house-ending.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
@@ -15,11 +19,8 @@ import type { Notice, NoticeMeeting } from './send-notice.server.ts'
 /** The display name of `schuzky@`, named for the app as `zadosti@`'s and `publikace@`'s are. */
 const SENDER_NAME = 'Schůzky Vedneměsíčník'
 
-const SMALL_STYLE = 'margin:0 0 16px;font-size:13px;line-height:1.6'
-
-const LABEL_STYLE = 'margin:0 0 8px;font-size:15px;line-height:1.6'
-
-const LIST_STYLE = 'margin:0 0 16px;padding:0 0 0 18px;font-size:15px;line-height:1.6'
+/* Indented by a margin, since Outlook for Windows ignores a list's padding. */
+const LIST_STYLE = 'margin:0 0 16px 18px;padding:0;font-size:15px;line-height:1.6'
 
 const ITEM_STYLE = 'margin:0 0 4px'
 
@@ -28,23 +29,23 @@ type Title = { title: string }
 
 type Prose = (strings: TemplateStringsArray, ...values: readonly (string | Title)[]) => string
 
-function proseIn(style: string): Prose {
+function proseIn(kind: ParagraphKind): Prose {
   return (strings, ...values) => {
     let html = values.map((value) =>
       typeof value === 'string' ? escapeHtml(value) : `<b>${escapeHtml(value.title)}</b>`,
     )
-    return `<p style="${style}">${tied(strings, ...html)}</p>`
+    return emailParagraph(tied(strings, ...html), kind)
   }
 }
 
 /** A paragraph: the template's own words tied, every value escaped and as typed. */
-export const prose = proseIn(PARAGRAPH_STYLE)
+export const prose = proseIn('text')
 
 /** A paragraph in the small print under the button. */
-export const smallProse = proseIn(SMALL_STYLE)
+export const smallProse = proseIn('small')
 
 /** The line that introduces a list of dates. */
-export const label = proseIn(LABEL_STYLE)
+export const label = proseIn('label')
 
 /** `út 1. prosince, 18:00–19:30`: a proposed date in a list. */
 export function dateLine({ end, start }: { end: string; start: string }): string {

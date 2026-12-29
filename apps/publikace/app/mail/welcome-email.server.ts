@@ -4,12 +4,13 @@ import {
   OPEN_DOCUMENT_LABEL,
   UPLOAD_ARTWORKS_LABEL,
 } from '../domain/article.ts'
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
+  emailButtonPair,
+  emailParagraph,
+  emailText,
   escapeHtml,
   houseEnding,
   htmlDocument,
-  PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
@@ -23,10 +24,8 @@ import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.t
  * digest, the final version and the „Souhlasím“ reply are not announced, because each comes in
  * its own e-mail that says why it came; told here, they are steps the author cannot take yet.
  *
- * The HTML is written out by hand rather than drawn by the app's components: a mail client reads
- * no stylesheet, so every style is inline. Only the primary button has a colour, the design
- * system's violet with white text. The outline button's text inherits the client's, because a
- * link left without a colour turns the client's link blue.
+ * The two buttons stand side by side, because both ways are open at once and neither denies the
+ * other.
  *
  * Its own sentences keep a one-letter word with the next one; the article's and the issue's names
  * and the co-authors' go in as typed.
@@ -58,13 +57,6 @@ export function welcomeIdempotencyKey(formKey: string, email: string): string {
   return `article-welcome:${formKey}:${email.toLowerCase()}`
 }
 
-const PARAGRAPH = PARAGRAPH_STYLE
-const NOTE = 'margin:0 0 16px;font-size:14px;line-height:1.6'
-const PRIMARY =
-  'display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;background:#7c3aed;color:#ffffff'
-const OUTLINE =
-  'display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid #cad5e2;color:inherit'
-
 /* `20d`, the ending as the copywriter settled it. */
 export const WELCOME_QUESTION_LINE =
   'Dotazy k textu pište přímo do komentářů v dokumentu. S ostatními dotazy se obraťte na šéfredakci.'
@@ -77,12 +69,15 @@ export function welcomeEmail(details: WelcomeDetails): MailMessage {
   let coauthors = coauthorLine(details.coauthors)
 
   let body = [
-    `<p style="${PARAGRAPH}">Dobrý den,</p>`,
-    `<p style="${PARAGRAPH}">článek „${article}“ je zařazený do vydání ${issue}.</p>`,
-    coauthors === null ? '' : `<p style="${PARAGRAPH}">${escapeHtml(coauthors)}</p>`,
-    `<p style="${PARAGRAPH}">${keepOneLetterWords('Text pište přímo v dokumentu Google.')}</p>`,
-    `<p style="${PARAGRAPH}"><a href="${escapeHtml(details.documentUrl)}" style="${PRIMARY}">${OPEN_DOCUMENT_LABEL}</a>&nbsp;&nbsp;<a href="${escapeHtml(details.artworksUrl)}" style="${OUTLINE}">${UPLOAD_ARTWORKS_LABEL}</a></p>`,
-    `<p style="${NOTE}">${keepOneLetterWords(HAND_OVER_STEP)}</p>`,
+    emailText('Dobrý den,'),
+    emailParagraph(`článek „${article}“ je zařazený do vydání ${issue}.`),
+    coauthors === null ? '' : emailParagraph(escapeHtml(coauthors)),
+    emailText('Text pište přímo v dokumentu Google.'),
+    emailButtonPair(
+      { href: details.documentUrl, label: OPEN_DOCUMENT_LABEL },
+      { href: details.artworksUrl, label: UPLOAD_ARTWORKS_LABEL },
+    ),
+    emailText(HAND_OVER_STEP),
     houseEnding({
       question: WELCOME_QUESTION_LINE,
       reason: WELCOME_REASON_LINE,

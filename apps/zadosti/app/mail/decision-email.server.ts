@@ -3,13 +3,12 @@ import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.t
 import type { Decision } from '../data/requests.server.ts'
 import { stamp } from '../domain/time.ts'
 import {
-  escapeHtml,
+  emailCard,
+  emailText,
   houseEnding,
   htmlDocument,
-  LABEL_STYLE,
-  QUOTE_STYLE,
-  paragraph,
   SENDER_NAME,
+  typedParagraphs,
 } from './html.server.ts'
 
 /**
@@ -19,7 +18,7 @@ import {
  * one with the same key.
  *
  * Its Reply-To is `ADMIN_EMAIL`, the address the administrator reads. The reason is the one free
- * text and goes in as plain text with its line breaks.
+ * text: `typedParagraphs` escapes it and keeps its line breaks.
  */
 
 /** The request a decision e-mail is about, named by its `rowid` (`decisionIdempotencyKey`). */
@@ -60,20 +59,20 @@ export function decisionEmail(details: {
   let middle =
     decision.kind === 'done'
       ? [
-          paragraph('založili jsme vám účet.'),
-          paragraph(
+          emailText('založili jsme vám účet.'),
+          emailText(
             'Přihlašovací údaje hledejte v samostatném e-mailu od Googlu. Pokud vám adresa účtu chybí, odpovězte nám na tento e-mail. Při prvním přihlášení si nastavíte vlastní heslo.',
           ),
         ]
       : [
-          paragraph('vaši žádost o účet jsme zamítli.'),
-          paragraph('Důvod zamítnutí:', LABEL_STYLE),
-          `<p style="${QUOTE_STYLE}">${escapeHtml(decision.reason)}</p>`,
+          emailText('vaši žádost o účet jsme zamítli.'),
+          emailText('Důvod zamítnutí:', 'label'),
+          emailCard(typedParagraphs(decision.reason), { isLast: true }),
         ]
 
   /* `11c` already asks for an answer in its body, where the address may be missing. */
   let body = [
-    paragraph('Dobrý den,'),
+    emailText('Dobrý den,'),
     ...middle,
     houseEnding({
       question: decision.kind === 'declined' ? 'Máte dotaz? Odpovězte na tento e-mail.' : undefined,

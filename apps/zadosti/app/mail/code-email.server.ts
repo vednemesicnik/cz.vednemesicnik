@@ -1,13 +1,6 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
-import {
-  escapeHtml,
-  houseEnding,
-  htmlDocument,
-  PARAGRAPH_STYLE,
-  SENDER_NAME,
-} from './html.server.ts'
+import { emailText, escapeHtml, houseEnding, htmlDocument, SENDER_NAME } from './html.server.ts'
 
 /**
  * The code e-mail (`11a`, `11f`, `11i`, `11m`), after _Pokračovat_ and after _Poslat nový kód_.
@@ -77,9 +70,9 @@ export function codeEmail(details: {
   let { words } = details
   let subject = `Kód ${details.code}`
   let body = [
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(words.title))}</p>`,
+    emailText(words.title),
     `<p style="${CODE_STYLE}">${escapeHtml(details.code)}</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(`Platí 15 minut. ${words.otherwise}`))}</p>`,
+    emailText(`Platí 15 minut. ${words.otherwise}`),
     houseEnding({
       reason: words.reason,
       signOff: 'S pozdravem',

@@ -48,7 +48,7 @@ export function CancelAttemptCallout(handle: Handle<CancelAttemptCalloutProps>) 
             size="sm"
             variant="outline"
           >
-            {CANCEL_TEXT.action}
+            {CANCEL_TEXT.ask}
           </ButtonLink>
         </CalloutActions>
       </Callout>

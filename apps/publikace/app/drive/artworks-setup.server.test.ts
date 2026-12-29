@@ -337,7 +337,7 @@ describe('sending a batch', () => {
         pdfs.map((file) => file.name).sort(),
       )
       assert.ok(message?.htmlBody.includes('Autor: neuveden'))
-      assert.ok(message?.htmlBody.includes('Zdroj: https://unsplash.com/photos/jidelna-a8Kq'))
+      assert.ok(message?.htmlBody.includes('>https://unsplash.com/photos/jidelna-a8Kq</span>'))
       /* The name the request went under, which the reply check looks for after a rename. */
       let named = await harness.app.database.findOne(artworkBatches, {
         where: notNull(artworkBatches.created_at),

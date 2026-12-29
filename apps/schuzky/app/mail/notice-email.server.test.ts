@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { emailParagraph } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { describe, it } from 'remix/test'
 
 import { noticeEmail } from './notice-email.server.ts'
@@ -79,7 +80,7 @@ const ALL: Notice[] = [
 function linesOf(notice: Notice): string[] {
   return (noticeEmail(notice).htmlBody.split('<body')[1] ?? '')
     .replace(/^[^>]*>/, '')
-    .replaceAll(/<\/(?:p|li)>/g, '\n')
+    .replaceAll(/<\/(?:p|li|td)>/g, '\n')
     .replaceAll(/<[^>]+>/g, '')
     .replaceAll('\u00a0', ' ')
     .split('\n')
@@ -126,8 +127,21 @@ describe('every e-mail', () => {
 
   it("sets no text colour but the button's, so dark mode has nothing to invert", () => {
     for (let notice of ALL) {
-      assert.equal(noticeEmail(notice).htmlBody.match(/(?<!-)color:/g)?.length, 1)
+      let { htmlBody } = noticeEmail(notice)
+      /* The button's cell and its link, each on its ground. */
+      assert.equal(htmlBody.match(/(?<!-)color:/g)?.length, 2)
+      assert.equal(htmlBody.match(/background-color:#7c3aed;color:#ffffff/g)?.length, 2)
     }
+  })
+})
+
+describe('the parts of an e-mail', () => {
+  it("are the kit's paragraphs, and a list indented where Outlook for Windows keeps it", () => {
+    let { htmlBody } = noticeEmail(CHANGED)
+    assert.ok(htmlBody.includes(emailParagraph('Dobrý den,')))
+    assert.ok(htmlBody.includes(emailParagraph('Nový termín:', 'label')))
+    assert.ok(htmlBody.includes(emailParagraph(`Přihlásíte se účtem ${LENKA}.`, 'small')))
+    assert.match(htmlBody, /<ul style="margin:0 0 16px 18px;padding:0;/)
   })
 })
 

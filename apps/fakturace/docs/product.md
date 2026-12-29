@@ -50,7 +50,9 @@ above an undelivered e-mail, and that above being overdue.
   reaches it, so a reprint two years on says what the customer received.
 - **A number is never given out twice**, even when the document that had it is gone. A gap in the
   series is allowed. An invoice's number is `YYYYNNNN` and is its variable symbol; a corrective
-  document's is `ODDYYYYNNNN`. Both start again every January.
+  document's is `ODDYYYYNNNN`. Both start again every January. An invoice taken over from the old
+  spreadsheet keeps the shorter `YYYYNNN` it was issued with, and the series goes on after it: after
+  `2027004` comes `20270005`.
 - **Every version of the document is kept as a record** of what it said. A new one is made when
   something printed changes, and when somebody has the file on Drive written again because it no
   longer matches. The PDF on Drive is one file, which the new version overwrites.
@@ -83,13 +85,20 @@ backlog.
 The e-mail goes from the association's own mailbox with the PDF attached, in the text of the template
 from Nastavení, which can be changed before it goes. The app reads the failures that come back to
 that mailbox, marks the invoice _Nedoručeno_, and offers to repair the address and send it again. A
-reminder is written the same way, and how many have gone is kept.
+reminder is written the same way, always by a person: none goes by itself. How many have gone is kept.
 
 ## Nastavení
 
-Six sections: the organisation, invoicing (the account, the term, the footer, the QR code), the texts
-of the e-mails, the code lists (units), the person's own account (appearance, signature, sign-ins),
-and the backup, which says when the last copy was made.
+One page with a section for each topic, as in the other Remix apps: which Google group gets in, set
+by the deployment and only shown here; the organisation; invoicing (the account, the term, the
+footer, the QR code); the texts of the e-mails; the lists (subjects and units); the person's own
+account with their signature; the accountant's spreadsheet; and the background jobs. A long topic is
+a section with a sentence on its state and a link to its own page: the texts of the e-mails, the
+lists, one's own account and the jobs.
+
+The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to six
+sections, with the person's appearance and sign-ins and the Drive backup among them, and without the
+group, the list of subjects, the accountant's spreadsheet and the jobs.
 
 ## Decisions
 

@@ -58,6 +58,7 @@
     "fakturace:db:types": "pnpm --filter fakturace db:types",
     "fakturace:format": "pnpm --filter fakturace format",
     "fakturace:format:check": "pnpm --filter fakturace format:check",
+    "fakturace:import:invoices": "pnpm --filter fakturace import:invoices",
     "fakturace:lint": "pnpm --filter fakturace lint",
     "fakturace:lint:fix": "pnpm --filter fakturace lint:fix",
     "fakturace:test": "pnpm --filter fakturace test",

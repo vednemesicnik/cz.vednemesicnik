@@ -28,11 +28,12 @@ invoice included — rather than kept as a second one here.
 
 ## The bridge
 
-Two files in `_most/` belong to the drawings and never to the code. `zaklad.css` is loaded by
-every page: `box-sizing: border-box`, the page's base type and the rule that a number never
-breaks inside itself. `broadsheet-tridy.css` keeps the class names of an older design system working
-on this one's tokens for the screens not yet redrawn. A redrawn page draws with the system's
-components and drops its link to the bridge, and the file goes with the last page that links it.
+Two files in `_most/` belong to the drawings and never to the code. `zaklad.css` is loaded by every
+page: `box-sizing: border-box`, the page's base type and the rule that a number never breaks inside
+itself. `broadsheet-tridy.css` keeps the class names of an older design system working on this one's
+tokens for the screens not yet redrawn. A redrawn page draws with the system's components and drops
+its link to the bridge, and the file goes with the last page that links it. The invoice, sending and
+customer pages (`20` to `40`) and `90` to `92` still link it.
 
 ## The designer
 
@@ -55,9 +56,12 @@ characters of the source file's SHA-256. Nobody has rebuilt a whole bundle yet.
 they draw. Read it first. `00b` walks four scenarios through the screens, and `00c` holds the canvas's
 rules.
 
+`Panel.dc.html` is no page: it is the app's panel, once, and every screen that shows one imports it
+with the item that is current.
+
 One page per screen or topic, named in Czech and numbered by area as the magazine's are: `01`–`02`
 the tokens as they stood before the shared system, a record kept because the code cites it, `03`–`07`
-component specs, `10`–`12` access and settings, `20`–`27` the invoice, `30`–`31` sending, `40` the
+component specs, `10`–`13` access, settings and the error pages, `20`–`27` the invoice, `30`–`31` sending, `40` the
 customer, `90`–`92` what belongs to no one screen.
 
 **A page has a title and a file.** The title is what the code, the documents and the issues cite

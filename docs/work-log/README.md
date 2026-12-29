@@ -265,3 +265,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0231](0231-whoever-fills-in-the-artworks-form-is-the-provider.md) | Whoever fills in the artworks form is the provider | 2026-12-29 |  |
 | [0232](0232-fakturaces-canvas-moved-with-its-bridge-and-its-token-record-and-left-real-details-behind.md) | Fakturace's canvas moved with its bridge and its token record, and left real details behind | 2026-12-29 |  |
 | [0233](0233-any-google-group-of-the-domain-works-in-an-app-without-being-listed-first.md) | Any Google group of the domain works in an app without being listed first | 2026-12-29 |  |
+| [0234](0234-the-state-stands-beside-a-records-title-and-the-toast-at-the-contents-start-edge.md) | The state stands beside a record's title, and the toast at the content's start edge | 2026-12-29 |  |
+| [0235](0235-one-appearance-switch-for-all-the-remix-apps-and-no-signpost-in-settings.md) | One appearance switch for all the Remix apps, and no signpost in Settings | 2026-12-29 |  |
+| [0236](0236-an-e-mail-fills-only-its-card-and-its-button-and-sets-their-text-colour-with-them.md) | An e-mail fills only its card and its button, and sets their text colour with them | 2026-12-29 |  |
+| [0237](0237-fakturace-takes-over-the-old-invoices-as-sent-and-only-what-the-spreadsheet-knows.md) | Fakturace takes over the old invoices as sent, and only what the spreadsheet knows | 2026-12-29 |  |

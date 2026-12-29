@@ -7,6 +7,7 @@ import {
   approvalMailKey,
 } from './approval-email.server.ts'
 import { licenceAttachment } from './consent-email.server.ts'
+import { visibleText } from './test-visible-text.ts'
 
 const HASH = 'f27d03217672c1b563f228ed4f148afa4754d20a1fbdf9f46b4192f57fdba81d'
 
@@ -26,7 +27,6 @@ const DETAILS: ApprovalEmailDetails = {
 /*
  * What `SCRIPT__Publication__Article_Approvals` made of the same details with its own template, so
  * that an author reads the same e-mail and agrees to the same clause whichever of them sent it.
- * `~` is a no-break space.
  */
 const SUBJECT =
   'Žádost o potvrzení finální verze článku „Kavárna <v> knihovně & „u nás““ – VDM_2026_6 [20261121T081200_1]'
@@ -34,19 +34,19 @@ const SUBJECT =
 const OPENINGS = {
   first: [
     'Dobrý den, zasíláme vám finální verzi díla „Kavárna <v> knihovně & „u nás““ určeného',
-    'k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6 . Prosíme vás',
+    'k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6. Prosíme vás',
     'o~prostudování zaslaného dokumentu a~potvrzení následující redakční doložky.',
   ].join(' '),
   replacesEarlier: [
     'Dobrý den, zasíláme vám novou finální verzi díla „Kavárna <v> knihovně & „u nás““',
-    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6 . Pokud vám',
+    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6. Pokud vám',
     'přišla dřívější žádost, už na ni prosím neodpovídejte. Prostudujte si prosím přiloženou',
     'novou verzi a~potvrďte následující redakční doložku odpovědí na tento e-mail, i~pokud',
     'jste s~dřívější verzí už souhlasili.',
   ].join(' '),
   replacesAgreed: [
     'Dobrý den, zasíláme vám novou finální verzi díla „Kavárna <v> knihovně & „u nás““',
-    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6 . Váš předchozí',
+    'určeného k~publikaci v~časopisu Vedneměsíčník, číslo vydání VDM_2026_6. Váš předchozí',
     'souhlas se vztahuje k~dřívější verzi. Prostudujte si prosím přiložené PDF a~potvrďte',
     'následující redakční doložku odpovědí na tento e-mail.',
   ].join(' '),
@@ -70,25 +70,12 @@ const CLAUSE_AND_ENDING = [
   'souhlasí s~uvedením svého jména ve tvaru: „Tereza "Terka" Vlková“ Licence se poskytuje',
   'bez územního omezení a~na dobu trvání majetkových autorských práv k~dílu. Potvrzení',
   'souhlasu bude redakcí uchováno jako doklad o~udělení licence. Prosím, potvrďte souhlas',
-  'odpovědí na tento e-mail jediným slovem „Souhlasím“ . Takovou odpověď zpracujeme',
+  'odpovědí na tento e-mail jediným slovem „Souhlasím“. Takovou odpověď zpracujeme',
   'automaticky, jiné znění vyžaduje ruční kontrolu. Pokud máte dotaz nebo připomínku,',
   'napište je do odpovědi. Děkujeme. Vedneměsíčník Máte dotaz? Odpovězte na tento e-mail.',
   'Vedneměsíčník, z. s. IČO: 22851356 Tento e-mail jsme vám poslali, protože tato adresa je',
   'uvedená u~vašeho jména mezi autory článku.',
 ].join(' ')
-
-/** What the e-mail reads as: its tags gone, its entities and its lines as text. */
-function visibleText(html: string): string {
-  return html
-    .replaceAll(/<[^>]+>/g, ' ')
-    .replaceAll(/&nbsp;|\u00a0/g, '~')
-    .replaceAll(/\s+/g, ' ')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&amp;', '&')
-    .trim()
-}
 
 describe('the e-mail with a final version', () => {
   it('reads word for word as the script’s, with each of its three openings', () => {

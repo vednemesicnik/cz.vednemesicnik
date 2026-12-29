@@ -81,6 +81,19 @@ describe('what the accountant is given', () => {
     )
   })
 
+  it('goes on after the shorter numbers of the old spreadsheet', () => {
+    let [invoice] = invoices().filter(({ number }) => number !== null)
+    let rows = accountingExportRows(
+      ['20270005', '2027004', '2027003'].map((number) => ({ ...invoice!, number })),
+      TODAY,
+    )
+
+    assert.deepEqual(
+      rows.map((row) => columnOf(row, 'Číslo dokladu')),
+      ['2027003', '2027004', '20270005'],
+    )
+  })
+
   it('splits what was paid from what is still owed', () => {
     let paid = invoices().find(
       (invoice) => invoice.payments.length > 0 && invoice.payments[0]?.confirmed,

@@ -53,7 +53,7 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
 
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assert.match(page, /Vyberte termín/)
-    assert.match(page, /Prodloužit hlasování/)
+    assert.match(page, /Prodloužit hlasování…/)
     assert.match(page, /Bez hlasu: /)
     assert.doesNotMatch(page, />Připomenout</)
     assert.doesNotMatch(page, />Hlasovat</)

@@ -3,6 +3,7 @@ import type { CustomerId } from './customer.ts'
 import { formatDate } from './dates.ts'
 import type { DocumentVersion } from './document-version.ts'
 import type { DocumentSeries } from './invoice-number.ts'
+import { compareDocumentNumbers } from './invoice-number.ts'
 import type { Hellers, Rounding } from './public/money.ts'
 import { roundTotal } from './public/money.ts'
 import type { RecurrenceId } from './recurrence.ts'
@@ -1146,7 +1147,7 @@ export function compareByNewest(left: Invoice, right: Invoice): number {
   if (left.number === null && right.number === null) return 0
   if (left.number === null) return -1
   if (right.number === null) return 1
-  return right.number.localeCompare(left.number)
+  return compareDocumentNumbers(right.number, left.number)
 }
 
 /** Sums line totals. Integer addition, because the rounding already happened per line. */
