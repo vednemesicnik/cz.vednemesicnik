@@ -118,24 +118,32 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
               <span>MJ</span>
               <span>Cena za MJ</span>
             </RepeatedRowsColumns>
-            {['Vedení grafické dílny', 'Příprava tiskovin'].map((description) => (
+            {['Vedení grafické dílny', 'Příprava tiskovin'].map((description, index) => (
               <RepeatedRow key={description}>
                 <RepeatedRowWide>
                   <Field>
                     <RepeatedRowName>Popis</RepeatedRowName>
-                    <FieldInput name="description" value={description} />
+                    <FieldInput
+                      aria-label={`Popis ${index + 1}. položky`}
+                      name="description"
+                      value={description}
+                    />
                   </Field>
                 </RepeatedRowWide>
                 <Field>
                   <RepeatedRowName>MJ</RepeatedRowName>
-                  <FieldSelect name="unit">
+                  <FieldSelect aria-label={`MJ ${index + 1}. položky`} name="unit">
                     <option>hod</option>
                     <option>ks</option>
                   </FieldSelect>
                 </Field>
                 <Field>
                   <RepeatedRowName>Cena za MJ</RepeatedRowName>
-                  <FieldInput name="price" value="650,00" />
+                  <FieldInput
+                    aria-label={`Cena za MJ ${index + 1}. položky`}
+                    name="price"
+                    value="650,00"
+                  />
                 </Field>
                 <RepeatedRowRemove label={`Odebrat ${description}`} />
               </RepeatedRow>

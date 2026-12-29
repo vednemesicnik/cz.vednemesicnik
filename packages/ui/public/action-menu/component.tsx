@@ -196,10 +196,6 @@ export const ActionMenu = clientEntry(
       handle.frame.addEventListener(
         'reloadStart',
         (event) => {
-          if (refused !== null) {
-            refused = null
-            handle.update()
-          }
           if (!isOpen) return
           if (isLeaving) return close(false)
           if (!(event.element instanceof HTMLFormElement) || !root?.contains(event.element)) return
@@ -300,6 +296,7 @@ export const ActionMenu = clientEntry(
       /* Closed meanwhile, by Esc or a click elsewhere: only the announcement is left to make. */
       if (isOpen) {
         copiedIndex = index
+        clearTimeout(copiedTimer)
         copiedTimer = setTimeout(() => close(true), COPIED_MS)
       }
       handle.update()
@@ -369,6 +366,11 @@ export const ActionMenu = clientEntry(
 
     return () => {
       let { items, label, opensFrom = 'end', size = 'sm' } = handle.props
+      /* The dialog outlasts a reload in the background, but not the item it is about, which goes
+         when the island is kept for another page. */
+      if (!items.some((item) => 'copyText' in item && item.copyText === refused?.text)) {
+        refused = null
+      }
       if (items.length === 0) return null
 
       return (

@@ -69,7 +69,10 @@ describe('RepeatedRows', () => {
     )
     assert.match(html, /<div data-named="" data-repeated-rows=""/)
     assert.match(html, /<div data-repeated-row-wide="" class="[^"]+"><div data-rmx-key="item-1"/)
-    assert.match(html, /<label data-repeated-row-name="" for="item-1" class="[^"]+">Popis</)
+    assert.match(
+      html,
+      /<label aria-hidden="true" data-repeated-row-name="" for="item-1" class="[^"]+">Popis</,
+    )
   })
 
   it('names the cross by the row it takes away, and never sends the form with it', async () => {

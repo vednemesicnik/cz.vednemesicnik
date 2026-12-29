@@ -20,7 +20,8 @@ export const FORM_REFUSED: ErrorWords = {
 
 /**
  * A form that a rule of the app refused, under the rule's own sentence. It never says to reload the
- * form: what was filled in would be lost and the rule would still hold.
+ * form: what was filled in would be lost and the rule would still hold. A form is still filled in
+ * after a step back only when it was sent as a whole page (`data-rmx-document`).
  */
 export const RULE_REFUSED: ErrorWords = {
   text: tied`V prohlížeči se vraťte o krok zpět. Pokud jste něco vyplnili, najdete to tam.`,

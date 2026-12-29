@@ -1,3 +1,5 @@
+import { compression } from 'remix/middleware/compression'
+import { createRouter } from 'remix/router'
 import { describe, it } from 'remix/test'
 
 import { ERROR_PAGE_HEADER } from '@vednemesicnik/ui/public/resolve-page.ts'
@@ -139,6 +141,17 @@ describe('answerWithErrorPages', () => {
     assert.match(html, /<h1[^>]*>Akce se neprovedla</)
     assert.match(html, /„&lt;b&gt;Kolektiv&lt;\/b&gt;“ nemá e-mailovou adresu\./)
     assert.deepEqual(reported, [])
+  })
+
+  it('reads the sentence of a refused rule that the app compressed for the browser', async () => {
+    let router = createRouter({ middleware: [compression()] })
+    router.post('/gone', () => new Response('Už je zaplacená.', { status: 422 }))
+    let { fetch } = appAnswering((request) => router.fetch(request))
+    let headers = { ...PERSON, 'Accept-Encoding': 'gzip, br' }
+    let response = await fetch(new Request(ADDRESS, { headers, method: 'POST' }))
+
+    assert.equal(response.headers.has('Content-Encoding'), false)
+    assert.match(await response.text(), />Už je zaplacená\.</)
   })
 
   it('leaves the sentence of a refused rule to a script and to an opened address', async () => {

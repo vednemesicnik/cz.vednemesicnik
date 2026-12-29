@@ -70,6 +70,7 @@ export const selectStyle = css({
   whiteSpace: 'nowrap',
   width: '100%',
 
+  '&:disabled': { cursor: 'not-allowed' },
   '&:required:invalid': { color: 'var(--text-tertiary)' },
   '& option': { backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' },
   '[data-repeated-row] &': { height: '44px' },

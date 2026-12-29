@@ -280,7 +280,7 @@ address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form
 title, body and actions go between its tags.
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
-locks the form meanwhile, its selects too, with the way back beside it (`cancel`).
+locks the form meanwhile, its selects too (which keys one refuses is `public/select-lock.ts`), with the way back beside it (`cancel`).
 
 ## Fields
 

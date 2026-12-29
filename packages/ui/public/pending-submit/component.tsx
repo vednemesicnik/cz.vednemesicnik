@@ -7,6 +7,7 @@ import { DIALOG_CANCEL_MARK } from '../dialog-cancel-mark.ts'
 import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 import { returnMark } from '../page-change-failures.ts'
+import { isRefusedByLockedSelect } from '../select-lock.ts'
 
 export type PendingSubmitProps = {
   /**
@@ -219,8 +220,9 @@ export const PendingSubmit = clientEntry(
       let refuse = (event: Event): void => {
         let target = event.target
         if (target instanceof HTMLSelectElement && lockedSelects.includes(target)) {
-          /* Tab leaves it; any other key would open the list or pick an option. */
-          if (!(event instanceof KeyboardEvent) || event.key !== 'Tab') event.preventDefault()
+          if (!(event instanceof KeyboardEvent) || isRefusedByLockedSelect(event)) {
+            event.preventDefault()
+          }
           return
         }
         if (!(target instanceof HTMLInputElement) || !lockedChoices.includes(target)) return

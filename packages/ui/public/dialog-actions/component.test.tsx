@@ -18,6 +18,7 @@ describe('DialogActions', () => {
       /<div data-dialog-actions="" class="rmxc-[^" ]+"><button type="submit">Uložit<\/button><\/div>$/,
     )
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*justify-content: flex-end/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*flex-wrap: wrap/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
 
@@ -33,7 +34,6 @@ describe('DialogActions', () => {
         </DialogActionsPair>
       </DialogActions>,
     )
-    assert.match(html, /<style data-rmx-style[^>]*>[^<]*flex-wrap: wrap/)
     assert.match(html, /margin-inline: -16px auto/)
     assert.match(
       html,

@@ -33,15 +33,21 @@ const nameStyle = css({
 
 /**
  * The column's name over a `Field` of `RepeatedRows` that are `isNamed`, seen only where the list
- * is narrow. The control still says its row to a screen reader by an `aria-label` that starts with
- * the same word (_Popis 2. předmětu_).
+ * is narrow. A screen reader is spared it, as it is the names above the rows: the control has an
+ * `aria-label` that says its row too and starts with the same word (_Popis 2. předmětu_).
  */
 export function RepeatedRowName(handle: Handle<RepeatedRowNameProps>) {
   return () => {
     let { controlId } = handle.context.get(Field)
     let { mix, ...attributes } = handle.props
     return (
-      <label {...attributes} data-repeated-row-name="" for={controlId} mix={[nameStyle, mix]} />
+      <label
+        {...attributes}
+        aria-hidden="true"
+        data-repeated-row-name=""
+        for={controlId}
+        mix={[nameStyle, mix]}
+      />
     )
   }
 }
