@@ -24,7 +24,8 @@ export type HouseEndingLines = {
   reason: string
   /** When the reader's data is deleted, a paragraph each, for a reader whose data the app keeps. */
   retention?: readonly string[]
-  signOff: string
+  /** Left out by an e-mail the magazine's name alone signs. */
+  signOff?: string
 }
 
 /**
@@ -38,8 +39,10 @@ export function houseEnding(lines: HouseEndingLines): string {
   let small = (text: string) => `<p style="${SMALL_LINE_STYLE}">${escapeHtml(text)}</p>`
 
   return [
-    `<p style="margin:24px 0 0;font-size:15px;line-height:1.6">${escapeHtml(keep(lines.signOff))}</p>`,
-    `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;font-weight:600">Vedneměsíčník</p>`,
+    lines.signOff === undefined
+      ? ''
+      : `<p style="margin:24px 0 0;font-size:15px;line-height:1.6">${escapeHtml(keep(lines.signOff))}</p>`,
+    `<p style="margin:${lines.signOff === undefined ? '24px' : '0'} 0 24px;font-size:15px;line-height:1.6;font-weight:600">Vedneměsíčník</p>`,
     lines.question === undefined ? '' : small(keep(lines.question)),
     ...(lines.retention ?? []).map((line) => small(keep(line))),
     small(`${ASSOCIATION_NAME} IČO: ${ASSOCIATION_ID}`),

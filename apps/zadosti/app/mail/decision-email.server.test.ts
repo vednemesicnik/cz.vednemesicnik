@@ -32,7 +32,7 @@ const DECLINED: DecidedRequest = {
 function unpairedColours(html: string): string[] {
   return [...html.matchAll(/style="([^"]*)"/g)]
     .map((match) => match[1] ?? '')
-    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background(-color)?:/.test(style))
 }
 
 describe('the e-mails about a decision', () => {

@@ -79,7 +79,7 @@ const ALL: Notice[] = [
 function linesOf(notice: Notice): string[] {
   return (noticeEmail(notice).htmlBody.split('<body')[1] ?? '')
     .replace(/^[^>]*>/, '')
-    .replaceAll(/<\/(?:p|li)>/g, '\n')
+    .replaceAll(/<\/(?:p|li|td)>/g, '\n')
     .replaceAll(/<[^>]+>/g, '')
     .replaceAll('\u00a0', ' ')
     .split('\n')
@@ -126,7 +126,10 @@ describe('every e-mail', () => {
 
   it("sets no text colour but the button's, so dark mode has nothing to invert", () => {
     for (let notice of ALL) {
-      assert.equal(noticeEmail(notice).htmlBody.match(/(?<!-)color:/g)?.length, 1)
+      let { htmlBody } = noticeEmail(notice)
+      /* The button's cell and its link, each on its ground. */
+      assert.equal(htmlBody.match(/(?<!-)color:/g)?.length, 2)
+      assert.equal(htmlBody.match(/background-color:#7c3aed;color:#ffffff/g)?.length, 2)
     }
   })
 })

@@ -182,20 +182,29 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
     `publicMailPerDay(environment, fallback)`;
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
-    body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
-    `escapeHtml()`;
-  - `body.server.ts` — `PARAGRAPH_STYLE` and `emailButton(href, label, variant)`, a paragraph and
-    a button of an e-mail: `primary` for its one step, `outline` for a second answer beside it;
+    body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, which a table's
+    cell repeats (`EMAIL_FONT_FAMILY`), and `escapeHtml()`;
+  - `body.server.ts` — the parts of a body, as the design system's `EmailMessage` draws them:
+    `emailParagraph(html, kind)` and `emailText(text, kind)`, which ties and escapes the app's own
+    words, in the kinds `text`, `small` and `label`; `emailCard(paragraphs, { heading, isLast })`
+    for a contract or a reason a person wrote; `typedParagraphs(text)`, what a person typed as
+    HTML with its breaks; `emailButton(href, label, { ariaLabel, isLast, variant })`, `primary` for
+    the e-mail's one step and `outline` for another answer; `emailButtonPair(primary, outline)` for
+    two ways open at once. `isLast` takes the space from under a card or a button that stands right
+    before the ending. `PARAGRAPH_STYLE` is the paragraph's style alone, for an app that writes its
+    own;
+  - `email-colors.ts` — `EMAIL_COLORS`, every colour an e-mail sets, by its role; a test holds them
+    to `packages/ui/ds/tokens.json`;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
-    one shape: the sign-off, the magazine, the line about answering and when the reader's data is
+    one shape: the sign-off where there is one, the magazine, the line about answering and when the reader's data is
     deleted, where there are any, the association with its IČO (`ASSOCIATION_NAME`,
     `ASSOCIATION_ID`) and why the e-mail came; `areTied` leaves the lines as the app tied them, for
     one that quotes a title somebody typed;
   - `fake-mailer.server.ts` — `createFakeMailer()`, the mail service of an app's suite and fake: what
     it took, a repeated key dropped as the real one does, and switches that make it fail or slow.
 
-  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the other
-  styles of its body and the cap's default stay in each app.
+  Which mailbox, the sender's name, what an e-mail says (the ending's lines included), the
+  parts no other app has and the cap's default stay in each app.
 
 - **`mailboxes.ts`** — `newsroomMailbox(domain)`, `personalDataMailbox(domain)` and `membershipMailbox(domain)`, the
   association's addresses more than one app sends people to; one an app has alone stays there.
