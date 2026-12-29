@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
 import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
@@ -147,13 +148,15 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
               {queueLabel}
             </ParentLink>
             <DetailHeader>
-              <PageTitle>{name}</PageTitle>
-              <StatusTag
-                detail={`od ${calendarDate(admittedAt ?? sentAt)}`}
-                tone={admittedAt === null ? 'waiting' : 'done'}
-              >
-                {admittedAt === null ? 'Čeká' : 'Přijato'}
-              </StatusTag>
+              <DetailHeaderAbout>
+                <PageTitle>{name}</PageTitle>
+                <StatusTag
+                  detail={`od ${calendarDate(admittedAt ?? sentAt)}`}
+                  tone={admittedAt === null ? 'waiting' : 'done'}
+                >
+                  {admittedAt === null ? 'Čeká' : 'Přijato'}
+                </StatusTag>
+              </DetailHeaderAbout>
             </DetailHeader>
             {frame.isUnsure ? (
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />
