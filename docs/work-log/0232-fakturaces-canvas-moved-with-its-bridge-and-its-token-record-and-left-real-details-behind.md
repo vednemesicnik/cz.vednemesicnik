@@ -1,4 +1,4 @@
-# 0231. Fakturace's canvas moved with its bridge and its token record, and left real details behind
+# 0232. Fakturace's canvas moved with its bridge and its token record, and left real details behind
 
 - Date: 2026-12-29
 - Issues: #1945, #1602

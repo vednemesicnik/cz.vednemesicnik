@@ -159,7 +159,8 @@ In order: each check uses what the one before it made.
 
 8. **The consent request arrives once, with every PDF.** The provider's address has one e-mail
    whose subject begins _Žádost o potvrzení souhlasu s užitím obrazových děl_ and ends with a
-   `[tag]`. It carries one PDF per artwork. Repeat with as many artworks as the page takes, up to
+   `[tag]`. It names the provider and their address above the terms, and
+   carries one PDF per artwork. Repeat with as many artworks as the page takes, up to
    20, to see the attachments under the Mailer's 25 MB. Then replay the send with the same form
    key, as in check 4: nobody gets a second e-mail.
 

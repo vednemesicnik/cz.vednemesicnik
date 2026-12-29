@@ -262,4 +262,5 @@ Code comments cite an entry by its number (`log 0022`).
 | [0228](0228-the-manuals-are-open-to-anybody-and-kept-out-of-search-engines.md) | The manuals are open to anybody and kept out of search engines | 2026-12-27 |  |
 | [0229](0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md) | Fakturace joins the repository as a cleaned working tree, without its history | 2026-12-28 |  |
 | [0230](0230-fakturace-keeps-signatures-as-rows-reads-in-the-queue-and-knows-a-person-by-address.md) | Fakturace keeps signatures as rows, reads in the queue and knows a person by address | 2026-12-29 |  |
-| [0231](0231-fakturaces-canvas-moved-with-its-bridge-and-its-token-record-and-left-real-details-behind.md) | Fakturace's canvas moved with its bridge and its token record, and left real details behind | 2026-12-29 |  |
+| [0231](0231-whoever-fills-in-the-artworks-form-is-the-provider.md) | Whoever fills in the artworks form is the provider | 2026-12-29 |  |
+| [0232](0232-fakturaces-canvas-moved-with-its-bridge-and-its-token-record-and-left-real-details-behind.md) | Fakturace's canvas moved with its bridge and its token record, and left real details behind | 2026-12-29 |  |

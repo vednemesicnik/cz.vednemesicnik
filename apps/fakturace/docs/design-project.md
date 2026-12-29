@@ -10,7 +10,7 @@ and the `ux-designer` agent answers them.
 | **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _VDM_DESIGN_SYSTEM_ — tokens and components, shared with every app                                                                            |
 
 The canvas was made on 29 Dec 2026 in the format every app's canvas uses, out of an older one whose
-type could not be changed in place (log 0231). The older one, _Fakturace._
+type could not be changed in place (log 0232). The older one, _Fakturace._
 (https://claude.ai/artifact/4GHfR4h3ssAAnw3wgfmDLf), is the archive: kept as it was, and nothing is
 drawn or asked there any more.
 
