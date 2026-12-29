@@ -37,7 +37,7 @@ import controller from './controller.tsx'
 
 /**
  * The preview screen and the sheet it frames are two documents, and the whole design
- * rests on the browser keeping them apart (`02 Zkouška tvar a doklad - doklad.dc.html` 06). What that buys is
+ * rests on the browser keeping them apart (`02 Zkouška tvar a doklad - doklad` 06). What that buys is
  * only real if the screen hands the sheet over intact, so these drive the actual route.
  *
  * The escaping test is the one worth having. The renderer escapes the invoice's text

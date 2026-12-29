@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
  * in `10 Přístup` and *Přehled — běžný stav* in `40 Odběratel`, `1b` and `3g` divide the same
  * way. A comment citing the number alone points at both, and whoever opens the wrong one finds
  * a drawing that looks entirely plausible — nothing announces the miss. `10d · Rejstřík kotev
- * a jmen dokumentů` in `92 Rejstřík kotev.dc.html` decides it: *„Mimo dokument vždy s jeho
+ * a jmen dokumentů` in `92 Rejstřík kotev` decides it: *„Mimo dokument vždy s jeho
  * jménem — jméno dokumentu nemůže ukázat na špatnou obrazovku, číslo samo ano."*
  *
  * So the rule has two halves and they are one test, because a number no document draws fails
@@ -34,9 +34,10 @@ import { fileURLToPath } from 'node:url'
  * rather than on us — *„Rejstřík je součást změny, ne dokumentace o ní"* — and this constant is
  * the same obligation on this side of the wire.
  *
- * The component library, the token documents and `00 Flow` are absent because they hold no
- * anchors at all: the library, the values and four scenarios that link out. A citation naming one of them is a
- * citation of something it does not draw, and is meant to fail.
+ * The component library, the token documents and `00 Úvod a mapa` are absent because they draw no
+ * screen: a component's anchor is its name (`popover`), a token section's a number, and the map only
+ * links out. A citation naming one of them with a screen's anchor is a citation of something it does
+ * not draw, and is meant to fail.
  *
  * ## What it reaches
  *
@@ -146,7 +147,8 @@ const RETIRED: Record<string, string> = {
   'Vytvoření Faktury CZ':
     '21 Vytvoření faktury (2a, 5a, 5e) and 21 Vytvoření faktury - kontroly (9c)',
   'Zpětná vazba CZ': '91 Zpětná vazba',
-  'Flow CZ': '00 Flow',
+  'Flow CZ': '00 Úvod a mapa (00b)',
+  '00 Flow': '00 Úvod a mapa (00b)',
   'Detail Faktury':
     '23 Obrazovka faktury (7a, 7b, 7c), its - historie a verze (7l) and 24 Platba a akce dokladu (7d, 7g, 7h, 7k)',
   'Oprava a Zrušení':

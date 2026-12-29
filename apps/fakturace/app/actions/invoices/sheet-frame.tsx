@@ -10,7 +10,7 @@ import { SHEET_FRAME_ID } from './public/sheet-frame-id.ts'
  * token written into it resolves to nothing — not by discipline but because the property
  * does not exist in that document. Everything around the paper therefore belongs out
  * here, where it is ordinary app: the desk, the shadow, the scale and the page seam. See
- * `02 Zkouška tvar a doklad - doklad.dc.html` 06 and `27 Doklad.dc.html` 6a–6c.
+ * `02 Zkouška tvar a doklad - doklad` 06 and `27 Doklad` 6a–6c.
  *
  * `srcdoc` rather than `src` because no route serves the sheet on its own: the document
  * arrives inside the one response that renders the screen, which also spares the browser

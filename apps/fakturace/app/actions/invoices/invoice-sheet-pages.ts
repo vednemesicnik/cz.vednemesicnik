@@ -12,7 +12,7 @@ import type { Hellers } from '../../domain/public/money.ts'
 /**
  * Where a long invoice breaks, decided here rather than left to whatever renders it.
  *
- * `27 Doklad.dc.html` 6c asks for three things no fragmenting renderer can give: the running
+ * `27 Doklad` 6c asks for three things no fragmenting renderer can give: the running
  * total carried off the foot of each page and picked up at the head of the next, a narrow
  * header from the second page on, and the totals, note, QR and signature on the last page
  * only. All three need to know which lines land on which page *before* the markup exists, so

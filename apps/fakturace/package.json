@@ -10,7 +10,6 @@
     "app:doctor": "remix doctor",
     "test": "remix test --type server",
     "test:e2e": "remix test --type e2e",
-    "design:screen": "node scripts/design-screen.ts",
     "db:status": "remix db status",
     "db:migrate": "remix db migrate",
     "db:rollback": "remix db rollback",

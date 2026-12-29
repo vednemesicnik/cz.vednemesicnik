@@ -353,7 +353,7 @@ export type InvoiceSheetProps = {
  *
  * **An outline, and square in both senses of the word.** A QR code is a square of modules
  * with a quiet zone inside its own edge, so the space it is promised is drawn the same way:
- * `27 Doklad - mezní stavy.dc.html` 9d case 11 — no rounding, no padding, no fill.
+ * `27 Doklad - mezní stavy` 9d case 11 — no rounding, no padding, no fill.
  *
  * No fill, and it needs no condition to say so: this is drawn only where the document has no
  * number, and 11 gives such a sheet a single ground, paper, because `KONCEPT` runs under the
