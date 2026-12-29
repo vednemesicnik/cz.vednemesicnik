@@ -181,6 +181,9 @@ describe('runRecurrenceTick', () => {
 /** Nothing here issues an invoice that carries a signature. */
 const NO_SIGNATURES = {} as SignatureStore
 
+/** Nothing is issued in these ticks, so nothing is filed. */
+const NO_PDF = {} as InvoicePdf
+
 describe('startRecurrenceScheduler', () => {
   /** Counts ticks without touching a database, so the timing test stays fast. */
   function countingRepository(): { calls: () => number; repository: InvoiceRepository } {
@@ -204,13 +207,14 @@ describe('startRecurrenceScheduler', () => {
   it('tikne hned, ne až po prvním intervalu', async () => {
     let { calls, repository } = countingRepository()
 
-    let stop = startRecurrenceScheduler({
+    let job = startRecurrenceScheduler({
       intervalMs: 60_000,
+      pdf: NO_PDF,
       repository,
       signatures: NO_SIGNATURES,
     })
     await sleep(10)
-    stop()
+    await job.stop()
 
     assert.equal(calls(), 1)
   })
@@ -218,9 +222,14 @@ describe('startRecurrenceScheduler', () => {
   it('po zastavení už netiká', async () => {
     let { calls, repository } = countingRepository()
 
-    let stop = startRecurrenceScheduler({ intervalMs: 5, repository, signatures: NO_SIGNATURES })
+    let job = startRecurrenceScheduler({
+      intervalMs: 5,
+      pdf: NO_PDF,
+      repository,
+      signatures: NO_SIGNATURES,
+    })
     await sleep(40)
-    stop()
+    await job.stop()
 
     let afterStop = calls()
     await sleep(40)
@@ -245,7 +254,7 @@ describe('startRecurrenceScheduler', () => {
     })
 
     let rendered = Promise.withResolvers<string>()
-    let stop = startRecurrenceScheduler({
+    let job = startRecurrenceScheduler({
       pdf: {
         async fetchPdf() {
           throw new Error('not used here')
@@ -259,7 +268,7 @@ describe('startRecurrenceScheduler', () => {
       signatures,
     })
     let html = await rendered.promise
-    stop()
+    await job.stop()
 
     assert.ok(html.includes(`data:image/png;base64,${Buffer.from(image).toString('base64')}`))
     assert.ok(html.includes('Hana Vzorová'))
@@ -280,9 +289,14 @@ describe('startRecurrenceScheduler', () => {
     console.error = (...args: unknown[]) => void reported.push(args)
 
     try {
-      let stop = startRecurrenceScheduler({ intervalMs: 5, repository, signatures: NO_SIGNATURES })
+      let job = startRecurrenceScheduler({
+        intervalMs: 5,
+        pdf: NO_PDF,
+        repository,
+        signatures: NO_SIGNATURES,
+      })
       await sleep(40)
-      stop()
+      await job.stop()
     } finally {
       console.error = error
     }

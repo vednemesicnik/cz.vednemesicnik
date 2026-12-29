@@ -1,11 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { now, today } from '../../../domain/dates.ts'
 import { invoiceState } from '../../../domain/invoice.ts'
-import { startApp, type AppHarness } from '../../../e2e-harness.server.ts'
+import { startTestPages, type TestPages } from '../../../test-page.server.ts'
 import { routes } from '../../../routes.ts'
 import { invoiceActions } from '../../../ui/invoice-actions.ts'
 import { ACT_UNANSWERED, QUESTION_UNREACHABLE } from '../../../ui/public/question.ts'
@@ -32,7 +31,7 @@ const MARKER = 'the same document'
 /** Who issues the invoice a check makes for itself. Nobody in `people` behind it, so no signature. */
 const ISSUER = { displayName: 'Eva Vzorová', id: 'e2e-issuer' }
 
-let app: AppHarness
+let app: TestPages
 /** A settled invoice, whose menu carries an act that posts and answers the doklad. */
 let paidInvoiceId: string
 /**
@@ -85,7 +84,7 @@ let draftInvoiceId: string
 let writableOffInvoiceId: string
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 
   for (let summary of await app.repository.listInvoices(now().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
@@ -157,7 +156,7 @@ beforeAll(async () => {
    * A filed document whose file is not where it says, which is the only way to reach the
    * failed download from here: the fixtures file nothing, so without a version the route
    * answers 404 and never gets as far as fetching. `drive-nothing-here` is a `fileId` the
-   * local service cannot resolve, so `fetchPdf` comes back not-ok exactly as a Drive outage
+   * fake service cannot resolve, so `fetchPdf` comes back not-ok exactly as a Drive outage
    * would — the failure is the service's, not a stub's.
    *
    * On `paidInvoiceId`, which the other checks only read.
@@ -181,12 +180,7 @@ beforeAll(async () => {
   )
 })
 
-async function openApp(testContext: TestContext): Promise<Page> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
-  return page
-}
+afterAll(() => app.close())
 
 /**
  * Waits until the stack holds `entries` of them and the reader stands on `index`.
@@ -211,7 +205,7 @@ async function historySettles(page: Page, entries: number, index: number): Promi
 
 describe('an act fired from the doklad', () => {
   it('replaces its entry, so Back is the way out of the doklad', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let detail = routes.invoices.detail.href({ id: paidInvoiceId })
 
     /* Reached by clicking rather than by `goto`, so the list is a history entry the act can
@@ -248,7 +242,7 @@ describe('an act fired from the doklad', () => {
    * would measure itself rather than the navigation.
    */
   it('leaves the reader where the act was pressed', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
     await page.goto(routes.invoices.detail.href({ id: returnableInvoiceId }))
 
@@ -300,7 +294,7 @@ async function cardCloses(page: Page): Promise<void> {
  */
 describe('a question asked where the reader stands', () => {
   it('opens the card without moving the address or growing the stack', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let detail = routes.invoices.detail.href({ id: payableInvoiceId })
 
     await page.goto(routes.invoices.index.href())
@@ -327,7 +321,7 @@ describe('a question asked where the reader stands', () => {
    * intercepting it.
    */
   it('closes by the key exactly as by the button, and neither throws', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let detail = routes.invoices.detail.href({ id: payableInvoiceId })
     let faults: string[] = []
     page.on('pageerror', (error) => faults.push(String(error)))
@@ -361,7 +355,7 @@ describe('a question asked where the reader stands', () => {
    * card folded on the way in. Focus on the item would be focus on nothing at all.
    */
   it('hands focus to the menu an act was chosen in, not to the item inside it', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let act = routes.invoices.askCancel.href({ id: payableInvoiceId })
 
     await page.goto(routes.invoices.detail.href({ id: payableInvoiceId }))
@@ -391,7 +385,7 @@ describe('a question asked where the reader stands', () => {
  */
 describe('a question that never arrives', () => {
   it('draws the banner where the reader stood, opens no card, and clears on the next try', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let detail = routes.invoices.detail.href({ id: payableInvoiceId })
     let act = routes.invoices.askMarkPaid.href({ id: payableInvoiceId })
 
@@ -443,7 +437,7 @@ describe('a question that never arrives', () => {
  */
 describe('an act that gets no answer', () => {
   it('says so above the footer, keeps what was typed, and leaves the confirm pressable', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let id = payableInvoiceId
 
     let faults: string[] = []
@@ -510,7 +504,7 @@ describe('an act that gets no answer', () => {
    * and the card has no way to know.
    */
   it('writes the payment once when the lost press is made again', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let id = repeatableInvoiceId
 
     let losing = true
@@ -562,7 +556,7 @@ describe('an act that gets no answer', () => {
    * carries it belongs to the dialog and not to the card being replaced.
    */
   it('announces a refusal about the doklad from a region the card did not bring with it', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let id = refusableInvoiceId
 
     await page.goto(routes.invoices.detail.href({ id }))
@@ -616,7 +610,7 @@ describe('the act that issues a document', () => {
    * costs a request rather than a browser. What is left is the journey.
    */
   it('leaves the doklad for a screen, and lands on the document it issues', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let id = correctableInvoiceId
     let screen = routes.invoices.creditNote.href({ id })
     let against = async () =>
@@ -663,7 +657,7 @@ describe('the act that issues a document', () => {
  */
 describe('the direction of a corrective document', () => {
   it('shows the due date only once Zvýšit is chosen', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.creditNote.href({ id: paidInvoiceId }))
 
@@ -685,7 +679,7 @@ describe('the direction of a corrective document', () => {
  */
 describe('an act confirmed in the card', () => {
   it('repaints the list it was chosen from, filter and all, without navigating', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let list = `${routes.invoices.index.href()}?year=${today().year}&status=unpaid`
 
     /* The act is fetched once: the answer is stashed for the repaint that follows it, so a
@@ -728,7 +722,7 @@ describe('an act confirmed in the card', () => {
    * leave the list saying nothing about the row that disappeared.
    */
   it('lands on the list when the screen it stood on has just been deleted', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.detail.href({ id: draftInvoiceId }))
     await historySettles(page, 1, 0)
@@ -752,7 +746,7 @@ describe('an act confirmed in the card', () => {
    * the note with it — the one regression this change could have introduced.
    */
   it('leaves the card standing with what was typed when the act is refused', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let id = payableInvoiceId
 
     await page.goto(routes.invoices.detail.href({ id }))
@@ -791,7 +785,7 @@ describe('an act confirmed in the card', () => {
    * *Jiný důvod*.
    */
   it('keeps Jiný důvod chosen when its box is refused, and writes the typed reason', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let id = writableOffInvoiceId
 
     await page.goto(routes.invoices.detail.href({ id }))
@@ -822,7 +816,7 @@ describe('an act confirmed in the card', () => {
   /* `7f`: money that came after all is one fact, so the payment is the whole act and the card
      it answers has to leave the screen with the write-off. */
   it('takes the write-off away when a payment is written on it', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     /* Its own invoice, because the fixtures carry one that offers *Odepsat* and its check writes
        it off. The store writes off anything unsettled, whatever the menu offers. */
     let copy = await app.repository.duplicateInvoice(paidInvoiceId, 'Eva Vzorová')
@@ -876,7 +870,7 @@ describe('the internal note on the doklad', () => {
   }
 
   it('shows what was written without leaving the doklad', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let detail = routes.invoices.detail.href({ id: paidInvoiceId })
     await app.repository.setInternalNote(paidInvoiceId, '', 'Marek Vzorový')
 
@@ -908,7 +902,7 @@ describe('the internal note on the doklad', () => {
    * which one lights is decided at the moment the frame resolves.
    */
   it('lights its own line rather than the window’s', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     await app.repository.setInternalNote(paidInvoiceId, '', 'Marek Vzorový')
 
     await page.goto(routes.invoices.detail.href({ id: paidInvoiceId }))
@@ -961,7 +955,7 @@ describe('one payment corrected on its own', () => {
   }
 
   it('rewrites the second instalment from its date and leaves the first', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let { first, id, second } = await paidInTwo()
     let moved = today().subtract({ days: 3 })
 
@@ -983,7 +977,7 @@ describe('one payment corrected on its own', () => {
   })
 
   it('takes one instalment back from the word at the foot of its card', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let { first, id, second } = await paidInTwo()
     let faults: string[] = []
     page.on('pageerror', (error) => faults.push(String(error)))
@@ -1038,7 +1032,7 @@ describe('paper waiting for its handover', () => {
     await app.repository.issueInvoice(draft.id, ISSUER)
     await app.repository.recordPrinted(draft.id, today())
 
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     await page.goto(routes.invoices.detail.href({ id: draft.id }))
     await page.getByText('Předání dokladu není zaznamenané').waitFor()
 
@@ -1069,7 +1063,7 @@ describe('paper waiting for its handover', () => {
  */
 describe('the banner a failed download leaves on the doklad', () => {
   it('stands there with a retry, and the ✕ takes it away', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     /* Straight at the document address, which is what the menu's *Stáhnout PDF* is: the
        failure is the route's answer, so the journey through the menu would test the menu. */

@@ -75,6 +75,7 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import { requireEditor } from '../../middleware/auth.server.ts'
 import { Documents } from '../../middleware/documents.server.ts'
 import { Mail } from '../../middleware/mail.server.ts'
+import { AppOrigin } from '../../middleware/origin.server.ts'
 import { Registry } from '../../middleware/registry.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
@@ -1978,6 +1979,7 @@ export default createController(routes.invoices, {
         invoice: addressed,
         isReminder: false,
         mail: context.get(Mail),
+        origin: context.get(AppOrigin),
         pdf: context.get(Documents),
         settings,
       })
@@ -2111,6 +2113,7 @@ export default createController(routes.invoices, {
             invoice,
             isReminder,
             mail: context.get(Mail),
+            origin: context.get(AppOrigin),
             pdf: context.get(Documents),
             settings,
           })
@@ -2351,6 +2354,12 @@ export default createController(routes.invoices, {
           renderHtml: (printed) => renderInvoiceDocumentHtml(printed, context.get(Signatures)),
         })
         updated = await repository.recordDocumentVersion(updated.id, filed, by)
+      }
+
+      /* `5f`'s dialog saves without wanting a page, and needs an answer that a redirect to the
+         sign-in cannot be taken for. */
+      if (context.request.headers.get('Accept')?.includes('application/json') === true) {
+        return new Response(null, { status: 204 })
       }
 
       /*

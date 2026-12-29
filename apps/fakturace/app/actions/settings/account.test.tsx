@@ -10,10 +10,10 @@ import { createRouter } from 'remix/router'
 
 import type { IssuerLabel, SignatureImage } from '../../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../../domain/invoice.ts'
-import { render } from '../../middleware/render.tsx'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import type { RemixNode } from 'remix/component'
-import { AccountPage, type SignInRow } from './account.tsx'
+import { AccountPage } from './account.tsx'
+import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 
 /**
  * The one section with no `Uložit`, and the reason it can have none: everything on it either
@@ -29,11 +29,11 @@ const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test
 async function pageHtml(node: RemixNode): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
       csrf(),
     ],
   })
@@ -46,35 +46,16 @@ async function pageHtml(node: RemixNode): Promise<string> {
   return await response.text()
 }
 
-/** One live sign-in, this one, unless a test wants a list to look at. */
-const THIS_DEVICE: SignInRow = {
-  current: true,
-  device: 'Chrome · macOS',
-  id: 'session-here',
-  lastSeen: 'dnes, 13:20',
-}
-
-function elsewhere(id: string, device: string): SignInRow {
-  return { current: false, device, id, lastSeen: '15. 8. 2026, 19:05' }
-}
-
-/* Named rather than positional: most of these tests want one of the four and the defaults
-   for the rest, and a call reading `(null, [THIS_DEVICE], '…')` says nothing about which is
-   which. */
+/* Named rather than positional: most of these tests want one of the three and the defaults
+   for the rest. */
 async function accountHtml(
   options: {
     issuerLabel?: IssuerLabel
     signature?: SignatureImage | null
     signatureError?: string
-    signIns?: readonly SignInRow[]
   } = {},
 ): Promise<string> {
-  let {
-    issuerLabel = DEFAULT_ISSUER_LABEL,
-    signature = null,
-    signatureError,
-    signIns = [THIS_DEVICE],
-  } = options
+  let { issuerLabel = DEFAULT_ISSUER_LABEL, signature = null, signatureError } = options
 
   return await pageHtml(
     <AccountPage
@@ -83,7 +64,6 @@ async function accountHtml(
       orgName="Vedneměsíčník, z. s."
       signature={signature}
       signatureError={signatureError}
-      signIns={signIns}
     />,
   )
 }
@@ -214,67 +194,6 @@ describe('the account section', () => {
      is why the plain submit stays in the markup. */
   it('keeps a submit for a browser that never runs the script', async () => {
     assert.match(await accountHtml(), /name="intent"[^>]*value="upload"/)
-  })
-})
-
-/*
- * The fourth block, and the one rule about it that is easy to get wrong: the row being read
- * from is marked and has no control at all — `Odhlásit` at the top of the card is that
- * row's way out, and a second one under a second name would be a second act.
- */
-describe('the sign-ins on the account', () => {
-  it('says what it is and how long it lasts', async () => {
-    let html = await accountHtml()
-
-    assert.match(html, />Přihlášení</)
-    assert.match(html, /Přihlášení vydrží 12 hodin od poslední aktivity/)
-    assert.match(html, /Chrome · macOS/)
-    assert.match(html, /naposledy aktivní dnes, 13:20/)
-  })
-
-  it('stands even when there is only one', async () => {
-    let html = await accountHtml({ signIns: [THIS_DEVICE] })
-
-    assert.match(html, />toto zařízení</)
-    assert.doesNotMatch(html, /name="session"/)
-  })
-
-  it('offers a way out of every row but this one', async () => {
-    let html = await accountHtml({ signIns: [THIS_DEVICE, elsewhere('phone', 'Safari · iPhone')] })
-
-    assert.match(html, /name="session"[^>]*value="phone"/)
-    assert.equal([...html.matchAll(/>Ukončit</g)].length, 1)
-  })
-
-  /* One foreign sign-in and the button would do exactly what the word in that row does. */
-  it('holds the button back until two rows would go at once', async () => {
-    let one = await accountHtml({ signIns: [THIS_DEVICE, elsewhere('phone', 'Safari · iPhone')] })
-    assert.doesNotMatch(one, />Ukončit ostatní přihlášení</)
-
-    let two = await accountHtml({
-      signIns: [
-        THIS_DEVICE,
-        elsewhere('phone', 'Safari · iPhone'),
-        elsewhere('desk', 'Edge · Windows'),
-      ],
-    })
-    assert.match(two, />Ukončit ostatní přihlášení</)
-    /* The question's own path, and `data-ask` so the island can take the click over — the card
-       is a state and has no address of its own (`10a`). */
-    assert.match(two, /<a[^>]*data-ask[^>]*href="\/settings\/account\/sessions\/revoke-others"/)
-  })
-
-  it('draws no card over the rows it asks about', async () => {
-    let html = await accountHtml({
-      signIns: [
-        THIS_DEVICE,
-        elsewhere('phone', 'Safari · iPhone'),
-        elsewhere('desk', 'Edge · Windows'),
-      ],
-    })
-
-    assert.doesNotMatch(html, /role="dialog"/)
-    assert.doesNotMatch(html, /<div inert[\s>]/)
   })
 })
 

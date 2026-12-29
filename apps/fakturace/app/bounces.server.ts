@@ -1,3 +1,9 @@
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import { matchBounces } from './domain/bounce-matching.ts'
 import type { MailBounces } from './gas/mail-bounces.server.ts'
@@ -81,35 +87,37 @@ export type BounceSweeperOptions = {
   repository: InvoiceRepository
   /** Which year's invoices are swept against. Overridable so a test can pin it. */
   year?: number
+  reportError?: ReportError
 }
 
 /**
- * Starts the sweep and returns the function that stops it.
+ * Starts the sweep.
  *
  * The first pass runs immediately: a process restarted right after a send should not
  * leave the failure undiscovered for the rest of the interval.
  *
- * A failing pass is logged and swallowed, for the reason the recurrence tick gives —
+ * A failing pass is logged and reported, for the reason the recurrence tick gives —
  * a transient mailbox error must not take the whole application down with it.
  */
-export function startBounceSweeper(options: BounceSweeperOptions): () => void {
-  let { bounces, intervalMs = SWEEP_INTERVAL_MS, repository, year } = options
+export function startBounceSweeper(options: BounceSweeperOptions): PeriodicJob {
+  let {
+    bounces,
+    intervalMs = SWEEP_INTERVAL_MS,
+    repository,
+    year,
+    reportError = ignoreErrors,
+  } = options
 
   async function sweep(): Promise<void> {
-    try {
-      let result = await sweepBounces(repository, bounces, year ?? Temporal.Now.plainDateISO().year)
-      if (result.tagged.length > 0) {
-        console.log(`Nedoručeno: ${result.tagged.join(', ')}.`)
-      }
-    } catch (error) {
-      console.error('Sběr nedoručených e-mailů selhal.', error)
+    let result = await sweepBounces(repository, bounces, year ?? Temporal.Now.plainDateISO().year)
+    if (result.tagged.length > 0) {
+      console.log(`Nedoručeno: ${result.tagged.join(', ')}.`)
     }
   }
 
-  void sweep()
-  let timer = setInterval(() => void sweep(), intervalMs)
-  // The HTTP server is what keeps this process alive; the sweep should not extend it.
-  timer.unref()
-
-  return () => clearInterval(timer)
+  return startPeriodicJob(sweep, {
+    failure: 'Sběr nedoručených e-mailů selhal.',
+    intervalMs,
+    reportError,
+  })
 }

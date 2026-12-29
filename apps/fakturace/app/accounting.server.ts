@@ -1,4 +1,9 @@
 import { createHash } from 'node:crypto'
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import {
@@ -112,39 +117,41 @@ export type AccountingExporterOptions = {
   intervalMs?: number
   repository: InvoiceRepository
   year?: number
+  reportError?: ReportError
 }
 
 /**
- * Starts the schedule and returns the function that stops it.
+ * Starts the schedule.
  *
  * The first pass runs immediately: a deploy that changed what a column means should reach
  * the sheet at once rather than within the hour.
  *
- * A failing pass is logged and swallowed, for the reason the other schedules give — a
+ * A failing pass is logged and reported, for the reason the other schedules give — a
  * transient Google error must not take the whole application down with it. Nothing is lost
  * by being late: the next pass computes the same rows from the same database.
  */
-export function startAccountingExporter(options: AccountingExporterOptions): () => void {
-  let { exporter, intervalMs = TICK_INTERVAL_MS, repository, year } = options
+export function startAccountingExporter(options: AccountingExporterOptions): PeriodicJob {
+  let {
+    exporter,
+    intervalMs = TICK_INTERVAL_MS,
+    repository,
+    year,
+    reportError = ignoreErrors,
+  } = options
 
   async function tick(): Promise<void> {
-    try {
-      let outcome = await runAccountingExport({ exporter, repository, year })
+    let outcome = await runAccountingExport({ exporter, repository, year })
 
-      if (outcome.kind === 'written') {
-        console.log(`Účetní přehled aktualizován: ${outcome.result.rows} dokladů.`)
-      } else if (outcome.kind === 'failed') {
-        console.error(`Účetní přehled se nepodařilo aktualizovat. ${outcome.message}`)
-      }
-    } catch (error) {
-      console.error('Export účetního přehledu selhal.', error)
+    if (outcome.kind === 'written') {
+      console.log(`Účetní přehled aktualizován: ${outcome.result.rows} dokladů.`)
+    } else if (outcome.kind === 'failed') {
+      console.error(`Účetní přehled se nepodařilo aktualizovat. ${outcome.message}`)
     }
   }
 
-  void tick()
-  let timer = setInterval(() => void tick(), intervalMs)
-  // The HTTP server is what keeps this process alive; the schedule should not extend it.
-  timer.unref()
-
-  return () => clearInterval(timer)
+  return startPeriodicJob(tick, {
+    failure: 'Export účetního přehledu selhal.',
+    intervalMs,
+    reportError,
+  })
 }

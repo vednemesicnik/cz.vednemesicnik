@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { existsSync } from 'node:fs'
 import { describe, it } from 'remix/test'
 
-import { assetServer } from './assets.ts'
+import { testAssets } from './test-middleware.server.ts'
 
 /**
  * The boundary, asserted rather than described.
@@ -27,7 +27,7 @@ const REFUSED = [
 ]
 
 function ask(path: string): Promise<Response | null> {
-  return assetServer.fetch(new Request(`http://localhost/assets/${path}`))
+  return testAssets.server.fetch(new Request(`http://localhost/assets/${path}`))
 }
 
 describe('the asset server', () => {

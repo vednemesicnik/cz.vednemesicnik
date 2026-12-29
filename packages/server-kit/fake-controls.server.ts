@@ -302,3 +302,13 @@ export function choiceList<Key extends string>(
       </li>`,
   )
 }
+
+/** The key a form of `choiceList()` sent, or `null` when it is none of `choices`. */
+export async function sentChoice<Key extends string>(
+  request: Request,
+  name: string,
+  choices: readonly { key: Key }[],
+): Promise<Key | null> {
+  let sent = (await request.formData()).get(name)
+  return choices.find(({ key }) => key === sent)?.key ?? null
+}

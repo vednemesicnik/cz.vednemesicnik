@@ -4,15 +4,16 @@ The invoices of Vedneměsíčník, z. s.: `apps/fakturace` in the `cz.vednemesic
 repository's own guide — the layout, the host, CI, branching, releases, the workflow skills and the
 shared rules — is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Fakturace alone,
 and paths below are relative to `apps/fakturace`. [README.md](README.md) explains what it is; how it
-works is [docs/product.md](docs/product.md) and [docs/architecture.md](docs/architecture.md).
+works is [docs/product.md](docs/product.md), [docs/architecture.md](docs/architecture.md) and
+[docs/security.md](docs/security.md).
 
 ## Where the project stands
 
 **Not released, and the host does not serve it.** The app was written in a repository of its own and
 joined this one as a cleaned working tree, without its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
-It runs on the server kit's database (#1951), and it still stands apart from the other Remix apps in
-its sign-in, its settings, its background work and its components. The parts of #1603 bring it over
+It runs on the server kit's database (#1951), sign-in and configuration (#1981), and it still stands
+apart from the other Remix apps in its background work, its calls to Apps Script and its components. The parts of #1603 bring it over
 one by one, and
 [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
 issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
@@ -24,9 +25,10 @@ Run them here in `apps/fakturace`, or from the root as `pnpm fakturace:<name>`. 
 once at the root.
 
 ```sh
-pnpm app:dev          # http://localhost:44600, restarts on change, made-up invoices in an empty database
+pnpm app:dev          # http://localhost:44600, restarts on change, made-up invoices in an empty database; asks the real ARES
+pnpm app:fake         # http://127.0.0.1:44610, everything outside faked, controls at /_fake
 pnpm app:hmr          # the same address, components swapped in place instead of a restart
-pnpm app:start        # the server as production runs it, with its variables
+pnpm app:start        # the server as production runs it, with its variables; 404 everywhere until the release gate goes
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm test:e2e         # the tests that drive a browser; needs `pnpm exec playwright install chromium` once
@@ -54,13 +56,13 @@ app/
   data/         the store on SQLite, a module and a suite for each thing it keeps
   actions/      controllers and their pages, one directory for each route group
   ui/           shared components and the design tokens
-  middleware/   render, auth, repository and the rest of the request's chain
-  auth/         the Google sign-in, and apart from it who may come in
+  middleware/   auth, repository and the rest of the request's chain
+  auth/         the session's keys, and apart from it who may come in
   gas/          the calls to the Apps Script services
   registry/     the business register (ARES)
   **/public/    source the browser may fetch, beside whoever owns it, compiled
 db/migrations/  the schema as SQL
-scripts/        the import of the old invoices, removed after the go-live
+scripts/        the fake app, and the import of the old invoices, removed after the go-live
 public/         files served as they are: the favicon and the logos
 ```
 
@@ -69,9 +71,9 @@ source, compiled by `app/assets.ts` under `/assets`, and they are a boundary: a 
 a browser because it sits in one. Every value an island imports has to sit in a `public/` too; a
 type-only import crosses freely.
 
-**Tests lie beside the code.** One that needs a browser is `foo.test.e2e.ts`: `app/e2e-harness.server.ts`
-starts the composed router on a database in memory with a person signed in, so Google is not in the
-way. A test for one screen lies beside that screen's controller. A suffix no script asks for
+**Tests lie beside the code.** One that needs a browser is `foo.test.e2e.ts`: `app/test-page.server.ts`
+opens pages of the fake app with a person signed in. `app/test-app.server.ts` runs the whole app for a
+server test, on fakes and a database of its own. A test for one screen lies beside that screen's controller. A suffix no script asks for
 (`*.test.browser.ts`) runs nowhere.
 
 ## Where a change belongs
@@ -92,13 +94,13 @@ What the repository's workflow skills read for Fakturace. Their map is the repos
 - **Gates** — `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` and
   `pnpm app:doctor` here, or `pnpm fakturace:<name>` from the root; CI runs them as `fakturace-*`
   (`.github/workflows/fakturace.yml`). The push hook leaves `test:e2e` to CI.
-- **Seeing a change** — `pnpm app:dev`, `http://localhost:44600`, with made-up invoices in an empty
-  database. Signing in needs a Google client in `.env`, which an agent does not have: what lies behind
-  the sign-in is seen by the browser tests, or handed to the user as a named check. `app:fake` comes
-  with #1952.
+- **Seeing a change** — `pnpm app:fake`, `http://127.0.0.1:44610`, on made-up invoices in memory; its
+  controls at `/_fake` choose who signs in and what the group answers, and show the e-mails and the
+  documents that left. A real sign-in, e-mail, PDF, mailbox or spreadsheet is handed to the user as a
+  named check.
 - **Written design** — [docs/product.md](docs/product.md),
-  [docs/architecture.md](docs/architecture.md) and [docs/signature.md](docs/signature.md). They change
-  in the PR that changes what they describe. `docs/security.md` comes with #1952.
+  [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md) and
+  [docs/signature.md](docs/signature.md). They change in the PR that changes what they describe.
 - **Manual** — none yet: #1956 writes it over the finished screens.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
   (_VDM_FAKTURACE_APP_), the shared design system, and the anchors (`7g`). Screen cutter, the
@@ -126,8 +128,8 @@ What the repository's workflow skills read for Fakturace. Their map is the repos
   [Fakturace (5)](https://github.com/orgs/vednemesicnik/projects/5), which holds no priority.
   Versions are semver, as the other Remix apps'.
 
-- **Release gate** — none is needed while nothing serves the app. The gate, a 404 for the whole of it
-  in production, comes with #1952.
+- **Release gate** — the whole app: `releaseGate()` in `app/fakturace.server.ts` answers 404 on every
+  path in production and holds the background work, until #1956 takes it off.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules

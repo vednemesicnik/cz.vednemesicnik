@@ -1,6 +1,7 @@
-import { createCookie } from 'remix/cookie'
+import { type Cookie, createCookie } from 'remix/cookie'
 import type { Middleware } from 'remix/router'
 
+import { type Environment, isProduction } from '../environment.server.ts'
 import type { ThemeChoice } from '../ui/theme.ts'
 import { Theme, parseTheme } from '../ui/theme.ts'
 
@@ -17,34 +18,32 @@ import { Theme, parseTheme } from '../ui/theme.ts'
  * a blocking inline script in `<head>` — in an app where every form works without
  * JavaScript, and one that would become a CSP nonce the day this repository gets one.
  *
- * Unsigned, unlike `sessionCookie`: there is nothing here to protect, it is a colour.
- * That also keeps `SESSION_SECRET`'s boot-time requirement out of a preference. It stays
+ * Unsigned, unlike the session's: there is nothing here to protect, it is a colour. It stays
  * `httpOnly` all the same — nothing on the client has any reason to read it, because the
  * switch is an ordinary POST.
+ *
+ * In devtools the value reads `ZGFyaw==` rather than `dark`: Remix base64-encodes every cookie.
  */
-export const themeCookie = createCookie('billing_theme', {
-  /*
-   * The value lands base64-encoded — `billing_theme=ZGFyaw==` rather than `=dark`. That is
-   * the library's doing and not a choice: `@remix-run/cookie` encodes unconditionally, and
-   * its `encode`/`decode` options sit on top of that rather than replacing it. Worth
-   * knowing before anyone reads the cookie in devtools and concludes it is corrupt.
-   */
-  httpOnly: true,
-  maxAge: 60 * 60 * 24 * 365,
-  path: '/',
-  sameSite: 'Lax',
-  secure: process.env.NODE_ENV === 'production',
-})
+export function createThemeCookie(environment: Environment): Cookie {
+  return createCookie('fakturace_theme', {
+    httpOnly: true,
+    maxAge: 60 * 60 * 24 * 365,
+    path: '/',
+    sameSite: 'Lax',
+    secure: isProduction(environment),
+  })
+}
 
 /** The `Set-Cookie` that stores a choice, or forgets one for "podle systému". */
-export async function serializeTheme(choice: ThemeChoice | undefined): Promise<string> {
+export async function serializeTheme(
+  cookie: Cookie,
+  choice: ThemeChoice | undefined,
+): Promise<string> {
   /*
    * Forgetting is an expiry, not a third stored value: "podle systému" is the absence of
    * a cookie, so choosing it has to leave the browser carrying nothing.
    */
-  return choice === undefined
-    ? themeCookie.serialize('', { maxAge: 0 })
-    : themeCookie.serialize(choice)
+  return choice === undefined ? cookie.serialize('', { maxAge: 0 }) : cookie.serialize(choice)
 }
 
 /**
@@ -55,13 +54,13 @@ export async function serializeTheme(choice: ThemeChoice | undefined): Promise<s
  * other loaders — below the static-file middleware, so an asset request still exits
  * before it, and after `asyncContext()`, which is what makes `getContext()` legal at all.
  */
-export function loadTheme(): Middleware<{
+export function loadTheme(cookie: Cookie): Middleware<{
   key: typeof Theme
   property: 'theme'
   value: ThemeChoice | undefined
 }> {
   return async (context, next) => {
-    let stored = await themeCookie.parse(context.request.headers.get('Cookie'))
+    let stored = await cookie.parse(context.request.headers.get('Cookie'))
 
     context.set(Theme, parseTheme(typeof stored === 'string' ? stored : undefined))
 

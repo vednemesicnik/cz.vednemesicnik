@@ -17,7 +17,7 @@ import { ghostButton, primaryButton, secondaryButton } from '../../ui/public/but
  *
  * ## The signed-out state
  *
- * `/sign-in?signedout=1` is this same page with four strings changed — eyebrow, title,
+ * `/sign-in?signed-out=1` is this same page with four strings changed — eyebrow, title,
  * lead and the button's words. Not a second page, because it is not a second place: you
  * are at the door either way, and the only difference is which side you just came from.
  *
@@ -146,15 +146,16 @@ const actionsStyle = css({
 const GOOGLE_SIGN_OUT_URL = 'https://accounts.google.com/Logout'
 
 export type SignInPageProps = {
-  /** Shown when the previous attempt was refused. */
+  /** Why the previous attempt let nobody in, or that the sign-in ran out. */
   error?: string
   /** False when no Google OAuth client is configured — development only. */
-  googleConfigured: boolean
-  returnTo?: string
-  /** True on `/sign-in?signedout=1` — the same page in the state after leaving. */
-  signedOut?: boolean
+  isGoogleConfigured: boolean
+  /** True on `/sign-in?signed-out=1` — the same page in the state after leaving. */
+  isSignedOut?: boolean
+  /** Where the sign-in comes back to. */
+  redirectTo?: string
   /**
-   * "14:38", the moment of the sign-out. Absent once the flash behind it has been read, so
+   * "ve 14:38", the moment of the sign-out. Absent once the flash behind it has been read, so
    * a refresh keeps the state and loses the clock.
    */
   signedOutAt?: string
@@ -162,21 +163,21 @@ export type SignInPageProps = {
 
 export function SignInPage(handle: Handle<SignInPageProps>) {
   return () => {
-    let { error, googleConfigured, returnTo, signedOut = false, signedOutAt } = handle.props
+    let { error, isGoogleConfigured, isSignedOut = false, redirectTo, signedOutAt } = handle.props
 
     let target =
-      returnTo === undefined || returnTo === ''
+      redirectTo === undefined
         ? routes.auth.google.start.href()
-        : `${routes.auth.google.start.href()}?returnTo=${encodeURIComponent(returnTo)}`
+        : `${routes.auth.google.start.href()}?${new URLSearchParams({ redirectTo })}`
 
-    let kicker = signedOut
+    let kicker = isSignedOut
       ? signedOutAt === undefined
         ? 'Odhlášeno'
-        : `Odhlášeno v ${signedOutAt}`
+        : `Odhlášeno ${signedOutAt}`
       : 'Interní fakturace spolku'
 
     return (
-      <Document title={signedOut ? 'Odhlášeno' : 'Přihlášení'}>
+      <Document title={isSignedOut ? 'Odhlášeno' : 'Přihlášení'}>
         <div mix={pageStyle}>
           <div mix={brandStyle}>
             Fakturace<span mix={brandDotStyle}>.</span>
@@ -186,10 +187,10 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
           <div mix={bodyStyle}>
             <div mix={kickerStyle}>{kicker}</div>
             <h1 mix={titleStyle}>
-              {signedOut ? 'Jste odhlášeni' : 'Přihlaste se svým spolkovým účtem'}
+              {isSignedOut ? 'Jste odhlášeni' : 'Přihlaste se svým spolkovým účtem'}
             </h1>
             <p mix={leadStyle}>
-              {signedOut
+              {isSignedOut
                 ? 'Data spolku nejsou na tomto počítači nikde uložená. Na sdíleném počítači se ještě odhlaste z účtu Google.'
                 : 'Aplikace je jen pro členy výboru. Přihlášení běží přes Google, žádné další heslo se neukládá.'}
             </p>
@@ -209,10 +210,10 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
               URL changes, the page does not. A document navigation lets the browser
               follow the redirect itself.
             */}
-            {googleConfigured ? (
+            {isGoogleConfigured ? (
               <>
                 <div mix={actionsStyle}>
-                  {signedOut ? (
+                  {isSignedOut ? (
                     <a href={target} mix={primaryButton} data-rmx-document="">
                       Přihlásit se znovu
                     </a>
@@ -226,7 +227,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
                       Přihlásit se přes Google
                     </a>
                   )}
-                  {signedOut ? (
+                  {isSignedOut ? (
                     <a href={GOOGLE_SIGN_OUT_URL} mix={ghostButton}>
                       Odhlásit i účet Google
                     </a>
@@ -237,7 +238,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
                   above already carries the one thing worth saying, and a second block of
                   grey under it would be noise on a screen whose whole job is "you are out".
                 */}
-                {signedOut ? null : (
+                {isSignedOut ? null : (
                   <p mix={fineStyle}>
                     Povolené jsou jen účty spolku. Jiný účet aplikace odmítne — účty spravuje
                     správce Google Workspace.

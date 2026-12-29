@@ -18,7 +18,7 @@ Until then the association issues its invoices by an older script. Its issues ca
 [Fakturace (5)](https://github.com/orgs/vednemesicnik/projects/5).
 
 How to work on it is in [AGENTS.md](AGENTS.md). The written design: [product](docs/product.md),
-[architecture](docs/architecture.md), [the signature](docs/signature.md), the
+[architecture](docs/architecture.md), [security](docs/security.md), [the signature](docs/signature.md), the
 [design project](docs/design-project.md) and the [copy context](docs/copy-context.md).
 
 Fictional data only, as in every vednemesicnik repository: `vednemesicnik.test` for the association,

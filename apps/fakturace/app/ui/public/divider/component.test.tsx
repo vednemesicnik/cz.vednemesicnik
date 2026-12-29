@@ -3,9 +3,9 @@ import { describe, it } from 'remix/test'
 import { asyncContext } from 'remix/middleware/async-context'
 import { createRouter } from 'remix/router'
 
-import { render } from '../../../middleware/render.tsx'
 import { Document } from '../../document.tsx'
 import { Divider } from './component.tsx'
+import { renderPages } from '../../../test-middleware.server.ts'
 
 /**
  * That `tight` is `5` and not `11`.
@@ -20,7 +20,7 @@ import { Divider } from './component.tsx'
  */
 
 async function pageWith(spacing: 'row' | 'tight' | undefined): Promise<string> {
-  let router = createRouter({ middleware: [render(), asyncContext()] })
+  let router = createRouter({ middleware: [renderPages(), asyncContext()] })
   router.get('/page', (context) =>
     context.render(
       <Document title="Oddělovač">

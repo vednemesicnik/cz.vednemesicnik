@@ -56,8 +56,9 @@ const app = run({
  * The console and nothing else, deliberately.
  *
  * `resolveFrame` renders every HTML answer whatever its status, so what still reaches here
- * is one of two things: the network went away, which leaves the reader on a page that is
- * intact and still true, or an element answered with something that is not a page and should
+ * is one of three things: the network went away, which leaves the reader on a page that is
+ * intact and still true; the sign-in ended, and the redirect to Google cannot be followed from
+ * here, until the next press within 10 minutes reaches the sign-in page; or an element answered with something that is not a page and should
  * have carried `data-rmx-document` — our bug, and not a sentence anybody needs in Czech. The
  * failure has to be findable, so it is logged; it does not have to be explained.
  *

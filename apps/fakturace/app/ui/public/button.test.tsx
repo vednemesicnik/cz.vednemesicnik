@@ -3,7 +3,6 @@ import { describe, it } from 'remix/test'
 import { asyncContext } from 'remix/middleware/async-context'
 import { createRouter } from 'remix/router'
 
-import { render } from '../../middleware/render.tsx'
 import { Document } from '../document.tsx'
 import {
   destructiveRowActionButton,
@@ -14,6 +13,7 @@ import {
   smallGhostButton,
   smallPrimaryButton,
 } from './button.ts'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * That a button says where the keyboard is — and that it is the app's ring saying it.
@@ -76,7 +76,7 @@ const STYLES = [
 ]
 
 async function buttonsPage(): Promise<string> {
-  let router = createRouter({ middleware: [render(), asyncContext()] })
+  let router = createRouter({ middleware: [renderPages(), asyncContext()] })
 
   router.get('/page', (context) =>
     context.render(

@@ -13,8 +13,8 @@ import { today } from '../../domain/dates.ts'
 import type { Customer } from '../../domain/customer.ts'
 import type { Invoice, InvoicePayment } from '../../domain/invoice.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { render } from '../../middleware/render.tsx'
 import { CustomerDetailPage } from './customer-detail.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The Splatnost column in the customer's table of invoices.
@@ -51,7 +51,7 @@ async function pageFor(
 
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

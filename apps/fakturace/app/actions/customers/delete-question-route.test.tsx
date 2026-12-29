@@ -9,23 +9,27 @@ import { Session } from 'remix/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
+import { EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { fixedId } from '../../data/fixtures.server.ts'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
-import { loadAuth } from '../../middleware/auth.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
-import { render } from '../../middleware/render.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import controller from './controller.tsx'
+import {
+  loadTestEditor,
+  onlyPerson,
+  renderPages,
+  testThemeCookie,
+} from '../../test-middleware.server.ts'
 
 /**
  * *Smazat* asked at its own address, driven through the real routes.
@@ -51,27 +55,25 @@ const HELD_BY_INVOICES = fixedId('c', 1)
 async function testRouter() {
   let router = createRouter<AppContext>({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
       csrf(),
-      loadAuth(async () => ({ allowed: true, editor: EDITOR })),
+      loadTestEditor(onlyPerson(EDITOR)),
       loadRepository(await createTestRepository()),
       loadDocuments(PDF),
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
     ],
   })
 
   router.get(SIGN_IN_PROBE, (context) => {
     context.get(Session)?.set(EDITOR_SESSION_KEY, {
-      authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
       displayName: EDITOR.displayName,
       email: EDITOR.email,
-      id: 'a1',
     } satisfies StoredEditor)
 
     return new Response(null, { status: 204 })

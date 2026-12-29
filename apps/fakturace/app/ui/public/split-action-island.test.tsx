@@ -7,11 +7,11 @@ import { session } from 'remix/middleware/session'
 import { createRouter } from 'remix/router'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 
-import { render } from '../../middleware/render.tsx'
 import { CsrfField } from '../csrf-field.tsx'
 import { Document } from '../document.tsx'
 import { ISSUE_VARIANTS_LABEL, issueVariantRows, REMEMBER_ROW } from '../invoice-actions.ts'
 import { SplitAction } from './split-action-island.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The markup `5d` asks for, which is the half a typecheck cannot see.
@@ -31,7 +31,7 @@ const ROWS = issueVariantRows('send')
 function aRouter() {
   return createRouter({
     middleware: [
-      render(),
+      renderPages(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
       csrf(),

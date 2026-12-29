@@ -13,9 +13,9 @@ import { today } from '../../domain/dates.ts'
 import type { Invoice, InvoicePayment } from '../../domain/invoice.ts'
 import { paymentLines } from '../../domain/invoice-email.ts'
 import type { Copy } from '../../domain/invoice-recipients.ts'
-import { render } from '../../middleware/render.tsx'
 import { renderInvoiceEmailBody } from './invoice-email-body.server.tsx'
 import { SendPage } from './send-page.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The *Co odchází* card and the message it describes.
@@ -80,7 +80,7 @@ async function pageFor(
 ): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

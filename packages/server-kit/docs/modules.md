@@ -16,9 +16,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
   app's own `static/manual/` without a session and with `noindex`, with the stylesheet every manual shares under
-  `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
-  that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
-  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
+  `/manual/ui/` (`packages/ui/manual/`), `readForm(limits)`, the form parser, which answers a form
+  or a file over the app's limit 413 and reads a garbled body as an empty form, and `logRequests()`, Remix's logger with what the
+  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withoutQuery` any, `withPath()` a
   shared link's key), `referrerPolicy()`, which sends `Referrer-Policy: same-origin` with every
   answer that has no such header of its own, so a linked site never learns a page's address, and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
@@ -52,6 +52,9 @@ mechanism of your own; paths are relative to the package. The rules are in
 
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
+- **`release-gate.server.ts`** — `releaseGate(environment, answer)`, the gate of a whole app before
+  its first version: around the app's finished `fetch`, a bare 404 on every path in production. The
+  app asks `isUnreleased()` before it starts its background work too.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
 - **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 
@@ -318,7 +321,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, googleStartPath, pages,
     signInPath })`, the answer to a request that needs a sign-in and has none
     (`signInRedirect()`, also for `csrf()`): a silent sign-in through Google, or the sign-in page
-    with `expired`, since an expiry is said rather than renewed; `hasSignInExpired()`, and
+    with `expired`, since an expiry is said rather than renewed; `refusedRedirect()`, the sign-in
+    page with the app's own reason for somebody signed in whom it does not let on;
+    `hasSignInExpired()`, and
     `withSignInSetup()`, which wraps the app's identity middleware so that both read its origin
     and marker;
   - `fake-group-membership.server.ts` — `createFakeMembership(groups)`, the membership script of
@@ -428,4 +433,4 @@ mechanism of your own; paths are relative to the package. The rules are in
   is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
   for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
   app's `fake-app.server.ts` imports it, never its router. `choiceList()` is its list of buttons
-  with the one that holds locked and marked.
+  with the one that holds locked and marked, and `sentChoice()` reads what one of them sent.

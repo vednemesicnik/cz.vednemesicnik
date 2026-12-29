@@ -1,20 +1,14 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-
 import type { GasResult, SignedEndpoint } from './signed-request.server.ts'
 import { postSigned } from './signed-request.server.ts'
 
 /**
  * Sending an invoice e-mail.
  *
- * Two implementations behind one type, the same shape `AuthorizationCheck` uses:
- *
- * - **apps-script** — `SCRIPT__Mail__Send`, deployed under the Workspace account that
- *   invoices should come from. A web app sends as the account that executes it, so that
- *   deployment *is* the From address. The same source ships under several accounts as
- *   separate projects; `GAS_MAIL_SEND_URL` picks which one this app talks to.
- * - **local** — writes each message to disk instead of sending it. For development, where
- *   a bug that mails a real customer is not a recoverable mistake.
+ * `SCRIPT__Mail__Send`, deployed under the Workspace account that invoices should come from.
+ * A web app sends as the account that executes it, so that deployment *is* the From address.
+ * The same source ships under several accounts as separate projects; `GAS_MAIL_SEND_URL` picks
+ * which one this app talks to. The suite and the fake app send through
+ * `fake-services.server.ts`.
  *
  * ## Why this is not the same service as the bounce reader
  *
@@ -89,7 +83,7 @@ export type MailSend = {
   send(message: InvoiceMessage): Promise<GasResult<SendReceipt>>
 }
 
-export function createAppsScriptMailSend(endpoint: SignedEndpoint): MailSend {
+export function createAppsScriptMailSend(endpoint: SignedEndpoint | null): MailSend {
   return {
     async send(message) {
       return postSigned<SendReceipt>(endpoint, {
@@ -116,64 +110,6 @@ export function createAppsScriptMailSend(endpoint: SignedEndpoint): MailSend {
         ...(message.name === undefined ? {} : { name: message.name }),
         ...(message.replyTo === undefined ? {} : { replyTo: message.replyTo }),
       })
-    },
-  }
-}
-
-/**
- * The development stand-in: every message lands in a file instead of an inbox.
- *
- * Written as `.eml`-ish text rather than JSON so it opens in a mail client and renders
- * like what the customer would have received — which is the point of looking at it. The
- * attachment is recorded by name and size only; its base64 would bury the message it is
- * attached to.
- */
-export function createLocalMailSend(options: { directory?: string } = {}): MailSend {
-  let directory = resolve(options.directory ?? './tmp/mail')
-  let sequence = 0
-  // Honoured locally too, so development behaves the way production does — a stand-in
-  // that mails twice where the real one would not teaches the wrong thing.
-  let remembered = new Set<string>()
-
-  return {
-    async send(message) {
-      if (remembered.has(message.idempotencyKey)) {
-        return { idempotent: true, ok: true }
-      }
-      remembered.add(message.idempotencyKey)
-
-      sequence += 1
-
-      let attachment = message.attachment
-      let lines = [
-        // Only the display name. The address is whichever account the deployment runs
-        // under, which this side never learns — inventing one here would be a fake in a
-        // file whose whole job is to show what really went out.
-        ...(message.name === undefined ? [] : [`From: ${message.name}`]),
-        `To: ${message.to}`,
-        ...(message.cc === undefined ? [] : [`Cc: ${message.cc}`]),
-        ...(message.replyTo === undefined ? [] : [`Reply-To: ${message.replyTo}`]),
-        `Subject: ${message.subject}`,
-        'Content-Type: text/html; charset=utf-8',
-        ...(attachment === undefined
-          ? []
-          : [
-              `Attachment: ${attachment.name} (${Buffer.from(attachment.bytes, 'base64').length} B)`,
-            ]),
-        '',
-        message.htmlBody,
-        '',
-      ]
-
-      mkdirSync(directory, { recursive: true })
-      // Zero-padded so the folder reads in the order things were sent rather than
-      // 1, 10, 2 — the same trap the payment ids hit in the repository.
-      let name = `${String(sequence).padStart(4, '0')}-${message.to.replace(/[^\w.@-]/g, '_')}.eml`
-      writeFileSync(join(directory, name), lines.join('\n'), 'utf8')
-
-      console.log(`[mail] ${message.to} — "${message.subject}" → tmp/mail/${name}`)
-
-      return { ok: true }
     },
   }
 }

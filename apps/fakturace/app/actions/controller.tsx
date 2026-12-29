@@ -7,8 +7,7 @@ export default createController(routes, {
   actions: {
     /*
      * `/assets/*` is answered by `serveAssets()` in the middleware chain, above
-     * everything that reads a session — the route entry stays because `Document`
-     * builds the entry script's URL from it.
+     * everything that reads a session, so only a file it does not serve comes here.
      */
     assets() {
       return new Response('Not Found', { status: 404 })

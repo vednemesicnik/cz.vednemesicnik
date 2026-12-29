@@ -1,3 +1,9 @@
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+
 import { fileInvoiceDocument } from './actions/invoices/document-filing.ts'
 import { renderInvoiceDocumentHtml } from './actions/invoices/invoice-document.server.tsx'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
@@ -6,7 +12,6 @@ import { today } from './domain/dates.ts'
 import type { Invoice } from './domain/invoice.ts'
 import { SCHEDULER } from './domain/recurrence.ts'
 import type { InvoicePdf } from './gas/invoice-pdf.server.ts'
-import { defaultInvoicePdf } from './middleware/documents.server.ts'
 
 /**
  * The thing that makes a standing order more than a saved form.
@@ -102,49 +107,49 @@ export type RecurrenceSchedulerOptions = {
   /** Overridable so a test does not have to wait an hour. */
   intervalMs?: number
   /** The service the issued invoices are filed through. */
-  pdf?: InvoicePdf
+  pdf: InvoicePdf
   /** Injected rather than imported, so the process and its tests share one store. */
   repository: InvoiceRepository
   /** The images the issued documents are signed with. */
   signatures: SignatureStore
+  reportError?: ReportError
 }
 
 /**
- * Starts the schedule and returns the function that stops it.
+ * Starts the schedule.
  *
  * The first tick runs immediately rather than after the first interval: a process that
  * starts at 08:00 on the 1st should not wait until 09:00 to write the invoice the plan
  * promised for that morning.
  *
- * A failing tick is logged and swallowed. The alternative — an unhandled rejection that
+ * A failing tick is logged and reported. The alternative — an unhandled rejection that
  * takes the process down — would turn a transient database error into an outage of the
  * whole application, and the next tick is an hour away in any case.
  */
-export function startRecurrenceScheduler(options: RecurrenceSchedulerOptions): () => void {
-  let { intervalMs = TICK_INTERVAL_MS, pdf = defaultInvoicePdf(), repository, signatures } = options
+export function startRecurrenceScheduler(options: RecurrenceSchedulerOptions): PeriodicJob {
+  let {
+    intervalMs = TICK_INTERVAL_MS,
+    pdf,
+    repository,
+    signatures,
+    reportError = ignoreErrors,
+  } = options
 
   async function tick(): Promise<void> {
-    try {
-      let result = await runRecurrenceTick(repository, today())
-      // Between the tick and the log line, which is where the file comment has always
-      // said this kind of thing belongs.
-      await fileIssuedDocuments(repository, result.issued, pdf, (invoice) =>
-        renderInvoiceDocumentHtml(invoice, signatures),
-      )
-      report(result)
-    } catch (error) {
-      console.error('Plánovač opakovaných faktur selhal.', error)
-    }
+    let result = await runRecurrenceTick(repository, today())
+    // Between the tick and the log line, which is where the file comment has always
+    // said this kind of thing belongs.
+    await fileIssuedDocuments(repository, result.issued, pdf, (invoice) =>
+      renderInvoiceDocumentHtml(invoice, signatures),
+    )
+    report(result)
   }
 
-  void tick()
-  let timer = setInterval(() => void tick(), intervalMs)
-
-  // The HTTP server is what keeps this process alive; the schedule should not extend
-  // its life by an hour on shutdown.
-  timer.unref()
-
-  return () => clearInterval(timer)
+  return startPeriodicJob(tick, {
+    failure: 'Plánovač opakovaných faktur selhal.',
+    intervalMs,
+    reportError,
+  })
 }
 
 /**

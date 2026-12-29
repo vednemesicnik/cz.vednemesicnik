@@ -101,9 +101,9 @@ export const PendingChangesIsland = clientEntry(
      * pustí odchod"*.
      *
      * Sent by hand rather than by submitting the form, because a submit would navigate to the
-     * doklad and the exit the person actually asked for would be lost. `manual` keeps the
-     * server's redirect visible as itself instead of turning an expired session into a page
-     * that reports `ok`.
+     * doklad and the exit the person actually asked for would be lost. Asked for JSON, the
+     * server answers a save with 204; a refusal redirects to the sign-in, and `manual` keeps
+     * that from ending on a page that reports `ok`.
      */
     async function save(): Promise<void> {
       let element = form()
@@ -115,6 +115,7 @@ export const PendingChangesIsland = clientEntry(
       let endWaiting = beginWaiting()
       let response = await fetch(element.action, {
         body: fields,
+        headers: { Accept: 'application/json' },
         method: 'POST',
         redirect: 'manual',
       }).catch(() => null)
@@ -122,7 +123,7 @@ export const PendingChangesIsland = clientEntry(
 
       /* A refusal keeps the card open and the changes pending: the screen behind it is still
          the one holding the work, and the save is the thing to try again. */
-      if (response === null || (response.type !== 'opaqueredirect' && !response.ok)) return
+      if (response?.status !== 204) return
 
       answered()
       leave()

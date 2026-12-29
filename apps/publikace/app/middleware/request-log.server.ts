@@ -2,14 +2,11 @@ import type { LoggerOptions, logger } from 'remix/middleware/logger'
 import {
   type LogRedaction,
   logRequests as logRedacted,
+  withoutQuery,
   withoutQueryOf,
   withPath,
 } from '@vednemesicnik/server-kit/middleware/request-log.ts'
-import {
-  firstSegmentOf,
-  firstSegments,
-  segmentsOf,
-} from '@vednemesicnik/server-kit/middleware/path-scope.ts'
+import { firstSegmentOf, firstSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 
 import { routes } from '../routes.ts'
 import { withoutLinkKey } from './public-link.server.ts'
@@ -31,9 +28,7 @@ const ROSTER_SEGMENTS = new Set(firstSegments(routes.newsroom))
 
 /** The roster's search is a name or an address somebody typed, on the list and on every dialog. */
 const withoutRosterSearch: LogRedaction = (url) =>
-  ROSTER_SEGMENTS.has(firstSegmentOf(url.pathname))
-    ? withoutQueryOf([segmentsOf(url.pathname).join('/')])(url)
-    : null
+  ROSTER_SEGMENTS.has(firstSegmentOf(url.pathname)) ? withoutQuery(url) : null
 
 const withoutKey = withPath(withoutLinkKey)
 

@@ -9,8 +9,8 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { render } from '../../middleware/render.tsx'
 import { CustomerDetailsPage } from './customer-details.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * *Smazat* on Údaje, which is a link to a question and not a card this screen draws.
@@ -28,7 +28,7 @@ async function detailsHtml(): Promise<string> {
 
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

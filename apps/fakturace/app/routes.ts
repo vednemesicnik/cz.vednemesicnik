@@ -276,24 +276,7 @@ export const routes = route({
      * bouncing an expired session, since a fetch cannot see past a redirect it follows.
      */
     preference: post('/settings/preference'),
-    /*
-     * Ending a sign-in, one row or all the other rows.
-     *
-     * `revokeSession` is not in `10a`: that map names screens and questions, and a row's
-     * *Ukončit* is neither — it acts on the press, the way `preference` and `signature` above
-     * do. Ending every other sign-in asks first, so it has a `GET` for its question, at the
-     * address the answer posts to.
-     *
-     * **Which session is being ended travels in the body, not in the path.** A session id is
-     * the payload of a signed cookie, and a path is written into the browser's history and
-     * into every line `logger()` prints — so addressing the row that way would copy one live
-     * session's identifier into two places that outlive the request and get shared.
-     */
-    askRevokeOtherSessions: get('/settings/account/sessions/revoke-others'),
-    revokeOtherSessions: post('/settings/account/sessions/revoke-others'),
-    revokeSession: post('/settings/account/sessions/revoke'),
-    /* Under the account, like the sign-ins above it: what it writes belongs to the person,
-       not to the association. */
+    /* Under the account: what it writes belongs to the person, not to the association. */
     signature: post('/settings/account/signature'),
     /*
      * The signature's bytes, addressed by the sha256 they are stored under. A key can

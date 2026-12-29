@@ -12,9 +12,9 @@ import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
-import { render } from '../../middleware/render.tsx'
 import type { InvoiceListFilter } from './invoice-list.tsx'
 import { InvoiceListPage } from './invoice-list.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
 
@@ -44,7 +44,7 @@ async function pageFor(
 ): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

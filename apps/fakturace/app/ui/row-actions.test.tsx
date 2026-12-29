@@ -10,11 +10,11 @@ import { createRouter } from 'remix/router'
 
 import { createSeedState } from '../data/fixtures.server.ts'
 import { today } from '../domain/dates.ts'
-import { render } from '../middleware/render.tsx'
 import { Document } from './document.tsx'
 import { InternalNotePanel } from './internal-note.tsx'
 import { invoiceActions } from './invoice-actions.ts'
 import { DropdownActions, MenuDismiss, RowActions } from './row-actions.tsx'
+import { renderPages } from '../test-middleware.server.ts'
 
 /**
  * That an open menu tints its trigger — and that the tint is the last word on the matter.
@@ -68,7 +68,7 @@ function layersReachingTrigger(page: string): string[] {
 }
 
 async function lonelyMenuPage(): Promise<string> {
-  let router = createRouter({ middleware: [render(), asyncContext()] })
+  let router = createRouter({ middleware: [renderPages(), asyncContext()] })
 
   router.get('/page', (context) =>
     context.render(
@@ -128,7 +128,7 @@ describe('the trigger of an open menu', () => {
  */
 describe('the way out of an open menu', () => {
   async function pageWith(node: RemixNode): Promise<string> {
-    let router = createRouter({ middleware: [render(), asyncContext()] })
+    let router = createRouter({ middleware: [renderPages(), asyncContext()] })
     router.get('/page', (context) => context.render(<Document title="Menu">{node}</Document>))
 
     let response = await router.fetch(new Request('http://localhost/page'))
@@ -222,7 +222,7 @@ describe('what the note panel hangs from', () => {
     /* The panel carries a form, and a form carries `CsrfField`, which reads the session. */
     let router = createRouter({
       middleware: [
-        render(),
+        renderPages(),
         session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
         asyncContext(),
         csrf(),
@@ -281,7 +281,7 @@ describe('what a menu asks of the navigation', () => {
     /* A posting item carries `CsrfField`, which reads the session. */
     let router = createRouter({
       middleware: [
-        render(),
+        renderPages(),
         session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
         asyncContext(),
         csrf(),

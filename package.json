@@ -48,6 +48,7 @@
     "env:sync": "node scripts/env-sync.ts",
     "fakturace:app:dev": "pnpm --filter fakturace app:dev",
     "fakturace:app:doctor": "pnpm --filter fakturace app:doctor",
+    "fakturace:app:fake": "pnpm --filter fakturace app:fake",
     "fakturace:app:hmr": "pnpm --filter fakturace app:hmr",
     "fakturace:app:start": "pnpm --filter fakturace app:start",
     "fakturace:db:down": "pnpm --filter fakturace db:down",

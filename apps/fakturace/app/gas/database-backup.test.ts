@@ -1,13 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, it, type TestContext } from 'remix/test'
 
-import {
-  createAppsScriptDatabaseBackup,
-  createLocalDatabaseBackup,
-} from './database-backup.server.ts'
+import { createAppsScriptDatabaseBackup } from './database-backup.server.ts'
 
 const ENDPOINT = {
   retryDelayMs: 0,
@@ -22,16 +16,6 @@ const FILED = {
   ok: true,
   sha256: 'ab',
   sizeBytes: 9,
-}
-
-function temporaryDirectory() {
-  let directory = mkdtempSync(join(tmpdir(), 'billing-backup-'))
-  return {
-    [Symbol.dispose]() {
-      rmSync(directory, { force: true, recursive: true })
-    },
-    path: directory,
-  }
 }
 
 describe('apps-script database backup', () => {
@@ -143,82 +127,5 @@ describe('apps-script database backup', () => {
       assert.equal(result.ok === false && result.error, error)
       assert.equal(result.ok === false && result.retryable, retryable, error)
     }
-  })
-})
-
-describe('local database backup', () => {
-  it('writes the snapshot and hashes what it wrote', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: directory.path })
-
-    let result = await backup.store({
-      bytes: Buffer.from('SQLite format 3').toString('base64'),
-      idempotencyKey: 'k1',
-      name: 'billing-2026-08-03-0300.sqlite',
-    })
-
-    assert.equal(result.ok, true)
-    assert.equal(
-      readFileSync(join(directory.path, 'billing-2026-08-03-0300.sqlite'), 'utf8'),
-      'SQLite format 3',
-    )
-    assert.equal(result.ok && result.sizeBytes, 15)
-  })
-
-  /* Nothing has ever been filed here — the same answer an empty Drive folder gives. */
-  it('answers no snapshot for a directory that does not exist yet', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: join(directory.path, 'nikdy') })
-
-    let result = await backup.latest()
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && result.snapshot, null)
-  })
-
-  /*
-   * By when the file landed, not by what it is called. A snapshot named for a date is
-   * making a claim about when it was taken; the heartbeat asks a different question, and
-   * a caller with a wrong clock must not be able to make a real backup look missing.
-   */
-  it('finds the newest snapshot by when it landed, not by its name', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: directory.path })
-
-    writeFileSync(join(directory.path, 'billing-2030-01-01-0300.sqlite'), 'staré')
-    writeFileSync(join(directory.path, 'billing-2026-08-03-0300.sqlite'), 'nové')
-
-    // The one with the later name is made older than the one with the earlier name.
-    let old = new Date('2026-07-01T00:00:00Z')
-    utimesSync(join(directory.path, 'billing-2030-01-01-0300.sqlite'), old, old)
-
-    let result = await backup.latest()
-    assert.equal(result.ok && result.snapshot?.name, 'billing-2026-08-03-0300.sqlite')
-  })
-
-  /*
-   * The stand-in honours the key too. A local implementation that happily writes twice
-   * where the real one would not teaches the wrong thing about the code written against it.
-   */
-  it('answers a repeat with the first result instead of writing again', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: directory.path })
-
-    let first = await backup.store({
-      bytes: Buffer.from('první').toString('base64'),
-      idempotencyKey: 'stejný-klíč',
-      name: 'billing-2026-08-03-0300.sqlite',
-    })
-    let repeat = await backup.store({
-      bytes: Buffer.from('přepsáno').toString('base64'),
-      idempotencyKey: 'stejný-klíč',
-      name: 'billing-2026-08-03-0300.sqlite',
-    })
-
-    assert.equal(repeat.ok && repeat.idempotent, true)
-    assert.equal(repeat.ok && repeat.sha256, first.ok && first.sha256)
-    assert.equal(
-      readFileSync(join(directory.path, 'billing-2026-08-03-0300.sqlite'), 'utf8'),
-      'první',
-    )
   })
 })

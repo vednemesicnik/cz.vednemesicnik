@@ -64,6 +64,7 @@ describe('logRequests', () => {
     await router.fetch('http://localhost/%6eewsroom/new?q=novak')
     await router.fetch(`http://localhost/sign-in?redirectTo=${returnTo}`)
     await router.fetch(`http://localhost/sign-in/google?silent=1&redirectTo=${returnTo}`)
+    await router.fetch('http://localhost/newsroom/a%2Fb?q=novak')
     assert.match(lines[0]!, / GET \/newsroom 200 /)
     assert.match(lines[1]!, / GET \/%6eewsroom\/new 200 /)
     assert.match(lines[2]!, / GET \/sign-in 200 /)

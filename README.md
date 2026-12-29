@@ -110,9 +110,7 @@ pnpm schuzky:app:fake
 | Schůzky     | `pnpm schuzky:app:fake`   | <http://127.0.0.1:44310/_fake> |
 | Portál      | `pnpm portal:app:fake`    | <http://127.0.0.1:44410/_fake> |
 | Úkoly       | `pnpm ukoly:app:fake`     | <http://127.0.0.1:44510/_fake> |
-
-Fakturace, not released yet, has no `app:fake`: `pnpm fakturace:app:dev` starts it on
-<http://localhost:44600> with made-up invoices, and signing in needs a Google client in its `.env`.
+| Fakturace   | `pnpm fakturace:app:fake` | <http://127.0.0.1:44610/_fake> |
 
 To run one against real services, fill in its `.env` from the `.env.example` beside it and use
 `app:dev` instead.

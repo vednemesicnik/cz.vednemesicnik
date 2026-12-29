@@ -16,11 +16,11 @@ import type { Invoice, InvoiceEvent, InvoicePayment } from '../../../domain/invo
 import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
 import { SCHEDULER } from '../../../domain/recurrence.ts'
 import { INVOICE_SPREADSHEET } from '../../../domain/spreadsheet-source.ts'
-import { render } from '../../../middleware/render.tsx'
 import { routes } from '../../../routes.ts'
 import { internalNoteFrameName } from '../../../ui/invoice-actions.ts'
 import { InvoiceDetailPage } from './component.tsx'
 import { InternalNoteRow } from './internal-note-row.tsx'
+import { renderPages } from '../../../test-middleware.server.ts'
 
 /**
  * What the header says about splatnost, and what the band says about it running.
@@ -77,7 +77,7 @@ async function pageFor(
 ): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

@@ -17,9 +17,9 @@ describe('the type follows the bytes, not the route name', () => {
     assert.equal(contentTypeFor('Faktura 20260014.pdf'), 'application/pdf')
   })
 
-  /* `createLocalInvoicePdf` writes real HTML named `.html` rather than a file with the
+  /* The fake PDF service files real HTML named `.html` rather than a file with the
      wrong bytes inside, and the download must not undo that at the last step. */
-  it('names the HTML the local converter writes as HTML', () => {
+  it('names the HTML the fake converter files as HTML', () => {
     assert.equal(contentTypeFor('20260014.html'), 'text/html; charset=utf-8')
   })
 

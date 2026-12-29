@@ -32,6 +32,15 @@ describe('logRequests', () => {
     assert.equal(lines[0]!.includes(CODE), false)
   })
 
+  it('leaves it out of every path of a pattern, and of no longer or shorter one', async () => {
+    let { lines, router } = loggedRouter(withoutQueryOf(['/customers/:id/pick']))
+    await router.fetch('http://localhost/customers/one/pick?q=tajne')
+    await router.fetch('http://localhost/customers/one/pick/more?q=kept')
+    await router.fetch('http://localhost/customers/one?q=kept')
+    assert.match(lines[0]!, / GET \/customers\/one\/pick 200 /)
+    assert.equal(lines.filter((line) => line.includes('?q=kept')).length, 2)
+  })
+
   it('logs any other request as it is', async () => {
     let { lines, router } = loggedRouter()
     await router.fetch('http://localhost/sign-in?error=oauth')

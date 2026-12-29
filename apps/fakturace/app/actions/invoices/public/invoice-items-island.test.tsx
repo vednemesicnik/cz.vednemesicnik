@@ -7,10 +7,10 @@ import type { InvoiceFormValues, ItemFormValues } from '../../../domain/invoice-
 import { applyPickedCustomer, buildInvoiceDraft } from '../../../domain/invoice-form.ts'
 import { previewInvoice, toIssuingParty } from '../../../domain/invoice.ts'
 import { lineTotal, parseAmount, parseDecimal, readRounding } from '../../../domain/public/money.ts'
-import { render } from '../../../middleware/render.tsx'
 import type { ItemRow } from './invoice-items-island.tsx'
 import { InvoiceItemsIsland } from './invoice-items-island.tsx'
 import { roundingStep, totalsBlock } from './item-totals.ts'
+import { renderPages } from '../../../test-middleware.server.ts'
 
 /**
  * Two things about the block under the items table: that its figure is the document's, and
@@ -96,7 +96,7 @@ async function blockUnderTable(
   rounding: string,
   items: ItemFormValues[],
 ): Promise<(string | undefined)[]> {
-  let router = createRouter({ middleware: [render()] })
+  let router = createRouter({ middleware: [renderPages()] })
   let rows = items.map((item, index) => ({ ...item, errors: {}, key: `row-${index}` }))
 
   router.get('/page', (context) =>
@@ -246,7 +246,7 @@ describe('a row that a refused save had something to say about', () => {
    * the mark on a table that never drew it.
    */
   async function tableFor(rows: ItemRow[]): Promise<string> {
-    let router = createRouter({ middleware: [render()] })
+    let router = createRouter({ middleware: [renderPages()] })
 
     router.get('/page', (context) =>
       context.render(<InvoiceItemsIsland rounding="none" rows={rows} units={['ks']} />),
@@ -322,7 +322,7 @@ describe('a row that a refused save had something to say about', () => {
  */
 describe('the table before its next line', () => {
   async function islandFor(rounding: string, rows: ItemRow[]): Promise<string> {
-    let router = createRouter({ middleware: [render()] })
+    let router = createRouter({ middleware: [renderPages()] })
 
     router.get('/page', (context) =>
       context.render(<InvoiceItemsIsland rounding={rounding} rows={rows} units={['ks']} />),

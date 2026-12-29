@@ -64,18 +64,6 @@ export function units(count: number): string {
   return `${count} jednotek`
 }
 
-/**
- * "1 další přihlášení", "3 další přihlášení", "5 dalších přihlášení".
- *
- * The noun is neuter and unchanged in both plurals, so the whole difference is the
- * adjective — which is exactly the pair a `${count} další` built at the call site would
- * get wrong from five upwards.
- */
-export function otherSignIns(count: number): string {
-  if (count >= 1 && count <= 4) return `${count} další přihlášení`
-  return `${count} dalších přihlášení`
-}
-
 /** "1 záznam", "3 záznamy", "8 záznamů". */
 export function records(count: number): string {
   if (count === 1) return '1 záznam'

@@ -6,10 +6,9 @@ import type { RemixNode } from 'remix/component'
 import { Frame } from 'remix/component'
 
 import { PrintSheetButton } from '../actions/invoices/public/print-sheet-button.tsx'
-import { assetServer, scriptEntry } from '../assets.ts'
 import { Document } from '../ui/document.tsx'
+import { renderPages, testAssets } from '../test-middleware.server.ts'
 import { InternalNoteIsland } from '../ui/public/internal-note-island.tsx'
-import { render } from './render.tsx'
 
 /**
  * What the document hands the browser about the islands standing on it.
@@ -33,7 +32,7 @@ const ENTRY = '/assets/app/actions/public/entry.ts'
 type FrameAnswer = { src: string; node: RemixNode; status: number }
 
 async function pageWith(children: RemixNode, answers: FrameAnswer[] = []): Promise<string> {
-  let router = createRouter({ middleware: [render(), asyncContext()] })
+  let router = createRouter({ middleware: [renderPages(), asyncContext()] })
 
   /* Registered here rather than handed in as a callback: `context.render` is typed by the
      middleware this router was built with, and a router passed out loses that. */
@@ -103,7 +102,7 @@ function resolves(map: ImportMapJson, specifier: string, url: string): boolean {
 
 /** What the module served at `url` imports, as the browser reads it. */
 async function servedImports(url: string): Promise<string[]> {
-  let response = await assetServer.fetch(new Request(`http://localhost${url}`))
+  let response = await testAssets.server.fetch(new Request(`http://localhost${url}`))
   assert.equal(response?.status, 200)
 
   let code = await response.text()
@@ -126,7 +125,7 @@ describe('the import map', () => {
     let maps = importMaps(page)
     assert.equal(maps.length, 1)
 
-    let graph = scriptEntry.preloads
+    let graph = testAssets.scriptEntry.preloads
     assert.ok(graph.includes(ENTRY))
 
     for (let url of graph) {
@@ -174,7 +173,7 @@ describe('a frame answering with a refusal', () => {
    * consulted, so the content type has to be.
    */
   it('refuses an answer that was never a page', async () => {
-    let router = createRouter({ middleware: [render(), asyncContext()] })
+    let router = createRouter({ middleware: [renderPages(), asyncContext()] })
 
     router.get(
       '/sheet.pdf',

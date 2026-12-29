@@ -1,19 +1,12 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-
 import type { GasResult, SignedEndpoint } from './signed-request.server.ts'
 import { postSigned } from './signed-request.server.ts'
 
 /**
  * The accountant's spreadsheet: written from the database, never read back.
  *
- * Two implementations behind one type, the same shape the other primitives use:
- *
- * - **apps-script** — `SCRIPT__Sheets__Accounting_Export`. Holds a Sheets scope and
- *   nothing else, which is the point of it being its own deployment: this is the one
- *   artefact deliberately shared outside the app, and the secret that writes it must not
- *   also reach Drive or the mailbox.
- * - **local** — writes the same rows to a tab-separated file. For development.
+ * `SCRIPT__Sheets__Accounting_Export` holds a Sheets scope and nothing else, which is the point of
+ * it being its own deployment: this is the one artefact deliberately shared outside the app, and
+ * the secret that writes it must not also reach Drive or the mailbox.
  *
  * ## Replace, never append
  *
@@ -76,7 +69,9 @@ export type AccountingExport = {
   status(year: number): Promise<GasResult<{ state: ExportState | null }>>
 }
 
-export function createAppsScriptAccountingExport(endpoint: SignedEndpoint): AccountingExport {
+export function createAppsScriptAccountingExport(
+  endpoint: SignedEndpoint | null,
+): AccountingExport {
   return {
     async replace(request) {
       return postSigned<ExportResult>(endpoint, {
@@ -92,79 +87,6 @@ export function createAppsScriptAccountingExport(endpoint: SignedEndpoint): Acco
 
     async status(year) {
       return postSigned<{ state: ExportState | null }>(endpoint, { op: 'status', year })
-    },
-  }
-}
-
-/** What a row looks like in a file: tabs between, so nothing has to be quoted. */
-function toTsv(header: readonly string[], rows: readonly (readonly string[])[]): string {
-  return [header, ...rows].map((row) => row.join('\t')).join('\n')
-}
-
-type LocalState = ExportState & { year: number }
-
-/**
- * The development stand-in. Writes `2026.tsv` and a small sidecar holding what `status`
- * has to answer.
- *
- * Tab-separated rather than comma, and deliberately not a fake spreadsheet: what is worth
- * checking locally is whether the **rows** are right, and a file a person can open in any
- * editor answers that better than an imitation of Sheets would.
- */
-export function createLocalAccountingExport(
-  options: { directory?: string } = {},
-): AccountingExport {
-  let directory = resolve(options.directory ?? './tmp/accounting')
-  let remembered = new Map<string, ExportResult>()
-
-  function sidecarPath(year: number): string {
-    return join(directory, `${year}.json`)
-  }
-
-  return {
-    async replace(request) {
-      let previous = remembered.get(request.idempotencyKey)
-      if (previous !== undefined) return { ...previous, idempotent: true, ok: true }
-
-      let path = join(directory, `${request.year}.tsv`)
-      let on = new Date().toISOString()
-
-      mkdirSync(directory, { recursive: true })
-      writeFileSync(path, toTsv(request.header, request.rows), 'utf8')
-
-      let state: LocalState = {
-        fingerprint: request.fingerprint,
-        on,
-        rows: request.rows.length,
-        year: request.year,
-      }
-      writeFileSync(sidecarPath(request.year), JSON.stringify(state), 'utf8')
-
-      let result: ExportResult = { on, rows: request.rows.length, url: `file://${path}` }
-      remembered.set(request.idempotencyKey, result)
-
-      return { ...result, ok: true }
-    },
-
-    async status(year) {
-      let raw: string
-      try {
-        raw = readFileSync(sidecarPath(year), 'utf8')
-      } catch {
-        // Never written for this year — the same answer an empty tab gives.
-        return { ok: true, state: null }
-      }
-
-      try {
-        let state = JSON.parse(raw) as LocalState
-        return {
-          ok: true,
-          state: { fingerprint: state.fingerprint, on: state.on, rows: state.rows },
-        }
-      } catch {
-        // Unreadable is treated as absent, which costs one rewrite and fixes itself.
-        return { ok: true, state: null }
-      }
     },
   }
 }

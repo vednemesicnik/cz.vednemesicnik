@@ -13,7 +13,7 @@
  *
  * `hour: 'numeric'` is load-bearing, and `'2-digit'` is the trap it avoids. The two spellings
  * agree everywhere except here: `Temporal.PlainDateTime.toLocaleString` lets the Czech pattern
- * decline the padding, so `formatTime` in `domain/dates.ts` asks for `'2-digit'` and is answered
+ * decline the padding, so `clock` in `domain/dates.ts` asks for `'2-digit'` and is answered
  * `9:05`, while `Intl.DateTimeFormat` over a `Date` — the only shape the browser has, since that
  * module is out of its reach — pads it to `09:05`. Asking for `'numeric'` gets the one answer out
  * of both.

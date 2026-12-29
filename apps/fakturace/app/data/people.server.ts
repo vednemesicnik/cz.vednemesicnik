@@ -8,12 +8,14 @@ import { type PeopleRow, people } from './schema.generated.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type PeopleStore = {
+  /** The person a session names, whose address it keeps as `recordSignIn` wrote it. */
+  findPersonByEmail(email: string): Promise<Person | null>
   /** The person behind a sign-in, with the signature they have uploaded. */
   getPerson(id: PersonId): Promise<Person | null>
   /** Everybody who has signed in, in name order: for naming who signs for the association. */
   listPeople(): Promise<Person[]>
   /**
-   * Writes a sign-in: the row if the address has none, and the name Google gave now.
+   * Writes a sign-in: the row if the address has none, and the name given now, the membership service's or Google's.
    *
    * Called only after the group has said yes, so it decides nothing. The address is all a sign-in
    * is matched by: one handed on to a colleague hands on the row with its signature, and one that
@@ -64,6 +66,11 @@ export async function findPerson(database: Database, id: PersonId): Promise<Pers
 
 export function createPeopleStore(database: Database): PeopleStore {
   return {
+    async findPersonByEmail(email) {
+      let row = await readInTurn(database, () => database.findOne(people, { where: { email } }))
+      return row === null ? null : personFrom(row)
+    },
+
     getPerson(id) {
       return readInTurn(database, () => findPerson(database, id))
     },
