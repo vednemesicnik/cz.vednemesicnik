@@ -180,8 +180,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 ## E-mail
 
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
-  - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
-    and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
+  - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope,
+    with a copy (`cc`) and attachments when it has any, and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
   - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
     `publicMailPerDay(environment, fallback)`;
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
@@ -194,8 +194,7 @@ mechanism of your own; paths are relative to the package. The rules are in
     HTML with its breaks; `emailButton(href, label, { ariaLabel, isLast, variant })`, `primary` for
     the e-mail's one step and `outline` for another answer; `emailButtonPair(primary, outline)` for
     two ways open at once. `isLast` takes the space from under a card or a button that stands right
-    before the ending. `PARAGRAPH_STYLE` is the paragraph's style alone, for an app that writes its
-    own;
+    before the ending;
   - `email-colors.ts` — `EMAIL_COLORS`, every colour an e-mail sets, by its role; a test holds them
     to `packages/ui/ds/tokens.json`;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
@@ -232,7 +231,11 @@ mechanism of your own; paths are relative to the package. The rules are in
     of one;
   - `job-screens.server.ts` — reads the store into what the pages, the Settings' sentence and the
     banner take;
-  - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often.
+  - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often;
+  - `failing-work.ts` — `failingWork()`, the jobs' work with some jobs throwing on purpose, for the
+    fakes and the suites;
+  - `fake-job-controls.server.ts` — `createFakeJobControls()`, the panel of an app's fake that runs a
+    job at once, on a later day too, and makes it fail.
 
   Which jobs there are, when they run, what they do and who may see them stay in each app.
 
