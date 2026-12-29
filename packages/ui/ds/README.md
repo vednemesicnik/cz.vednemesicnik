@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798473451-4e0e`** on 28 December 2026.
+**Copied from version `1798541593-9123`** on 29 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -55,7 +55,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   and `public/list-header-action/`; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
   `.vdm-page-lead` into `public/page-lead/`; `.vdm-detail-header` into `public/detail-header/`,
-  its rules on `.vdm-status` into `public/status-tag/`; `.vdm-detail-section` into
+  its rules on `.vdm-status` into `public/status-tag/`, both still in the shape before 29 December
+  2026, since the port moves the state on Žádosti's pages and comes with them (#1972); `.vdm-detail-section` into
   `public/detail-section/`, `__head` into `public/detail-section-head/`, `__title` into
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
   `.vdm-settings` into `public/settings/`, its rule on a section into `public/detail-section/` and
