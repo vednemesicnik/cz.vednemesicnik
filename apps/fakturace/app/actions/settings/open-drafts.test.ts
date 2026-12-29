@@ -16,7 +16,16 @@ import { startTestApp } from '../../test-app.server.ts'
  * whole app: saved by the form, issued by the button, read off what the customer would hold.
  */
 
-const NEW_ACCOUNT = { accountNumber: '987654321/0300', iban: 'CZ0003000000000987654321' }
+type BankAccount = { accountNumber: string; iban: string }
+
+const NEW_ACCOUNT: BankAccount = {
+  accountNumber: '987654321/0300',
+  iban: 'CZ0003000000000987654321',
+}
+const LATER_ACCOUNT: BankAccount = {
+  accountNumber: '567891234/0300',
+  iban: 'CZ0003000000000567891234',
+}
 
 type TestApp = Awaited<ReturnType<typeof startTestApp>>
 type Browser = ReturnType<TestApp['browser']>
@@ -41,18 +50,18 @@ async function submit(browser: Browser, path: string, fields: Record<string, str
   assert.equal(response.status, 303, path)
 }
 
-function changeBankAccount(browser: Browser): Promise<void> {
+function changeBankAccount(browser: Browser, account: BankAccount): Promise<void> {
   return submit(browser, routes.settings.saveInvoicing.href(), {
     'invoice.dueDays': '14',
-    'supplier.accountNumber': NEW_ACCOUNT.accountNumber,
-    'supplier.iban': NEW_ACCOUNT.iban,
+    'supplier.accountNumber': account.accountNumber,
+    'supplier.iban': account.iban,
   })
 }
 
 /** Holds that the sheet, its QR code and the document filed as the PDF all ask for `account`. */
 async function assertAsksFor(
   { app, browser, invoice }: { app: TestApp; browser: Browser; invoice: Invoice },
-  account: { accountNumber: string; iban: string },
+  account: BankAccount,
 ) {
   let { id } = invoice
   let expected = {
@@ -77,7 +86,7 @@ describe('a bank account changed in Settings', () => {
     await inApp(async (app, browser, repository) => {
       let { id } = await repository.createDraft(draft(), ISSUED_BY)
 
-      await changeBankAccount(browser)
+      await changeBankAccount(browser, NEW_ACCOUNT)
       await submit(browser, routes.invoices.issue.href({ id }), {})
 
       let invoice = await repository.getInvoice(id)
@@ -103,7 +112,7 @@ describe('a bank account changed in Settings', () => {
         ISSUED_BY,
       )
 
-      await changeBankAccount(browser)
+      await changeBankAccount(browser, NEW_ACCOUNT)
       await assertAsksFor({ app, browser, invoice: (await repository.getInvoice(id))! }, supplier)
 
       let returned = await repository.returnForCorrection(
@@ -111,6 +120,7 @@ describe('a bank account changed in Settings', () => {
         { actKey: null, on: Temporal.Now.plainDateISO(), reason: 'Chybná adresa.' },
         EDITOR.displayName,
       )
+      await changeBankAccount(browser, LATER_ACCOUNT)
       let form = toFormData({ ...toFormValues(returned), note: 'Opravená poznámka.' })
       await submit(
         browser,

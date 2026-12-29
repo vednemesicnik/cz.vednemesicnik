@@ -284,9 +284,9 @@ export function buildDuplicate(
  * The draft goes back through `toFormValues` rather than growing a second rule set, so
  * the sentence the form would have shown beside the field is the sentence read here.
  *
- * The supplier's details are checked against live settings, not against the copy frozen
- * onto the document: a blank IBAN is fixed in Nastavení, and the draft that has been
- * waiting for it must become issuable the moment it is.
+ * The supplier's details are checked in the settings, which every open draft carries: a blank
+ * IBAN is fixed in Nastavení, and the draft that has been waiting for it is issuable the
+ * moment it is.
  */
 export function assertIssuable(invoice: Invoice, settings: Settings): void {
   if (invoice.status !== 'draft') {

@@ -20,7 +20,7 @@ const MAREKS_IMAGE = new Uint8Array([4, 5, 6])
 
 /**
  * The document keeps the association's own details as they stood when it was
- * written. Without this, re-rendering a two-year-old invoice would print today's
+ * issued. Without this, re-rendering a two-year-old invoice would print today's
  * address, today's footer and today's signature — and stop matching the copy the
  * customer holds.
  */
