@@ -10,7 +10,7 @@ const MIGRATION = '20261229114045_drop_last_signed_in_at'
 const AT = '2026-12-20T09:00:00.000Z'
 const LATER = '2026-12-21T09:00:00.000Z'
 
-/* The IDs run against the order of writing, so a copy that lost the `rowid` shows. */
+/* The IDs run against the order of writing, so a copy written in the order of the IDs shows. */
 const ACCOUNTS = [
   {
     added_at: AT,
