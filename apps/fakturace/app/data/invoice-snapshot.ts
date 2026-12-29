@@ -1,4 +1,3 @@
-import type { DocumentVersion } from '../domain/document-version.ts'
 import type { Invoice, InvoiceEvent, Payment } from '../domain/invoice.ts'
 import { storedTime, timeFrom } from './stored-time.ts'
 
@@ -8,35 +7,24 @@ import { storedTime, timeFrom } from './stored-time.ts'
  * JSON turns every Temporal value into a string and has no way to know it should turn one back, so
  * each of them is named here. Guessing by the look of a string would one day take a customer's name
  * for a date. Days stay days and times are UTC instants, as in the columns.
+ *
+ * The versions of the document are left out, as `applyDocumentVersion` explains.
  */
 
 type Json = Record<string, unknown>
 
 /** The text of a snapshot. */
 export function snapshotText(invoice: Invoice): string {
-  return JSON.stringify(plainInvoice(invoice))
-}
-
-/** The invoice a snapshot's text describes, dates and all. */
-export function invoiceFromSnapshot(text: string): Invoice {
-  return revivedInvoice(JSON.parse(text) as Json)
-}
-
-/* A Temporal day writes itself as `2026-07-30`; only the times need their stored form. */
-function plainInvoice(invoice: Invoice): Json {
-  return {
+  /* A Temporal day writes itself as `2026-07-30`; only the times need their stored form. */
+  return JSON.stringify({
     ...invoice,
     history: invoice.history.map((event) => ({ ...event, at: storedTime(event.at) })),
     undelivered:
       invoice.undelivered === null
         ? null
         : { ...invoice.undelivered, at: storedTime(invoice.undelivered.at) },
-    versions: invoice.versions.map((version) => ({
-      ...version,
-      createdAt: storedTime(version.createdAt),
-      snapshot: plainInvoice(version.snapshot),
-    })),
-  }
+    versions: [],
+  })
 }
 
 function day(value: unknown): Temporal.PlainDate {
@@ -54,7 +42,9 @@ function revivedAct(value: unknown): Json | null {
   return { ...act, on: day(act['on']) }
 }
 
-function revivedInvoice(plain: Json): Invoice {
+/** The invoice a snapshot's text describes, dates and all. */
+export function invoiceFromSnapshot(text: string): Invoice {
+  let plain = JSON.parse(text) as Json
   let undelivered = plain['undelivered'] as Json | null
 
   return {
@@ -79,14 +69,6 @@ function revivedInvoice(plain: Json): Invoice {
     sentOn: optionalDay(plain['sentOn']),
     undelivered:
       undelivered === null ? null : { ...undelivered, at: timeFrom(undelivered['at'] as string) },
-    versions: (plain['versions'] as Json[]).map(
-      (version) =>
-        ({
-          ...version,
-          createdAt: timeFrom(version['createdAt'] as string),
-          snapshot: revivedInvoice(version['snapshot'] as Json),
-        }) as DocumentVersion,
-    ),
     writeOff: revivedAct(plain['writeOff']),
   } as Invoice
 }

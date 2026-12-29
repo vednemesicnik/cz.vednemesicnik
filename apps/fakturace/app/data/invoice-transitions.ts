@@ -680,6 +680,11 @@ export function applyPaymentRemoval(invoice: Invoice, paymentId: PaymentId, by: 
  * number, locks the amounts, creates the PDF."* A draft has no number, so a PDF filed
  * against one could not be named, could not be found in the year folder, and would
  * describe amounts still free to change.
+ *
+ * ## What the snapshot leaves out
+ *
+ * The versions filed before this one. They are rows of their own, and each would bring the
+ * versions before it, so the size would double with every filing.
  */
 export function applyDocumentVersion(
   invoice: Invoice,
@@ -706,7 +711,13 @@ export function applyDocumentVersion(
     history: withEvent(invoice, 'documentVersioned', by, '', { versionNumber }),
     versions: [
       ...invoice.versions,
-      { ...draft, createdAt: now(), invoiceId: invoice.id, versionNumber },
+      {
+        ...draft,
+        createdAt: now(),
+        invoiceId: invoice.id,
+        snapshot: { ...draft.snapshot, versions: [] },
+        versionNumber,
+      },
     ],
   }
 }

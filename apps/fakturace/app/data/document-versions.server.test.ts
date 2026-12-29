@@ -23,6 +23,22 @@ describe('document versions', () => {
     assert.equal(stored.versions[0]?.sha256, 'a'.repeat(64))
   })
 
+  /* Each would bring the versions before it, and the row would double with every filing. */
+  it('keeps the invoice as it stood without the versions filed before', async () => {
+    let { invoice, repository } = await issued()
+    let first = await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+
+    let second = await repository.refileDocument(
+      invoice.id,
+      { ...rendered(first), id: 'v2' },
+      ISSUED_BY,
+    )
+
+    assert.equal(second.versions.length, 2)
+    assert.deepEqual(second.versions[1]?.snapshot, { ...first, versions: [] })
+    assert.deepEqual(await repository.getInvoice(invoice.id), second)
+  })
+
   it('keeps them through a write-off and its reversal', async () => {
     let { invoice, repository } = await issued()
     await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)

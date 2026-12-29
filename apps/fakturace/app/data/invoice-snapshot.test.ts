@@ -13,7 +13,7 @@ function withEveryDate(): Invoice {
   assert.ok(invoice, 'the fixtures no longer hold a paid invoice')
 
   let act = { actKey: null, on: DAY, reason: 'Důvod' }
-  let full: Invoice = {
+  return {
     ...invoice,
     cancelledOn: DAY,
     history: invoice.history.map((event) => ({ ...event, occurredOn: DAY })),
@@ -25,26 +25,8 @@ function withEveryDate(): Invoice {
       at: Temporal.PlainDateTime.from('2026-07-30T10:24'),
       reason: 'adresa neexistuje',
     },
+    versions: [],
     writeOff: act,
-  }
-
-  return {
-    ...full,
-    versions: [
-      {
-        createdAt: Temporal.PlainDateTime.from('2026-07-30T11:00'),
-        createdBy: 'Marek Vzorový',
-        fileId: 'drive-1',
-        fileName: 'faktura.pdf',
-        fileUrl: 'https://drive.example/1',
-        id: 'v00000000000000000000001',
-        invoiceId: full.id,
-        sha256: 'a'.repeat(64),
-        sizeBytes: 84_000,
-        snapshot: full,
-        versionNumber: 1,
-      },
-    ],
   }
 }
 
