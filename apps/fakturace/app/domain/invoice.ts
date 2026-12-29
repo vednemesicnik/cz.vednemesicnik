@@ -179,9 +179,9 @@ export type BillingParty = {
  * today's footer and today's signature, and the document would quietly stop matching the
  * one the customer holds.
  *
- * **Copied when the invoice is created, and never again** — not at render, not on edit.
- * So a draft shows what it will print, and an issued document is beyond reach.
- * `restampOpenDrafts` is the one deliberate exception, and it only ever touches drafts.
+ * **Copied when the invoice is created, and again whenever the settings are saved while it is
+ * a draft** — not at render, not on edit. So a draft shows what it will print, and an issued
+ * document is beyond reach.
  *
  * The signature is the one part stamped at issue instead, from the person who issues.
  * It says a named person issued this document, so until one has, there is none: a draft
@@ -447,7 +447,7 @@ export type Invoice = {
   /** Newest last. Append-only. */
   history: InvoiceEvent[]
   id: InvoiceId
-  /** Our side of the page as printed — a snapshot taken when the invoice was created. */
+  /** Our side of the page as printed: a draft's follows the settings, an issued one is frozen. */
   issuer: IssuingParty
   /** Ours, not theirs — never printed, editable in every state including paid. */
   internalNote: string
@@ -745,25 +745,6 @@ export function toIssuingParty(settings: Settings, signature: SignatureImage | n
     supplier: { ...settings.supplier },
     vatNote: settings.invoice.vatNote,
   }
-}
-
-/**
- * Whether a document would print anything different if it were written today.
- *
- * About the association's data only. The signature is somebody's own, and uploading one
- * must not mark every open draft — including other people's — as needing a restamp.
- */
-export function issuerDiffers(issuer: IssuingParty, settings: Settings): boolean {
-  let current = toIssuingParty(settings, issuer.signature)
-
-  return (
-    issuer.footer !== current.footer ||
-    issuer.qrOnInvoice !== current.qrOnInvoice ||
-    issuer.vatNote !== current.vatNote ||
-    (Object.keys(current.supplier) as (keyof Supplier)[]).some(
-      (field) => issuer.supplier[field] !== current.supplier[field],
-    )
-  )
 }
 
 /**

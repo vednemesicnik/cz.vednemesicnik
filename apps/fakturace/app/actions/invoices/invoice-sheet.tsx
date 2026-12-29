@@ -683,8 +683,8 @@ export function InvoiceSheetDocument(handle: Handle<InvoiceSheetProps>) {
      * `IssuingParty` is copied when the invoice is written precisely so that a reprint
      * two years later still matches the copy the customer holds — reading `settings`
      * here would store that snapshot faithfully and then ignore it at the one moment
-     * it exists for. A draft loses nothing: its issuer is built from live settings by
-     * `previewInvoice`, so it still shows what it will print.
+     * it exists for. A draft loses nothing: every save of the settings stamps it anew
+     * (`stampOpenDrafts`), so it shows what it will print.
      */
     let signStrip = showsSignStrip(invoice)
     let { signature, supplier, vatNote } = invoice.issuer

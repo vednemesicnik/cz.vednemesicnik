@@ -13,11 +13,9 @@ import { sectionColumnStyle } from './section-column.ts'
 /**
  * Údaje spolku — who the association is on the document, and who signs for it.
  *
- * Every field here but one is copied onto an invoice at the moment it is created and never
- * again, which is why the screen says so under its heading rather than leaving somebody to
- * discover it from a draft that printed an old address. *Za spolek podepisuje* is the one:
- * it is read at issue, and the subtitle carries that difference rather than hiding it under
- * a plural that would then be false.
+ * Saving this copies every field but one onto the open drafts, and an issued invoice keeps its own
+ * (`stampOpenDrafts`), which the line under the heading says. *Za spolek podepisuje* is the one:
+ * it is read when a standing order issues an invoice, and its own hint says so.
  *
  * One flat list of fields and no `Fieldset`. `9a` gives a section screen a single heading —
  * its own — and a legend under it would name the screen twice. Grouping headings belong to
@@ -75,7 +73,7 @@ export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
         heading="Údaje spolku"
         orgName={orgName}
         section="settings"
-        subtitle="Kopírují se do faktury v okamžiku jejího vytvoření — kdo za spolek podepisuje, se bere až při vystavení."
+        subtitle="Uložením změníte údaje dodavatele ve všech konceptech, ale vystavené faktury zůstanou beze změny."
         title="Údaje spolku"
       >
         <form

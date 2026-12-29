@@ -17,10 +17,11 @@ what has not been sent yet, and what has not been paid. How it is built is in
 payment term. Sending is a message that may go a day later, by post, by hand, or never. The state
 that most needs watching stands between them: issued, and not sent yet (_K odeslání_).
 
-A draft (_Koncept_) has no number, can be changed freely and can be deleted. An issued invoice that
-nobody outside has seen can still be corrected: the number and the issue date stay, and the change is
-written into its history. Once it has gone, it is locked, and a correction is either a return
-(_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
+A draft (_Koncept_) has no number, can be changed freely and can be deleted. Until it is issued it
+follows our own details in Nastavení: a changed bank account is on every open draft at once. An
+issued invoice that nobody outside has seen can still be corrected: the number and the issue date
+stay, and the change is written into its history. Once it has gone, it is locked, and a correction is
+either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
 
 **Being paid is not a status.** Money adds up against a document, payment by payment, so it can be
 partial (_Částečně_) or more than was asked (_Přeplaceno_). Each payment can be edited or taken back

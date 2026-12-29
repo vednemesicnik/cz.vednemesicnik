@@ -78,15 +78,16 @@ not decide the form a row keeps.
 
 ## The freeze
 
-An invoice copies the issuing party when it is created and never again — except the
-signature, which is stamped at issue, from the person who issues. A signature says a named
-person issued this document, so a draft carries none at all: whoever prepared it need not be
-whoever presses the button. The signature is also the one part of the party that is a
-reference rather than a value, so the freeze stores the key.
+An invoice copies the issuing party when it is created, and every save of Nastavení copies it
+again onto every draft, in the same transaction (`stampOpenDrafts()`). Issuing freezes it and
+stamps the signature, from the person who issues. A signature says a named person issued this
+document, so a draft carries none at all: whoever prepared it need not be whoever presses the
+button. The signature is also the one part of the party that is a reference rather than a value,
+so the freeze stores the key.
 
 ```
   draft created ── the association's details, no signature
-        │
+        │          ◀── Nastavení saved: the details copied anew
         ▼
   issued ── the issuing person's signature stamped on
         │

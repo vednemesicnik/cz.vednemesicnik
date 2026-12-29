@@ -2,12 +2,17 @@ import type { Database } from 'remix/data-table'
 
 import type { Settings } from '../domain/invoice.ts'
 import { DEFAULT_UNITS, readUnits } from '../domain/public/units.ts'
+import { stampOpenDrafts } from './issuing-parties.server.ts'
 import { type SettingsRow, settings as settingsTable } from './schema.generated.ts'
 import { supplierColumns, supplierFrom } from './supplier-columns.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type SettingsStore = {
   getSettings(): Promise<Settings>
+  /**
+   * Stores the settings and stamps every open draft with the association's details as they now
+   * stand, both or neither: a draft is issued with the bank account of that day.
+   */
   saveSettings(settings: Settings): Promise<Settings>
 }
 
@@ -77,7 +82,9 @@ export function createSettingsStore(database: Database): SettingsStore {
     saveSettings(next) {
       return writeInTurn(database, async (transaction) => {
         await writeSettings(transaction, next)
-        return readSettings(transaction)
+        let saved = await readSettings(transaction)
+        await stampOpenDrafts(transaction, saved)
+        return saved
       })
     },
   }

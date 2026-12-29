@@ -190,7 +190,7 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
       return writeInTurn(database, async (transaction) => {
         let written: Invoice[] = []
         let settings = await readSettings(transaction)
-        let issuer = await draftIssuer(transaction)
+        let issuer = draftIssuer(settings)
         let issuing = await scheduledIssuing(transaction)
 
         for (let plan of await readPlans(transaction, sql`TRUE`)) {

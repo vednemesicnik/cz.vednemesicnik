@@ -126,9 +126,8 @@ function positioned(draft: InvoiceDraft) {
 /**
  * A new draft, with the settings read onto it.
  *
- * `issuer` comes from the caller because this is the one moment the settings are
- * copied onto a document — see `IssuingParty`. The form does not supply it, which
- * is why it is not on `InvoiceDraft`.
+ * `issuer` comes from the caller because it is read from the settings — see
+ * `IssuingParty`. The form does not supply it, which is why it is not on `InvoiceDraft`.
  */
 export function buildDraft(
   draft: InvoiceDraft,
@@ -285,9 +284,9 @@ export function buildDuplicate(
  * The draft goes back through `toFormValues` rather than growing a second rule set, so
  * the sentence the form would have shown beside the field is the sentence read here.
  *
- * The supplier's details are checked against live settings, not against the copy frozen
- * onto the document: a blank IBAN is fixed in Nastavení, and the draft that has been
- * waiting for it must become issuable the moment it is.
+ * The supplier's details are checked in the settings, which every open draft carries: a blank
+ * IBAN is fixed in Nastavení, and the draft that has been waiting for it is issuable the
+ * moment it is.
  */
 export function assertIssuable(invoice: Invoice, settings: Settings): void {
   if (invoice.status !== 'draft') {
@@ -325,7 +324,7 @@ export type Issuing = {
  * And stamps the signature, which is the one part of the issuing party not settled until
  * here: the person who prepared the draft and the person who issues it need not be the
  * same, and it is the second one who signs. Until then the draft carries none. The rest of
- * the party stays as it was frozen at creation.
+ * the party is frozen as the draft carries it.
  *
  * The label is settled here for the same reason and in the same movement as the name it
  * modifies — one datum in two fields, so the sheet can never print a word that disagrees

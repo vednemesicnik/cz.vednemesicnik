@@ -108,6 +108,26 @@ describe('an act that fails', () => {
     assert.deepEqual(await repository.getInvoice(id), before)
   })
 
+  /* The trigger stops the save where the settings are written and the drafts not stamped. */
+  it('keeps the old settings when a draft cannot take the new ones', async () => {
+    let { database, repository } = await openTestStore(emptyState())
+    await repository.createDraft(draft(), ISSUED_BY)
+    let before = await repository.getSettings()
+    await database.exec(
+      sql`CREATE TRIGGER refuse_stamp BEFORE UPDATE ON invoices
+          BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
+    )
+
+    await assert.rejects(() =>
+      repository.saveSettings({
+        ...before,
+        supplier: { ...before.supplier, accountNumber: '987654321/0300' },
+      }),
+    )
+
+    assert.deepEqual(await repository.getSettings(), before)
+  })
+
   it('lets the next one through', async () => {
     let { repository } = await openTestStore(emptyState())
 
