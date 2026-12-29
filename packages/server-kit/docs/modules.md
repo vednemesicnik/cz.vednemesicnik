@@ -31,6 +31,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   the `fetch` around an app's router: a person who opens a page or sends a form gets
   `@vednemesicnik/ui`'s `ErrorPage` in place of a bare 403, 404 or 405 and of an error the router
   let through, which it logs and reports; a script, another app and an asset keep the bare answer.
+  A bare 422 to a sent form becomes the page too, with the answer's text as the sentence of the rule
+  that refused it, so the text is one a person can read.
   Every such page sends `Referrer-Policy: same-origin`, in an app without `referrerPolicy()` too,
   unless the bare answer had a policy of its own.
   A route therefore answers a bare `text/plain` refusal and draws a page only where it has more to

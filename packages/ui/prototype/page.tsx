@@ -2,13 +2,27 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Document, type DocumentAssets } from '../document/component.tsx'
+import { ActionMenu } from '../public/action-menu/component.tsx'
 import { Button } from '../public/button/component.tsx'
+import { DialogActionsAside } from '../public/dialog-actions-aside/component.tsx'
+import { DialogActionsPair } from '../public/dialog-actions-pair/component.tsx'
+import { DialogActions } from '../public/dialog-actions/component.tsx'
+import { FieldInput } from '../public/field-input/component.tsx'
+import { FieldSelect } from '../public/field-select/component.tsx'
+import { Field } from '../public/field/component.tsx'
 import { Metric } from '../public/metric/component.tsx'
 import { MetricLabel } from '../public/metric-label/component.tsx'
 import { MetricMeta } from '../public/metric-meta/component.tsx'
 import { MetricValue } from '../public/metric-value/component.tsx'
 import { Metrics } from '../public/metrics/component.tsx'
 import { PageTitle } from '../public/page-title/component.tsx'
+import { RepeatedRowName } from '../public/repeated-row-name/component.tsx'
+import { RepeatedRowRemove } from '../public/repeated-row-remove/component.tsx'
+import { RepeatedRowWide } from '../public/repeated-row-wide/component.tsx'
+import { RepeatedRow } from '../public/repeated-row/component.tsx'
+import { RepeatedRowsColumns } from '../public/repeated-rows-columns/component.tsx'
+import { RepeatedRowsGrid } from '../public/repeated-rows-grid/component.tsx'
+import { RepeatedRows } from '../public/repeated-rows/component.tsx'
 import { SelectionBarClear } from '../public/selection-bar-clear/component.tsx'
 import { SelectionBarCount } from '../public/selection-bar-count/component.tsx'
 import { SelectionBarSeparator } from '../public/selection-bar-separator/component.tsx'
@@ -94,6 +108,59 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
             ))}
           </ul>
         </Selection>
+        <RepeatedRows isNamed>
+          <RepeatedRowsGrid
+            columns="minmax(0, 1fr) 104px 128px"
+            narrowColumns="minmax(0, 1fr) minmax(0, 1fr)"
+          >
+            <RepeatedRowsColumns>
+              <span>Popis</span>
+              <span>MJ</span>
+              <span>Cena za MJ</span>
+            </RepeatedRowsColumns>
+            {['Vedení grafické dílny', 'Příprava tiskovin'].map((description) => (
+              <RepeatedRow key={description}>
+                <RepeatedRowWide>
+                  <Field>
+                    <RepeatedRowName>Popis</RepeatedRowName>
+                    <FieldInput name="description" value={description} />
+                  </Field>
+                </RepeatedRowWide>
+                <Field>
+                  <RepeatedRowName>MJ</RepeatedRowName>
+                  <FieldSelect name="unit">
+                    <option>hod</option>
+                    <option>ks</option>
+                  </FieldSelect>
+                </Field>
+                <Field>
+                  <RepeatedRowName>Cena za MJ</RepeatedRowName>
+                  <FieldInput name="price" value="650,00" />
+                </Field>
+                <RepeatedRowRemove label={`Odebrat ${description}`} />
+              </RepeatedRow>
+            ))}
+          </RepeatedRowsGrid>
+        </RepeatedRows>
+        <DialogActions>
+          <DialogActionsAside>
+            <Button size="sm" variant="ghost">
+              Zahodit změny
+            </Button>
+          </DialogActionsAside>
+          <DialogActionsPair>
+            <Button size="sm" variant="ghost">
+              Zpět
+            </Button>
+            <Button size="sm">Uložit změny</Button>
+          </DialogActionsPair>
+        </DialogActions>
+        <div mix={row}>
+          <ActionMenu
+            items={[{ copyText: 'https://external.test/20260014', label: 'Kopírovat odkaz' }]}
+            label="Další akce"
+          />
+        </div>
         <RollingNumberDemo />
       </main>
     </Document>
