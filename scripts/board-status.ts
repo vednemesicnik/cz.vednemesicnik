@@ -132,8 +132,8 @@ function gh(args: string[]): string {
   }
 }
 
-/** Reads one issue; `null` when the repository has none of that number. */
-function readIssue(repository: string, number: string): Issue | null {
+/** Reads one issue; for a number that is none, `gh` fails and ends the script. */
+function readIssue(repository: string, number: string): Issue {
   const [owner, name] = repository.split('/')
   const answer = JSON.parse(
     gh([
@@ -193,7 +193,6 @@ function startParents(issue: Issue): void {
     const repository = parent.repository.nameWithOwner
     const label = `Parent ${repository}#${number}: `
     const above = readIssue(repository, number)
-    if (above === null) return
     if (above.state === 'OPEN') {
       moveOnBoards(above, STARTED, label)
       const { needsAssignee, needsStatus } = parentStart(above)
@@ -240,12 +239,8 @@ function main(): void {
     '.nameWithOwner',
   ])
   const issue = readIssue(repository, number)
-  if (issue === null) {
-    console.error(`#${number} is no issue of ${repository}.`)
-    process.exit(1)
-  }
-  moveOnBoards(issue, target, '')
-  if (target === STARTED) startParents(issue)
+  moveOnBoards(issue, target, `#${number}: `)
+  if (target === STARTED && issue.state === 'OPEN') startParents(issue)
 }
 
 if (import.meta.main) main()
