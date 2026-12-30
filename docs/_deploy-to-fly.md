@@ -1050,9 +1050,10 @@ Steps 1 to 3 can be done at any time, the rest once an administrator can sign in
 
 ### The test release
 
-The first release with Fakturace in the image is a **test release**, and its PR says so at the top. The
-secrets, the address, the certificate, the nightly backup and the way back can be tried nowhere but in
-production, and they have to be right before #1956 brings the invoices in. Nobody can use the app yet.
+The image already carries Fakturace, which answers 503 while a required value is missing. The first
+release with all of them set is a **test release**, and its PR says so at the top. The secrets, the
+address, the certificate, the nightly backup and the way back can be tried nowhere but in production,
+and they have to be right before #1956 brings the invoices in. Nobody can use the app yet.
 Once it is deployed:
 
 1. `https://fakturace.vednemesicnik.cz` answers **404**, and `fly logs --app cz-vednemesicnik` has no
