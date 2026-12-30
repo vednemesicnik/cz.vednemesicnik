@@ -90,7 +90,7 @@ export type DocumentVersion = {
   snapshot: Invoice
   /** 1-based, per document. `5c` speaks of "version 1" and "Save and send version 2". */
   versionNumber: number
-  createdAt: Temporal.PlainDateTime
+  createdAt: Temporal.Instant
   /** Whoever caused the render. */
   createdBy: Author
 }

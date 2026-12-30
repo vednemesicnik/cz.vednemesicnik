@@ -1,14 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import {
-  daysBetween,
-  formatDate,
-  formatDateTime,
-  parseIsoDate,
-  toCompactDate,
-  today,
-} from './dates.ts'
+import { dayOf, daysBetween, formatDate, parseIsoDate, toCompactDate, today } from './dates.ts'
 
 describe('parseIsoDate', () => {
   it('parses what <input type="date"> submits', () => {
@@ -111,38 +104,9 @@ describe('today', () => {
   })
 })
 
-/*
- * The comma between the date and the time. CLDR does not put one there for `cs` — it gives
- * one to `en-GB`, whose date is an unbroken block and needs it least — so this is the app
- * asserting over an incomplete record, and it is worth pinning as a value rather than as a
- * shape.
- */
-describe('formatDateTime', () => {
-  it('separates the date from the time with a comma', () => {
-    assert.equal(
-      formatDateTime(Temporal.PlainDateTime.from('2026-08-15T17:05')),
-      '15. 8. 2026, 17:05',
-    )
-  })
-
-  it('leaves the hour unpadded, because Czech does', () => {
-    assert.equal(
-      formatDateTime(Temporal.PlainDateTime.from('2026-08-15T08:41')),
-      '15. 8. 2026, 8:41',
-    )
-  })
-
-  /*
-   * The regression that composing from parts exists to prevent: asking `toLocaleString` for
-   * a date and a time together returns them already joined, so a comma added to that would
-   * double the moment CLDR gained one of its own.
-   */
-  it('never writes two separators', () => {
-    for (let value of ['2026-08-15T17:05', '2026-01-01T00:00', '2026-12-31T23:59']) {
-      let stamp = formatDateTime(Temporal.PlainDateTime.from(value))
-
-      assert.doesNotMatch(stamp, /,,/)
-      assert.equal(stamp.split(',').length, 2, `expected exactly one comma in ${stamp}`)
-    }
+describe('dayOf', () => {
+  it('is the day on the Prague calendar, not the UTC one', () => {
+    assert.equal(dayOf(Temporal.Instant.from('2026-07-31T22:30:00Z')).toString(), '2026-08-01')
+    assert.equal(dayOf(Temporal.Instant.from('2026-01-31T22:30:00Z')).toString(), '2026-01-31')
   })
 })

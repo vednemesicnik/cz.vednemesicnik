@@ -6,7 +6,7 @@ import { renderInvoiceDocumentHtml } from '../actions/invoices/invoice-document.
 import type { AskSignerStanding } from '../auth/signer-standing.server.ts'
 import { type InvoiceRepository, isRepositoryError } from '../data/invoice-repository.ts'
 import type { SignatureStore } from '../data/signatures.server.ts'
-import { TIMEZONE } from '../domain/dates.ts'
+import { dayOf } from '../domain/dates.ts'
 import type { Invoice } from '../domain/invoice.ts'
 import { SCHEDULER } from '../domain/recurrence.ts'
 import type { SignerCheck } from '../domain/scheduled-act.ts'
@@ -135,7 +135,7 @@ export async function runStandingOrders(
   { askSignerStanding, pdf, reportError, repository, signatures }: StandingOrders,
   at: Temporal.Instant,
 ): Promise<JobReport> {
-  let on = at.toZonedDateTimeISO(TIMEZONE).toPlainDate()
+  let on = dayOf(at)
   let person = await repository.findDueSigner(on)
   let signer =
     person === null

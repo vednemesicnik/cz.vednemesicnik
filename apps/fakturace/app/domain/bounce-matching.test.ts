@@ -7,11 +7,11 @@ import { describeBounce, invoiceNumberFrom, matchBounces } from './bounce-matchi
 import type { Invoice, InvoiceEvent } from './invoice.ts'
 import { namedAuthor } from './person.ts'
 
-/** An e-mail about the invoice as its history keeps it, at Prague's time to the minute. */
+/** An e-mail about the invoice as its history keeps it, `at` on Prague's summer clock. */
 function emailedAt(at: string, overrides: Partial<InvoiceEvent> = {}): InvoiceEvent {
   return {
     amount: null,
-    at: Temporal.PlainDateTime.from(at),
+    at: Temporal.Instant.from(`${at}+02:00`),
     by: namedAuthor('Petr Vzorový'),
     channel: 'email',
     detail: 'ucetni@skolka9.external.test',
@@ -91,7 +91,7 @@ describe('matching bounces to invoices', () => {
     assert.equal(matches.length, 1)
     assert.equal(matches[0]?.invoiceId, 'i1')
     assert.equal(matches[0]?.reason, 'adresa neexistuje')
-    assert.equal(matches[0]?.at.toString(), '2026-07-12T09:14:00')
+    assert.equal(matches[0]?.at.toString(), '2026-07-12T07:14:00Z')
   })
 
   /*
@@ -213,7 +213,7 @@ describe('a failure whose subject names no invoice', () => {
     assert.deepEqual(matched([reminded, byHand]), ['i1'])
   })
 
-  /* The send is recorded once the mail service answers, on a clock rounded to the minute. */
+  /* The send is recorded once the mail service answers. */
   it('may come a moment before the send is recorded, not longer', () => {
     assert.deepEqual(matched([anInvoice({ history: [emailedAt('2026-07-12T09:15')] })]), ['i1'])
     assert.deepEqual(matched([anInvoice({ history: [emailedAt('2026-07-12T09:20')] })]), [])

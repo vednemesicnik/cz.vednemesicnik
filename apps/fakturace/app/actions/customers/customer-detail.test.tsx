@@ -190,7 +190,7 @@ describe('the history of a customer with no invoice', () => {
   it('says the archive paused only the rules that were not ended', async () => {
     let ended = {
       ...aPlan(),
-      ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: authorOf({ id: 'a1' }) },
+      ended: { at: Temporal.Instant.from('2026-07-30T10:24+02:00'), by: authorOf({ id: 'a1' }) },
     }
 
     let over = await pageFor([], { customer: { archived: true }, plans: [ended] })

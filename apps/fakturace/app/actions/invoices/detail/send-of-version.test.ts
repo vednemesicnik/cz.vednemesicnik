@@ -19,7 +19,7 @@ function anInvoice(history: InvoiceEvent[]): Invoice {
 function anEvent(overrides: Partial<InvoiceEvent> = {}): InvoiceEvent {
   return {
     amount: null,
-    at: Temporal.PlainDateTime.from('2026-07-09T09:12'),
+    at: Temporal.Instant.from('2026-07-09T09:12+02:00'),
     by: namedAuthor(EDITOR),
     channel: 'email',
     detail: '',
@@ -45,7 +45,7 @@ describe('when a version went out', () => {
 
     assert.equal(
       sendOfVersion(invoice, 1)?.toString(),
-      Temporal.PlainDateTime.from('2026-07-09T09:12').toString(),
+      Temporal.Instant.from('2026-07-09T09:12+02:00').toString(),
     )
   })
 
@@ -79,8 +79,8 @@ describe('when a version went out', () => {
    * customer holds now.
    */
   it('takes the latest send when the same version went out twice', () => {
-    let earlier = anEvent({ at: Temporal.PlainDateTime.from('2026-07-09T09:12') })
-    let later = anEvent({ at: Temporal.PlainDateTime.from('2026-07-21T16:40') })
+    let earlier = anEvent({ at: Temporal.Instant.from('2026-07-09T09:12+02:00') })
+    let later = anEvent({ at: Temporal.Instant.from('2026-07-21T16:40+02:00') })
 
     assert.equal(sendOfVersion(anInvoice([earlier, later]), 1)?.toString(), later.at.toString())
     assert.equal(sendOfVersion(anInvoice([later, earlier]), 1)?.toString(), later.at.toString())

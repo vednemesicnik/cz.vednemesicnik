@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { JobRunRecord } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 
 import { createSeedSettings, type RepositoryState } from '../data/fixtures.server.ts'
@@ -146,7 +147,9 @@ describe('runRecurrenceTick', () => {
       recurrences: [
         aPlan({
           paused: {
-            at: day('2026-07-10').toPlainDateTime({ hour: 9 }),
+            at: day('2026-07-10')
+              .toZonedDateTime({ plainTime: '09:00', timeZone: TIME_ZONE })
+              .toInstant(),
             by: namedAuthor('Marek Vzorový'),
           },
         }),

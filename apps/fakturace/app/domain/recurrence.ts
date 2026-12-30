@@ -75,7 +75,7 @@ export type RecurrenceItem = {
 
 /** Who switched the plan off, and when. Kept for as long as the plan is. */
 export type RecurrencePause = {
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   by: Author
 }
 
@@ -91,13 +91,13 @@ export type RecurrencePause = {
  * Still not a deletion. The invoices it wrote have to keep pointing somewhere.
  */
 export type RecurrenceEnded = {
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   by: Author
 }
 
 /** Who set the plan up or changed it, and when. Always a person, since the scheduler does neither. */
 export type RecurrenceAudit = {
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   by: PersonAuthor
 }
 

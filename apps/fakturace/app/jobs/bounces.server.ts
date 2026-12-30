@@ -2,7 +2,6 @@ import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 
 import type { InvoiceRepository } from '../data/invoice-repository.ts'
 import { LONGEST_RETURN, matchBounces } from '../domain/bounce-matching.ts'
-import { TIMEZONE } from '../domain/dates.ts'
 import type { MailBounces } from '../gas/mail-bounces.server.ts'
 
 /**
@@ -51,11 +50,7 @@ export async function sweepBounces(
   let answer = await bounces.bounces(SWEEP_WINDOW_DAYS)
   if (!answer.ok) return { failed: `The mailbox was not read: ${answer.error}` }
 
-  let oldest = at
-    .toZonedDateTimeISO(TIMEZONE)
-    .toPlainDateTime()
-    .subtract({ days: SWEEP_WINDOW_DAYS + 1 })
-    .subtract(LONGEST_RETURN)
+  let oldest = at.subtract({ hours: (SWEEP_WINDOW_DAYS + 1) * 24 }).subtract(LONGEST_RETURN)
   let invoices = await repository.listInvoicesEmailedSince(oldest)
   let matches = matchBounces(answer.bounces, invoices)
 

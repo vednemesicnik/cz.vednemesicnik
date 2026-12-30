@@ -9,7 +9,7 @@ import { describe, it } from 'remix/test'
 import { people, sessions, signatures as signatureRows } from '../data/schema.generated.ts'
 import { customer, emptyState, issued, plan, rendered } from '../data/test-data.server.ts'
 import { openTestStore, TEST_PERSON_ID } from '../data/test-repository.server.ts'
-import { now } from '../domain/dates.ts'
+import { today } from '../domain/dates.ts'
 import { authorOf } from '../domain/person.ts'
 import { sweepSessions } from './session-sweep.server.ts'
 
@@ -169,7 +169,7 @@ describe('the nightly sweep of sign-ins', () => {
     let { id } = await repository.recordSignIn(address('eva'), 'Eva Malá', LONG_AGO)
     let printed = await signatures.store(new Uint8Array([1]))
     await repository.savePersonSignature(id, { fileName: 'starý.png', key: printed })
-    let draft = (await repository.listInvoices(now().year)).find(({ number }) => number === null)
+    let draft = (await repository.listInvoices(today().year)).find(({ number }) => number === null)
     assert.ok(draft, 'the made-up invoices no longer hold a draft')
     await repository.issueInvoice(draft.id, { displayName: 'Eva Malá', id })
     let current = await signatures.store(new Uint8Array([2]))

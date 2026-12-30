@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join, parse } from 'node:path'
 import { parseArgs } from 'node:util'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
@@ -74,7 +75,8 @@ async function isReady(database: Database): Promise<boolean> {
  */
 async function keepCopy(database: Database, path: string): Promise<void> {
   let { dir, name } = parse(path)
-  let time = now().toString().replaceAll(/\D/g, '')
+  let clock = inPrague(now()).toString({ offset: 'never', timeZoneName: 'never' })
+  let time = clock.replaceAll(/\D/g, '')
   let copy = join(dir, `${name}.before-import-${time}.sqlite`)
   await writeFile(copy, '', { flag: 'wx', mode: 0o600 })
   await oneAtATime(database, () => database.exec(sql`VACUUM INTO ${copy}`))

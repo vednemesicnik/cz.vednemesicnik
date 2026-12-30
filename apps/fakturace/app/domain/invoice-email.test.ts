@@ -81,7 +81,7 @@ describe('a document that replaces one the customer already has', () => {
           : [
               {
                 amount: null,
-                at: Temporal.PlainDateTime.from('2026-07-09T09:12'),
+                at: Temporal.Instant.from('2026-07-09T09:12+02:00'),
                 by: namedAuthor('Marek Vzorový'),
                 channel: 'email' as const,
                 detail: 'ucetni@external.test',

@@ -6,7 +6,7 @@ import { Route } from 'remix/routes'
 import { describe, it } from 'remix/test'
 
 import { createInvoiceRepository } from './data/invoice-repository.server.ts'
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import { FAKE_ACCOUNTS, FAKE_GROUP } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { startTestApp } from './test-app.server.ts'
@@ -143,7 +143,7 @@ describe('every address of the app', () => {
   it('answers the same for an invoice that is there and one that is not', async () => {
     await withApp(async (app) => {
       let browser = await signedInAs(app, FAKE_ACCOUNTS.administrator)
-      let [invoice] = await createInvoiceRepository(app.database()).listInvoices(now().year)
+      let [invoice] = await createInvoiceRepository(app.database()).listInvoices(today().year)
       assert.ok(invoice)
 
       let there = await browser.get(routes.invoices.detail.href({ id: invoice.id }), PAGE)
