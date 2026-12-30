@@ -30,14 +30,14 @@ describe('SettingsChanges', () => {
     assert.match(html, /12\. 12\. 2026, 10:05/)
     assert.match(html, /Změněn bankovní účet: starý → nový/)
     assert.match(html, /· Jana Součková/)
-    assert.match(html, /Historii nelze mazat\./)
+    assert.match(html, /Záznamy nejde smazat\./)
   })
 
   it('says so before the first change, with nothing that could be erased', async () => {
     let html = await renderToString(
       <SettingsChanges sections={[{ changes: [], title: 'Přístup' }]} settingsHref="/settings" />,
     )
-    assert.match(html, /Zatím žádná změna\./)
-    assert.doesNotMatch(html, /Historii nelze mazat|Přístup/)
+    assert.match(html, /Zatím tu nejsou žádné záznamy\./)
+    assert.doesNotMatch(html, /Záznamy nejde smazat|Přístup/)
   })
 })

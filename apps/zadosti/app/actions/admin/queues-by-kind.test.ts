@@ -439,7 +439,7 @@ describe('the groups in Settings', () => {
         />Upravit<span class="vdm-sr-only"> výběr skupiny pro žádosti o\u00a0účet<\/span>/,
       )
       assert.doesNotMatch(settings, /Změny Nastavení/)
-      assert.match(await changesText(browser), /Zatím žádná změna\./)
+      assert.match(await changesText(browser), /Zatím tu nejsou žádné záznamy\./)
       let token = await browser.csrfToken(routes.admin.settings.index.href())
       let save = (kind: string, group: string) =>
         browser.post(routes.admin.settings.setGroup.href({ kind }), { _csrf: token, group })
