@@ -407,10 +407,11 @@ its body. `FormDialog` (480 px) sets something, with `GroupAddressField` where t
 
 The page _Změny Nastavení_ at `/settings/changes` is `SettingsChanges` whole, with the sections and the
 changes from the app; `SettingsChangeLine` words one change from the field's name and gender
-(`SettingsField`), a long text only by its name, with the former wording in the row's `more`, and
-`SettingsMemberLine` an address put on a list or taken off it and `SettingsAccountLine` the app's account
-connected. Its words are in `public/settings-changes-labels.ts`, and what it draws comes from the
-server kit's `settings-changes/`.
+(`SettingsField`), a long text only by its name, with the former wording in the row's `more`.
+`SettingsMemberLine` words an address put on a list or taken off it, `SettingsAccountLine` the app's
+account connected. A row's `detail` says what happened to a picked thing later outside the app. The
+page's words are in `public/settings-changes-labels.ts`, and what it draws comes from the server kit's
+`settings-changes/`.
 
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.
