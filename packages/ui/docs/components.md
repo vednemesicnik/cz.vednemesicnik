@@ -434,7 +434,7 @@ for a row of something with a page of its own),
 `AccessYou`, `AccessMeta`, `AccessEnd` (`data-access-end`) and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
-`isAccountOnly`); `AdministratorRow`, one administrator of such a list with the day they were added and, where the app stores it, who added
+`isAccountOnly`); `AdministratorRow`, one administrator of such a list with the day they were added and, where it is known, who added
 them, and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
 is removed, whose first sentence every app says and whose `whatStays` is the app's; the cards of the accounts an app works with: `AccountList` of `AccountCard`s
 with `AccountCardHead`, `AccountCardName`, which divides the address at its `@`,
