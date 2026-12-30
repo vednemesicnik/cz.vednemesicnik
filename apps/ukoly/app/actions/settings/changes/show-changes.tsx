@@ -8,7 +8,7 @@ import { routes } from '../../../routes.ts'
 import { changesBySection } from './change-view.tsx'
 import { ChangesPage } from './changes-page.tsx'
 
-/** _Změny Nastavení_ (`21a`): every change of the boards and the administrators, newest first. */
+/** _Změny Nastavení_ (`20e`): every change of the boards and the administrators, newest first. */
 export function createShowChangesAction({
   boards,
   settingsChanges,

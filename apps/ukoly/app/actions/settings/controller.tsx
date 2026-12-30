@@ -8,7 +8,7 @@ import { createShowChangesAction } from './changes/show-changes.tsx'
 import type { RenderSettings } from './render-settings.tsx'
 
 /**
- * Nastavení (`20a`) and its changes (`21a`), an administrator's only; anybody else gets 404. The
+ * Nastavení (`20a`) and its changes (`20e`), an administrator's only; anybody else gets 404. The
  * boards and the administrators have controllers of their own.
  */
 export default function createSettingsController({

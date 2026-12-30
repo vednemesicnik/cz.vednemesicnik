@@ -68,7 +68,7 @@ export const routes = route({
      log. */
   settings: {
     index: get('/settings'),
-    /* _Změny Nastavení_ (`21a`): who changed what there, and when. */
+    /* _Změny Nastavení_ (`20e`): who changed what there, and when. */
     changes: get('/settings/changes'),
     boards: {
       add: get('/settings/boards/new'),

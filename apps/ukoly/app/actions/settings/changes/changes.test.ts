@@ -18,7 +18,7 @@ import {
   TOMAS,
 } from '../../../test-app.server.ts'
 
-/* _Změny Nastavení_ (`21a`) and its section in Settings (`20a`), through the whole app. */
+/* _Změny Nastavení_ (`20e`) and its section in Settings (`20a`), through the whole app. */
 
 const SETTINGS = routes.settings.index.href()
 const CHANGES = routes.settings.changes.href()
@@ -83,7 +83,7 @@ describe('the changes of Settings of Úkoly', () => {
       'Změněn název nástěnky: Redakce → Redakce a web',
       'Změněna skupina nástěnky Redakce a web: redakce@vednemesicnik.test → vybor@vednemesicnik.test',
       'Přidána nástěnka Redakce',
-      'Nastavena skupina nástěnky Redakce a web: redakce@vednemesicnik.test',
+      'Nastavena skupina nástěnky Redakce: redakce@vednemesicnik.test',
     ]
     let rows = sentences.map((sentence) => `${sentence} · Marie Horáková`)
     let places = rows.map((row) => page.indexOf(row))
@@ -116,17 +116,19 @@ describe('the changes of Settings of Úkoly', () => {
     assert.ok((await changesText()).includes(`Přidána nástěnka Redakce · ${who}`))
   })
 
-  it('name a board also once it is deleted, by the name it was closed under', async () => {
+  it('name the group’s board as it was called then, also once the board is deleted', async () => {
     await addBoard(marie, REDAKCE)
     await send(routes.settings.boards.edit.href({ key: 'redakce' }), {
-      group: 'redakce@vednemesicnik.test',
+      group: 'vybor@vednemesicnik.test',
       name: 'Stará redakce',
     })
     await send(routes.settings.boards.close.href({ key: 'redakce' }))
     await deleteExpiredTasks(testApp.database, now().add({ hours: 24 * 366 * 3 }))
     assert.doesNotMatch(await textOf(marie.get(SETTINGS)), /\/boards\/redakce/)
 
-    assert.match(await changesText(), /Nastavena skupina nástěnky Stará redakce: redakce@/)
+    let page = await changesText()
+    assert.match(page, /Změněna skupina nástěnky Stará redakce: redakce@/)
+    assert.match(page, /Nastavena skupina nástěnky Redakce: redakce@/)
   })
 
   it('are not there for somebody who does not administer', async () => {

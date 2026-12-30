@@ -299,7 +299,8 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   for each value, kept for good. `app/domain/settings-fields.ts` names the fields. A board's name stands
   under it from its adding to its closing, so an added board is a name and a group that were not there
   before, and a closed one a name that is there no more. The field holds the board's ID, since its key is
-  free again once the board is deleted; such a board is then called by the name it was closed under.
+  free again once the board is deleted; a row about its group calls the
+  board by the name it had after that save, which its later rows tell even then.
 - **A deletion is a change like the others** (log 0226): it carries the version, so a task somebody has just
   changed stays, with the reason handed back, and the same form sent twice ends as one sent once. A step on a
   task that was deleted meanwhile leads to the list it was made from, which says so (`13g`); a step made
@@ -328,7 +329,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 | `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore` | the changes that ask nothing                                                                                                          |
 | `POST …/move?order=`                                                               | a move within the column `?order=` names, in the order mode or by a drag on the board                                                 |
 | `/settings`                                                                        | boards and administrators (`20a`)                                                                                                     |
-| `/settings/changes`                                                                | every change of them: who, when, from what to what (`21a`)                                                                            |
+| `/settings/changes`                                                                | every change of them: who, when, from what to what (`20e`)                                                                            |
 | `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                   | the boards' dialogs (`20b`, `20c`)                                                                                                    |
 | `POST /settings/admins`, `/settings/admins/{id}/remove`                            | add an administrator, remove one (`20c`)                                                                                              |
 | `/api/v1/portal/waiting`                                                           | the source answer for Portál, signed                                                                                                  |
