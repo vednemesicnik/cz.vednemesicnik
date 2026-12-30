@@ -1040,7 +1040,7 @@ Steps 1 to 3 can be done at any time, the rest once an administrator can sign in
    and read the folder of issued invoices on the **shared drive**: check that it still does. The app asks it
    for spreadsheets only.
 2. **The accountant's sheet**: make `fakturace.app@` its **Editor**. The accountant stays a **Viewer**, since
-   whatever anybody writes into a year's tab is written over.
+   whatever anybody writes into a year's tab is written over with the next change of that year.
 3. **`fakturace@`, the mailbox** the invoices go from and come back to. It holds `SCRIPT__Mail__Send` and
    `SCRIPT__Mail__Bounces`, each deployed under it, and is never the app's account.
 4. **Connect the account**: Nastavení › _Účty Fakturace_, _Připojit účet_, and choose `fakturace.app@` in

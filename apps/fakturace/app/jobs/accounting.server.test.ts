@@ -140,7 +140,7 @@ describe('keeping the accountant’s sheet in step', () => {
     assert.deepEqual(fake.tabs.get('Poznámky')!.rows, [])
   })
 
-  it('empties the tab of a year whose last document is gone', async (testContext) => {
+  it('empties the tab of the current year when its last document is gone', async (testContext) => {
     quiet(testContext)
     let { fake, sheet } = sheetOn()
     let repository = await twoYears()
@@ -148,11 +148,11 @@ describe('keeping the accountant’s sheet in step', () => {
 
     let without: InvoiceRepository = {
       ...repository,
-      listInvoices: async (year) => (year === 2025 ? [] : repository.listInvoices(year)),
+      listInvoices: async (year) => (year === 2026 ? [] : repository.listInvoices(year)),
     }
     await runAccounting({ repository: without, sheet }, AT)
 
-    assert.equal(fake.tabs.get('2025')!.rows.length, 1)
+    assert.equal(fake.tabs.get('2026')!.rows.length, 1)
   })
 
   it('leaves the sheet as it was when the write is refused, and writes it with the next run', async (testContext) => {

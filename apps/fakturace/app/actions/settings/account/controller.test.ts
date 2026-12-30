@@ -130,6 +130,11 @@ describe('the account the accountant’s sheet is written as', () => {
     assert.ok(invoices.search(NOT_CONNECTED) < invoices.indexOf('<h1'), 'above the title')
     assert.match(invoices, /href="\/settings#accounts"[^>]*>Do Nastavení/)
     assert.match(await htmlOf(browser.get(SETTINGS)), /href="#accounts"[^>]*>Přejít k účtu/)
+    let _csrf = await browser.csrfToken(SETTINGS)
+    let refused = browser.post(routes.settings.access.add.href(), { _csrf, kind: 'administrator' })
+    assert.match(await htmlOf(refused), /href="#accounts"[^>]*>Přejít k účtu/)
+    let changes = await htmlOf(browser.get(routes.settings.changes.href()))
+    assert.match(changes, /href="\/settings#accounts"[^>]*>Do Nastavení/)
     let member = await signedIn(colleague)
     assert.doesNotMatch(await htmlOf(member.get(INVOICES)), NOT_CONNECTED)
 

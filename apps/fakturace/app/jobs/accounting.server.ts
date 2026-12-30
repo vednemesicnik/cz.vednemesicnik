@@ -26,7 +26,9 @@ const READ_TIME_LIMIT_MS = 30_000
 
 const FAILURES: Record<GoogleFailure['status'], string> = {
   'no-account': 'The app’s Google account is not connected',
-  refused: 'Google refused the sheet: the app’s account may not edit it, or the sheet is not there',
+  /* Google's own reason is in the log, under `[accounting]`. */
+  refused:
+    'Google refused the call or gave no access; the log says why. Check that the sheet is shared with the app’s account',
   unanswered: 'Google did not answer',
 }
 

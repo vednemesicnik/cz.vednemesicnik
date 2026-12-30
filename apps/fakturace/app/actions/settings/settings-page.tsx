@@ -52,7 +52,7 @@ export type SettingsPageProps = {
 
 const signpostRowStyle = css({ marginTop: '28px' })
 
-/** Nastavení (`9a`): _Přístup_, _Podpisy_, the app's account, the way to the other sections, and the changes of them all. */
+/** Nastavení (`9a`): _Přístup_, _Podpisy_, the way to the other sections, the app's account, and the changes of them all. */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
     let { groups, groupsCheckLoad, latestChange, question, signatures, signpost, ...page } =

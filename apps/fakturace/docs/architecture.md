@@ -38,7 +38,7 @@ for the browsers in `.browserslistrc`.
   an act does to an invoice is in `invoice-transitions.ts`, which touches no table.
 - **`app/actions/`** holds a controller and its pages for each route group; **`app/ui/`** the
   components they share.
-- **`app/gas/`** and **`app/registry/`** are what the app calls outside.
+- **`app/gas/`**, **`app/google/`** and **`app/registry/`** are what the app calls outside.
 
 ## Data
 

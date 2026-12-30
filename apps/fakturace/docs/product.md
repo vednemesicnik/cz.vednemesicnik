@@ -133,8 +133,8 @@ What a person sets for themselves is not here: their signature and the word prin
 _Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
 switch of light and dark (#1976), the person's choice stands there too.
 
-The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access,
-signatures and the app's account stand on it with a signpost to four pages under it and the changes at the end, without the list of subjects, the accountant's
+The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
+and signatures stand on it, then a signpost to four pages under it, the app's account and the changes, without the list of subjects, the accountant's
 spreadsheet and the jobs.
 
 ## Decisions

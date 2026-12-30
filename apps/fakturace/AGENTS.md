@@ -61,6 +61,7 @@ app/
   auth/         the session's keys, and apart from it who may come in
   gas/          the calls to the Apps Script services
   jobs/         the background jobs: when each runs, what it does, the words of it
+  google/       the accountant's sheet, written as the app's Google account
   registry/     the business register (ARES)
   **/public/    source the browser may fetch, beside whoever owns it, compiled
 db/migrations/  the schema as SQL

@@ -50,7 +50,7 @@ odcházejí ze schránky `fakturace@`.
 
 **Tabulka pro účetní** je dokument v Tabulkách Google: list pro každý rok, na něm všechny doklady roku
 a jejich platby. Účetní ji jen čte a do aplikace se nepřihlašuje. Aplikace ji jednou za hodinu srovná
-s tím, co má u sebe, a co do ní někdo dopsal, přepíše.
+s tím, co do ní zapsala naposled. Co do listu někdo dopsal, přepíše až s další změnou toho roku.
 
 ## Termíny: co se nesmí přejmenovat
 
