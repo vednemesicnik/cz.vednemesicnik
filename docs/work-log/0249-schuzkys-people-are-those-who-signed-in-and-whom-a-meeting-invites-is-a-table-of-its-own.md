@@ -12,6 +12,10 @@ another table. `users` held who signed in, with an ID, and the administrators in
 every other app `people` means those who signed in, and the server kit's stores and the record of
 changes read it so.
 
+Log 0225 had turned the kit's store of administrators down, since Schůzky's administrators were a
+role of its users. The record of changes needs the kit's `people`, and with it the role is what it is
+in every other app: a list of addresses beside the people.
+
 ## Outcome
 
 - **`people` holds who signed in and `administrators` who administers**, in the server kit's shapes
@@ -25,7 +29,9 @@ changes read it so.
 
 - A column that names somebody who acted in the app refers to `people (id)`, and the sweep then keeps
   them by itself. `invited_people` is for a meeting's invitees alone.
-- The sweep keeps nobody for having a meeting, as it did before: the meeting has the name.
+- The sweep no longer keeps anybody for having a meeting: the meeting has the name. An address the
+  directory does not name (log 0150) can therefore be invited for about a week after its owner signed
+  in, no longer for as long as they have a meeting.
 - Who added an administrator is not known of those from before this change. The server kit takes
   nobody for the first administrator, so Schůzky's list leaves the words out where it is not known.
 - The tables: [apps/schuzky/docs/architecture.md](../../apps/schuzky/docs/architecture.md) § Data

@@ -28,13 +28,14 @@ WHERE last_signed_in_at IS NOT NULL
 ORDER BY rowid;
 
 -- A meeting shows its organiser by the name Google gave, which stood in `users` alone. The sweep takes
--- the row of `people` a week after a sign-in, so the name goes to where the meeting keeps it.
+-- the row of `people` a week after a sign-in, so the name goes to where the meeting keeps it. An
+-- account Google gave no name of has its address there.
 UPDATE invited_people
 SET name = people.display_name
 FROM people
 WHERE people.email = invited_people.email
   AND invited_people.kind = 'domain'
-  AND people.display_name <> '';
+  AND people.display_name NOT IN ('', people.email);
 
 CREATE TABLE administrators (
   id TEXT PRIMARY KEY NOT NULL,

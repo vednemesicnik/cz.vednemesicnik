@@ -106,6 +106,8 @@ describe('the nightly sweep of sign-ins', () => {
     await opened.database.create(invitees, { email: jakub, id: newRowId(), meeting_key: 'm-1' })
     await peopleStore.recordSignIn(eva, 'Eva Malá', LONG_AGO)
     await nameInvitedPerson(opened.database, eva, 'Eva Malá')
+    /* A later sign-in to which Google gave no name. */
+    await nameInvitedPerson(opened.database, eva, eva)
 
     await sweepSessions(opened.database, NIGHT)
 

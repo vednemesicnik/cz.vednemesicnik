@@ -30,14 +30,15 @@ export async function keepInvitedPerson(
 
 /**
  * Gives whoever is invited under `email` the name Google gave at their sign-in, so that the meetings
- * they organise and are invited to show it also once their row of `people` is gone.
+ * they organise and are invited to show it also once their row of `people` is gone. A sign-in to which
+ * Google gave no name passes the address in its place, which names nobody better than the directory.
  */
 export async function nameInvitedPerson(
   database: Database,
   email: string,
   name: string,
 ): Promise<void> {
-  if (name === '') return
+  if (name === '' || name === email) return
   await oneAtATime(database, () =>
     database.updateMany(
       invitedPeople,

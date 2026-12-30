@@ -32,7 +32,6 @@ export {
   googleCredentials,
   type GroupMembershipEndpoint,
   groupMembershipEndpoint,
-  initialDomainAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 

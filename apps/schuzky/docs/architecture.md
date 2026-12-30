@@ -423,8 +423,9 @@ The directory and the mail line are interfaces of the app's own (`app/directory/
 with a fake in the suite and on `/_fake`; how the real directory is read is in § The directory. Only a
 group on the allow-list is offered or expanded, and a group the directory cannot expand at save stops
 the save with nothing stored. **An address on the domain has to be somebody**: one the directory names,
-or one whose owner has signed in to Schůzky. Any other is asked for as a group. One on the allow-list
-is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
+or one whose owner has a row of `people`, so signed in within about a week or is
+named by the list of administrators (§ Background jobs, _Session sweep_). Any other is asked for as a
+group. One on the allow-list is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
 would reach nobody who can vote: Google answers alike for a typing error, for somebody's second
 address and for a group that hides its members. While the directory does not answer, the address is
 saved as typed, unless it is on the allow-list. In _Pozvat další_ somebody already invited is not

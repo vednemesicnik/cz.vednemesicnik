@@ -324,11 +324,11 @@ mechanism of your own; paths are relative to the package. The rules are in
     Fakturace's access);
   - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
     `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
-    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky, Fakturace);
+    removed: not oneself and not the last. A list that does not say who added them leaves it out (Portál, Úkoly, Schůzky, Fakturace);
   - `administrator-steps.server.ts` — `addAdministrator()`, `askedAdministrator()` and
     `removeAdministrator()`, what the three actions of Settings do between the app's own access check
     and its page. The first gives back a refused form for the app to draw again (Portál, Úkoly;
-    where the form adds a group too, Fakturace takes the last two and Schůzky the question alone);
+    where the form adds a group too, Fakturace and Schůzky take the last two);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;

@@ -9,11 +9,11 @@ import {
   MEMBERSHIP_UNAVAILABLE_MESSAGE,
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
-import { askedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
-import type {
-  AdministratorChange,
-  AdministratorStore,
-} from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import {
+  askedAdministrator,
+  removeAdministrator,
+} from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import type { ListedGroupChange } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
@@ -40,13 +40,9 @@ function backToSettings(): Response {
   return redirect(routes.settings.index.href(), 303)
 }
 
-/** The answer to a removal the store refused: the role lost, or the page as it now stands. */
-function afterRemoval(
-  context: PageContext,
-  result: AdministratorChange | ListedGroupChange,
-): Response {
+/** The answer to a group's removal: the role lost, or the page as it now stands. */
+function afterGroupRemoval(context: PageContext, result: ListedGroupChange): Response {
   if (!result.ok && result.reason === 'not-admin') return roleLost(context)
-  // Only one's own row and the last administrator lack _Odebrat_; their refusal says nothing.
   return backToSettings()
 }
 
@@ -126,10 +122,14 @@ export default function createSettingsController({
         })
       },
 
-      async removeAdmin(context) {
-        let id = rowIdParam(context.params.id)
-        if (id === null) return backToSettings()
-        return afterRemoval(context, await administrators.remove(context.auth.identity.email, id))
+      removeAdmin(context) {
+        return removeAdministrator(context, {
+          administrators,
+          by: context.auth.identity.email,
+          home: routes.home.href(),
+          id: context.params.id,
+          settings: routes.settings.index.href(),
+        })
       },
 
       async askRemoveGroup(context) {
@@ -148,7 +148,7 @@ export default function createSettingsController({
       async removeGroup(context) {
         let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
-        return afterRemoval(context, await groups.remove(context.auth.identity.email, id))
+        return afterGroupRemoval(context, await groups.remove(context.auth.identity.email, id))
       },
 
       async checkGroups(context) {

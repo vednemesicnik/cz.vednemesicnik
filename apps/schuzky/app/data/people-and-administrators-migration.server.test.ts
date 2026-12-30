@@ -20,6 +20,8 @@ const MARIE = 'marie.horakova@vednemesicnik.test'
 const NAMESAKE = 'horakova.marie@vednemesicnik.test'
 const WAITING = 'tomas.dvorak@vednemesicnik.test'
 const FORMER = 'petr.svoboda@vednemesicnik.test'
+/** Google gave no name of them at their sign-in, so their account has the address for it. */
+const NAMELESS = 'eva.mala@vednemesicnik.test'
 const GUEST = 'ondra.host@external.test'
 
 function rowId(place: number): string {
@@ -61,13 +63,22 @@ const USERS = {
     id: rowId(2),
     last_signed_in_at: LATER,
   },
+  nameless: {
+    added_at: AT,
+    admin_since: null,
+    display_name: NAMELESS,
+    email: NAMELESS,
+    id: rowId(7),
+    last_signed_in_at: LATER,
+  },
 }
 
 const SEED = {
-  users: [USERS.marie, USERS.waiting, USERS.former, USERS.namesake],
+  users: [USERS.marie, USERS.waiting, USERS.former, USERS.namesake, USERS.nameless],
   people: [
     { email: NAMESAKE, kind: 'domain', name: null },
     { email: FORMER, kind: 'domain', name: 'Petr Svoboda' },
+    { email: NAMELESS, kind: 'domain', name: 'Eva Malá' },
     { email: GUEST, kind: 'guest', name: 'Ondra' },
   ],
   sessions: [
@@ -130,6 +141,7 @@ describe('the migration of the people and the administrators', () => {
           first_seen_at: AT,
           id: USERS.namesake.id,
         },
+        { display_name: NAMELESS, email: NAMELESS, first_seen_at: AT, id: USERS.nameless.id },
       ])
       assert.deepEqual(await trial.rows('SELECT * FROM administrators ORDER BY rowid'), [
         { added_at: AT, added_by: null, email: WAITING, id: USERS.waiting.id },
@@ -157,11 +169,13 @@ describe('the migration of the people and the administrators', () => {
       assert.deepEqual(await trial.rows('SELECT * FROM people ORDER BY rowid'), [
         { email: NAMESAKE, kind: 'domain', name: 'Marie Horáková' },
         { email: FORMER, kind: 'domain', name: 'Petr Svoboda' },
+        { email: NAMELESS, kind: 'domain', name: 'Eva Malá' },
         { email: GUEST, kind: 'guest', name: 'Ondra' },
       ])
       assert.deepEqual(await trial.rows('SELECT * FROM users ORDER BY rowid'), [
         { ...USERS.marie, last_signed_in_at: AT },
         { ...USERS.namesake, last_signed_in_at: AT },
+        { ...USERS.nameless, last_signed_in_at: AT },
         USERS.waiting,
       ])
     })
