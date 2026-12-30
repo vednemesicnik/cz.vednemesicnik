@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { nextIssueOn } from '../domain/recurrence.ts'
 import { authorOf, namedAuthor } from '../domain/person.ts'
+import { leftDrafts } from '../domain/scheduled-act.ts'
 import { createSeedState } from './fixtures.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
 import {
@@ -35,6 +36,54 @@ describe('recurrence', () => {
     let [written] = await repository.runDueRecurrences(REFERENCE)
 
     assert.equal(written?.orderNumber, 'OBJ‑2026‑114')
+  })
+
+  describe('the drafts a rule left', () => {
+    async function leftBy(
+      given: Partial<Parameters<typeof plan>[0]>,
+      details: Partial<Parameters<typeof customer>[0]> = {},
+    ) {
+      let repository = await emptyRepository()
+      let saved = await repository.createCustomer(customer(details), AUTHOR)
+      let rule = await repository.createRecurrencePlan(
+        saved.id,
+        plan({ startsOn: REFERENCE, ...given }),
+        AUTHOR,
+      )
+      await repository.createRecurrencePlan(
+        saved.id,
+        plan({ outcome: 'draft', startsOn: REFERENCE }),
+        AUTHOR,
+      )
+      await repository.runDueRecurrences(REFERENCE)
+      let read = async () => leftDrafts(rule, await repository.listInvoicesForCustomer(saved.id))
+      return { read, repository }
+    }
+
+    it('says whether the draft was wanted or the address was missing', async () => {
+      let wanted = await (await leftBy({ outcome: 'draft' })).read()
+      let blocked = await (await leftBy({ outcome: 'issued' }, { city: '', zip: '' })).read()
+
+      assert.deepEqual(
+        [...wanted, ...blocked].map(({ isAddressMissing, isWanted }) => ({
+          isAddressMissing,
+          isWanted,
+        })),
+        [
+          { isAddressMissing: false, isWanted: true },
+          { isAddressMissing: true, isWanted: false },
+        ],
+      )
+    })
+
+    it('leaves out what was issued, by the rule or by a person', async () => {
+      assert.deepEqual(await (await leftBy({ outcome: 'issued' })).read(), [])
+
+      let { read, repository } = await leftBy({ outcome: 'draft' })
+      let [left] = await read()
+      await repository.issueInvoice(left!.invoice.id, EDITOR)
+      assert.deepEqual(await read(), [])
+    })
   })
 
   it('stores the plan against the customer, counting from zero', async () => {
