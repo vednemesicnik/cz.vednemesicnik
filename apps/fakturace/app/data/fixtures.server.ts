@@ -1,6 +1,7 @@
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
+
 import type { Customer } from '../domain/customer.ts'
 import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
-import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { today } from '../domain/dates.ts'
 import {
   createNumberLedger,

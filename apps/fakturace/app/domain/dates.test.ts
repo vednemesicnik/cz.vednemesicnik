@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { daysBetween, formatDate, dayOf, parseIsoDate, toCompactDate, today } from './dates.ts'
+import { dayOf, daysBetween, formatDate, parseIsoDate, toCompactDate, today } from './dates.ts'
 
 describe('parseIsoDate', () => {
   it('parses what <input type="date"> submits', () => {

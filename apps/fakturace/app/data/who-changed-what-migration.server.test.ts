@@ -3,7 +3,6 @@ import { type Database, rawSql } from 'remix/data-table'
 import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
 
-import { dayOf } from '../domain/dates.ts'
 import { runImport } from '../../scripts/import-invoices/run-import.ts'
 import {
   createDrive,
@@ -12,6 +11,7 @@ import {
   sheetCells,
   sheetsOf,
 } from '../../scripts/import-invoices/test-sheets.ts'
+import { dayOf } from '../domain/dates.ts'
 import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 import { createSeedState } from './fixtures.server.ts'
 import type { InvoiceRepository } from './invoice-repository.ts'
