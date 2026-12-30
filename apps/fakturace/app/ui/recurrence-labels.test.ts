@@ -43,6 +43,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     name: 'Vedení kroužku školních médií',
     orderNumber: '',
     outcome: 'issued',
+    owesFrom: null,
     paused: null,
     period: 'monthly',
     startsOn: day('2026-08-01'),

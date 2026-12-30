@@ -140,6 +140,11 @@ export type RecurrencePlan = {
    */
   orderNumber: string
   outcome: RecurrenceOutcome
+  /**
+   * The first day the plan owes an invoice for: when it was set up, switched on again or given
+   * another schedule. Null on a plan older than this record, which owes from `startsOn`.
+   */
+  owesFrom: Temporal.PlainDate | null
   /** Null while the plan is running. */
   paused: RecurrencePause | null
   period: RecurrencePeriod
@@ -183,6 +188,7 @@ export type RecurrencePlanDraft = Omit<
   | 'id'
   | 'issued'
   | 'lastIssuedOn'
+  | 'owesFrom'
   | 'paused'
   | 'updated'
   | 'waitingSince'
@@ -330,6 +336,22 @@ export function finalIssueOn(
   return null
 }
 
+type Schedule = Pick<RecurrencePlan, 'end' | 'period' | 'startsOn'>
+
+/** Whether both fire on the same days and end the same way. */
+export function isSameSchedule(left: Schedule, right: Schedule): boolean {
+  return (
+    left.period === right.period &&
+    left.startsOn.equals(right.startsOn) &&
+    endText(left.end) === endText(right.end)
+  )
+}
+
+function endText(end: RecurrenceEnd): string {
+  if (end.kind === 'after-count') return `${end.kind} ${end.count}`
+  return end.kind === 'on-date' ? `${end.kind} ${end.on.toString()}` : end.kind
+}
+
 /**
  * The scheduled date the plan owes an invoice for on `on`, or null when it owes none.
  *
@@ -340,13 +362,15 @@ export function finalIssueOn(
  *
  * ## The most recent missed date, never the backlog
  *
- * A plan switched off in April and switched back on in July owes **one** invoice, for
- * July. Working forward from the oldest outstanding date would post three, back-dated,
- * for months in which the association deliberately sent nothing — and "proč přestaly
- * chodit faktury" is a much better question to have to answer than "proč jich najednou
- * přišlo pět".
+ * A server that was off for three months owes **one** invoice, for the last of them. Working
+ * forward from the oldest outstanding date would post three, back-dated, and "proč přestaly chodit
+ * faktury" is a much better question to have to answer than "proč jich najednou přišlo pět".
  *
- * A paused plan owes nothing at all. That is the whole of what a pause does.
+ * ## Nothing from before somebody decided
+ *
+ * A plan set up, switched on or moved to other days today owes nothing for the days before today
+ * (`owesFrom`): every screen promises the next date to come, and an invoice dated three weeks back
+ * would spend a number on a month nobody asked it for. A paused plan owes nothing at all.
  */
 export function dueIssueDate(
   plan: RecurrencePlan,
@@ -364,6 +388,7 @@ export function dueIssueDate(
     let date = occurrence(plan, index)
     if (isBefore(on, date)) continue
     if (isBefore(date, plan.startsOn)) return null
+    if (plan.owesFrom !== null && isBefore(date, plan.owesFrom)) return null
     if (plan.lastIssuedOn !== null && !isBefore(plan.lastIssuedOn, date)) return null
     if (plan.end.kind === 'on-date' && isBefore(plan.end.on, date)) return null
 

@@ -172,6 +172,7 @@ export function previewPlan(
     name: saved?.name ?? '',
     orderNumber: saved?.orderNumber ?? '',
     outcome: saved?.outcome ?? 'issued',
+    owesFrom: saved?.owesFrom ?? null,
     paused: saved?.paused ?? null,
     updated: saved?.updated ?? null,
     waitingSince: null,

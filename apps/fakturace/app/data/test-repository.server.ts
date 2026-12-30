@@ -20,6 +20,9 @@ export const TEST_PERSON_NAME = 'Testovací editor'
 /** The first administrator, once `addTestAdministrator` made him one. */
 export const TEST_ADMINISTRATOR = 'marek@vednemesicnik.test'
 
+/** The day the tests of the store live on, before the start of `plan()`. */
+export const TEST_TODAY = Temporal.PlainDate.from('2026-07-28')
+
 /** Puts them into a database, once however many times it is asked. */
 export async function addTestPerson(database: Database): Promise<void> {
   if ((await database.findOne(people, { where: { id: TEST_PERSON_ID } })) !== null) return
@@ -63,7 +66,7 @@ export type TestRepository = InvoiceRepository & {
 
 function testRepositoryOver(database: Database): TestRepository {
   return {
-    ...createInvoiceRepository(database),
+    ...createInvoiceRepository(database, () => TEST_TODAY),
     saveSettings: (next) =>
       writeInTurn(database, (transaction) => storeSettings(transaction, next)),
   }

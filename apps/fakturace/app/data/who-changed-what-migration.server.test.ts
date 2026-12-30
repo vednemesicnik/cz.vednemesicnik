@@ -65,7 +65,9 @@ async function readBy(repository: InvoiceRepository): Promise<string> {
     repository.listCustomers(),
     repository.listRecurrencePlans(),
   ])
-  let rules = plans.map(({ created: _created, updated: _updated, ...rule }) => rule)
+  let rules = plans.map(
+    ({ created: _created, owesFrom: _owesFrom, updated: _updated, ...rule }) => rule,
+  )
   return JSON.stringify([invoices, customers, rules]).replaceAll(
     `{"name":null,"personId":"${TEST_PERSON_ID}"}`,
     `{"name":"${TEST_PERSON_NAME}","personId":null}`,

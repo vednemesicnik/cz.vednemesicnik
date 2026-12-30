@@ -93,7 +93,8 @@ _Opakování_ belongs to the customer, not to an invoice: it holds its own lines
 or when somebody switches it off). On the day it leaves an issued invoice, or a draft where somebody
 wants to read it first; with billing details missing it leaves a draft too. It never sends. Who
 set one up, changed it last, paused it or ended it is kept, with the day. After an outage it owes one invoice, the latest, and not the whole
-backlog.
+backlog. For the days before somebody set it up, switched it on again or gave it another schedule it owes
+nothing: the next invoice is the one the screen names.
 
 It issues under the person who signs for the association, and asks first whether they are still in one
 of the groups:

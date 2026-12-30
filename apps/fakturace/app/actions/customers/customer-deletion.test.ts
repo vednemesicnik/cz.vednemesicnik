@@ -25,6 +25,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     name: 'Předplatné periodik',
     orderNumber: '',
     outcome: 'issued',
+    owesFrom: null,
     paused: null,
     period: 'monthly',
     startsOn: day('2026-09-01'),

@@ -3,6 +3,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import type { CustomerId } from '../domain/customer.ts'
+import { today } from '../domain/dates.ts'
 import type { Invoice, Settings } from '../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../domain/invoice.ts'
 import type { Author, Person, PersonAuthor } from '../domain/person.ts'
@@ -142,12 +143,16 @@ async function findSigner(
   return signingPersonId === null ? null : findPerson(database, signingPersonId)
 }
 
-export function createRecurrenceStore(database: Database): RecurrenceStore {
+/** @param readToday The day a plan set up, changed or switched on now owes from. */
+export function createRecurrenceStore(
+  database: Database,
+  readToday: () => Temporal.PlainDate = today,
+): RecurrenceStore {
   return {
     createRecurrencePlan(id, draft, by) {
       return writeInTurn(database, async (transaction) => {
         await requireCustomer(transaction, id)
-        let plan = buildRecurrencePlan(id, newRowId(), draft, by)
+        let plan = buildRecurrencePlan(id, newRowId(), draft, by, readToday())
         await writePlan(transaction, plan)
         return plan
       })
@@ -220,7 +225,7 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
     },
 
     resumeRecurrence(id, by) {
-      return changePlan(database, id, (plan) => applyRecurrenceResume(plan, by))
+      return changePlan(database, id, (plan) => applyRecurrenceResume(plan, by, readToday()))
     },
 
     /* One transaction over the whole tick: it can spend several numbers in one pass. */
@@ -278,7 +283,9 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
     },
 
     updateRecurrencePlan(id, draft, by) {
-      return changePlan(database, id, (plan) => applyRecurrencePlanEdit(plan, draft, by))
+      return changePlan(database, id, (plan) =>
+        applyRecurrencePlanEdit(plan, draft, by, readToday()),
+      )
     },
   }
 }

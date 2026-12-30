@@ -49,7 +49,7 @@ import type {
   RecurrencePlan,
   RecurrencePlanDraft,
 } from '../domain/recurrence.ts'
-import { recurringItems } from '../domain/recurrence.ts'
+import { isSameSchedule, recurringItems } from '../domain/recurrence.ts'
 import { repositoryError } from './invoice-repository.ts'
 
 /**
@@ -857,12 +857,13 @@ export function applyRecurrenceSource(invoice: Invoice, plan: RecurrencePlan): I
   return { ...invoice, recurrenceId: plan.id }
 }
 
-/** A plan as it stands the moment it is switched on: running, and owing everything. */
+/** A plan as it stands the moment it is set up on `on`: running, and owing everything from then. */
 export function buildRecurrencePlan(
   customerId: CustomerId,
   id: RecurrenceId,
   draft: RecurrencePlanDraft,
   by: PersonAuthor,
+  on: Temporal.PlainDate,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
   let stamp = { at: now(), by }
@@ -877,6 +878,7 @@ export function buildRecurrencePlan(
     issued: 0,
     items: positionedPlanItems(draft),
     lastIssuedOn: null,
+    owesFrom: on,
     paused: null,
     updated: stamp,
     waitingSince: null,
@@ -889,19 +891,25 @@ export function buildRecurrencePlan(
  * The counters and the pause survive: raising a price is not a reason for "zbývá 9 z 12"
  * to start again at twelve, and it is certainly not a reason for a plan somebody
  * deliberately switched off to start sending invoices again.
+ *
+ * Another schedule counts from `on`, so moving the start or the end back issues nothing for the days
+ * gone by. An invoice that is due and waits for the signer's check stays owed.
  */
 export function applyRecurrencePlanEdit(
   plan: RecurrencePlan,
   draft: RecurrencePlanDraft,
   by: PersonAuthor,
+  on: Temporal.PlainDate,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
+  let isRescheduled = !isSameSchedule(plan, draft) && plan.waitingSince === null
 
   return {
     ...plan,
     ...draft,
     end: copiedEnd(draft.end),
     items: positionedPlanItems(draft),
+    owesFrom: isRescheduled ? on : plan.owesFrom,
     updated: { at: now(), by },
   }
 }
@@ -942,18 +950,22 @@ export function applyRecurrenceEnd(plan: RecurrencePlan, by: Author): Recurrence
 /**
  * Puts the plan back to work.
  *
- * Nothing is caught up: `dueIssueDate` reads the months of the pause as gone, not as a
- * backlog, so the next invoice is the next scheduled one. The pause goes with whoever made it, so
+ * Nothing is caught up: the plan owes from `on`, so the next invoice is the next scheduled one,
+ * never the one the pause swallowed. The pause goes with whoever made it, so
  * whoever ended it stands as the one who last changed the plan.
  */
-export function applyRecurrenceResume(plan: RecurrencePlan, by: PersonAuthor): RecurrencePlan {
+export function applyRecurrenceResume(
+  plan: RecurrencePlan,
+  by: PersonAuthor,
+  on: Temporal.PlainDate,
+): RecurrencePlan {
   // The whole point of the distinction the design draws: a pause is the reversible one.
   if (plan.ended !== null) {
     throw repositoryError('Ukončené opakování už nejde zapnout — založte nové.')
   }
   if (plan.paused === null) return plan
 
-  return { ...plan, paused: null, updated: { at: now(), by } }
+  return { ...plan, owesFrom: on, paused: null, updated: { at: now(), by } }
 }
 
 /** The plan after the scheduler has written the invoice for `on`. */
