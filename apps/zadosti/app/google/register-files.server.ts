@@ -1,7 +1,7 @@
+import type { GoogleAnswer, GoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import { recordIn, recordsIn, textIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 
 import type { ScanType } from '../domain/declaration-scan.ts'
-import type { RegisterAnswer, RegisterCall } from './register-call.server.ts'
 
 const FILES_ENDPOINT = 'https://www.googleapis.com/drive/v3/files'
 const UPLOAD_ENDPOINT = 'https://www.googleapis.com/upload/drive/v3/files'
@@ -25,13 +25,13 @@ export type FileStanding = 'binned' | 'missing' | 'stored'
 
 /** The folder of the members' signed declarations on the shared drive. */
 export type RegisterFiles = {
-  look(id: string, signal: AbortSignal): Promise<RegisterAnswer<FileStanding>>
+  look(id: string, signal: AbortSignal): Promise<GoogleAnswer<FileStanding>>
   /** An ID for a file that is not stored yet. */
-  newId(signal: AbortSignal): Promise<RegisterAnswer<string>>
+  newId(signal: AbortSignal): Promise<GoogleAnswer<string>>
   /** Stores the file under its ID; `taken` says that Drive refused the ID as a used one. */
-  store(file: RegisterFile, signal: AbortSignal): Promise<RegisterAnswer<'stored' | 'taken'>>
+  store(file: RegisterFile, signal: AbortSignal): Promise<GoogleAnswer<'stored' | 'taken'>>
   /** The year's folder, made when there is none; one a person made is used. */
-  yearFolder(year: number, signal: AbortSignal): Promise<RegisterAnswer<string>>
+  yearFolder(year: number, signal: AbortSignal): Promise<GoogleAnswer<string>>
 }
 
 /** Where a member's declaration opens, as the sheet links it. */
@@ -60,16 +60,16 @@ export function createRegisterFiles({
   call,
   folderId,
 }: {
-  call: RegisterCall
+  call: GoogleAsk
   folderId: string
 }): RegisterFiles {
   /* The year's first two declarations may be filed at once, and would make a folder each. */
-  let pendingFolders = new Map<number, Promise<RegisterAnswer<string>>>()
+  let pendingFolders = new Map<number, Promise<GoogleAnswer<string>>>()
 
   async function findOrMakeFolder(
     year: number,
     signal: AbortSignal,
-  ): Promise<RegisterAnswer<string>> {
+  ): Promise<GoogleAnswer<string>> {
     let listed = await call.ask('a look for a year’s folder', {
       signal,
       url: filesUrl(FILES_ENDPOINT, {

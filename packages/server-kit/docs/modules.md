@@ -371,7 +371,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `account-store.server.ts` — `createAccountStore(database, { area, key, reportError, table })`,
     the account and its encrypted refresh token as the one row of the app's table (its shape is in
     the module): never connected, connected or disconnected. `area` is the prefix of its log lines
-    and the area of its reports;
+    and the area of its reports. With a `changeField` a connection is a row of `settings_changes` under
+    that field, in the same transaction (Žádosti, Fakturace); a disconnection is never one, since
+    nobody did it;
   - `connection.ts` — `decideConnection()`, whether a return from Google may become the account:
     the expected address, every scope the app needs, a refresh token;
   - `account-address.ts` — `shortAccount()` and `accountDomain()`, the two parts of its address;
@@ -386,8 +388,12 @@ mechanism of your own; paths are relative to the package. The rules are in
     app's own callback and scopes, and the `AccountConsent` it shares with the fake;
   - `connect-steps.server.ts` — `startConnection()` and `finishConnection()`, what the two actions
     of Settings do between the app's own access check and its redirect;
+  - `connected-account.server.ts` — `createConnectedAccount()`, the store, the consent and the token of
+    an app with its account in the table `app_account`, from the app's variables, scopes and callback;
+    `withFakeApis()` adds the fakes of Google's APIs to the fake consent;
   - `connection-words.ts` — what is said around connecting the account: `connectHint()`,
-    `connectedToast()` and `refusalMessage()`, with the permission the app asks for;
+    `connectedToast()` and `refusalMessage()`, with the permission the app asks for, and
+    `accountBannerText()`, the banner's sentence with what does not work without it;
   - `account-card.ts` — `accountCard()`, the account as `AppAccountCard` of `packages/ui` draws it,
     from its state (`AccountView`) and what the app says of it (`AccountWords`);
   - `account-status.server.ts` — `loadAccountStatus(account, isShown)`, the account's state in the
@@ -405,7 +411,9 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one call to a Google API as the
   app's account, JSON or a file's raw bytes, which tells _not sent_ from _no answer_, gives the `Location` an
   upload goes to, and an app's own fault from a busy Google,
-  and `createLogFailure()`, which logs a failure without the address; `column-letters.ts` names a spreadsheet's column; `google-json.ts` reads an
+  and `createLogFailure()`, which logs a failure without the address; `google-ask.server.ts`: `createGoogleAsk()`, the same
+  call with an answer sorted for its caller: done, not connected, refused or unanswered; `sheet-cells.ts` writes a spreadsheet's cells: a text that is never a formula, a day and an
+  amount; `column-letters.ts` names a spreadsheet's column; `google-json.ts` reads an
   answer nobody typed. Which API and what its answers mean stay in each app.
 
 ## Tests, fakes and an app served alone

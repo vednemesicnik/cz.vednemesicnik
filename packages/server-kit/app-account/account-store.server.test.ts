@@ -3,8 +3,10 @@ import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { accountDatabase } from '../fixtures/account-database.ts'
+import { accountDatabase, createAccountTable } from '../fixtures/account-database.ts'
+import { addPerson, settingsChangesDatabase } from '../fixtures/settings-changes-database.ts'
 import { readRow, type RowReader } from '../row-reader.server.ts'
+import { createSettingsChangeStore } from '../settings-changes/settings-changes.server.ts'
 import { createAccountStore } from './account-store.server.ts'
 
 const AT = Temporal.Instant.from('2026-11-17T08:00:00Z')
@@ -132,5 +134,58 @@ describe('the app account store', () => {
     } finally {
       await app.close()
     }
+  })
+
+  describe('in an app that records the changes of its Settings', () => {
+    async function recordingApp() {
+      let app = await settingsChangesDatabase()
+      await createAccountTable(app.database)
+      await addPerson(app, 'marie', CONNECTION.by, 'Marie Součková')
+      let store = createAccountStore(app.database, { ...OPTIONS, changeField: 'app-account' })
+      return { app, changes: createSettingsChangeStore(app.database), store }
+    }
+
+    it('records who connected it, and again only after Google stopped accepting it', async () => {
+      let { app, changes, store } = await recordingApp()
+      try {
+        await store.connect(CONNECTION)
+        await store.connect({ ...CONNECTION, at: AT.add({ hours: 1 }) })
+        assert.deepEqual(
+          (await changes.all()).map(({ at, by, field, newValue, oldValue }) => ({
+            at,
+            by: by.name,
+            field,
+            newValue,
+            oldValue,
+          })),
+          [
+            {
+              at: AT,
+              by: 'Marie Součková',
+              field: 'app-account',
+              newValue: CONNECTION.email,
+              oldValue: null,
+            },
+          ],
+        )
+
+        await store.markDisconnected(AT.add({ hours: 2 }))
+        assert.equal((await changes.all()).length, 1)
+        await store.connect({ ...CONNECTION, at: AT.add({ hours: 3 }) })
+        assert.equal((await changes.all()).length, 2)
+      } finally {
+        await app.close()
+      }
+    })
+
+    it('connects nothing when the change cannot be recorded', async () => {
+      let { app, store } = await recordingApp()
+      try {
+        await assert.rejects(store.connect({ ...CONNECTION, by: 'jan@vednemesicnik.test' }))
+        assert.deepEqual(await store.state(), { status: 'not-connected' })
+      } finally {
+        await app.close()
+      }
+    })
   })
 })

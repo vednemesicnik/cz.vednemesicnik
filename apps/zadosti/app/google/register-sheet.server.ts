@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto'
+import type { GoogleAnswer, GoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import { recordIn, recordsIn } from '@vednemesicnik/server-kit/google/google-json.ts'
+import { SHEET_CELL_FIELDS } from '@vednemesicnik/server-kit/google/sheet-cells.ts'
 
-import type { RegisterAnswer, RegisterCall } from './register-call.server.ts'
 import { registerFileUrl } from './register-files.server.ts'
 import { FILE_COLUMN, REGISTER_COLUMNS, type RegisterEntry, registerRow } from './register-row.ts'
 
@@ -29,13 +30,13 @@ export type RegisterLayout = { header: readonly string[]; tabId: number }
  */
 export type RegisterSheet = {
   /** Whether a row carries the mark. */
-  hasRow(mark: number, signal: AbortSignal): Promise<RegisterAnswer<boolean>>
-  layout(signal: AbortSignal): Promise<RegisterAnswer<RegisterLayout>>
+  hasRow(mark: number, signal: AbortSignal): Promise<GoogleAnswer<boolean>>
+  layout(signal: AbortSignal): Promise<GoogleAnswer<RegisterLayout>>
   /** Links another file as the declaration in the row that carries the mark. */
   linkFile(
     row: { fileId: string; layout: RegisterLayout; mark: number },
     signal: AbortSignal,
-  ): Promise<RegisterAnswer<null>>
+  ): Promise<GoogleAnswer<null>>
   /**
    * Writes one row under the last one, with its mark, whole or not at all.
    *
@@ -44,7 +45,7 @@ export type RegisterSheet = {
   write(
     row: { entry: RegisterEntry; layout: RegisterLayout; mark: number },
     signal: AbortSignal,
-  ): Promise<RegisterAnswer<null>>
+  ): Promise<GoogleAnswer<null>>
 }
 
 /** A number for a row that is not written yet, which the sheet takes once only. */
@@ -61,7 +62,7 @@ export function createRegisterSheet({
   call,
   spreadsheetId,
 }: {
-  call: RegisterCall
+  call: GoogleAsk
   spreadsheetId: string
 }): RegisterSheet {
   let sheetUrl = (path: string) =>
@@ -71,7 +72,7 @@ export function createRegisterSheet({
   async function nextRow(
     { header }: RegisterLayout,
     signal: AbortSignal,
-  ): Promise<RegisterAnswer<number>> {
+  ): Promise<GoogleAnswer<number>> {
     let url = sheetUrl(`/values/${encodeURIComponent(`'${TAB}'`)}`)
     url.searchParams.set('fields', 'values')
     let answer = await call.ask('a look for the last row', { signal, url })
@@ -170,7 +171,7 @@ export function createRegisterSheet({
         { insertDimension: { inheritFromBefore: rowIndex > 1, range } },
         {
           updateCells: {
-            fields: 'userEnteredValue,userEnteredFormat.numberFormat',
+            fields: SHEET_CELL_FIELDS,
             rows: [{ values: registerRow(layout.header, entry) }],
             start: { columnIndex: 0, rowIndex, sheetId: layout.tabId },
           },

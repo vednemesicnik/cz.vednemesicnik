@@ -323,7 +323,7 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
 - **Settings is the administrator's alone**, 404 for anybody else. Only a group on
   `AUTHORIZED_DOMAIN` that the membership script knows is saved, asked again at every save; every
   change is kept in `settings_changes` with both groups, who made it and when, read at
-  `/settings/changes`, and nothing in the app deletes it.
+  `/settings/changes`, and nothing in the app deletes it. So is who connected the app's account.
   Without the membership script configured no group can be set, and the account requests stay the
   administrator's alone.
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the

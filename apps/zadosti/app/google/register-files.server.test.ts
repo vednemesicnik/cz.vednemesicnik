@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import { describe, it } from 'remix/test'
 
 import { createFakeRegister } from './fake-register.server.ts'
-import { createRegisterCall } from './register-call.server.ts'
 import { createRegisterFiles } from './register-files.server.ts'
 
 const SIGNAL = AbortSignal.timeout(5000)
@@ -17,7 +17,8 @@ const DECLARATION = {
 
 function register() {
   let fake = createFakeRegister()
-  let call = createRegisterCall({
+  let call = createGoogleAsk({
+    area: 'register',
     account: {
       fetch: fake.fetch,
       token: async () => ({

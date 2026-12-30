@@ -2,7 +2,12 @@ import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
 import type { ConnectionRefusal } from './connection.ts'
-import { connectedToast, connectHint, refusalMessage } from './connection-words.ts'
+import {
+  accountBannerText,
+  connectedToast,
+  connectHint,
+  refusalMessage,
+} from './connection-words.ts'
 
 const EXPECTED = 'publikace.app@vednemesicnik.test'
 const PERMISSION = 'pracovat se soubory na Disku'
@@ -14,6 +19,20 @@ describe('the words around connecting an app’s account (fxmhsx1r)', () => {
       'V\u00a0Googlu vyberte účet publikace.app@vednemesicnik.test a\u00a0povolte aplikaci pracovat se soubory na Disku.',
     )
     assert.equal(connectedToast(EXPECTED), 'Účet publikace.app@ je připojený.')
+  })
+
+  it('asks in the banner to connect the account, or to connect it again', () => {
+    let without = 'Bez něj nejde zakládat vydání.'
+    assert.deepEqual(
+      [
+        accountBannerText('not-connected', EXPECTED, without),
+        accountBannerText('disconnected', EXPECTED, without),
+      ],
+      [
+        'Připojte účet publikace.app@. Bez něj nejde zakládat vydání.',
+        'Znovu připojte účet publikace.app@. Bez něj nejde zakládat vydání.',
+      ],
+    )
   })
 
   it('says each refusal, and only that the account still is connected when it is', () => {

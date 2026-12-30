@@ -1,4 +1,7 @@
-import { type ConsentAnswers, createConnectedAccount } from './google/app-account.server.ts'
+import {
+  type ConsentAnswers,
+  createConnectedAccount,
+} from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import {
   databasePath,
@@ -14,14 +17,19 @@ import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.s
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { createScanFiles, type ScanFiles } from './data/scan-files.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
+import { APP_ACCOUNT_SCOPES } from './domain/app-account.ts'
 import type { RequestKind } from './domain/request-kinds.ts'
 import type { Roster } from './roster/roster.server.ts'
+import { ACCOUNT_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import {
   adminEmail,
+  appAccountEmail,
+  appOrigin,
   checkConfiguration,
   type Environment,
   isProduction,
+  tokenKey,
 } from './environment.server.ts'
 import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
@@ -30,6 +38,7 @@ import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
 import { errorWay } from './error-way.ts'
 import { createAppRouter } from './router.ts'
+import { routes } from './routes.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Zadosti = {
@@ -130,8 +139,15 @@ export async function createZadosti(
     await createAdministratorStore(database.database).reconcile(adminEmail(environment), now())
 
     let connectedAccount = createConnectedAccount(database.database, environment, {
+      callbackPath: routes.admin.settings.account.callback.href(),
+      changeField: ACCOUNT_FIELD,
+      expectedEmail: appAccountEmail(environment),
       fakeConsent: host.fakeConsent,
+      key: tokenKey(environment),
+      now,
+      origin: appOrigin(environment),
       reportError,
+      scopes: APP_ACCOUNT_SCOPES,
     })
 
     assets = await createAssets(environment)

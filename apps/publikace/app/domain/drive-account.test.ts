@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { accountWords, disconnectedBanner, notConnectedBanner } from './drive-account.ts'
+import { accountWords, disconnectedBanner } from './drive-account.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The tied text as typed: `tied` keeps one-letter words with the next one. */
@@ -16,11 +16,7 @@ describe('the words of 14g and 14c (fxmhsx1r)', () => {
     assert.equal(accountWords(true).permission, 'pracovat se soubory na Disku')
   })
 
-  it('names the account short in the banners', () => {
-    assert.equal(
-      notConnectedBanner(EXPECTED),
-      'Připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
-    )
+  it('names the account short in the banner', () => {
     assert.equal(
       disconnectedBanner(EXPECTED),
       'Znovu připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
