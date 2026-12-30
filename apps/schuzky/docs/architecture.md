@@ -326,7 +326,8 @@ the role was given orders Správci. The people, the administrators and the sweep
 `settings-changes/`), one for each value, kept for good; `app/domain/settings-fields.ts` names the
 fields. A calendar's value is its ID and its name in JSON, since two calendars may have one name; the
 picked one has the name it was picked under, the former one the name Google gave it last. A calendar
-renamed in Google is no change of Settings, and the page reads its later name from the next change.
+renamed in Google is no change of Settings, and the page reads its later name from the next change,
+the latest one's from the calendar Settings have now.
 The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings writes both, and a meeting invites
 no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
