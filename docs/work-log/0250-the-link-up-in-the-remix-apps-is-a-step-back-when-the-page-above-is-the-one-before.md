@@ -24,10 +24,11 @@ no real link.
 
 - A click on the link may be a traverse of the history. A form that asks about unsaved changes has
   to catch that too (#2067).
-- After a dialog on the lower page the page above opens at its top. When that turns out to bother
-  people, a trail like the web's is the way.
+- After a dialog on the lower page the page above opens at its top, and a list left with a filter or
+  on a later page opens bare where the link does not name them (Schůzky's past meetings, Publikace's
+  overview). When that turns out to bother people, a trail like the web's is the way.
 
 ## Turned down
 
-- **The web's trail.** It serves lists with a search, filters and pages, whose address the link has
-  to restore. The Remix apps' links up name the address themselves and miss only the place.
+- **The web's trail.** It restores the address of a list left with a filter or on a later page. Most
+  links up of the Remix apps name the whole address and miss only the place.

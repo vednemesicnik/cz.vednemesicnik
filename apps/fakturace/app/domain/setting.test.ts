@@ -46,7 +46,7 @@ describe('a value of the settings', () => {
       [ORGANIZATION['vat-note'], { vatNote: 'Jiná poznámka.' }],
       [
         INVOICING['bank-account'],
-        { accountNumber: '222/0000', iban: 'CZ33 0300 0000 0001 2345 6789' },
+        { accountNumber: '222/0000', iban: 'CZ00 0300 0000 0009 8765 4321' },
       ],
       [INVOICING['due-days'], { dueDays: '31' }],
       [INVOICING['footer'], { footer: 'Jiná patička.' }],
@@ -93,8 +93,8 @@ describe('what a value refuses', () => {
     for (let iban of ['', 'CZ123', 'SK3303000000000123456789']) {
       assert.deepEqual(refused(account, { iban }), ['iban'], iban)
     }
-    let changed = account.change({ iban: 'cz33 0300 0000 0001 2345 6789' }, STORED)
-    assert.equal(changed.supplier.iban, 'CZ3303000000000123456789')
+    let changed = account.change({ iban: 'cz00 0300 0000 0009 8765 4321' }, STORED)
+    assert.equal(changed.supplier.iban, 'CZ0003000000000987654321')
   })
 
   it('is a payment term that is no whole number of days', () => {
