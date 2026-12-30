@@ -181,8 +181,8 @@ describe('the app in a browser', () => {
   })
 })
 
-/** The section's own save button, found by the form it submits rather than by its word. */
-const SAVE_ORGANIZATION = 'button[form="settings-organization-form"][type="submit"]'
+/** The save button of _E‑maily_, found by the form it submits rather than by its word. */
+const SAVE_EMAIL = `form[action="${routes.settings.saveEmail.href()}"] button[type="submit"]`
 
 /**
  * Where the reader is left standing after an act that answers the screen they were on.
@@ -192,8 +192,8 @@ const SAVE_ORGANIZATION = 'button[form="settings-organization-form"][type="submi
  * the click's doing and happens with the attribute or without it. So the measurement only means
  * something when the control is on screen — which is also the only press a person can make.
  *
- * The viewport is made short rather than the page long: `/settings/organization` is 963px at
- * this width, and 320px of window is what turns it into a page with a position to lose.
+ * The viewport is made short rather than the page long: 320px of window is what turns
+ * `/settings/email` into a page with a position to lose.
  */
 describe('where an act leaves the reader', () => {
   /** Scrolls so that `selector` is just inside the top of the window, and answers the offset. */
@@ -229,10 +229,10 @@ describe('where an act leaves the reader', () => {
     let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
 
-    await page.goto(routes.settings.organization.href())
-    let offset = await scrollUnder(page, SAVE_ORGANIZATION)
+    await page.goto(routes.settings.email.href())
+    let offset = await scrollUnder(page, SAVE_EMAIL)
 
-    await settle(page, routes.settings.saveOrganization.href(), () => page.click(SAVE_ORGANIZATION))
+    await settle(page, routes.settings.saveEmail.href(), () => page.click(SAVE_EMAIL))
 
     assert.equal(await page.evaluate(() => window.scrollY), offset)
   })
@@ -242,8 +242,8 @@ describe('where an act leaves the reader', () => {
     let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
 
-    await page.goto(routes.settings.organization.href())
-    await scrollUnder(page, SAVE_ORGANIZATION)
+    await page.goto(routes.settings.email.href())
+    await scrollUnder(page, SAVE_EMAIL)
 
     await page.click(`a[href="${routes.customers.index.href()}"]`)
     await page.waitForURL((url) => url.pathname === routes.customers.index.href())
@@ -286,19 +286,19 @@ describe('a page change that fails', () => {
 
   it('says to look at the result when a write gets no answer', async (testContext) => {
     let page = await app.openPage(testContext)
-    await page.goto(routes.settings.organization.href())
+    await page.goto(routes.settings.email.href())
     await page.waitForLoadState('networkidle')
-    await page.route(`**${routes.settings.saveOrganization.href()}`, (route, request) =>
+    await page.route(`**${routes.settings.saveEmail.href()}`, (route, request) =>
       request.method() === 'POST' ? route.abort() : route.continue(),
     )
 
-    await page.click(SAVE_ORGANIZATION)
+    await page.click(SAVE_EMAIL)
 
     let failure = page.getByRole('alert')
     await failure.getByText(WRITE_FAILED).waitFor()
     assert.equal(
       await failure.getByRole('link', { name: OPEN_PAGE }).getAttribute('href'),
-      routes.settings.organization.href(),
+      routes.settings.email.href(),
     )
   })
 })

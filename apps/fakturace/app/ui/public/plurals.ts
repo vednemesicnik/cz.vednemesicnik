@@ -62,11 +62,11 @@ export function reminders(count: number): string {
   return `${count} upomínek`
 }
 
-/** "1 jednotka", "3 jednotky", "6 jednotek". */
-export function units(count: number): string {
-  if (count === 1) return '1 jednotka'
-  if (count >= 2 && count <= 4) return `${count} jednotky`
-  return `${count} jednotek`
+/** "1 měrná jednotka", "3 měrné jednotky", "6 měrných jednotek". */
+export function measuringUnits(count: number): string {
+  if (count === 1) return '1 měrná jednotka'
+  if (count >= 2 && count <= 4) return `${count} měrné jednotky`
+  return `${count} měrných jednotek`
 }
 
 /** "1 záznam", "3 záznamy", "8 záznamů". */

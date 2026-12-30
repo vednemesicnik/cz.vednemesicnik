@@ -319,7 +319,7 @@ export type RecurrencePageProps = {
    */
   source: Invoice | null
   today: Temporal.PlainDate
-  /** The MJ column's offer, from Nastavení → Číselníky. */
+  /** The MJ column's offer, from Nastavení → Měrné jednotky. */
   units: string[]
   /**
    * The form in the right-hand panel, or null when that panel is a record rather than a

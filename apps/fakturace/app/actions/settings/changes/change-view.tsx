@@ -16,6 +16,7 @@ import {
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { RemixNode } from 'remix/component'
 
+import { groupedIban } from '../../../domain/iban.ts'
 import {
   ACCOUNT_FIELD,
   recordedUnits,
@@ -98,11 +99,6 @@ const units: Word = ({ newValue, oldValue }) => {
 const account: Word = ({ newValue }) => ({
   line: <SettingsAccountLine email={newValue ?? ''} />,
 })
-
-/** By fours, as a bank writes it, so that a narrow line breaks between them. */
-function groupedIban(iban: string): string {
-  return iban.replace(/(.{4})(?=.)/g, '$1 ')
-}
 
 /** The sections of Settings in their order, and how a change of each field in them is worded. */
 const SECTIONS: readonly { fields: Partial<Record<SettingsFieldName, Word>>; title: string }[] = [

@@ -10,6 +10,9 @@ import { createRouter, type MiddlewareContext, type RequestContext } from 'remix
 import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
+import { loadFailingJobs } from '@vednemesicnik/server-kit/jobs/failing-jobs.server.ts'
+import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
+import type { JobRunStore } from '@vednemesicnik/server-kit/jobs/job-runs.server.ts'
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
 import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
@@ -31,7 +34,10 @@ import invoicesController from './actions/invoices/controller.tsx'
 import registryController from './actions/registry/controller.ts'
 import createAccessController from './actions/settings/access/controller.ts'
 import createAccountController from './actions/settings/account/controller.ts'
-import createSettingsController from './actions/settings/controller.tsx'
+import createSettingsController from './actions/settings/controller.ts'
+import createInvoicingController from './actions/settings/invoicing/controller.ts'
+import createJobsController from './actions/settings/jobs/controller.ts'
+import createOrganizationController from './actions/settings/organization/controller.ts'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import createSignaturesController from './actions/settings/signatures/controller.ts'
 import signatureController from './actions/signature/controller.ts'
@@ -47,7 +53,7 @@ import type { AskSignerStanding } from './auth/signer-standing.server.ts'
 import type { AccessGroupStore } from './data/access-groups.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { SignatureStore } from './data/signatures.server.ts'
-import { MAX_SIGNATURE_BYTES } from './domain/public/settings-form.ts'
+import { MAX_SIGNATURE_BYTES } from './domain/public/signature-upload.ts'
 import {
   appOrigin,
   authorizedDomain,
@@ -55,6 +61,8 @@ import {
   googleCredentials,
 } from './environment.server.ts'
 import type { GasServices } from './gas/services.server.ts'
+import type { JobKey } from './jobs/jobs.ts'
+import { watchedJobs } from './jobs/watched-jobs.server.ts'
 import { isAdministrator, loadEditor, refusedForm } from './middleware/auth.server.ts'
 import { loadDocuments } from './middleware/documents.server.ts'
 import { takeFailedDownload } from './middleware/failed-download.server.ts'
@@ -79,6 +87,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof session>,
     ReturnType<typeof loadEditor>,
     ReturnType<typeof loadAccountStatus>,
+    ReturnType<typeof loadFailingJobs>,
     ReturnType<typeof loadOrigin>,
     ReturnType<typeof loadRepository>,
     ReturnType<typeof loadDocuments>,
@@ -115,9 +124,13 @@ export type AppDependencies = {
   fakeGoogle?: FakeGoogle
   /** What the membership service answered lately, asked on every request. */
   groupAnswers: GroupAnswers
+  jobRunner: JobRunner<JobKey>
+  jobRuns: JobRunStore
   registry: Registry
   repository: InvoiceRepository
   services: GasServices
+  /** The accountant's sheet; `null` while the deployment names none. */
+  sheetHref: string | null
   signatures: SignatureStore
 }
 
@@ -130,6 +143,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     assets,
     database,
     environment,
+    jobRuns,
     repository,
     services,
   } = dependencies
@@ -161,7 +175,9 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `session()` before `loadEditor()`, which resolves identity out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadEditor()` before `csrf()`, so a refused form can tell a lost sign-in apart, and before
-     *     `loadAccountStatus()`, which tells an administrator alone.
+     *     `loadAccountStatus()`, which tells an administrator alone,
+     *   - `loadFailingJobs()` under it, since a job that waits for the account is told by the
+     *     account's banner.
      *
      * The signature upload is the only file this app accepts, so its 500 kB cap is
      * enforced at the parser rather than after the bytes are already in memory. The
@@ -187,6 +203,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
       loadAccountStatus(account, isAdministrator),
+      loadFailingJobs(jobRuns, { now: () => Temporal.Now.instant(), watchedBy: watchedJobs }),
       loadOrigin(origin),
       loadRepository(repository),
       loadDocuments(services.pdf),
@@ -230,19 +247,22 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.customers, customersController)
   router.map(routes.registry, registryController)
   let settingsChanges = createSettingsChangeStore(database)
+  let renderSettings = createRenderSettings({
+    accessGroups,
+    account,
+    administrators,
+    domain,
+    jobRuns,
+    settingsChanges,
+    sheetHref: dependencies.sheetHref,
+  })
   let settingsDependencies = {
     accessGroups,
     administrators,
     askSignerStanding: dependencies.askSignerStanding,
     checkMembership: dependencies.checkMembership,
     domain,
-    renderSettings: createRenderSettings({
-      accessGroups,
-      account,
-      administrators,
-      domain,
-      settingsChanges,
-    }),
+    renderSettings,
     settingsChanges,
   }
   router.map(routes.settings, createSettingsController(settingsDependencies))
@@ -251,6 +271,12 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.settings.account,
     createAccountController({ account, accountConsent: dependencies.accountConsent }),
   )
+  router.map(
+    routes.settings.jobs,
+    createJobsController({ jobRunner: dependencies.jobRunner, jobRuns }),
+  )
+  router.map(routes.settings.organization, createOrganizationController(renderSettings))
+  router.map(routes.settings.invoicing, createInvoicingController(renderSettings))
   router.map(routes.settings.signatures, createSignaturesController(settingsDependencies))
   router.map(routes.signature, signatureController)
 

@@ -19,8 +19,7 @@ import { fileURLToPath } from 'node:url'
  * reason rather than for being a property that exists:
  *
  *   - `method`, `enctype` — `@remix-run/component` reads both to build the submission.
- *   - `action` — the islands that submit by hand read it (`preference-island`,
- *     `internal-note-island`).
+ *   - `action` — an island that submits by hand reads it (`internal-note-island`).
  *   - `elements`, `requestSubmit`, `submit`, `reset`, `addEventListener`,
  *     `removeEventListener` — the plumbing the runtime and those islands call on a form.
  *

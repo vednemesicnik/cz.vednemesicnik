@@ -108,9 +108,10 @@ reminder is written the same way, always by a person: none goes by itself. How m
 
 Open to administrators alone. One page with a section for each topic, as in the other Remix apps:
 access (the Google groups whose members get in, and the administrators); signatures; the organisation; invoicing
-(the account, the term, the footer, the QR code); the texts of the e-mails; the lists (subjects and
-units); the app's Google account; the accountant's spreadsheet; and the background jobs. A long topic is a section with a sentence
-on its state and a link to its own page: the texts of the e-mails, the lists and the jobs.
+(the account, the term, the footer, the QR code); the texts of the e-mails; the units; the accountant's
+spreadsheet; the app's Google account with the mailbox the e-mails leave from; and the background jobs.
+A value has a row and is changed in a dialog over the page. A long topic is a section with a sentence
+on its state and a link to its own page: the texts of the e-mails, the units and the jobs.
 
 Nobody can remove themselves or the last administrator. The last group can go, and then nobody works
 with invoices until another is added. An administrator who is in no group is told so on the page.
@@ -133,9 +134,16 @@ What a person sets for themselves is not here: their signature and the word prin
 _Váš podpis_, a page of its own that the panel leads to from under the name. The app is light or
 dark as the person's device is, until the apps share one switch (#1976).
 
-The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
-and signatures stand on it, then a signpost to four pages under it, the app's account and the changes, without the list of subjects, the accountant's
-spreadsheet and the jobs.
+The units are what an item of an invoice may be counted in, a row each. The one taken off the list stays
+on the invoices that have it. A list of what is invoiced, with its prices, is not there (#2076).
+
+_Tabulka pro účetní_ leads to the spreadsheet and says when it was last written without a fault.
+
+_Úlohy na pozadí_ show when each job runs, how its runs of the last 30 days ended and who started one by
+hand. **Only an administrator starts one**, since _Opakované faktury_ issues real invoices. When a job
+fails twice in a row or stops reporting, a strip over every administrator's page says what may be wrong
+because of it. _Tabulka pro účetní_ is left out of it while the app's account is not connected, since the
+strip about the account says the same.
 
 ## Decisions
 

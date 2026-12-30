@@ -37,7 +37,7 @@ describe('uploading a signature', () => {
 
       await page.getByRole('button', { name: 'Nahrát' }).click()
 
-      let stored = page.getByAltText('Nahraný podpis')
+      let stored = page.getByAltText('Uložený podpis')
       await stored.waitFor({ timeout: 5000 })
       assert.match((await stored.getAttribute('src')) ?? '', /^\/signature\//, attempt)
       assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 0, attempt)
@@ -68,10 +68,10 @@ describe('uploading a signature', () => {
     let page = await app.openPage(testContext)
     await page.goto(routes.signature.index.href())
     await page.waitForLoadState('networkidle')
-    if ((await page.getByAltText('Nahraný podpis').count()) === 0) {
+    if ((await page.getByAltText('Uložený podpis').count()) === 0) {
       await page.locator('input[type=file]').setInputFiles(CHOSEN)
       await page.getByRole('button', { name: 'Nahrát' }).click()
-      await page.getByAltText('Nahraný podpis').waitFor({ timeout: 5000 })
+      await page.getByAltText('Uložený podpis').waitFor({ timeout: 5000 })
     }
 
     let refusal = page.getByRole('alert').filter({ hasText: 'PNG' })
@@ -81,7 +81,7 @@ describe('uploading a signature', () => {
     await refusal.waitFor({ timeout: 5000 })
 
     await page.getByRole('button', { name: 'Odebrat' }).click()
-    await page.getByAltText('Nahraný podpis').waitFor({ state: 'detached', timeout: 5000 })
+    await page.getByAltText('Uložený podpis').waitFor({ state: 'detached', timeout: 5000 })
     assert.equal(await refusal.count(), 0)
   })
 })

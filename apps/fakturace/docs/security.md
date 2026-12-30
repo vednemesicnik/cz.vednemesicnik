@@ -131,13 +131,17 @@ account, the invoicing, the texts of the e-mails, the units, who signs, somebody
 removed, the administrators, the groups and the app's Google account when it is connected. An administrator reads it at `/settings/changes`, and nobody
 can take a row off it. A person's own signature is not a setting and is not recorded there.
 
+**Only an administrator starts a background job by hand**, since one of them issues real invoices, and
+`job_starts` keeps who did.
+
 ### What an editor sends and what leaves
 
 - **CSRF**: `Sec-Fetch-Site` or `Origin` against `APP_ORIGIN`, and a token in the session, on every form
   and on what the islands post.
 - **Everything typed is text**: rendered through JSX into the page, the document and the e-mail.
 - **The only file taken is a signature**: one PNG of 500 kB at most, judged by its first bytes and cut
-  off while it is read. It is served to somebody signed in only.
+  off while it is read. It is served to members only, and a browser asks for it anew every time
+  (`no-cache` with an `ETag`), so on a shared computer nobody sees it after its person signed out.
 - **The calls to Apps Script are signed**: `HMAC-SHA256(secret, timestamp.payload)`, with a secret for
   each script and only the Google scope that script needs. One leaked secret does not open the others:
   the script that files the documents cannot send, and the one that sends cannot read the mailbox. The

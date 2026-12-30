@@ -23,5 +23,8 @@ export const ACCOUNT_WORDS: AccountWords = {
   },
 }
 
+/** What the card of the mailbox the e-mails leave from says. */
+export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí faktury a upomínky pod jménem spolku. Skript v ní hledá zprávy o nedoručení, podle kterých faktura dostane štítek Nedoručeno. Aplikace se ke schránce nepřihlašuje.`
+
 /** What the banner says does not work until the account is connected. */
 export const WITHOUT_ACCOUNT = tied`Bez něj se tabulka pro účetní neaktualizuje.`

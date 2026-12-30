@@ -8,8 +8,9 @@ import { routes } from '../../routes.ts'
  * The bytes of a signature, for the `<img>` on _Váš podpis_ and on the preview of an invoice.
  *
  * Addressed by content and not by person, because the preview shows the signature frozen onto the
- * document by whoever issued it. Private, since no shared cache has any business holding a person's
- * hand, and immutable, since the key is the content.
+ * document by whoever issued it. A browser may keep it only to ask again every time, so that on a
+ * shared computer nobody sees it after its person signed out; the key is the content, so the answer
+ * is then one without the bytes.
  */
 export const showSignatureImage = createAction(routes.signature.image, {
   middleware: [requireMember()],
@@ -23,9 +24,14 @@ export const showSignatureImage = createAction(routes.signature.image, {
       })
     }
 
+    let caching = { 'Cache-Control': 'private, no-cache', ETag: `"${context.params.key}"` }
+    if (context.request.headers.get('If-None-Match')?.includes(caching.ETag) === true) {
+      return new Response(null, { headers: caching, status: 304 })
+    }
+
     return new Response(bytes as BufferSource, {
       headers: {
-        'Cache-Control': 'private, max-age=31536000, immutable',
+        ...caching,
         'Content-Length': String(bytes.byteLength),
         'Content-Type': 'image/png',
       },
