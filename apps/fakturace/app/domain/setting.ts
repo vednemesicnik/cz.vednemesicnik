@@ -1,8 +1,10 @@
 import { keptText } from '@vednemesicnik/ui/public/kept-text.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { EMAIL_REFUSED } from './email-refused.ts'
 import { groupedIban, isCzechIban, plainIban } from './iban.ts'
 import type { Settings } from './invoice.ts'
+import { PAYMENT_TERM_REFUSED, readPaymentTerm } from './payment-term.ts'
 import { isEmailLike } from './public/email-address.ts'
 import { isWellFormedIco } from './public/registry.ts'
 
@@ -108,7 +110,7 @@ export const ORGANIZATION: Readonly<Record<string, Setting>> = {
       supplier: { ...stored.supplier, email, web },
     }),
     errorsOf: ({ email = '' }) =>
-      email === '' || isEmailLike(email) ? {} : { email: tied`Zadejte celou e‑mailovou adresu.` },
+      email === '' || isEmailLike(email) ? {} : { email: EMAIL_REFUSED },
     fields: [
       { kind: 'text', label: 'Web', name: 'web' },
       { kind: 'text', label: 'E‑mail', name: 'email', type: 'email' },
@@ -159,9 +161,7 @@ export const INVOICING: Readonly<Record<string, Setting>> = {
       invoice: { ...stored.invoice, dueDays: Number(dueDays) },
     }),
     errorsOf: ({ dueDays }) =>
-      Number.isInteger(Number(dueDays)) && Number(dueDays) >= 1
-        ? {}
-        : { dueDays: tied`Zadejte celý počet dní, nejméně 1.` },
+      readPaymentTerm(dueDays ?? '') === null ? { dueDays: PAYMENT_TERM_REFUSED } : {},
     fields: [
       {
         hint: tied`U nových faktur se předvyplní tato splatnost, pokud odběratel nemá vlastní. Na každé faktuře ji můžete změnit.`,

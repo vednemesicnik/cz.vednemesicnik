@@ -2,22 +2,13 @@ import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
-import type { InvoiceRepository } from '../../data/invoice-repository.ts'
-import {
-  emptyCustomerFormValues,
-  noCustomerErrors,
-  readCustomerForm,
-  toCustomerFormValues,
-  validateCustomerForm,
-} from '../../domain/customer-form.ts'
-import type { Customer, CustomerId, CustomerSummary } from '../../domain/customer.ts'
-import { averageDaysToPay, hasIco, summariseCustomer } from '../../domain/customer.ts'
-import { today } from '../../domain/dates.ts'
-import type { Invoice } from '../../domain/invoice.ts'
-import { isOverdue } from '../../domain/invoice.ts'
-import { authorOf } from '../../domain/person.ts'
-import { formatAmountWithCurrency } from '../../domain/public/money.ts'
-import type { RecurrenceFormValues } from '../../domain/recurrence-form.ts'
+import type { InvoiceRepository } from '../../../data/invoice-repository.ts'
+import type { Customer, CustomerId } from '../../../domain/customer.ts'
+import { today } from '../../../domain/dates.ts'
+import type { Invoice } from '../../../domain/invoice.ts'
+import { authorOf } from '../../../domain/person.ts'
+import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
+import type { RecurrenceFormValues } from '../../../domain/recurrence-form.ts'
 import {
   createEmptyRecurrenceItem,
   emptyRecurrenceFormValues,
@@ -27,37 +18,18 @@ import {
   recurrenceSources,
   toRecurrenceFormValues,
   validateRecurrenceForm,
-} from '../../domain/recurrence-form.ts'
-import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { requireMember } from '../../middleware/member.server.tsx'
-import { Repository } from '../../middleware/repository.server.ts'
-import { routes } from '../../routes.ts'
-import { QuestionPage } from '../../ui/question-page/component.tsx'
-import { CustomerDetailPage } from './customer-detail.tsx'
-import { CustomerDetailsPage, deleteQuestion } from './customer-details.tsx'
-import { CustomerFormPage } from './customer-form.tsx'
-import type { CustomerFilter } from './customer-list.tsx'
-import { CustomerListPage } from './customer-list.tsx'
+} from '../../../domain/recurrence-form.ts'
+import type { RecurrencePlan } from '../../../domain/recurrence.ts'
+import { requireMember } from '../../../middleware/member.server.tsx'
+import { Repository } from '../../../middleware/repository.server.ts'
+import { routes } from '../../../routes.ts'
+import { includesLoosely } from '../../loose-search.ts'
+import { customerNotFound } from '../customer-not-found.ts'
 import { RecurrencePage } from './recurrence-page.tsx'
 import { RecurrenceStartPage } from './recurrence-start-page.tsx'
 
-/**
- * The customers section.
- *
- * Reads go through the summaries the repository builds, because every figure on the
- * list spans a customer's whole invoice history and computing them here would mean
- * pulling the entire table into memory on every page view.
- */
-
-function notFound(): Response {
-  return new Response('Odběratel neexistuje.', {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-    status: 404,
-  })
-}
-
 function toRule(id: string, planId: string): Response {
-  return redirect(routes.customers.recurrenceRule.href({ id, planId }), 303)
+  return redirect(routes.customers.recurrence.rule.href({ id, planId }), 303)
 }
 
 const REMOVE_ITEM_PREFIX = 'remove-item:'
@@ -184,106 +156,10 @@ function invoiceMatches(invoice: Invoice, query: string): boolean {
   )
 }
 
-function readFilter(value: string | null): CustomerFilter {
-  return value === 'owing' || value === 'with-ico' || value === 'without-ico' ? value : 'all'
-}
-
-/** Case- and accent-insensitive substring search — "prikladov" finds "Příkladov". */
-const SEARCH_COLLATOR = new Intl.Collator('cs', { sensitivity: 'base', usage: 'search' })
-
-function includesLoosely(haystack: string, needle: string): boolean {
-  let length = needle.length
-  for (let start = 0; start + length <= haystack.length; start += 1) {
-    if (SEARCH_COLLATOR.compare(haystack.slice(start, start + length), needle) === 0) return true
-  }
-
-  return false
-}
-
-function matchesQuery(summary: CustomerSummary, query: string): boolean {
-  if (query === '') return true
-
-  let { customer } = summary
-  return (
-    includesLoosely(customer.name, query) ||
-    includesLoosely(customer.identificationNumber, query) ||
-    includesLoosely(customer.email, query)
-  )
-}
-
-function matchesFilter(summary: CustomerSummary, filter: CustomerFilter): boolean {
-  if (filter === 'owing') return summary.outstanding > 0
-  if (filter === 'with-ico') return hasIco(summary.customer)
-  if (filter === 'without-ico') return !hasIco(summary.customer)
-  return true
-}
-
-export default createController(routes.customers, {
+/** _Opakování_, the standing orders of one customer (`1f`–`1k`). */
+export default createController(routes.customers.recurrence, {
   middleware: [requireMember()],
   actions: {
-    async archive(context) {
-      let repository = context.get(Repository)
-      let customer = await repository.getCustomer(context.params.id)
-      if (customer === null) return notFound()
-
-      // A customer with invoices is never deleted — the documents have to stay
-      // findable — so archiving is the only way to get one out of the pickers.
-      await repository.setCustomerArchived(
-        customer.id,
-        context.formData.get('archived') === 'true',
-        authorOf(context.auth.identity),
-      )
-
-      // Archiving is offered from the edit page and from Údaje, and both are about the
-      // record rather than about a tab — so the reading of it is where this lands.
-      return redirect(routes.customers.details.href({ id: customer.id }), 303)
-    },
-
-    async create(context) {
-      let repository = context.get(Repository)
-      let values = readCustomerForm(context.formData)
-      let result = validateCustomerForm(values)
-
-      if (!result.ok) {
-        return context.render(
-          <CustomerFormPage
-            editor={context.auth.identity}
-            errors={result.errors}
-            today={today()}
-            values={values}
-          />,
-          { status: 400 },
-        )
-      }
-
-      let customer = await repository.createCustomer(result.draft, authorOf(context.auth.identity))
-      return redirect(routes.customers.detail.href({ id: customer.id }), 303)
-    },
-
-    async detail(context) {
-      let repository = context.get(Repository)
-      let customer = await repository.getCustomer(context.params.id)
-      if (customer === null) return notFound()
-
-      let reference = today()
-      let [invoices, plans] = await Promise.all([
-        repository.listInvoicesForCustomer(customer.id),
-        repository.listCustomerRecurrencePlans(customer.id),
-      ])
-
-      return context.render(
-        <CustomerDetailPage
-          averageDaysToPay={averageDaysToPay(invoices)}
-          customer={customer}
-          editor={context.auth.identity}
-          invoices={invoices}
-          plans={plans}
-          summary={summariseCustomer(customer, invoices, reference.year, reference)}
-          today={reference}
-        />,
-      )
-    },
-
     /*
      * The recurrence tab. `rule` is optional: with none the first plan is shown, which is
      * what "open the section" should mean when a customer has one rule and no notion of
@@ -293,10 +169,10 @@ export default createController(routes.customers, {
      * state of this tab *is* the chooser, rather than a page whose only content is a button
      * leading to one.
      */
-    async recurrence(context) {
+    async index(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
 
       if (page.plans.length === 0 && !page.customer.archived) {
         return context.render(
@@ -330,14 +206,14 @@ export default createController(routes.customers, {
       )
     },
 
-    async recurrenceRule(context) {
+    async rule(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
 
       let selected = page.plans.find((plan) => plan.id === context.params.planId)
       if (selected === undefined) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
 
       return context.render(
@@ -357,12 +233,12 @@ export default createController(routes.customers, {
     },
 
     /** The question — `1f`. Reached from "Nové opakování" beside the panel of rules. */
-    async recurrenceNew(context) {
+    async new(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
       if (page.customer.archived) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
 
       return context.render(
@@ -379,12 +255,12 @@ export default createController(routes.customers, {
     },
 
     /** The same question with the picker open over it — `1g`. */
-    async recurrencePick(context) {
+    async pick(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
       if (page.customer.archived) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
 
       let query = (context.url.searchParams.get('q') ?? '').trim()
@@ -408,12 +284,12 @@ export default createController(routes.customers, {
      * panel's list; the page puts it there itself, tagged "neuloženo", which `1h` insists on
      * in three places so that nobody leaves believing the invoices have started.
      */
-    async recurrenceBlank(context) {
+    async blank(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
       if (page.customer.archived) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
 
       return context.render(
@@ -439,17 +315,17 @@ export default createController(routes.customers, {
      * be one of this customer's and one a rule may stand on; anything else and the address
      * is answering a question about a document that was never on offer.
      */
-    async recurrenceFromInvoice(context) {
+    async fromInvoice(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
       if (page.customer.archived) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
 
       let source = await findSource(repository, page.customer.id, context.params.invoiceId)
       if (source === null) {
-        return redirect(routes.customers.recurrenceNew.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.new.href({ id: page.customer.id }), 303)
       }
 
       return context.render(
@@ -468,12 +344,12 @@ export default createController(routes.customers, {
       )
     },
 
-    async recurrenceCreate(context) {
+    async create(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
       if (page.customer.archived) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
 
       // Which of the two shapes the press came from, so a refused save comes back as the
@@ -532,14 +408,14 @@ export default createController(routes.customers, {
       return toRule(page.customer.id, plan.id)
     },
 
-    async recurrenceUpdate(context) {
+    async update(context) {
       let repository = context.get(Repository)
       let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
+      if (page === null) return customerNotFound()
 
       let selected = page.plans.find((plan) => plan.id === context.params.planId)
       if (selected === undefined) {
-        return redirect(routes.customers.recurrence.href({ id: page.customer.id }), 303)
+        return redirect(routes.customers.recurrence.index.href({ id: page.customer.id }), 303)
       }
       // The panel is a record rather than a form in these two cases, so there is no save
       // to honour — and a hand-made POST must not get one either.
@@ -600,202 +476,32 @@ export default createController(routes.customers, {
      * side; this is the door the button knocks on, and it sends the caller back to the tab
      * because the address they were on has just stopped existing.
      */
-    async recurrenceDelete(context) {
+    async delete(context) {
       let repository = context.get(Repository)
       await repository.deleteRecurrencePlan(context.params.planId)
 
-      return redirect(routes.customers.recurrence.href({ id: context.params.id }), 303)
+      return redirect(routes.customers.recurrence.index.href({ id: context.params.id }), 303)
     },
 
-    async recurrencePause(context) {
+    async pause(context) {
       let repository = context.get(Repository)
       await repository.pauseRecurrence(context.params.planId, authorOf(context.auth.identity))
 
       return toRule(context.params.id, context.params.planId)
     },
 
-    async recurrenceResume(context) {
+    async resume(context) {
       let repository = context.get(Repository)
       await repository.resumeRecurrence(context.params.planId, authorOf(context.auth.identity))
 
       return toRule(context.params.id, context.params.planId)
     },
 
-    async recurrenceEnd(context) {
+    async end(context) {
       let repository = context.get(Repository)
       await repository.endRecurrence(context.params.planId, authorOf(context.auth.identity))
 
       return toRule(context.params.id, context.params.planId)
-    },
-
-    /** The record as it reads — `1l`. The tab strip's Údaje lands here. */
-    async details(context) {
-      let repository = context.get(Repository)
-      let page = await loadRecurrence(context, repository)
-      if (page === null) return notFound()
-
-      return context.render(
-        <CustomerDetailsPage
-          customer={page.customer}
-          editor={context.auth.identity}
-          personNames={page.personNames}
-          plans={page.plans}
-        />,
-      )
-    },
-
-    /**
-     * The question *Smazat* asks, at the address its answer posts to.
-     *
-     * `10a` (90 Adresy a routování) gives the act its own path, and this is the page a browser
-     * running no script reaches there. Three of the four answers refuse, so the trail's last
-     * crumb is the act and not the outcome — *Odběratelé / Jméno / Smazat*.
-     */
-    async askDelete(context) {
-      let repository = context.get(Repository)
-      let customer = await repository.getCustomer(context.params.id)
-      if (customer === null) return notFound()
-
-      let reference = today()
-      let [plans, invoices] = await Promise.all([
-        repository.listCustomerRecurrencePlans(customer.id),
-        repository.listInvoicesForCustomer(customer.id),
-      ])
-      let summary = summariseCustomer(customer, invoices, reference.year, reference)
-      let details = routes.customers.details.href({ id: customer.id })
-
-      return context.render(
-        <QuestionPage
-          breadcrumbs={[
-            { href: routes.customers.index.href(), label: 'Odběratelé' },
-            { href: details, label: customer.name },
-            { label: 'Smazat' },
-          ]}
-          closeHref={details}
-          editor={context.auth.identity}
-          question={deleteQuestion({
-            customer,
-            invoiceCount: invoices.length,
-            outstanding: summary.outstanding,
-            overdueCount: invoices.filter((invoice) => isOverdue(invoice, reference)).length,
-            plans,
-            today: reference,
-          })}
-          section="customers"
-        />,
-      )
-    },
-
-    /*
-     * Only ever a customer nobody billed. The repository refuses the rest from its own
-     * side, so a stale screen or a hand-made POST gets the same answer as the button does.
-     */
-    async delete(context) {
-      let repository = context.get(Repository)
-      await repository.deleteCustomer(context.params.id)
-
-      return redirect(routes.customers.index.href(), 303)
-    },
-
-    async edit(context) {
-      let repository = context.get(Repository)
-      let customer = await repository.getCustomer(context.params.id)
-      if (customer === null) return notFound()
-
-      let reference = today()
-      let [invoices, plans] = await Promise.all([
-        repository.listInvoicesForCustomer(customer.id),
-        repository.listCustomerRecurrencePlans(customer.id),
-      ])
-
-      return context.render(
-        <CustomerFormPage
-          customer={customer}
-          editor={context.auth.identity}
-          errors={noCustomerErrors()}
-          plans={plans}
-          summary={summariseCustomer(customer, invoices, reference.year, reference)}
-          today={today()}
-          values={toCustomerFormValues(customer)}
-        />,
-      )
-    },
-
-    async index(context) {
-      let repository = context.get(Repository)
-      let reference = today()
-
-      let all = await repository.listCustomerSummaries(reference.year, reference)
-
-      let filter = readFilter(context.url.searchParams.get('filter'))
-      let query = (context.url.searchParams.get('q') ?? '').trim()
-
-      let summaries = all.filter(
-        (summary) => matchesFilter(summary, filter) && matchesQuery(summary, query),
-      )
-
-      // Totals span everyone, not what the filter left behind — they are the state
-      // of the association's receivables and must not move when someone searches.
-      return context.render(
-        <CustomerListPage
-          editor={context.auth.identity}
-          filter={filter}
-          query={query}
-          summaries={summaries}
-          totalInvoiceCount={all.reduce((sum, summary) => sum + summary.invoiceCount, 0)}
-          totalInvoiced={all.reduce((sum, summary) => sum + (summary.invoicedThisYear ?? 0), 0)}
-          totalOutstanding={all.reduce((sum, summary) => sum + summary.outstanding, 0)}
-          totalOwing={all.filter((summary) => summary.outstanding > 0).length}
-          totalRecords={all.length}
-          year={reference.year}
-        />,
-      )
-    },
-
-    new(context) {
-      return context.render(
-        <CustomerFormPage
-          editor={context.auth.identity}
-          errors={noCustomerErrors()}
-          today={today()}
-          values={emptyCustomerFormValues()}
-        />,
-      )
-    },
-
-    async update(context) {
-      let repository = context.get(Repository)
-      let customer = await repository.getCustomer(context.params.id)
-      if (customer === null) return notFound()
-
-      let values = readCustomerForm(context.formData)
-      let result = validateCustomerForm(values)
-
-      if (!result.ok) {
-        let reference = today()
-        let [invoices, plans] = await Promise.all([
-          repository.listInvoicesForCustomer(customer.id),
-          repository.listCustomerRecurrencePlans(customer.id),
-        ])
-
-        return context.render(
-          <CustomerFormPage
-            customer={customer}
-            editor={context.auth.identity}
-            errors={result.errors}
-            plans={plans}
-            summary={summariseCustomer(customer, invoices, reference.year, reference)}
-            today={today()}
-            values={values}
-          />,
-          { status: 400 },
-        )
-      }
-
-      await repository.updateCustomer(customer.id, result.draft, authorOf(context.auth.identity))
-      // Back to the reading, not to the overview: `1m` is reached from `1l` and returns
-      // there, so the change lands in front of the person who made it.
-      return redirect(routes.customers.details.href({ id: customer.id }), 303)
     },
   },
 })

@@ -1,23 +1,23 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import type { Customer } from '../../domain/customer.ts'
-import { formatDate } from '../../domain/dates.ts'
-import type { Invoice } from '../../domain/invoice.ts'
-import { formatAmountWithCurrency } from '../../domain/public/money.ts'
-import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { routes } from '../../routes.ts'
-import { OldLook } from '../../ui/old-look/component.tsx'
-import { questionTitleStyle } from '../../ui/public/question.ts'
-import type { LayoutEditor } from '../../ui/layout-editor.ts'
-import { ghostButton, primaryButton, secondaryButton } from '../../ui/public/button.ts'
-import { focusRingInset } from '../../ui/public/focus.ts'
-import { inputStyle } from '../../ui/public/input-style.ts'
-import { invoices as invoiceCount } from '../../ui/public/plurals.ts'
-import { summariseRecurrence } from '../../ui/recurrence-labels.ts'
-import { quietBandStyle } from './bands.ts'
-import { CustomerBanners } from './customer-banners.tsx'
-import { CustomerLayout } from './customer-layout.tsx'
+import type { Customer } from '../../../domain/customer.ts'
+import { formatDate } from '../../../domain/dates.ts'
+import type { Invoice } from '../../../domain/invoice.ts'
+import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
+import type { RecurrencePlan } from '../../../domain/recurrence.ts'
+import { routes } from '../../../routes.ts'
+import { OldLook } from '../../../ui/old-look/component.tsx'
+import { questionTitleStyle } from '../../../ui/public/question.ts'
+import type { LayoutEditor } from '../../../ui/layout-editor.ts'
+import { ghostButton, primaryButton, secondaryButton } from '../../../ui/public/button.ts'
+import { focusRingInset } from '../../../ui/public/focus.ts'
+import { inputStyle } from '../../../ui/public/input-style.ts'
+import { invoices as invoiceCount } from '../../../ui/public/plurals.ts'
+import { summariseRecurrence } from '../../../ui/recurrence-labels.ts'
+import { quietBandStyle } from './quiet-band-style.ts'
+import { CustomerBanners } from '../customer-banners.tsx'
+import { CustomerLayout } from '../customer-layout.tsx'
 
 /**
  * Starting a rule: the question, and the picker that answers it — `1f` and `1g`.
@@ -160,7 +160,7 @@ export function RecurrenceStartPage(handle: Handle<RecurrenceStartPageProps>) {
   return () => {
     let { candidates, customer, editor, picking, plans, query, today } = handle.props
 
-    let closeHref = routes.customers.recurrenceNew.href({ id: customer.id })
+    let closeHref = routes.customers.recurrence.new.href({ id: customer.id })
     let latest = candidates[0] ?? null
 
     return (
@@ -184,84 +184,85 @@ export function RecurrenceStartPage(handle: Handle<RecurrenceStartPageProps>) {
         title={`Nové opakování — ${customer.name}`}
       >
         <CustomerBanners customer={customer} plans={plans} />
-
-        {/*
+        <OldLook>
+          {/*
           Only once there is something to summarise. On a customer with no rule the page
           below already asks the question in full, and "zatím bez pravidla" would be the
           same offer made twice, two centimetres higher and in smaller type.
         */}
-        {plans.length === 0 ? null : (
-          <div mix={quietBandStyle}>
-            <span>{summariseRecurrence(plans, today)}</span>
-          </div>
-        )}
-
-        <div mix={introStyle}>
-          <h2>Opakovat některou z minulých faktur?</h2>
-          <p mix={leadStyle}>
-            Pravidlo vystaví stejné položky samo v daný den. Z vybrané faktury se převezmou položky
-            a ceny — jednorázově; dál se mění v pravidle a vystavuje se podle nich, ne podle
-            poslední faktury. Splatnost a adresu doručení pravidlo nenese: berou se z údajů
-            odběratele při každém vystavení, takže změna u odběratele platí i pro faktury, které
-            pravidlo teprve vystaví.
-          </p>
-
-          {latest === null ? (
-            <p mix={mutedStyle}>
-              Tenhle odběratel zatím nemá vystavenou fakturu, ze které by se dalo vyjít. Položky
-              pravidla napíšete rovnou.
-            </p>
-          ) : (
-            <div mix={latestStyle}>
-              <div>
-                <div mix={kickerStyle}>Poslední faktura</div>
-                <div
-                  style={{
-                    fontSize: 'var(--font-size-sm)',
-                    lineHeight: 'var(--line-height-sm)',
-                    marginTop: '3px',
-                  }}
-                >
-                  <Summary invoice={latest} />
-                </div>
-              </div>
-              <a
-                href={routes.customers.recurrenceFromInvoice.href({
-                  id: customer.id,
-                  invoiceId: latest.id,
-                })}
-                mix={primaryButton}
-              >
-                Opakovat tuto
-              </a>
+          {plans.length === 0 ? null : (
+            <div mix={quietBandStyle}>
+              <span>{summariseRecurrence(plans, today)}</span>
             </div>
           )}
 
-          <div mix={orStyle}>
-            {candidates.length > 1 ? (
-              <>
-                <span mix={mutedStyle}>Nebo</span>
-                <a
-                  href={routes.customers.recurrencePick.href({ id: customer.id })}
-                  mix={secondaryButton}
-                >
-                  Vybrat jinou fakturu
-                </a>
-              </>
-            ) : null}
-            <a
-              href={routes.customers.recurrenceBlank.href({ id: customer.id })}
-              mix={latest === null ? primaryButton : ghostButton}
-            >
-              Napsat položky ručně
-            </a>
-          </div>
+          <div mix={introStyle}>
+            <h2>Opakovat některou z minulých faktur?</h2>
+            <p mix={leadStyle}>
+              Pravidlo vystaví stejné položky samo v daný den. Z vybrané faktury se převezmou
+              položky a ceny — jednorázově; dál se mění v pravidle a vystavuje se podle nich, ne
+              podle poslední faktury. Splatnost a adresu doručení pravidlo nenese: berou se z údajů
+              odběratele při každém vystavení, takže změna u odběratele platí i pro faktury, které
+              pravidlo teprve vystaví.
+            </p>
 
-          <p mix={mutedStyle} style={{ marginTop: '22px' }}>
-            Vybraná faktura se nezmění ani nepřestane platit — pravidlo si z ní obsah jen zkopíruje.
-            Nic se nevystaví, dokud pravidlo neuložíte.
-          </p>
-        </div>
+            {latest === null ? (
+              <p mix={mutedStyle}>
+                Tenhle odběratel zatím nemá vystavenou fakturu, ze které by se dalo vyjít. Položky
+                pravidla napíšete rovnou.
+              </p>
+            ) : (
+              <div mix={latestStyle}>
+                <div>
+                  <div mix={kickerStyle}>Poslední faktura</div>
+                  <div
+                    style={{
+                      fontSize: 'var(--font-size-sm)',
+                      lineHeight: 'var(--line-height-sm)',
+                      marginTop: '3px',
+                    }}
+                  >
+                    <Summary invoice={latest} />
+                  </div>
+                </div>
+                <a
+                  href={routes.customers.recurrence.fromInvoice.href({
+                    id: customer.id,
+                    invoiceId: latest.id,
+                  })}
+                  mix={primaryButton}
+                >
+                  Opakovat tuto
+                </a>
+              </div>
+            )}
+
+            <div mix={orStyle}>
+              {candidates.length > 1 ? (
+                <>
+                  <span mix={mutedStyle}>Nebo</span>
+                  <a
+                    href={routes.customers.recurrence.pick.href({ id: customer.id })}
+                    mix={secondaryButton}
+                  >
+                    Vybrat jinou fakturu
+                  </a>
+                </>
+              ) : null}
+              <a
+                href={routes.customers.recurrence.blank.href({ id: customer.id })}
+                mix={latest === null ? primaryButton : ghostButton}
+              >
+                Napsat položky ručně
+              </a>
+            </div>
+
+            <p mix={mutedStyle} style={{ marginTop: '22px' }}>
+              Vybraná faktura se nezmění ani nepřestane platit — pravidlo si z ní obsah jen
+              zkopíruje. Nic se nevystaví, dokud pravidlo neuložíte.
+            </p>
+          </div>
+        </OldLook>
       </CustomerLayout>
     )
   }
@@ -304,7 +305,7 @@ function InvoicePicker(
             the default would post it.
           */}
           <form
-            action={routes.customers.recurrencePick.href({ id: customerId })}
+            action={routes.customers.recurrence.pick.href({ id: customerId })}
             method="get"
             mix={searchStyle}
           >
@@ -332,7 +333,7 @@ function InvoicePicker(
             ) : (
               candidates.map((invoice) => (
                 <a
-                  href={routes.customers.recurrenceFromInvoice.href({
+                  href={routes.customers.recurrence.fromInvoice.href({
                     id: customerId,
                     invoiceId: invoice.id,
                   })}

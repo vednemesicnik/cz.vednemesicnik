@@ -2,13 +2,13 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { describe, it } from 'remix/test'
 
-import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
-import { recurrencePlans } from '../../data/schema.generated.ts'
-import { customer, plan } from '../../data/test-data.server.ts'
-import { authorOf } from '../../domain/person.ts'
-import { FAKE_ACCOUNTS } from '../../fake-people.ts'
-import { routes } from '../../routes.ts'
-import { startTestApp } from '../../test-app.server.ts'
+import { createInvoiceRepository } from '../../../data/invoice-repository.server.ts'
+import { recurrencePlans } from '../../../data/schema.generated.ts'
+import { customer, plan } from '../../../data/test-data.server.ts'
+import { authorOf } from '../../../domain/person.ts'
+import { FAKE_ACCOUNTS } from '../../../fake-people.ts'
+import { routes } from '../../../routes.ts'
+import { startTestApp } from '../../../test-app.server.ts'
 
 /* Who created a standing order and who changed it last (`1i`, `1k`), through the whole app. */
 
@@ -29,7 +29,7 @@ describe('a standing order', () => {
       let browser = app.browser()
       await browser.signIn(FAKE_ACCOUNTS.editor)
       let see = async () => {
-        let html = await textOf(browser.get(routes.customers.recurrenceRule.href({ id, planId })))
+        let html = await textOf(browser.get(routes.customers.recurrence.rule.href({ id, planId })))
         return html.replace(/<style.*?<\/style>|<[^>]*>/gs, '')
       }
       assert.match(

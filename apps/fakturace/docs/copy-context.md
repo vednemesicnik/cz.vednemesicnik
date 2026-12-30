@@ -162,8 +162,8 @@ Z toho plyne zbytek:
 
 ## Formáty a typografie
 
-- Měna je koruna, píše se `Kč` za částkou s mezerou: `19 800 Kč`. Haléře patří na doklad a do
-  součtu, ke kterému se člověk chystá zavázat — nikdy do seznamu a do nadpisu.
+- Měna je koruna, píše se `Kč` za částkou s mezerou a **vždycky s haléři**: `19 800,00 Kč`, i v seznamu
+  a v nadpisu, aby šla částka porovnat s výpisem z banky.
 - Datum se **zobrazuje** jako `15. 8. 2026`, ale do formuláře se **zadává** jako `dd.mm.rrrr`,
   a přesně tak to říká chybová hláška. Když věta o datu radí, co napsat, drží se druhého tvaru.
 - Pomlčka ve větě je **em dash** `—` s mezerami, ne spojovník.

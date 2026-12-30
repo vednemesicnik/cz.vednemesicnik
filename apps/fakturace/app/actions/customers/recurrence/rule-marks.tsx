@@ -3,10 +3,10 @@ import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { dayOf, formatDate } from '../../domain/dates.ts'
-import type { Author } from '../../domain/person.ts'
-import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { authorName } from '../../ui/author-name.ts'
+import { dayOf, formatDate } from '../../../domain/dates.ts'
+import type { Author } from '../../../domain/person.ts'
+import type { RecurrencePlan } from '../../../domain/recurrence.ts'
+import { authorName } from '../../../ui/author-name.ts'
 
 type Mark = { at: Temporal.Instant; by: Author }
 

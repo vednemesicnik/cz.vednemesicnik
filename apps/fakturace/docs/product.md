@@ -74,8 +74,16 @@ paid like an invoice, under the invoice's variable symbol.
 
 A customer has the billing details, the e-mail addresses, a payment term, a way of delivery and of
 payment, a rounding, and a note nobody outside sees. The details can be filled from the business
-register (ARES) by the company number. A customer with an invoice or a standing order is archived, never deleted. An
-invoice can also be written for somebody who is not saved.
+register (ARES) by the company number, where an invoice is written. Without a whole address the
+customer can be saved and not invoiced. An invoice can also be written for somebody who is not saved.
+
+_Přehled_ of a customer says what is past its day, never the whole debt in red, and lists every
+invoice they have. A reminder is offered for the longest late invoice that waits for one.
+
+**A customer with an invoice or a standing order is archived, never deleted.** Both ask first, and
+whatever a deletion is refused for is said in its dialog. An archived customer is out of the choice on
+a new invoice, their invoices stay, and their standing orders are paused; which of them the archive
+paused is not kept, so the page says only that they are. Coming back does not start them again.
 
 ## Standing orders
 

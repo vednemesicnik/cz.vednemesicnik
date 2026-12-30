@@ -1,23 +1,23 @@
 import type { Handle, SerializableProps } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
 
-import type { ItemErrorField } from '../../../domain/public/invoice-items.ts'
-import { ITEM_COLUMNS, ITEM_ERROR_FIELDS } from '../../../domain/public/invoice-items.ts'
+import type { ItemErrorField } from '../../../../domain/public/invoice-items.ts'
+import { ITEM_COLUMNS, ITEM_ERROR_FIELDS } from '../../../../domain/public/invoice-items.ts'
 import {
   formatAmountWithCurrency,
   lineTotal,
   parseAmount,
   parseDecimal,
   readsAsNumber,
-} from '../../../domain/public/money.ts'
-import { NO_UNIT_LABEL, unitOptions } from '../../../domain/public/units.ts'
+} from '../../../../domain/public/money.ts'
+import { NO_UNIT_LABEL, unitOptions } from '../../../../domain/public/units.ts'
 import {
   destructiveRowActionButton,
   ghostButton,
   secondaryButton,
-} from '../../../ui/public/button.ts'
-import { inputStyle, quietInputStyle, rowErrorStyle } from '../../../ui/public/input-style.ts'
-import type { MarkExample } from '../../../ui/recurrence-labels.ts'
+} from '../../../../ui/public/button.ts'
+import { inputStyle, quietInputStyle, rowErrorStyle } from '../../../../ui/public/input-style.ts'
+import type { MarkExample } from '../../../../ui/recurrence-labels.ts'
 
 /**
  * The lines a standing order bills, every time it fires.

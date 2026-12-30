@@ -58,9 +58,12 @@ describe('a question opened from a row on the customer’s card', () => {
     let page = await app.openPage(testContext)
     let card = routes.customers.detail.href({ id: customerId })
     let id = cancellableId ?? ''
-    let row = `tr:has(a[href="${routes.invoices.detail.href({ id })}"])`
+    let row = `[role="row"]:has(a[href="${routes.invoices.detail.href({ id })}"])`
 
     await page.goto(card)
+    /* A scroll closes the menu, and the click of a button below the window begins with one. */
+    await page.locator(row).scrollIntoViewIfNeeded()
+    await page.evaluate(() => new Promise((settled) => requestAnimationFrame(settled)))
     await page.locator(row).locator('summary').click()
     await page.locator(row).getByRole('link', { name: CANCEL }).click()
     await page.getByRole('main').getByRole('button', { exact: true, name: 'Stornovat' }).click()

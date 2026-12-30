@@ -8,10 +8,10 @@ import { session } from 'remix/middleware/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { createSeedState } from '../../data/fixtures.server.ts'
-import { today } from '../../domain/dates.ts'
+import { createSeedState } from '../../../data/fixtures.server.ts'
+import { today } from '../../../domain/dates.ts'
 import { RecurrenceStartPage } from './recurrence-start-page.tsx'
-import { renderPages } from '../../test-middleware.server.ts'
+import { renderPages } from '../../../test-middleware.server.ts'
 
 /**
  * The invoice picker over the question about a new rule — `1g`.

@@ -149,6 +149,7 @@ describe('summariseCustomer', () => {
     )
 
     assert.equal(summary.invoicedThisYear, 0)
+    assert.equal(summary.invoiceCountThisYear, 0)
     assert.equal(summary.lastInvoiceCancelled, true)
     assert.equal(summary.outstanding, 0)
   })
@@ -175,8 +176,41 @@ describe('summariseCustomer', () => {
     let summary = summariseCustomer(aCustomer(), [overdue, recent], 2026, REFERENCE)
 
     assert.equal(summary.outstanding, 200000)
-    assert.equal(summary.overdueDays, 12)
-    assert.equal(summary.reminders, 2)
+    assert.equal(summary.overdue?.amount, 100000, 'what is not due yet is not late')
+    assert.equal(summary.overdue?.days, 12)
+    assert.equal(summary.overdue?.invoiceCount, 1)
+    assert.equal(summary.overdue?.toRemind?.reminders, 2)
+  })
+
+  it('has nothing overdue while every unpaid invoice is within its term', () => {
+    let summary = summariseCustomer(aCustomer(), [anInvoice({ status: 'sent' })], 2026, REFERENCE)
+
+    assert.equal(summary.overdue, null)
+  })
+
+  it('offers the reminder of the longest late invoice whose state asks for one', () => {
+    let dueDate = REFERENCE.subtract({ days: 30 })
+    let undelivered = anInvoice(
+      {
+        number: '20260001',
+        status: 'sent',
+        undelivered: {
+          at: Temporal.Instant.from('2026-07-01T08:00:00Z'),
+          reason: 'adresa neexistuje',
+        },
+      },
+      { dueDate },
+    )
+    let late = anInvoice(
+      { number: '20260002', status: 'sent' },
+      { dueDate: REFERENCE.subtract({ days: 12 }) },
+    )
+
+    let summary = summariseCustomer(aCustomer(), [late, undelivered], 2026, REFERENCE)
+
+    assert.equal(summary.overdue?.days, 30)
+    assert.equal(summary.overdue?.invoiceCount, 2)
+    assert.equal(summary.overdue?.toRemind?.number, '20260002')
   })
 
   /* A decrease is stored below zero and owes nothing: it lowers what was invoiced this year and
@@ -194,6 +228,7 @@ describe('summariseCustomer', () => {
 
     assert.equal(summary.outstanding, 100000)
     assert.equal(summary.invoicedThisYear, 70000)
+    assert.equal(summary.invoiceCountThisYear, 2)
   })
 
   it('takes the newest issue date as the last invoice', () => {

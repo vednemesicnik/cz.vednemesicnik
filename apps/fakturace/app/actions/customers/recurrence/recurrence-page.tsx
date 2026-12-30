@@ -2,28 +2,29 @@ import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import type { Customer } from '../../domain/customer.ts'
-import { formatDate } from '../../domain/dates.ts'
-import type { Invoice } from '../../domain/invoice.ts'
-import { formatAmountWithCurrency, lineTotal } from '../../domain/public/money.ts'
-import type { RecurrenceFormErrors, RecurrenceFormValues } from '../../domain/recurrence-form.ts'
-import { readSchedule } from '../../domain/recurrence-form.ts'
-import type { RecurrencePlan } from '../../domain/recurrence.ts'
+import type { Customer } from '../../../domain/customer.ts'
+import { formatDate } from '../../../domain/dates.ts'
+import type { Invoice } from '../../../domain/invoice.ts'
+import { formatAmountWithCurrency, lineTotal } from '../../../domain/public/money.ts'
+import type { RecurrenceFormErrors, RecurrenceFormValues } from '../../../domain/recurrence-form.ts'
+import { readSchedule } from '../../../domain/recurrence-form.ts'
+import type { RecurrencePlan } from '../../../domain/recurrence.ts'
 import {
   expandRecurringDescription,
   nextIssueOn,
   upcomingIssueDates,
-} from '../../domain/recurrence.ts'
-import { routes } from '../../routes.ts'
-import { Choice } from '../../ui/choice.tsx'
-import { CsrfField } from '../../ui/csrf-field.tsx'
-import { fieldHintStyle } from '../../ui/field.tsx'
-import type { LayoutEditor } from '../../ui/layout-editor.ts'
-import { ghostButton, primaryButton, secondaryButton } from '../../ui/public/button.ts'
-import { footRule } from '../../ui/public/divider/component.tsx'
-import { focusRing } from '../../ui/public/focus.ts'
-import { inputStyle } from '../../ui/public/input-style.ts'
-import { invoices as invoiceCount } from '../../ui/public/plurals.ts'
+} from '../../../domain/recurrence.ts'
+import { routes } from '../../../routes.ts'
+import { Choice } from '../../../ui/choice.tsx'
+import { CsrfField } from '../../../ui/csrf-field.tsx'
+import { fieldHintStyle } from '../../../ui/field.tsx'
+import type { LayoutEditor } from '../../../ui/layout-editor.ts'
+import { OldLook } from '../../../ui/old-look/component.tsx'
+import { ghostButton, primaryButton, secondaryButton } from '../../../ui/public/button.ts'
+import { footRule } from '../../../ui/public/divider/component.tsx'
+import { focusRing } from '../../../ui/public/focus.ts'
+import { inputStyle } from '../../../ui/public/input-style.ts'
+import { invoices as invoiceCount } from '../../../ui/public/plurals.ts'
 import {
   describeEnd,
   describePlan,
@@ -32,10 +33,10 @@ import {
   planState,
   previewPlan,
   summariseRecurrence,
-} from '../../ui/recurrence-labels.ts'
-import { quietBandStyle } from './bands.ts'
-import { CustomerBanners } from './customer-banners.tsx'
-import { CustomerLayout } from './customer-layout.tsx'
+} from '../../../ui/recurrence-labels.ts'
+import { quietBandStyle } from './quiet-band-style.ts'
+import { CustomerBanners } from '../customer-banners.tsx'
+import { CustomerLayout } from '../customer-layout.tsx'
 import { RuleMark, RuleMarks } from './rule-marks.tsx'
 import { RecurrenceItemsIsland } from './public/recurrence-items-island.tsx'
 
@@ -345,130 +346,131 @@ export function RecurrencePage(handle: Handle<RecurrencePageProps>) {
         title={`Opakování — ${customer.name}`}
       >
         <CustomerBanners customer={customer} plans={plans} />
-
-        {/*
+        <OldLook>
+          {/*
           Where the rules stand used to be the grey line under the heading. That slot is
           gone — the block carries only what every customer always has — so the sentence
           became this tab's own band, which is where anything about the rules belongs.
         */}
-        {plans.length === 0 ? null : (
-          <div mix={quietBandStyle}>
-            <span>{summariseRecurrence(plans, today)}</span>
-          </div>
-        )}
+          {plans.length === 0 ? null : (
+            <div mix={quietBandStyle}>
+              <span>{summariseRecurrence(plans, today)}</span>
+            </div>
+          )}
 
-        {/*
+          {/*
           A customer with no rules is asked the question instead — `RecurrenceStartPage`,
           the design's `1f`. What is left here is the one case that has nothing to ask:
           an archived customer, who is not going to be given a standing order today.
         */}
-        {empty ? (
-          <div mix={introStyle}>
-            <h2>Zatím žádné opakování</h2>
-            <p mix={mutedStyle}>
-              Vraťte odběratele z archivu — pak lze založit pravidlo opakování.
-            </p>
-          </div>
-        ) : (
-          <>
-            {values !== null && errors.form.length > 0 ? (
-              <div mix={errorSummaryStyle} role="alert">
-                <ul>
-                  {errors.form.map((message) => (
-                    <li key={message}>{message}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <div mix={columnsStyle}>
-              <div mix={panelStyle}>
-                {customer.archived ? null : (
-                  <a
-                    href={routes.customers.recurrenceNew.href({ id: customer.id })}
-                    mix={selected === null && editing ? primaryButton : secondaryButton}
-                    style={{ alignSelf: 'start' }}
-                  >
-                    Nové opakování
-                  </a>
-                )}
-
-                <div mix={ruleListStyle}>
-                  {selected === null && editing ? (
-                    <div aria-current="true" mix={ruleStyle}>
-                      <span mix={ruleCurrentNameStyle}>
-                        {values?.name === '' ? 'Nové opakování' : values?.name}
-                      </span>
-                      <span mix={ruleTagStyle}>neuloženo</span>
-                    </div>
-                  ) : null}
-
-                  {plans.map((plan) => (
-                    <a
-                      aria-current={plan.id === selected?.id ? 'true' : undefined}
-                      href={routes.customers.recurrenceRule.href({
-                        id: customer.id,
-                        planId: plan.id,
-                      })}
-                      key={plan.id}
-                      mix={ruleStyle}
-                    >
-                      <span mix={plan.id === selected?.id ? ruleCurrentNameStyle : ruleNameStyle}>
-                        {plan.name}
-                      </span>
-                      <Marker plan={plan} today={today} />
-                      <span mix={ruleMetaStyle}>{describePlan(plan)}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-
-              {values === null ? (
-                selected === null ? null : (
-                  <RuleRecord
-                    customer={customer}
-                    personNames={handle.props.personNames}
-                    plan={selected}
-                    today={today}
-                  />
-                )
-              ) : (
-                <form
-                  action={
-                    selected === null
-                      ? routes.customers.recurrenceCreate.href({ id: customer.id })
-                      : routes.customers.recurrenceUpdate.href({
-                          id: customer.id,
-                          planId: selected.id,
-                        })
-                  }
-                  id={FORM_ID}
-                  method="post"
-                >
-                  <CsrfField />
-                  <RuleEditor
-                    customer={customer}
-                    errors={errors}
-                    personNames={handle.props.personNames}
-                    plan={selected}
-                    source={source}
-                    today={today}
-                    units={units}
-                    values={values}
-                  />
-                </form>
-              )}
+          {empty ? (
+            <div mix={introStyle}>
+              <h2>Zatím žádné opakování</h2>
+              <p mix={mutedStyle}>
+                Vraťte odběratele z archivu — pak lze založit pravidlo opakování.
+              </p>
             </div>
+          ) : (
+            <>
+              {values !== null && errors.form.length > 0 ? (
+                <div mix={errorSummaryStyle} role="alert">
+                  <ul>
+                    {errors.form.map((message) => (
+                      <li key={message}>{message}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
-            {values === null ? null : (
-              <EditorFooter
-                customer={customer}
-                plan={selected}
-                ready={readSchedule(values) !== null}
-              />
-            )}
-          </>
-        )}
+              <div mix={columnsStyle}>
+                <div mix={panelStyle}>
+                  {customer.archived ? null : (
+                    <a
+                      href={routes.customers.recurrence.new.href({ id: customer.id })}
+                      mix={selected === null && editing ? primaryButton : secondaryButton}
+                      style={{ alignSelf: 'start' }}
+                    >
+                      Nové opakování
+                    </a>
+                  )}
+
+                  <div mix={ruleListStyle}>
+                    {selected === null && editing ? (
+                      <div aria-current="true" mix={ruleStyle}>
+                        <span mix={ruleCurrentNameStyle}>
+                          {values?.name === '' ? 'Nové opakování' : values?.name}
+                        </span>
+                        <span mix={ruleTagStyle}>neuloženo</span>
+                      </div>
+                    ) : null}
+
+                    {plans.map((plan) => (
+                      <a
+                        aria-current={plan.id === selected?.id ? 'true' : undefined}
+                        href={routes.customers.recurrence.rule.href({
+                          id: customer.id,
+                          planId: plan.id,
+                        })}
+                        key={plan.id}
+                        mix={ruleStyle}
+                      >
+                        <span mix={plan.id === selected?.id ? ruleCurrentNameStyle : ruleNameStyle}>
+                          {plan.name}
+                        </span>
+                        <Marker plan={plan} today={today} />
+                        <span mix={ruleMetaStyle}>{describePlan(plan)}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+
+                {values === null ? (
+                  selected === null ? null : (
+                    <RuleRecord
+                      customer={customer}
+                      personNames={handle.props.personNames}
+                      plan={selected}
+                      today={today}
+                    />
+                  )
+                ) : (
+                  <form
+                    action={
+                      selected === null
+                        ? routes.customers.recurrence.create.href({ id: customer.id })
+                        : routes.customers.recurrence.update.href({
+                            id: customer.id,
+                            planId: selected.id,
+                          })
+                    }
+                    id={FORM_ID}
+                    method="post"
+                  >
+                    <CsrfField />
+                    <RuleEditor
+                      customer={customer}
+                      errors={errors}
+                      personNames={handle.props.personNames}
+                      plan={selected}
+                      source={source}
+                      today={today}
+                      units={units}
+                      values={values}
+                    />
+                  </form>
+                )}
+              </div>
+
+              {values === null ? null : (
+                <EditorFooter
+                  customer={customer}
+                  plan={selected}
+                  ready={readSchedule(values) !== null}
+                />
+              )}
+            </>
+          )}
+        </OldLook>
       </CustomerLayout>
     )
   }
@@ -830,8 +832,8 @@ function EditorFooter(
           <form
             action={
               plan.paused === null
-                ? routes.customers.recurrencePause.href({ id: customer.id, planId: plan.id })
-                : routes.customers.recurrenceResume.href({ id: customer.id, planId: plan.id })
+                ? routes.customers.recurrence.pause.href({ id: customer.id, planId: plan.id })
+                : routes.customers.recurrence.resume.href({ id: customer.id, planId: plan.id })
             }
             id={STATE_FORM_ID}
             method="post"
@@ -844,7 +846,7 @@ function EditorFooter(
           {plan !== null ? null : (
             <>
               <a
-                href={routes.customers.recurrence.href({ id: customer.id })}
+                href={routes.customers.recurrence.index.href({ id: customer.id })}
                 mix={ghostButton}
                 style={{ paddingInline: 0 }}
               >
@@ -867,7 +869,7 @@ function EditorFooter(
           {plan === null ? null : plan.issued === 0 ? (
             <>
               <form
-                action={routes.customers.recurrenceDelete.href({
+                action={routes.customers.recurrence.delete.href({
                   id: customer.id,
                   planId: plan.id,
                 })}
@@ -887,7 +889,7 @@ function EditorFooter(
           ) : (
             <>
               <form
-                action={routes.customers.recurrenceEnd.href({
+                action={routes.customers.recurrence.end.href({
                   id: customer.id,
                   planId: plan.id,
                 })}
@@ -1051,7 +1053,7 @@ function RuleRecord(
         {plan.issued > 0 ? null : (
           <div mix={[footRule, footerStyle]}>
             <form
-              action={routes.customers.recurrenceDelete.href({
+              action={routes.customers.recurrence.delete.href({
                 id: customer.id,
                 planId: plan.id,
               })}

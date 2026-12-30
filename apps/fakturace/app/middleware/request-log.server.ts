@@ -22,7 +22,7 @@ const withoutPrivateQuery = withoutQueryOf([
     routes.registry.lookup,
     routes.settings.account.callback,
   ].map((path) => path.href()),
-  `/${routes.customers.recurrencePick.pattern.toJSON().pathname}`,
+  `/${routes.customers.recurrence.pick.pattern.toJSON().pathname}`,
 ])
 
 /** The kit's request log with the queries above left out. */
