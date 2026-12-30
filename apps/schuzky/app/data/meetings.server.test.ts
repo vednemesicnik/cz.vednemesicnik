@@ -211,6 +211,15 @@ describe('the meetings', () => {
     )
   })
 
+  it('keeps the name it has when a domain account comes with its address in place of one', async () => {
+    await meetings.create(meeting())
+    await meetings.create(
+      meeting({ invitees: [{ email: EVA, kind: 'domain', name: EVA, viaGroup: null }] }),
+    )
+    let eva = await opened!.database.find(invitedPeople, { email: EVA })
+    assert.equal(eva?.name, 'Eva Králová')
+  })
+
   it('finds nothing for an unknown key', async () => {
     assert.equal(await meetings.find('nothing-here', AT), null)
   })
