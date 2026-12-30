@@ -26,10 +26,10 @@ describe('the retention', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
-    let spolek = { groupEmail: SPOLEK_GROUP, keepsContent: true, name: 'Spolek' }
-    await createSectionStore(opened.database).add(MARIE, spolek, AT)
     let people = createPeopleStore(opened.database)
     await people.recordSignIn(MARIE, 'Marie Horáková', AT)
+    let spolek = { groupEmail: SPOLEK_GROUP, keepsContent: true, name: 'Spolek' }
+    await createSectionStore(opened.database).add(MARIE, spolek, AT)
     /* A member of the association, who keeps the links for everybody. */
     let keeper: Keeper = { groups: [SPOLEK_GROUP], id: (await people.find(MARIE))!.id }
     let links = createLinkStore(opened.database)

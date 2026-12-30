@@ -4,8 +4,19 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { type MoveTarget, moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import {
+  type FieldChange,
+  recordSettingsChangesOf,
+} from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
+import { sectionOrderValue } from '../domain/section-order.ts'
+import {
+  KEEPER_SECTION_FIELD,
+  SECTION_ORDER_FIELD,
+  sectionGroupField,
+  sectionNameField,
+} from '../domain/settings-fields.ts'
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
 import { links, sections, type SectionsRow } from './schema.generated.ts'
@@ -18,7 +29,9 @@ import { links, sections, type SectionsRow } from './schema.generated.ts'
  * it, which takes it from the section that had it in the same transaction; a save never takes it
  * away otherwise, and the marked section cannot be removed, nor one that holds a link. A move
  * carries the order the administrator saw, and is refused when somebody changed it first.
- * Every change checks first that the one asking still administers.
+ * Every change checks first, inside its own transaction, that the one asking still administers, and
+ * goes there into the changes of Settings: which group a section had when is the record of who could
+ * see it, and which section had the mark that of who could keep the links.
  */
 export type Section = {
   /** The group's address, lower-cased. */
@@ -46,9 +59,20 @@ export type SectionStore = {
    *
    * @param seen The ids of the sections in the order the administrator saw.
    */
-  move(actor: string, id: string, seen: readonly string[], to: MoveTarget): Promise<ChangeResult>
-  remove(actor: string, id: string): Promise<ChangeResult>
-  update(actor: string, id: string, draft: SectionDraft): Promise<ChangeResult>
+  move(
+    actor: string,
+    id: string,
+    seen: readonly string[],
+    to: MoveTarget,
+    when: Temporal.Instant,
+  ): Promise<ChangeResult>
+  remove(actor: string, id: string, when: Temporal.Instant): Promise<ChangeResult>
+  update(
+    actor: string,
+    id: string,
+    draft: SectionDraft,
+    when: Temporal.Instant,
+  ): Promise<ChangeResult>
 }
 
 function toSection(row: SectionsRow): Section {
@@ -84,9 +108,14 @@ async function clash(
   return null
 }
 
-/* Before another section gets the mark, since the index lets one row carry it. */
-async function takeMark(database: Database): Promise<void> {
+/**
+ * Takes the mark from the section that has it, before another gets it, since the index lets one row
+ * carry it. Answers that section's name, or `null` when none had it.
+ */
+async function takeMark(database: Database): Promise<string | null> {
+  let marked = await database.findOne(sections, { where: { keeps_content: true } })
   await database.updateMany(sections, { keeps_content: false }, { where: { keeps_content: true } })
+  return marked?.name ?? null
 }
 
 export function createSectionStore(database: Database): SectionStore {
@@ -98,16 +127,25 @@ export function createSectionStore(database: Database): SectionStore {
           let clashing = await clash(transaction, draft, '')
           if (clashing !== null) return REFUSED(clashing)
 
-          if (draft.keepsContent) await takeMark(transaction)
+          let id = newRowId()
+          let changes: FieldChange[] = [
+            { field: sectionNameField(id), newValue: draft.name, oldValue: null },
+            { field: sectionGroupField(id), newValue: draft.groupEmail, oldValue: null },
+          ]
+          if (draft.keepsContent) {
+            let oldValue = await takeMark(transaction)
+            changes.push({ field: KEEPER_SECTION_FIELD, newValue: draft.name, oldValue })
+          }
           let last = await transaction.query(sections).orderBy('position', 'desc').first()
           await transaction.create(sections, {
             created_at: stamp(when),
             group_email: draft.groupEmail,
-            id: newRowId(),
+            id,
             keeps_content: draft.keepsContent,
             name: draft.name,
             position: (last?.position ?? 0) + 1,
           })
+          await recordSettingsChangesOf(transaction, { actor, at: when, changes })
           return DONE
         }),
       )
@@ -122,24 +160,39 @@ export function createSectionStore(database: Database): SectionStore {
       return inOrder(database)
     },
 
-    move(actor, id, seen, to) {
+    move(actor, id, seen, to, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await administers(transaction, actor))) return REFUSED('not-admin')
 
-          let current = (await inOrder(transaction)).map((section) => section.id)
+          let listed = await inOrder(transaction)
+          let current = listed.map((section) => section.id)
           let order = moveTo(current, seen, id, to)
           if (order === null) return REFUSED('changed')
 
           for (let [index, sectionId] of order.entries()) {
             await transaction.update(sections, sectionId, { position: index + 1 })
           }
+          let names = new Map(listed.map((section) => [section.id, section.name]))
+          let namesOf = (ids: readonly string[]) =>
+            sectionOrderValue(ids.map((sectionId) => names.get(sectionId)!))
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: when,
+            changes: [
+              {
+                field: SECTION_ORDER_FIELD,
+                newValue: namesOf(order),
+                oldValue: namesOf(current),
+              },
+            ],
+          })
           return DONE
         }),
       )
     },
 
-    remove(actor, id) {
+    remove(actor, id, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await administers(transaction, actor))) return REFUSED('not-admin')
@@ -154,12 +207,17 @@ export function createSectionStore(database: Database): SectionStore {
           if (isHeld) return REFUSED('not-empty')
 
           await transaction.delete(sections, id)
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: when,
+            changes: [{ field: sectionNameField(id), newValue: null, oldValue: section.name }],
+          })
           return DONE
         }),
       )
     },
 
-    update(actor, id, draft) {
+    update(actor, id, draft, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await administers(transaction, actor))) return REFUSED('not-admin')
@@ -169,12 +227,24 @@ export function createSectionStore(database: Database): SectionStore {
           let clashing = await clash(transaction, draft, id)
           if (clashing !== null) return REFUSED(clashing)
 
-          if (draft.keepsContent) await takeMark(transaction)
+          let changes: FieldChange[] = [
+            { field: sectionNameField(id), newValue: draft.name, oldValue: section.name },
+            {
+              field: sectionGroupField(id),
+              newValue: draft.groupEmail,
+              oldValue: section.group_email,
+            },
+          ]
+          if (draft.keepsContent && !section.keeps_content) {
+            let oldValue = await takeMark(transaction)
+            changes.push({ field: KEEPER_SECTION_FIELD, newValue: draft.name, oldValue })
+          }
           await transaction.update(sections, id, {
             group_email: draft.groupEmail,
             keeps_content: section.keeps_content || draft.keepsContent,
             name: draft.name,
           })
+          await recordSettingsChangesOf(transaction, { actor, at: when, changes })
           return DONE
         }),
       )

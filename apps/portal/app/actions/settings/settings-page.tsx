@@ -19,13 +19,16 @@ import {
 import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsChangesSummary } from '@vednemesicnik/ui/public/settings-changes-summary/component.tsx'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
 import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { Section } from '../../data/sections.server.ts'
+import { historyTime } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -48,6 +51,8 @@ export type SettingsPageProps = {
   domain: string
   /** Whether the address asks to order the sections, a mode of two sections at least (`20a`). */
   isOrderAsked: boolean
+  /** The latest change of Settings; `null` before the first. */
+  latestChange: SettingsChange | null
   /** The move that brought the page here, for this one load. */
   move: OrderMove | null
   person: SignedInPerson
@@ -65,11 +70,11 @@ export type SettingsPageProps = {
 
 /**
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
- * administrators with their add form; while no section carries the mark, the warning of `20c` over
- * the title. In the sections' order mode each section is moved by a button or a drag, without its
- * buttons and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A
- * section's dialog or a removal's question stands over the page at its own address (`20b`). Only an
- * administrator reaches it.
+ * administrators with their add form, and last the latest change of them; while no section carries
+ * the mark, the warning of `20c` over the title. In the sections' order mode each section is moved by
+ * a button or a drag, without its buttons and notes, and a sentence stands in place of _Pro všechny_,
+ * which no order moves. A section's dialog or a removal's question stands over the page at its own
+ * address (`20b`). Only an administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -77,6 +82,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       administrators,
       domain,
       isOrderAsked,
+      latestChange,
       move,
       person,
       question,
@@ -193,6 +199,14 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               lead={ADMINISTRATORS_LEAD}
               refused={refusedAdministrator}
             />
+
+            {latestChange === null ? null : (
+              <SettingsChangesSummary
+                href={routes.settings.changes.href()}
+                time={historyTime(latestChange.at)}
+                who={latestChange.by}
+              />
+            )}
           </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

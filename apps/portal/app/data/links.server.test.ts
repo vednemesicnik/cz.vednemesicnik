@@ -285,12 +285,15 @@ describe('the link store', () => {
 
   it('keeps a section with a link from removal, and lets one with only removed links go', async () => {
     await links.add(BOTH, draft('Publikace', redakceId), AT)
-    assert.deepEqual(await sections.remove(MARIE, redakceId), { ok: false, reason: 'not-empty' })
+    assert.deepEqual(await sections.remove(MARIE, redakceId, AT), {
+      ok: false,
+      reason: 'not-empty',
+    })
 
     let link = (await links.find(await idOf('Publikace')))!
     await links.remove(BOTH, link.id, link.version, AT)
 
-    assert.deepEqual(await sections.remove(MARIE, redakceId), { ok: true })
+    assert.deepEqual(await sections.remove(MARIE, redakceId, AT), { ok: true })
     assert.equal(await links.find(link.id), null)
   })
 })

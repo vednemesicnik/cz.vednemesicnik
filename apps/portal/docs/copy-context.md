@@ -35,6 +35,8 @@ místo, kde se pracuje: karta řekne, kolik čeká, a odkáže tam, kde se to vy
 - **Pro všechny** není sekce ani skupina: odkazy, které vidí každý přihlášený.
 - **Správce** je jmenovaný účet, který spravuje jen Nastavení: sekce, jejich skupiny a správce.
   Být správcem neotevírá žádnou sekci a nedovoluje upravit odkaz.
+  Každou změnu sekcí, jejich skupin a pořadí, označené sekce i správců Portál zapíše se jménem a časem; vidí ji
+  jen správce a smazat ji nejde. Zápis zůstane i po odebrané sekci. Změny odkazů se takhle nezapisují.
 
 Bez přihlášení Portál neukáže nic: přihlášení nechce jen samo přihlášení a manuál na `/manual`.
 

@@ -1,6 +1,7 @@
 import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
+import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToSettings, rowIdParam, roleLost } from '../change-steps.ts'
@@ -62,7 +63,7 @@ export function createUpdateSectionAction({
       if (!check.ok) return refuse(sectionQuestion(listed, section, check.values, check.errors))
 
       let { draft } = check
-      let result = await sections.update(person.email, section.id, draft)
+      let result = await sections.update(person.email, section.id, draft, now())
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
         if (result.reason === 'duplicate-group' || result.reason === 'duplicate-name') {
