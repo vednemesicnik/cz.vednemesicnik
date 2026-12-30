@@ -24,7 +24,10 @@ export type PersonStore = {
   find(email: string): Promise<Person | null>
   /** Lists a person at their sign-in, or keeps the name Google gives now. Answers the row. */
   record(email: string, displayName: string | null, at: Temporal.Instant): Promise<Person>
-  /** Deletes the people no request, event, admission or change of Settings names. Answers how many went. */
+  /**
+   * Deletes the people no request, event, admission or change of Settings names. Answers how many
+   * went.
+   */
   sweepUnnamed(): Promise<number>
 }
 

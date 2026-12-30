@@ -126,10 +126,10 @@ function NoticeAddress(
 }
 
 /**
- * `20f`: who decides which kind of request; who administers the
- * app, `ADMIN_EMAIL`, which only a deploy changes and the page never names; where each kind's
- * notices go; the app's accounts; and the latest change with the way to all of them. Only a kind's group changes here (`20w`); the kinds and their
- * order are the code's.
+ * `20f`: who decides which kind of request; who administers the app, `ADMIN_EMAIL`, which only a
+ * deploy changes and the page never names; where each kind's notices go; the app's accounts; and
+ * the latest change with the way to all of them. Only a kind's group changes here (`20w`); the
+ * kinds and their order are the code's.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {

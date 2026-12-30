@@ -26,7 +26,7 @@ export function ChangesPage(handle: Handle<ChangesPageProps>) {
 
     return (
       <Document title={SETTINGS_CHANGES_TITLE}>
-        <Layout active="settings" frame={frame} title={SETTINGS_CHANGES_TITLE}>
+        <Layout active="settings" frame={frame} title="Nastavení">
           <SettingsChanges
             sections={[
               {

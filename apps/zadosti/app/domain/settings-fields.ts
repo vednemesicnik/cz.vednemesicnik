@@ -13,7 +13,10 @@ export function groupField(kind: string): string {
   return `${kind}${GROUP_SUFFIX}`
 }
 
-/** What a recorded field is called in a sentence. One of a kind the app no longer has is only _žádosti_. */
+/**
+ * What a recorded field is called in a sentence. One of a kind the app no longer has is only
+ * _žádosti_.
+ */
 export function settingsField(kinds: readonly RequestKind[], field: string): SettingsField {
   let kind = kindById(kinds, field.slice(0, -GROUP_SUFFIX.length))
   let requests = kind === null ? 'žádosti' : `žádosti o ${kind.queueObject}`

@@ -42,4 +42,17 @@ describe('the kinds’ groups', () => {
       await close()
     }
   })
+
+  it('leaves the group as it was when the change cannot be recorded', async () => {
+    let { close, database } = openDatabase(':memory:')
+    try {
+      await migrateDatabase(database)
+      let groups = createKindGroupStore(database)
+
+      await assert.rejects(groups.setGroup('account', FIRST, 'nobody', AT))
+      assert.deepEqual([...(await groups.all())], [])
+    } finally {
+      await close()
+    }
+  })
 })
