@@ -17,12 +17,15 @@ import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/admin
 import type { ListedGroupChange } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import { now } from '../../domain/time.ts'
 import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
+import { changesBySection } from './changes/change-view.tsx'
+import { ChangesPage } from './changes/changes-page.tsx'
 import { formText, type PageContext, roleLost, rowIdParam } from './change-steps.ts'
 import type { RenderSettings } from './render-settings.tsx'
 
@@ -34,6 +37,7 @@ export type SettingsDependencies = {
   domain: string
   groups: OrganiserGroupStore
   renderSettings: RenderSettings
+  settingsChanges: SettingsChangeStore
 }
 
 function backToSettings(): Response {
@@ -57,6 +61,7 @@ export default function createSettingsController({
   domain,
   groups,
   renderSettings,
+  settingsChanges,
 }: SettingsDependencies) {
   return createController(routes.settings, {
     middleware: [requireAdministrator()],
@@ -149,6 +154,15 @@ export default function createSettingsController({
         let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
         return afterGroupRemoval(context, await groups.remove(context.auth.identity.email, id))
+      },
+
+      async changes(context) {
+        return context.render(
+          <ChangesPage
+            sections={changesBySection(await settingsChanges.all())}
+            user={context.auth.identity}
+          />,
+        )
       },
 
       async checkGroups(context) {

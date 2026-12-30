@@ -47,6 +47,7 @@ import { createJobRunStore } from './data/job-runs.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import { createGoogleDirectory } from './directory/google-directory.server.ts'
+import { ACCOUNT_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import {
   appAccountEmail,
@@ -215,6 +216,7 @@ export async function createSchuzky(
 
     let { account, consent, token } = createConnectedAccount(database.database, environment, {
       callbackPath: routes.settings.account.callback.href(),
+      changeField: ACCOUNT_FIELD,
       expectedEmail: appAccountEmail(environment),
       fakeConsent: host.fakeConsent,
       key: tokenKey(environment),

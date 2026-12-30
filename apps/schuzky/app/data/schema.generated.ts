@@ -296,6 +296,20 @@ export const sessions = table({
 
 export type SessionsRow = TableRow<typeof sessions>
 
+export const settingsChanges = table({
+  name: 'settings_changes',
+  columns: {
+    id: column.text(),
+    at: column.text(),
+    person_id: column.text(),
+    field: column.text(),
+    old_value: column.text().nullable(),
+    new_value: column.text().nullable(),
+  },
+})
+
+export type SettingsChangesRow = TableRow<typeof settingsChanges>
+
 export const slots = table({
   name: 'slots',
   columns: {

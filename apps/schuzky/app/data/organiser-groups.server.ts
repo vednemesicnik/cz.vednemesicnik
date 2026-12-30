@@ -7,6 +7,7 @@ import {
   type ListedGroupStore,
 } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 
+import { ORGANISER_GROUP_FIELD } from '../domain/settings-fields.ts'
 import { organiserGroups } from './schema.generated.ts'
 
 /**
@@ -19,6 +20,7 @@ export type OrganiserGroupStore = Pick<ListedGroupStore, 'add' | 'list' | 'recor
 
 export function createOrganiserGroupStore(database: Database): OrganiserGroupStore {
   return createListedGroupStore(database, {
+    changeField: ORGANISER_GROUP_FIELD,
     isAdministrator: administers,
     table: getTableName(organiserGroups),
   })

@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
@@ -21,6 +22,7 @@ describe('the groups a meeting may invite', () => {
     await migrateDatabase(opened.database)
     groups = createInvitableGroupStore(opened.database)
     await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
+    await createPeopleStore(opened.database).recordSignIn(MARIE, 'Marie Horáková', AT)
   })
 
   after(async () => {

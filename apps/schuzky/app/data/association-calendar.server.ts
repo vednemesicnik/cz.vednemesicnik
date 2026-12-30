@@ -1,8 +1,11 @@
 import type { Database } from 'remix/data-table'
 import { and, eq, ne, or } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { recordSettingsChangesOf } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
+import { recordedCalendar } from '../domain/recorded-calendar.ts'
+import { CALENDAR_FIELD } from '../domain/settings-fields.ts'
 import { stamp } from '../domain/time.ts'
 import {
   associationCalendar,
@@ -93,6 +96,7 @@ export function createAssociationCalendarStore(database: Database): AssociationC
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<CalendarSave> => {
           if (!(await administers(transaction, actor))) return { ok: false, reason: 'not-admin' }
+          let former = await transaction.find(associationCalendar, ROW_ID)
           let row: AssociationCalendarRow = {
             calendar_id: id,
             chosen_at: stamp(when),
@@ -101,6 +105,22 @@ export function createAssociationCalendarStore(database: Database): AssociationC
             name,
           }
           await transaction.query(associationCalendar).upsert(row)
+          /* A calendar renamed in Google is still the one that was picked. */
+          if (former?.calendar_id === id) return { ok: true }
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: when,
+            changes: [
+              {
+                field: CALENDAR_FIELD,
+                newValue: recordedCalendar({ id, name }),
+                oldValue:
+                  former === null
+                    ? null
+                    : recordedCalendar({ id: former.calendar_id, name: former.name }),
+              },
+            ],
+          })
           return { ok: true }
         }),
       )
