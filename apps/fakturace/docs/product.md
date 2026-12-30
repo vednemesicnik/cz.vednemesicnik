@@ -109,7 +109,7 @@ reminder is written the same way, always by a person: none goes by itself. How m
 Open to administrators alone. One page with a section for each topic, as in the other Remix apps:
 access (the Google groups whose members get in, and the administrators); signatures; the organisation; invoicing
 (the account, the term, the footer, the QR code); the texts of the e-mails; the lists (subjects and
-units); the accountant's spreadsheet; and the background jobs. A long topic is a section with a sentence
+units); the app's Google account; the accountant's spreadsheet; and the background jobs. A long topic is a section with a sentence
 on its state and a link to its own page: the texts of the e-mails, the lists and the jobs.
 
 Nobody can remove themselves or the last administrator. The last group can go, and then nobody works
@@ -121,6 +121,10 @@ the page says when the appointed person has left them. An administrator removes 
 appointment, each on its own: without a signature the documents carry the name alone. An issued invoice
 keeps the signature it went out with.
 
+_Účty Fakturace_ hold the Google account the accountant's spreadsheet is written as. An administrator connects
+it, and until it is connected the page and a strip over every administrator's page say that the
+spreadsheet is not written; everything else works.
+
 _Změny Nastavení_, a page the last section leads to, lists every change of all of it for good: which
 field, the old and the new value, who and when. A long text says only that it changed, with its former
 wording folded under the row. Žádosti has the same page.
@@ -129,8 +133,8 @@ What a person sets for themselves is not here: their signature and the word prin
 _Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
 switch of light and dark (#1976), the person's choice stands there too.
 
-The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
-and signatures stand on it with a signpost to four pages under it and the changes at the end, without the list of subjects, the accountant's
+The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access,
+signatures and the app's account stand on it with a signpost to four pages under it and the changes at the end, without the list of subjects, the accountant's
 spreadsheet and the jobs.
 
 ## Decisions

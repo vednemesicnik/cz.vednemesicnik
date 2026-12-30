@@ -276,6 +276,12 @@ export const routes = route({
       /* Which groups the membership service does not know, asked by the page once it stands. */
       checkGroups: post('/settings/groups/check'),
     },
+    /* Connecting the Google account the app works as, from its card on the page above: to Google's
+       consent and back. */
+    account: {
+      callback: get('/settings/account/callback'),
+      connect: post('/settings/account/connect'),
+    },
     /*
      * _Podpisy_ (`9a`, `9n`), on the page above: who signs for the association, and the stored
      * signatures. Both dialogs have addresses of their own, and a person is named by their id.

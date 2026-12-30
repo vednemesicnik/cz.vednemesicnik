@@ -1,5 +1,11 @@
+import {
+  accountCard,
+  type AccountView,
+} from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
+import { AccountsSection } from '@vednemesicnik/ui/public/accounts-section/component.tsx'
 import { DialogReturn } from '@vednemesicnik/ui/public/dialog-return/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import { SettingsChangesSummary } from '@vednemesicnik/ui/public/settings-changes-summary/component.tsx'
@@ -10,6 +16,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 import type { AccessGroup } from '../../data/access-groups.server.ts'
+import { ACCOUNT_WORDS } from '../../domain/app-account.ts'
 import { routes } from '../../routes.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -22,6 +29,8 @@ import { SignaturesSection, type SignaturesSectionProps } from './signatures/sig
 import { Signpost, type SignpostProps } from './signpost.tsx'
 
 export type SettingsPageProps = {
+  /** The account the accountant's sheet is written as. */
+  account: AccountView
   addForm?: AddForm
   administrators: readonly Administrator[]
   /** Without the `@`. */
@@ -43,7 +52,7 @@ export type SettingsPageProps = {
 
 const signpostRowStyle = css({ marginTop: '28px' })
 
-/** Nastavení (`9a`): _Přístup_, _Podpisy_, the way to the other sections, and the changes of them all. */
+/** Nastavení (`9a`): _Přístup_, _Podpisy_, the app's account, the way to the other sections, and the changes of them all. */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
     let { groups, groupsCheckLoad, latestChange, question, signatures, signpost, ...page } =
@@ -90,6 +99,18 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         </SharedLook>
         <div mix={signpostRowStyle}>
           <Signpost {...signpost} />
+        </div>
+        <div mix={signpostRowStyle}>
+          <SharedLook>
+            <Settings>
+              <AccountsSection title="Účty Fakturace">
+                <AppAccountCard
+                  {...accountCard(page.account, ACCOUNT_WORDS)}
+                  connectHref={routes.settings.account.connect.href()}
+                />
+              </AccountsSection>
+            </Settings>
+          </SharedLook>
         </div>
         {latestChange === null ? null : (
           <div mix={signpostRowStyle}>

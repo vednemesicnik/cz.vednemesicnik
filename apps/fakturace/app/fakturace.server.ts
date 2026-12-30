@@ -1,4 +1,9 @@
+import {
+  type ConsentAnswers,
+  createConnectedAccount,
+} from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
+import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import { failingWork } from '@vednemesicnik/server-kit/jobs/failing-work.ts'
 import {
   createJobRunner,
@@ -40,20 +45,28 @@ import { createSeedState } from './data/fixtures.server.ts'
 import { createInvoiceRepository } from './data/invoice-repository.server.ts'
 import { prepareDatabase } from './data/seed.server.ts'
 import { createSignatureStore } from './data/signatures.server.ts'
+import { APP_ACCOUNT_SCOPES } from './domain/app-account.ts'
+import { ACCOUNT_FIELD } from './domain/settings-fields.ts'
 import {
+  accountingSpreadsheetId,
+  appAccountEmail,
+  appOrigin,
   checkConfiguration,
   type Environment,
   groupMembershipEndpoint,
   isProduction,
   isUnreleased,
+  tokenKey,
 } from './environment.server.ts'
 import { errorWay } from './error-way.ts'
 import { createGasServices, type GasServices } from './gas/services.server.ts'
+import { createAccountingSheet } from './google/accounting-sheet.server.ts'
 import { createJobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createAresRegistry } from './registry/ares.server.ts'
 import type { Registry } from './registry/registry.server.ts'
 import { createAppRouter } from './router.ts'
+import { routes } from './routes.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Fakturace = {
@@ -61,6 +74,8 @@ export type Fakturace = {
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
+  /** Asks Google whether it still takes the app's account, for the suite and the fake app. */
+  refreshAccount(): Promise<void>
   /** Runs one background job now as its schedule would, for the controls of the fake app. */
   runJob(job: JobKey, workAt?: Temporal.Instant): Promise<void>
 }
@@ -70,6 +85,8 @@ export type FakturaceFakes = {
   checkMembership?: MembershipCheck
   /** Which background jobs fail instead of doing their work. */
   failsJob?: (job: JobKey) => boolean
+  /** Google's consent, with the token endpoint and the APIs behind it. */
+  fakeConsent?: ConsentAnswers
   fakeGoogle?: FakeGoogle
   fakeRegistry?: Registry
   fakeServices?: GasServices
@@ -80,6 +97,7 @@ export type FakturaceFakes = {
 const FAKES_REFUSED: Record<keyof FakturaceFakes, string> = {
   checkMembership: 'Falešná služba členství nikdy neběží jako produkce.',
   failsJob: 'Úlohy na pozadí v produkci neselhávají na povel.',
+  fakeConsent: 'Falešný souhlas Googlu nikdy neběží jako produkce.',
   fakeGoogle: 'Falešné přihlášení Googlem nikdy neběží jako produkce.',
   fakeRegistry: 'Falešný registr nikdy neběží jako produkce.',
   fakeServices: 'Falešné služby Googlu nikdy neběží jako produkce.',
@@ -172,6 +190,29 @@ export async function createFakturace(
     let services = host.fakeServices ?? createGasServices(environment)
     let repository = createInvoiceRepository(database)
     let signatures = createSignatureStore(database)
+    let connectedAccount = createConnectedAccount(database, environment, {
+      callbackPath: routes.settings.account.callback.href(),
+      changeField: ACCOUNT_FIELD,
+      expectedEmail: appAccountEmail(environment),
+      fakeConsent: host.fakeConsent,
+      key: tokenKey(environment),
+      now: () => Temporal.Now.instant(),
+      origin: appOrigin(environment),
+      reportError,
+      scopes: APP_ACCOUNT_SCOPES,
+    })
+    let spreadsheetId = accountingSpreadsheetId(environment)
+    let accountingSheet =
+      spreadsheetId === null
+        ? null
+        : createAccountingSheet({
+            call: createGoogleAsk({
+              account: connectedAccount.token,
+              area: 'accounting',
+              reportError,
+            }),
+            spreadsheetId,
+          })
     let jobRunner = createJobRunner({
       jobs: JOBS,
       now: () => Temporal.Now.instant(),
@@ -179,6 +220,7 @@ export async function createFakturace(
       runs: createJobRunStore(database, { newId: newRowId }),
       work: failingWork(
         createJobWork({
+          accountingSheet,
           askSignerStanding,
           database,
           reportError,
@@ -193,6 +235,8 @@ export async function createFakturace(
     assets = await createAssets(environment)
     let router = createAppRouter({
       accessGroups,
+      account: connectedAccount.account,
+      accountConsent: connectedAccount.consent,
       administrators: createAdministratorStore(database, { changeField: 'administrator' }),
       askSignerStanding,
       assets,
@@ -239,6 +283,9 @@ export async function createFakturace(
         return closing
       },
       fetch: releaseGate(environment, answer),
+      async refreshAccount() {
+        await connectedAccount.token.token()
+      },
       runJob: jobRunner.runScheduled,
     }
   } catch (error) {

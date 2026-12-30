@@ -57,7 +57,7 @@ const SELF = 'design-anchors.test.ts'
 
 const ANCHORS: Record<string, string[]> = {
   '10 Přístup': ['1a', '1b', '2b', '3g', '9b'],
-  '11 Nastavení': ['9a'],
+  '11 Nastavení': ['9a', '9p'],
   '11 Nastavení - přístup a podpisy': ['9m', '9n'],
   '11 Nastavení - podstránky': ['9j', '9k', '9l', '9o'],
   '12 Váš podpis': ['9i'],

@@ -138,6 +138,7 @@ ENV UKOLY_APP_ORIGIN="https://ukoly.vednemesicnik.cz"
 ENV UKOLY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV UKOLY_DATABASE_PATH="/data/ukoly.sqlite"
 ENV FAKTURACE_APP_ORIGIN="https://fakturace.vednemesicnik.cz"
+ENV FAKTURACE_APP_ACCOUNT_EMAIL="fakturace.app@vednemesicnik.cz"
 ENV FAKTURACE_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV FAKTURACE_DATABASE_PATH="/data/fakturace.sqlite"
 # pnpm runs as the version installed above. Without this, and with no lockfile in the image,

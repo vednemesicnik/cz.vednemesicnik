@@ -68,6 +68,11 @@ async function settingsHtml(
 
   return await pageHtml(
     <SettingsPage
+      account={{
+        expectedEmail: 'fakturace.app@vednemesicnik.test',
+        refusal: null,
+        status: 'connected',
+      }}
       administrators={[]}
       domain="vednemesicnik.test"
       editor={EDITOR}

@@ -105,20 +105,30 @@ export function loadEditor({ access, administrators, people }: EditorSources, se
  * The answer to a request that needs an editor and has none: the sign-in page with the reason when
  * the groups let a signed-in person no further, otherwise a silent sign-in through Google that comes
  * back where it was headed, or the sign-in page with `expired` when the sign-in ran out.
+ *
+ * @param returnTo Where to come back to instead of the request's own path.
  */
-export function signInRedirect(context: RequestContext): Promise<Response> {
+export function signInRedirect(context: RequestContext, returnTo?: string): Promise<Response> {
   let loss = context.get(AccessLoss)
   return loss === null
-    ? refusal.signInRedirect(context)
+    ? refusal.signInRedirect(context, returnTo)
     : refusal.refusedRedirect(context, loss, { isSignInKept: loss === 'unavailable' })
 }
 
 /**
  * Lets in whoever is signed in, and sends anybody else to sign in. What a page is about has a guard
  * of its own over this one: `requireMember()` and `requireAdministrator()`.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
  */
-export function requireEditor() {
-  return requireAuth<Editor>({ onFailure: (context) => signInRedirect(context) })
+export function requireEditor({ returnTo }: { returnTo?: string } = {}) {
+  return requireAuth<Editor>({ onFailure: (context) => signInRedirect(context, returnTo) })
+}
+
+/** Whether the request is an administrator's; read under `loadEditor()`. */
+export function isAdministrator(context: Pick<RequestContext, 'get'>): boolean {
+  let state = context.get(Auth)
+  return state?.ok === true && (state.identity as Editor).isAdministrator
 }
 
 /** The editor behind `requireEditor()`, for a guard that decides by who they are. */

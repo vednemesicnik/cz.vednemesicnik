@@ -11,16 +11,18 @@ hold nothing of the association's.
 
 ## What is worth protecting
 
-| Asset                                                          | Why it matters                                                                             | Where it lives                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| The invoices, their numbers and the payments                   | the association's books: a changed amount or a second number is an accounting fault        | `invoices`, `payments`, `number_ledger`, `document_versions`      |
-| The customers                                                  | names, addresses and e-mails, some of them of private people                               | `customers`, and the copy in every invoice                        |
-| The signatures and who signs for the association               | an image of a person's hand on a document they are taken to have issued                    | `signatures`, `people`, `settings.signing_person_id`              |
-| The right to send from the invoicing mailbox                   | an invoice with another account number, from the association's own address                 | `GAS_MAIL_SEND_SECRET`                                            |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, the scripts' secrets | forge a session, ask about group membership, file, send, read the bounces, write the sheet | `.env` locally, `fly secrets` as `FAKTURACE_<name>` in production |
+| Asset                                                                       | Why it matters                                                                               | Where it lives                                                    |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The invoices, their numbers and the payments                                | the association's books: a changed amount or a second number is an accounting fault          | `invoices`, `payments`, `number_ledger`, `document_versions`      |
+| The customers                                                               | names, addresses and e-mails, some of them of private people                                 | `customers`, and the copy in every invoice                        |
+| The signatures and who signs for the association                            | an image of a person's hand on a document they are taken to have issued                      | `signatures`, `people`, `settings.signing_person_id`              |
+| The right to send from the invoicing mailbox                                | an invoice with another account number, from the association's own address                   | `GAS_MAIL_SEND_SECRET`                                            |
+| The refresh token of `fakturace.app@`                                       | reads and changes every spreadsheet that account can open: the accountant's sheet            | `app_account`, encrypted; its key is `TOKEN_KEY`                  |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `TOKEN_KEY`, the scripts' secrets | forge a session, decrypt the token, ask about group membership, file, send, read the bounces | `.env` locally, `fly secrets` as `FAKTURACE_<name>` in production |
 
-What the app does **not** hold is part of the design: no Google token, no password, no access to Drive
-or to the mailbox but through the scripts, and none to the bank account.
+What the app does **not** hold is part of the design: no password, no Google token
+of any account but its own `fakturace.app@`, no access to the documents on Drive or to the mailbox but
+through the scripts, and none to the bank account.
 
 ## Trust boundaries
 
@@ -36,7 +38,8 @@ flowchart TB
   subgraph Google["Google"]
     OAUTH["Google sign-in"]
     GM["Group-membership script"]
-    SCRIPTS["Four signed scripts<br/>PDF, mail, bounces, sheet"]
+    SCRIPTS["Three signed scripts<br/>PDF, mail, bounces"]
+    SHEETS["Sheets<br/>the accountant's sheet"]
   end
   ARES["Business register"]
   BUCKET["The host's bucket<br/>copies of the database"]
@@ -45,6 +48,7 @@ flowchart TB
   APP -- "code + PKCE, userinfo" --> OAUTH
   APP -- "address, group, secret" --> GM
   APP -- "HMAC envelope" --> SCRIPTS
+  APP -- "as fakturace.app@" --> SHEETS
   APP -- "IČO" --> ARES
   DB -- "the host's backup, nightly" --> BUCKET
 ```
@@ -123,7 +127,7 @@ the link. The name printed on an issued document is part of the document and doe
 **Every change of Nastavení is recorded** in `settings_changes`: the field, the old and the new value,
 who and when, in the transaction of the change itself. It covers the association's details, the bank
 account, the invoicing, the texts of the e-mails, the units, who signs, somebody else's signature
-removed, the administrators and the groups. An administrator reads it at `/settings/changes`, and nobody
+removed, the administrators, the groups and the app's Google account when it is connected. An administrator reads it at `/settings/changes`, and nobody
 can take a row off it. A person's own signature is not a setting and is not recorded there.
 
 ### What an editor sends and what leaves
@@ -145,10 +149,25 @@ can take a row off it. A person's own signature is not a setting and is not reco
 - **No customer in the request log**: the searches, the business register and the sign-in lose their
   query there. `Referrer-Policy: same-origin` keeps an invoice's address from other sites.
 
+### The app's Google account
+
+As Žádosti ([../../zadosti/docs/security.md](../../zadosti/docs/security.md#the-apps-google-account)): only
+an administrator connects it, with the CSRF token there and `state` and PKCE on the way back; only
+`APP_ACCOUNT_EMAIL` with the whole permission is taken; the refresh token is encrypted with `TOKEN_KEY`
+(AES-256-GCM), so a copy of the database holds nothing readable, and the access token stays in memory.
+
+- **The scope is spreadsheets alone** (`auth/spreadsheets`), not Drive. It reaches every spreadsheet the
+  account can open, so nothing but the accountant's sheet is shared with it for the app's sake. The
+  script that files the PDFs runs as the same account under a permission of its own, which the app's
+  token does not carry.
+- **The account may edit the sheet, the accountant only read it.** Nothing in the sheet comes back into the app but
+  the size of its tabs and the fingerprint of the last write.
+- **What a customer is called is written as a text, never as a formula.**
+
 ### Startup and configuration
 
 As Publikace: production is the default and never falls back, a missing variable refuses the start by
-name, and the fakes are refused there. The fake app binds only to `127.0.0.1` and reads no `.env`.
+name, but for the sheet's ID and the script of the returned e-mails, which fail their own job, and the fakes are refused there. The fake app binds only to `127.0.0.1` and reads no `.env`.
 `.env` is never opened by tools or agents, and the repository holds only fictional data
 ([AGENTS.md § Data rules](../AGENTS.md#data-rules)).
 

@@ -65,6 +65,7 @@ then listens.
 | `administrators`                       | who may change Nastavení, by e-mail address, and who added them                                |
 | `access_groups`                        | the Google groups whose members get in, with the name the service gave them                    |
 | `settings_changes`                     | every changed field of Nastavení, who and when, in the server kit's shape; rows are only added |
+| `app_account`                          | the one Google account the app works as, with its encrypted refresh token                      |
 | `sessions`                             | the server side of the session cookie                                                          |
 | `job_runs`, `job_starts`               | the runs of the background jobs and who started one, in the server kit's shape                 |
 
@@ -162,6 +163,30 @@ colleague hands on the row with its signature, and an address that changes start
 A person nothing names and who set nothing is deleted at night, with the images nobody signs with any
 more (_Úklid přihlášení_ below).
 
+## The app's Google account
+
+The app calls Google's APIs as one account of its own, `fakturace.app@`, connected by an administrator in
+Nastavení and stored in `app_account`. It is the server kit's whole (`createConnectedAccount()`), with
+the card, the banner over an administrator's pages and the consent, as in Žádosti and Schůzky. The app
+adds its scope and its words (`app/domain/app-account.ts`), its table and who may connect it. A
+connection is a row of `settings_changes`; Google ending it is not, since nobody did it.
+
+**It writes the accountant's sheet and nothing else** (`app/google/accounting-sheet.server.ts`), a tab for
+each year that has a document:
+
+- **One call reads what the tabs say, one call writes every year that differs.** Google carries a
+  `batchUpdate` out whole or not at all, so a failed write leaves the sheet as it was. A lost answer
+  mends itself: the next run finds the new fingerprint, or writes the same again.
+- **A year is known by a fingerprint** of its header, rows and their formats, kept in the tab's
+  metadata, where nobody reading the sheet can sort or delete it.
+- **A tab is written over whole**, and what stood below or beside the rows is cleared. The widths of
+  the columns and a person's own tabs stay.
+- **Dates and amounts are values to sort and sum, everything else a text**: a name that starts with `=`
+  is no formula, and an IČO keeps its leading zero.
+
+Without the account the job _Tabulka pro účetní_ fails and says so; everything else works
+([log 0247](../../../docs/work-log/0247-fakturace-writes-the-accountants-sheet-as-its-own-account-and-starts-without-it.md)).
+
 ## Work in the background
 
 The jobs run in the app's own process through the server kit's `createJobRunner()`, at Prague's times,
@@ -173,11 +198,13 @@ there are and what people read of them is `app/jobs/jobs.ts`; what each does, `a
 | ------------------ | ------------------------------------ | ------------------------------------------------------------------------- |
 | Opakované faktury  | every hour, again 10 min after dying | issues the invoices that are due and files the documents that are missing |
 | Nedoručené e‑maily | every 15 minutes                     | reads three days of failed deliveries and marks the invoices              |
-| Tabulka pro účetní | every hour                           | rewrites the accountant's year when its rows no longer match the sheet    |
+| Tabulka pro účetní | every hour                           | rewrites each year of the accountant's sheet that no longer matches       |
 | Úklid přihlášení   | daily at 3:00                        | deletes expired sessions, people nothing names and signatures nobody uses |
 
 Each decides from what is stored and not from when it last ran, so running twice does nothing twice.
-A service that did not answer is a failed run, never a quiet one.
+A service that did not answer is a failed run, never a quiet one, and so is one that is not set up:
+_Nedoručené e‑maily_ without its script and _Tabulka pro účetní_ without its sheet or account fail by the
+name of what is missing, and the app runs.
 
 **A standing order never issues an invoice twice, and none it issued stays without its document.** The
 number, the invoice and the plan's date are one transaction, so a run that dies in it has issued
@@ -214,7 +241,7 @@ for each try. A write carries a key of its act, so a repeated one answers with t
 every call is tried twice: `/exec` answered 404 to about one call in seven while the script worked.
 Each service has a secret of its own and only the Google scope it needs. The e-mails go through the
 kit's `createMailer()`, the rest through `app/gas/signed-request.server.ts`; `app/gas/services.server.ts`
-puts the four signed ones together, and the suite and `pnpm app:fake` have them in memory
+puts the three signed ones together, and the suite and `pnpm app:fake` have them in memory
 (`app/gas/fake-services.server.ts`).
 
 | Script                              | What for                                        | Decision and why                                                                                         |
@@ -223,7 +250,7 @@ puts the four signed ones together, and the suite and `pnpm app:fake` have them 
 | `SCRIPT__Mail__Send`                | sends an invoice or a reminder from the mailbox | kept: the apps' common mailer                                                                            |
 | `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         | kept: the kit's reply check answers only about a sender it knows, and a failure comes from a mail server |
 | `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      | kept: Google's converter runs in Apps Script, and a token for Drive cannot start it                      |
-| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   | kept: the accountant works in the sheet                                                                  |
+| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   | retired: the app writes the sheet as its own account                                                     |
 | `SCRIPT__Drive__Database_Backup`    | the copies of the database, never called        | retired: the host backs the database up every night (log 0240)                                           |
 | `SCRIPT__Billing__Invoices`         | the old invoicing, which this app never calls   | retired at the go-live (#1956): the app does its work                                                    |
 
@@ -231,7 +258,8 @@ A document is served by the type its service says, which is `application/pdf` fo
 `X-Content-Type-Options: nosniff`. The name of the file on Drive decides nothing, since whoever may
 open the folder may change it. Only the fake app files and serves HTML.
 
-The business register (ARES) is asked directly, without a key. `.env.example` names every variable.
+The business register (ARES) is asked directly, without a key. `.env.example` names every variable
+and which of them production starts without.
 
 No call outside takes the request's `signal`, as in every Remix app here
 ([log 0157](../../../docs/work-log/0157-the-remix-apps-let-a-requests-work-finish-when-its-visitor-leaves.md)):

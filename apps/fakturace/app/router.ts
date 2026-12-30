@@ -9,6 +9,9 @@ import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
+import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
 import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
@@ -26,6 +29,7 @@ import customersController from './actions/customers/controller.tsx'
 import invoicesController from './actions/invoices/controller.tsx'
 import registryController from './actions/registry/controller.ts'
 import createAccessController from './actions/settings/access/controller.ts'
+import createAccountController from './actions/settings/account/controller.ts'
 import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import createSignaturesController from './actions/settings/signatures/controller.ts'
@@ -50,7 +54,7 @@ import {
   googleCredentials,
 } from './environment.server.ts'
 import type { GasServices } from './gas/services.server.ts'
-import { loadEditor, refusedForm } from './middleware/auth.server.ts'
+import { isAdministrator, loadEditor, refusedForm } from './middleware/auth.server.ts'
 import { loadDocuments } from './middleware/documents.server.ts'
 import { loadMail } from './middleware/mail.server.ts'
 import { loadOrigin } from './middleware/origin.server.ts'
@@ -75,6 +79,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof readForm>,
     ReturnType<typeof session>,
     ReturnType<typeof loadEditor>,
+    ReturnType<typeof loadAccountStatus>,
     ReturnType<typeof loadOrigin>,
     ReturnType<typeof loadRepository>,
     ReturnType<typeof loadDocuments>,
@@ -97,6 +102,9 @@ declare module 'remix/router' {
 export type AppDependencies = {
   /** The groups whose members work with invoices, kept by an administrator in Settings. */
   accessGroups: AccessGroupStore
+  /** The account the accountant's sheet is written as. */
+  account: AppAccount
+  accountConsent: AccountConsent
   administrators: AdministratorStore
   /** Whether the person who signs for the association is in one of those groups, asked anew. */
   askSignerStanding: AskSignerStanding
@@ -117,8 +125,16 @@ export type AppDependencies = {
 
 /** The app's router, on what `createFakturace` hands it. */
 export function createAppRouter(dependencies: AppDependencies) {
-  let { accessGroups, administrators, assets, database, environment, repository, services } =
-    dependencies
+  let {
+    accessGroups,
+    account,
+    administrators,
+    assets,
+    database,
+    environment,
+    repository,
+    services,
+  } = dependencies
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let credentials = googleCredentials(environment)
@@ -147,7 +163,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `readForm()` before anything that reads a submitted body,
      *   - `session()` before `loadEditor()`, which resolves identity out of it, and before
      *     `csrf()`, whose token lives in it,
-     *   - `loadEditor()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *   - `loadEditor()` before `csrf()`, so a refused form can tell a lost sign-in apart, and before
+     *     `loadAccountStatus()`, which tells an administrator alone.
      *
      * The signature upload is the only file this app accepts, so its 500 kB cap is
      * enforced at the parser rather than after the bytes are already in memory. The
@@ -171,6 +188,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         origin,
         onError: (_reason, context) => refusedForm(context as RequestContext),
       }),
+      loadAccountStatus(account, isAdministrator),
       loadOrigin(origin),
       loadRepository(repository),
       loadDocuments(services.pdf),
@@ -227,6 +245,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     domain,
     renderSettings: createRenderSettings({
       accessGroups,
+      account,
       administrators,
       domain,
       settingsChanges,
@@ -235,6 +254,10 @@ export function createAppRouter(dependencies: AppDependencies) {
   }
   router.map(routes.settings, createSettingsController(settingsDependencies))
   router.map(routes.settings.access, createAccessController(settingsDependencies))
+  router.map(
+    routes.settings.account,
+    createAccountController({ account, accountConsent: dependencies.accountConsent }),
+  )
   router.map(routes.settings.signatures, createSignaturesController(settingsDependencies))
   router.map(routes.signature, createSignatureController({ themeCookie }))
 

@@ -1,8 +1,15 @@
+import {
+  amountCell,
+  dayCell,
+  type SheetCell,
+  textCell,
+} from '@vednemesicnik/server-kit/google/sheet-cells.ts'
+
 import { documentHeading } from './document-name.ts'
 import type { Invoice } from './invoice.ts'
 import { invoiceState, settledOn, settledTotal, stateLabel } from './invoice.ts'
 import { compareDocumentNumbers } from './invoice-number.ts'
-import { formatAmount } from './public/money.ts'
+import type { Hellers } from './public/money.ts'
 
 /**
  * The accountant's view of a year, as rows.
@@ -29,9 +36,8 @@ import { formatAmount } from './public/money.ts'
  * for a written-off receivable — the document stands, the money did not arrive, and both
  * facts are columns here.
  *
- * Everything is a string, formatted the way a Czech accountant reads it, because a
- * spreadsheet cell has no types worth relying on and a date that arrives as a number is a
- * date somebody has to un-format before they can use it.
+ * The dates and amounts are cells an accountant can sort and sum. Everything else is a text, so a
+ * customer's name starting with `=` is no formula and an IČO keeps its leading zero (#942).
  */
 
 export const ACCOUNTING_EXPORT_HEADER = [
@@ -51,25 +57,13 @@ export const ACCOUNTING_EXPORT_HEADER = [
   'Odepsáno dne',
 ] as const
 
-/**
- * The columns the sheet may parse: the dates and amounts an accountant sorts and sums.
- *
- * Every other cell goes in as text, so a customer name starting with `=` does not run as a
- * formula and an IČO keeps its leading zero (#942).
- */
-export const ACCOUNTING_EXPORT_PARSED_COLUMNS = [
-  'Vystaveno',
-  'Splatnost',
-  'Částka',
-  'Zaplaceno',
-  'Zbývá',
-  'Uhrazeno dne',
-  'Odepsáno dne',
-] as const satisfies readonly (typeof ACCOUNTING_EXPORT_HEADER)[number][]
+/** A day, or an empty cell where there is none. */
+function date(value: Temporal.PlainDate | null): SheetCell {
+  return value === null ? {} : dayCell(value)
+}
 
-/** cs-CZ, `d. m. yyyy` — what the header row promises and the sheet displays. */
-function date(value: Temporal.PlainDate | null): string {
-  return value === null ? '' : value.toLocaleString('cs-CZ')
+function amount(value: Hellers): SheetCell {
+  return amountCell(value / 100)
 }
 
 /**
@@ -81,7 +75,7 @@ function date(value: Temporal.PlainDate | null): string {
 export function accountingExportRows(
   invoices: readonly Invoice[],
   today: Temporal.PlainDate,
-): string[][] {
+): SheetCell[][] {
   return invoices
     .filter((invoice) => invoice.number !== null && invoice.status !== 'draft')
     .toSorted((left, right) => compareDocumentNumbers(left.number ?? '', right.number ?? ''))
@@ -89,19 +83,19 @@ export function accountingExportRows(
       let paid = settledTotal(invoice.payments)
 
       return [
-        invoice.number ?? '',
-        documentHeading(invoice),
+        textCell(invoice.number ?? ''),
+        textCell(documentHeading(invoice)),
         date(invoice.issueDate),
         date(invoice.dueDate),
-        invoice.customer.name,
-        invoice.customer.identificationNumber,
-        formatAmount(invoice.total),
-        formatAmount(paid),
-        formatAmount(Math.max(0, invoice.total - paid)),
+        textCell(invoice.customer.name),
+        textCell(invoice.customer.identificationNumber),
+        amount(invoice.total),
+        amount(paid),
+        amount(Math.max(0, invoice.total - paid)),
         date(settledOn(invoice.total, invoice.payments)),
-        stateLabel(invoiceState(invoice, today)),
-        invoice.orderNumber,
-        invoice.corrects?.number ?? '',
+        textCell(stateLabel(invoiceState(invoice, today))),
+        textCell(invoice.orderNumber),
+        textCell(invoice.corrects?.number ?? ''),
         date(invoice.writeOff?.on ?? null),
       ]
     })
