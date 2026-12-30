@@ -7,7 +7,6 @@ import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.t
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
-import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Tab } from '@vednemesicnik/ui/public/tab/component.tsx'
 import { Tabs } from '@vednemesicnik/ui/public/tabs/component.tsx'
 import type { Handle, RemixNode } from 'remix/component'
@@ -17,6 +16,7 @@ import { routes } from '../../routes.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { newInvoiceHref } from './customer-links.ts'
+import { CustomerState } from './customer-state.tsx'
 
 export type CustomerTab = 'details' | 'overview' | 'recurrence'
 
@@ -71,15 +71,6 @@ export function CustomerLayout(handle: Handle<CustomerLayoutProps>) {
         {children}
       </Layout>
     )
-  }
-}
-
-/** Beside the name, what keeps the customer from being invoiced. */
-function CustomerState(handle: Handle<{ customer: Customer }>) {
-  return () => {
-    let { customer } = handle.props
-    if (customer.archived) return <StatusTag tone="neutral">Archivovaný</StatusTag>
-    return isReadyToInvoice(customer) ? null : <StatusTag tone="waiting">Chybí údaje</StatusTag>
   }
 }
 

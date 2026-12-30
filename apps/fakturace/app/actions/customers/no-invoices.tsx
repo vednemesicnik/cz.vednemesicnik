@@ -17,7 +17,9 @@ import { newInvoiceHref } from './customer-links.ts'
 export function NoInvoices(handle: Handle<{ customer: Customer; hasPlans: boolean }>) {
   return () => {
     let { customer, hasPlans } = handle.props
-    let title = <EmptyStateTitle>{tied`Tento odběratel zatím nemá žádnou fakturu`}</EmptyStateTitle>
+    let title = (
+      <EmptyStateTitle>{tied`Pro tohoto odběratele tu zatím nejsou žádné faktury`}</EmptyStateTitle>
+    )
     if (customer.archived) return <EmptyState>{title}</EmptyState>
 
     let missing = missingDetailsToFill(customer)
@@ -28,10 +30,14 @@ export function NoInvoices(handle: Handle<{ customer: Customer; hasPlans: boolea
         {title}
         <EmptyStateText>
           {missing === null
-            ? tied`Tady uvidíte faktury tohoto odběratele, stav plateb a částky po splatnosti.`
-            : tied`Před vystavením faktury doplňte ${missing}.`}
-          {hasPlans ? null : tied` Podle pravidla opakování se faktury vystavují automaticky.`}
-          {hasEmail ? null : tied` Pro odeslání e-mailem stačí doplnit e-mail přímo na faktuře.`}
+            ? tied`Tady uvidíte přehled faktur, stav plateb a částky po splatnosti.`
+            : tied`Abyste mohli vystavit fakturu, doplňte ${missing}.`}
+          {hasPlans
+            ? null
+            : tied` Pokud fakturujete pravidelně, můžete nastavit automatické vystavování faktur.`}
+          {missing !== null || hasEmail
+            ? null
+            : tied` Fakturu můžete vystavit i bez e-mailu. Pokud ji chcete poslat e-mailem, zadejte adresu přímo na faktuře.`}
         </EmptyStateText>
         {missing === null ? (
           <ButtonLink href={newInvoiceHref(customer.id)} size="sm" variant="outline">

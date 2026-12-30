@@ -89,7 +89,7 @@ export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
         recurrenceCount={plans.length}
         title={tied`Údaje: ${customer.name}`}
       >
-        <CustomerBanners customer={customer} plans={plans} />
+        <CustomerBanners customer={customer} plans={plans} today={today} />
         <div mix={customerSectionsStyle}>
           <DetailSection>
             <DetailSectionTitle>Identifikace</DetailSectionTitle>
@@ -166,8 +166,8 @@ export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
               </ButtonLink>
               <p mix={footNoteStyle}>
                 {isIssuing
-                  ? tied`Na nové faktuře ho nevyberete. Faktury i pravidla zůstanou, běžící pravidla se pozastaví.`
-                  : tied`Na nové faktuře ho nevyberete. Jeho faktury zůstanou.`}
+                  ? tied`Dokud je odběratel v archivu, nemůžete ho vybrat na nové faktuře. Faktury i pravidla opakování zůstanou v aplikaci. Zapnutá pravidla se pozastaví.`
+                  : tied`Dokud je odběratel v archivu, nemůžete ho vybrat na nové faktuře. Jeho faktury zůstanou v aplikaci.`}
               </p>
             </>
           )}

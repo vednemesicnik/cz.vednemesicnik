@@ -97,8 +97,8 @@ describe('Přehled', () => {
     await issueFor(id, { dueDate: today().add({ days: 14 }), issueDate: today() })
     let html = await app.page(routes.customers.detail.href({ id }))
 
-    assert.match(html, /200,00 Kč po splatnosti 12 dní/)
-    assert.ok(html.includes(`Faktura ${late.number} zatím bez upomínky.`))
+    assert.match(html, /Po splatnosti 12 dní · 200,00 Kč/)
+    assert.ok(html.includes(`K faktuře ${late.number} můžete poslat upomínku. Zatím k ní neodešla`))
     assert.match(html, new RegExp(`href="[^"]*${late.id}[^"]*"[^>]*>Poslat upomínku`))
   })
 
@@ -131,10 +131,10 @@ describe('Přehled', () => {
     let { id } = await add()
     let html = await app.page(routes.customers.detail.href({ id }))
 
-    assert.match(html, /Tento odběratel zatím nemá žádnou fakturu/)
+    assert.match(html, /Pro tohoto odběratele tu zatím nejsou žádné faktury/)
     assert.match(html, new RegExp(`href="[^"]*customer=${id}"[^>]*>Nová faktura`))
     assert.match(html, />Nastavit opakování</)
-    assert.doesNotMatch(html, /Opakované faktury:/)
+    assert.doesNotMatch(html, /Opakování není nastavené/)
   })
 
   it('leaves the standing order to its band once there is one', async () => {
@@ -142,17 +142,20 @@ describe('Přehled', () => {
     await addPlan(id)
     let html = await app.page(routes.customers.detail.href({ id }))
 
-    assert.match(html, /Opakované faktury: 1 pravidlo/)
+    assert.match(html, /Opakované faktury · 1 pravidlo/)
     assert.doesNotMatch(html, />Nastavit opakování</)
   })
 
-  it('says what the first invoice waits for, and that one can go without an e-mail', async () => {
+  it('says what the first invoice waits for, before that one can go without an e-mail', async () => {
     let { id } = await add({ city: '', email: '', street: '', zip: '' })
     let html = await app.page(routes.customers.detail.href({ id }))
 
-    assert.match(html, /Před vystavením faktury doplňte ulici, obec a PSČ/)
-    assert.match(html, /stačí doplnit e-mail přímo na faktuře/)
-    assert.doesNotMatch(html, />Nová faktura</)
+    assert.match(html, /Abyste mohli vystavit fakturu, doplňte ulici, obec a PSČ/)
+    assert.doesNotMatch(html, />Nová faktura<|i bez e-mailu/)
+
+    let reachable = await add({ email: '' })
+    let other = await app.page(routes.customers.detail.href({ id: reachable.id }))
+    assert.match(other, /Fakturu můžete vystavit i bez e-mailu/)
   })
 
   it('offers a customer in the archive no step', async () => {
@@ -160,8 +163,8 @@ describe('Přehled', () => {
     await app.repository.setCustomerArchived(id, true, AUTHOR)
     let html = await app.page(routes.customers.detail.href({ id }))
 
-    assert.match(html, /Tento odběratel zatím nemá žádnou fakturu/)
-    assert.doesNotMatch(html, />Nová faktura<|>Nastavit opakování<|Pro odeslání/)
+    assert.match(html, /Pro tohoto odběratele tu zatím nejsou žádné faktury/)
+    assert.doesNotMatch(html, />Nová faktura<|>Nastavit opakování<|i bez e-mailu/)
   })
 })
 
@@ -179,7 +182,7 @@ describe('Archivovat odběratele?', () => {
     assert.equal(answer.headers.get('Location'), routes.customers.details.href({ id }))
     let html = await app.page(routes.customers.details.href({ id }))
     assert.match(html, />Archivovaný</)
-    assert.match(html, /Pozastavené pravidlo opakování se tím nezapne/)
+    assert.match(html, /Pravidlo opakování zůstane i po vrácení odběratele pozastavené/)
   })
 
   it('does not ask about a customer who is there, and brings them back', async () => {
@@ -224,7 +227,7 @@ describe('Smazat odběratele?', () => {
     await app.repository.setCustomerArchived(id, true, AUTHOR)
     let html = await app.page(routes.customers.askDelete.href({ id }))
 
-    assert.match(html, /V archivu už je/)
+    assert.match(html, /Odběratel už je v archivu/)
     assert.ok(!html.includes(`action="${routes.customers.archive.href({ id })}"`))
   })
 

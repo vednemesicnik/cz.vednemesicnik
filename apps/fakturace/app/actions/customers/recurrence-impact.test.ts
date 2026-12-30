@@ -24,10 +24,10 @@ describe('what a change of a customer does to their standing orders', () => {
   it('names the day the first of them reads it', () => {
     let impact = recurrenceImpact(CUSTOMER, [RUNNING], TODAY)
     assert.match(impact?.text ?? '', /1\.\s8\.\s2026/)
-    assert.match(impact?.title ?? '', /^Pravidlo\sopakování/)
+    assert.match(impact?.title ?? '', /použije\spravidlo\sopakování/)
     assert.match(
       recurrenceImpact(CUSTOMER, [RUNNING, RUNNING], TODAY)?.title ?? '',
-      /^Pravidla\sopakování/,
+      /použijí\spravidla\sopakování/,
     )
   })
 
@@ -41,7 +41,7 @@ describe('what a change of a customer does to their standing orders', () => {
     let archived = { ...CUSTOMER, archived: true }
     let impact = recurrenceImpact(archived, [{ ...RUNNING, paused: STAMP }], TODAY)
 
-    assert.match(impact?.text ?? '', /^Pravidlo\sje\spozastavené/)
+    assert.match(impact?.title ?? '', /^Pravidlo\sopakování\sje\spozastavené/)
     assert.equal(recurrenceImpact(archived, [{ ...RUNNING, ended: STAMP }], TODAY), null)
   })
 })

@@ -162,7 +162,6 @@ describe('summariseCustomer', () => {
       REFERENCE,
     )
 
-    assert.equal(summary.invoiceCount, 0)
     assert.equal(summary.invoicedThisYear, null)
   })
 
@@ -186,6 +185,21 @@ describe('summariseCustomer', () => {
     let summary = summariseCustomer(aCustomer(), [anInvoice({ status: 'sent' })], 2026, REFERENCE)
 
     assert.equal(summary.overdue, null)
+  })
+
+  it('offers the reminder of an invoice paid in part and late', () => {
+    let part = anInvoice(
+      {
+        number: '20260003',
+        payments: paidAfter(1).map((payment) => ({ ...payment, amount: 40000 })),
+        status: 'sent',
+      },
+      { dueDate: REFERENCE.subtract({ days: 5 }) },
+    )
+    let { overdue } = summariseCustomer(aCustomer(), [part], 2026, REFERENCE)
+
+    assert.equal(overdue?.amount, 60000)
+    assert.equal(overdue?.toRemind?.number, '20260003')
   })
 
   it('offers the reminder of the longest late invoice whose state asks for one', () => {

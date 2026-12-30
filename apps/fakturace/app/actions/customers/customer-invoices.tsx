@@ -31,8 +31,12 @@ import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
 import { days, invoices as invoiceCount } from '../../ui/public/plurals.ts'
 
-/* The state holds the longest line under its tag, the actions the longest act and `⋯`. */
-const COLUMNS = 'minmax(96px, 1fr) minmax(104px, 1fr) 88px 88px minmax(150px, 1.6fr) 200px'
+/*
+ * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel at
+ * 1024 px. There `⋯` stands under the longest act.
+ */
+const COLUMNS =
+  'minmax(88px, 1fr) minmax(104px, 1fr) 84px 84px minmax(140px, 1.6fr) minmax(150px, 200px)'
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
@@ -48,11 +52,10 @@ const cellStyle = css({ minWidth: 0 })
 const actionsStyle = css({
   alignItems: 'center',
   display: 'flex',
+  flexWrap: 'wrap',
   gap: '8px',
   justifyContent: 'end',
 })
-
-const NO_NUMBER = 'bez čísla'
 
 export type CustomerInvoicesProps = {
   averageDaysToPay: number | null
@@ -72,12 +75,12 @@ export function CustomerInvoices(handle: Handle<CustomerInvoicesProps>) {
     return (
       <DetailSection>
         <div mix={headStyle}>
-          <DetailSectionTitle>Faktury pro tohoto odběratele</DetailSectionTitle>
+          <DetailSectionTitle>Faktury</DetailSectionTitle>
           <p mix={summaryStyle}>
             {tied`${invoiceCount(invoices.length)} · zaplaceno ${formatAmountWithCurrency(paidTotal)}`}
             {averageDaysToPay === null
               ? null
-              : tied` · od vystavení do zaplacení průměrně ${days(averageDaysToPay)}`}
+              : tied` · průměrná doba od vystavení do zaplacení ${days(averageDaysToPay)}`}
           </p>
         </div>
         <ByWidth
@@ -90,13 +93,27 @@ export function CustomerInvoices(handle: Handle<CustomerInvoicesProps>) {
   }
 }
 
+/** A draft has none, so a screen reader hears its amount, which tells two of them apart. */
+function InvoiceNumber(handle: Handle<{ invoice: Invoice }>) {
+  return () => {
+    let { number, total } = handle.props.invoice
+    return number === null ? (
+      <>
+        bez čísla<span class="vdm-sr-only">{`, ${formatAmountWithCurrency(total)}`}</span>
+      </>
+    ) : (
+      <TabularFigure>{number}</TabularFigure>
+    )
+  }
+}
+
 type InvoicesProps = Pick<CustomerInvoicesProps, 'invoices' | 'today'>
 
 function InvoiceTable(handle: Handle<InvoicesProps>) {
   return () => {
     let { invoices, today } = handle.props
     return (
-      <Table label="Faktury pro tohoto odběratele">
+      <Table label="Faktury">
         <TableRow columns={COLUMNS} isHead>
           <span role="columnheader">Číslo</span>
           <span mix={amountStyle} role="columnheader">
@@ -116,7 +133,7 @@ function InvoiceTable(handle: Handle<InvoicesProps>) {
           >
             <TableRowTitle
               href={routes.invoices.detail.href({ id: invoice.id })}
-              title={invoice.number ?? NO_NUMBER}
+              title={<InvoiceNumber invoice={invoice} />}
             />
             <span mix={amountStyle} role="cell">
               <TabularFigure>{formatAmountWithCurrency(invoice.total)}</TabularFigure>
@@ -153,12 +170,12 @@ function InvoicePhoneList(handle: Handle<InvoicesProps>) {
   return () => {
     let { invoices, today } = handle.props
     return (
-      <PhoneList aria-label="Faktury pro tohoto odběratele">
+      <PhoneList aria-label="Faktury">
         {invoices.map((invoice) => (
           <PhoneRow isMuted={invoice.status === 'cancelled'} key={invoice.id}>
             <PhoneRowHead>
               <PhoneRowTitle href={routes.invoices.detail.href({ id: invoice.id })}>
-                <TabularFigure>{invoice.number ?? NO_NUMBER}</TabularFigure>
+                <InvoiceNumber invoice={invoice} />
               </PhoneRowTitle>
               <PhoneRowValue>{formatAmountWithCurrency(invoice.total)}</PhoneRowValue>
             </PhoneRowHead>

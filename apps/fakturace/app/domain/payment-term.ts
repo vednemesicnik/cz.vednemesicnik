@@ -6,7 +6,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
  */
 const LONGEST_TERM = 365
 
-export const PAYMENT_TERM_REFUSED = tied`Zadejte celý počet dní od 1 do ${LONGEST_TERM}.`
+export const PAYMENT_TERM_REFUSED = tied`Zadejte počet dní jako celé číslo od 1 do ${LONGEST_TERM}.`
 
 /** The days a form sent, or null when they are no term. */
 export function readPaymentTerm(value: string): number | null {

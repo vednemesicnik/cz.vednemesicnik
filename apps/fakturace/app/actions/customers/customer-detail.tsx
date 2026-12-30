@@ -14,22 +14,22 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { css, type Handle } from 'remix/component'
 
 import type { Customer, OverdueDebt } from '../../domain/customer.ts'
-import { formatDate } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
-import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { routes } from '../../routes.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { days } from '../../ui/public/plurals.ts'
-import { rules, soonestIssue } from '../../ui/recurrence-labels.ts'
+import { rules } from '../../ui/recurrence-labels.ts'
+import { capitalized } from './capitalized.ts'
 import { CustomerBanners } from './customer-banners.tsx'
 import { CustomerInvoices } from './customer-invoices.tsx'
 import { CustomerLayout } from './customer-layout.tsx'
 import { reminderHref } from './customer-links.ts'
-import { remindedText } from './overdue-text.ts'
 import { customerSectionsStyle } from './customer-sections-style.ts'
+import { nextInvoiceText } from './next-invoice-text.ts'
 import { NoInvoices } from './no-invoices.tsx'
 import { NoValue } from './no-value.tsx'
+import { overdueTitle, remindedText } from './overdue-text.ts'
 
 /* The lines of an address or of a note, as they were written. */
 const linesStyle = css({ overflowWrap: 'anywhere', whiteSpace: 'pre-line' })
@@ -62,7 +62,7 @@ export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
         recurrenceCount={plans.length}
         title={customer.name}
       >
-        <CustomerBanners customer={customer} plans={plans} />
+        <CustomerBanners customer={customer} plans={plans} today={today} />
         {overdue === null ? null : <OverdueBanner overdue={overdue} today={today} />}
         {/* Without an invoice and a plan, the empty history offers the same step. */}
         {customer.archived || (invoices.length === 0 && plans.length === 0) ? null : (
@@ -83,16 +83,11 @@ export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
 function OverdueBanner(handle: Handle<{ overdue: OverdueDebt; today: Temporal.PlainDate }>) {
   return () => {
     let { overdue, today } = handle.props
-    let { amount, days: lateDays, invoiceCount, toRemind } = overdue
-    let isOne = invoiceCount === 1
+    let { toRemind } = overdue
 
     return (
       <Callout tone="error">
-        <CalloutTitle>
-          {isOne
-            ? tied`${formatAmountWithCurrency(amount)} po splatnosti ${days(lateDays)}`
-            : tied`${formatAmountWithCurrency(amount)} po splatnosti, nejdéle ${days(lateDays)}`}
-        </CalloutTitle>
+        <CalloutTitle>{overdueTitle(overdue)}</CalloutTitle>
         {toRemind === null ? null : (
           <>
             {remindedText(overdue, today)}
@@ -119,18 +114,20 @@ function RecurrenceBanner(
   return () => {
     let { customerId, plans, today } = handle.props
     let hasPlans = plans.length > 0
-    let soonest = soonestIssue(plans, today)
+    let next = nextInvoiceText(plans, today)
 
     return (
       <Callout tone="info">
         <CalloutTitle>
-          {hasPlans ? tied`Opakované faktury: ${rules(plans.length)}` : 'Opakované faktury: žádné'}
+          {hasPlans
+            ? tied`Opakované faktury · ${rules(plans.length)}`
+            : tied`Opakování není nastavené`}
         </CalloutTitle>
         {!hasPlans
-          ? tied`Podle pravidla se faktury vystavují automaticky.`
-          : soonest === null
-            ? tied`Další vystavení není naplánované.`
-            : tied`Příští vystavení ${formatDate(soonest)}.`}
+          ? tied`Nastavte, jak často se mají faktury automaticky vystavovat.`
+          : next === null
+            ? tied`Další vystavení faktury zatím není naplánované.`
+            : tied`${capitalized(next)}.`}
         <CalloutActions>
           <ButtonLink
             href={routes.customers.recurrence.index.href({ id: customerId })}

@@ -3,6 +3,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
+import { isRepositoryError } from '../../data/invoice-repository.ts'
 import { isDeletable, summariseCustomer } from '../../domain/customer.ts'
 import { today } from '../../domain/dates.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
@@ -51,7 +52,12 @@ export const deleteCustomer = createAction(routes.customers.delete, {
       return redirect(routes.customers.askDelete.href({ id }), 303)
     }
 
-    await repository.deleteCustomer(id)
+    try {
+      await repository.deleteCustomer(id)
+    } catch (error) {
+      if (!isRepositoryError(error)) throw error
+      return redirect(routes.customers.askDelete.href({ id }), 303)
+    }
     flashToast(context, { message: tied`Odběratel „${customer.name}“ smazán`, tone: 'neutral' })
     return redirect(routes.customers.index.href(), 303)
   },

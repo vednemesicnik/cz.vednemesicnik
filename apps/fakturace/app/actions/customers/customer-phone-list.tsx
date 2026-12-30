@@ -7,15 +7,15 @@ import { PhoneRowHead } from '@vednemesicnik/ui/public/phone-row-head/component.
 import { PhoneRowLate } from '@vednemesicnik/ui/public/phone-row-late/component.tsx'
 import { PhoneRowTitle } from '@vednemesicnik/ui/public/phone-row-title/component.tsx'
 import { PhoneRowValue } from '@vednemesicnik/ui/public/phone-row-value/component.tsx'
-import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { Handle } from 'remix/component'
 
-import { type CustomerSummary, isReadyToInvoice, shortAddress } from '../../domain/customer.ts'
+import { type CustomerSummary, shortAddress } from '../../domain/customer.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import { routes } from '../../routes.ts'
 import { days } from '../../ui/public/plurals.ts'
 import { CustomerRowActions } from './customer-row-actions.tsx'
+import { CustomerState } from './customer-state.tsx'
 
 /**
  * The customers on a phone (`1w`): who, how much they owe and where they are. Without a debt there
@@ -43,9 +43,7 @@ export function CustomerPhoneList(handle: Handle<{ summaries: readonly CustomerS
                   <PhoneRowLate>{tied`${days(overdue.days)} po splatnosti`}</PhoneRowLate>
                 )}
                 {outstanding > 0 && overdue === null ? <span>nezaplaceno</span> : null}
-                {isReadyToInvoice(customer) ? null : (
-                  <StatusTag tone="waiting">Chybí údaje</StatusTag>
-                )}
+                <CustomerState customer={customer} />
                 <span>{address === '' ? 'bez adresy' : address}</span>
               </PhoneRowAbout>
               <PhoneRowActions>

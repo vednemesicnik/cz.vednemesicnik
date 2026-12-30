@@ -21,21 +21,27 @@ function said(toRemind: Invoice, invoiceCount: number): string {
 
 describe('the invoice a reminder is offered for', () => {
   it('is named alone when it is the only late one', async () => {
-    assert.equal(said(await lateInvoice(24, 0), 1), 'Faktura 20260008 zatím bez upomínky.')
-    assert.equal(said(await lateInvoice(24, 1), 1), 'K faktuře 20260008 byla odeslána 1 upomínka.')
+    assert.equal(
+      said(await lateInvoice(24, 0), 1),
+      'K faktuře 20260008 můžete poslat upomínku. Zatím k ní neodešla žádná upomínka.',
+    )
+    assert.equal(
+      said(await lateInvoice(24, 1), 1),
+      'K faktuře 20260008 můžete poslat upomínku. Už k ní odešla 1 upomínka.',
+    )
   })
 
   it('is the longest late one of several', async () => {
     assert.equal(
       said(await lateInvoice(24, 2), 3),
-      'Nejdéle po splatnosti je faktura 20260008. Byly k ní odeslány 2 upomínky.',
+      'Upomínku můžete poslat k faktuře 20260008, která je po splatnosti nejdéle. Už k ní odešly 2 upomínky.',
     )
   })
 
   it('says its own days when an older one is passed over', async () => {
     assert.equal(
       said(await lateInvoice(12, 0), 2),
-      'Faktura 20260008 je 12 dní po splatnosti. Zatím bez upomínky.',
+      'Upomínku můžete poslat k faktuře 20260008, která je 12 dní po splatnosti. Zatím k ní neodešla žádná upomínka.',
     )
   })
 })

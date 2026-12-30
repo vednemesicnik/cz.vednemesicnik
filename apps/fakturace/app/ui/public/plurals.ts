@@ -62,15 +62,18 @@ export function reminders(count: number): string {
   return `${count} upomínek`
 }
 
-/**
- * "byla odeslána 1 upomínka", "byly odeslány 2 upomínky", "bylo odesláno 5 upomínek", with what
- * they are about after the first word: "byly k ní odeslány 2 upomínky".
- */
-export function remindersSent(count: number, about = ''): string {
-  let between = about === '' ? ' ' : ` ${about} `
-  if (count === 1) return `byla${between}odeslána ${reminders(count)}`
-  if (count >= 2 && count <= 4) return `byly${between}odeslány ${reminders(count)}`
-  return `bylo${between}odesláno ${reminders(count)}`
+/** "odešla 1 upomínka", "odešly 2 upomínky", "odešlo 5 upomínek". */
+export function remindersSent(count: number): string {
+  if (count === 1) return `odešla ${reminders(count)}`
+  if (count >= 2 && count <= 4) return `odešly ${reminders(count)}`
+  return `odešlo ${reminders(count)}`
+}
+
+/** "se našel 1 odběratel", "se našli 3 odběratelé", "se našlo 5 odběratelů". */
+export function customersFound(count: number): string {
+  if (count === 1) return `se našel ${customers(count)}`
+  if (count >= 2 && count <= 4) return `se našli ${customers(count)}`
+  return `se našlo ${customers(count)}`
 }
 
 /** How many units an item of an invoice may be counted in, and what they are for. */

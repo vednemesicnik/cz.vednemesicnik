@@ -149,6 +149,9 @@ Aplikace mluví **neosobně a bez omluv**. Nemá já a nemá osobnost.
 
 Z toho plyne zbytek:
 
+- **Jasná, dobře čitelná a srozumitelná na první přečtení, a zbytečně ne dlouhá.** Tak má znít každá
+  věta. Má svoje sloveso a nic v ní není k domyšlení: zkratka, kterou si čtenář musí doplnit, šetří
+  místo na jeho úkor.
 - **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, požadavek, server, validace, pole.
   Člověk vyplňuje _e‑mail_, ne _pole e‑mail_. Výjimka: _původní tabulka faktur_ je dokument, ve
   kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí. Stejně

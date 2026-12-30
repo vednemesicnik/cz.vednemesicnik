@@ -1,5 +1,4 @@
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
-import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
@@ -8,19 +7,29 @@ import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { css, type Handle, type RemixNode } from 'remix/component'
 
-import { type CustomerSummary, isReadyToInvoice, shortAddress } from '../../domain/customer.ts'
+import { type CustomerSummary, shortAddress } from '../../domain/customer.ts'
 import { formatDate } from '../../domain/dates.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import { routes } from '../../routes.ts'
 import { days } from '../../ui/public/plurals.ts'
 import { CustomerRowActions } from './customer-row-actions.tsx'
+import { CustomerState } from './customer-state.tsx'
 
 /*
- * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel. The
- * actions hold _Poslat upomínku_ and `⋯` (`4a`).
+ * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel at
+ * 1024 px, where IČO gives way as it does on a phone and `⋯` stands under _Poslat upomínku_.
  */
-const COLUMNS =
-  'minmax(150px, 2.4fr) 72px minmax(120px, 2.2fr) minmax(104px, 1fr) minmax(104px, 1fr) 84px 190px'
+const COLUMNS = 'var(--customer-columns)'
+
+const tableStyle = css({
+  '--customer-columns':
+    'minmax(120px, 2.4fr) 72px minmax(100px, 2.2fr) minmax(104px, 1fr) minmax(104px, 1fr) 80px minmax(140px, 190px)',
+  '@media (width < 1200px)': {
+    '--customer-columns':
+      'minmax(120px, 2.4fr) minmax(100px, 2.2fr) minmax(104px, 1fr) minmax(104px, 1fr) 80px minmax(140px, 190px)',
+  },
+})
+const icoStyle = css({ '@media (width < 1200px)': { display: 'none' } })
 
 const amountStyle = css({
   display: 'flex',
@@ -55,11 +64,12 @@ const cellStyle = css({ minWidth: 0 })
 const actionsStyle = css({
   alignItems: 'center',
   display: 'flex',
+  flexWrap: 'wrap',
   gap: '8px',
   justifyContent: 'end',
 })
 
-const tagStyle = css({ display: 'block', marginTop: '3px' })
+const tagStyle = css({ display: 'block', '&:not(:empty)': { marginTop: '3px' } })
 
 /** The customers from 768 px of the window up (`4a`). */
 export function CustomerTable(
@@ -68,28 +78,32 @@ export function CustomerTable(
   return () => {
     let { summaries, year } = handle.props
     return (
-      <Table label="Odběratelé">
-        <TableRow columns={COLUMNS} isHead>
-          <span role="columnheader">Odběratel</span>
-          <span role="columnheader">IČO</span>
-          <span role="columnheader">E-mail</span>
-          <span mix={amountHeadStyle} role="columnheader">
-            Nezaplaceno
-          </span>
-          <span mix={amountHeadStyle} role="columnheader">
-            {tied`Fakturováno ${String(year)}`}
-          </span>
-          <span role="columnheader">Poslední faktura</span>
-          <TableActionsHeader />
-        </TableRow>
-        {summaries.map((summary, index) => (
-          <CustomerRow
-            isLast={index === summaries.length - 1}
-            key={summary.customer.id}
-            summary={summary}
-          />
-        ))}
-      </Table>
+      <div mix={tableStyle}>
+        <Table label="Odběratelé">
+          <TableRow columns={COLUMNS} isHead>
+            <span role="columnheader">Odběratel</span>
+            <span mix={icoStyle} role="columnheader">
+              IČO
+            </span>
+            <span role="columnheader">E-mail</span>
+            <span mix={amountHeadStyle} role="columnheader">
+              Nezaplaceno
+            </span>
+            <span mix={amountHeadStyle} role="columnheader">
+              {tied`Fakturováno ${String(year)}`}
+            </span>
+            <span role="columnheader">Poslední faktura</span>
+            <TableActionsHeader />
+          </TableRow>
+          {summaries.map((summary, index) => (
+            <CustomerRow
+              isLast={index === summaries.length - 1}
+              key={summary.customer.id}
+              summary={summary}
+            />
+          ))}
+        </Table>
+      </div>
     )
   }
 }
@@ -112,16 +126,14 @@ function CustomerRow(handle: Handle<{ isLast: boolean; summary: CustomerSummary 
           sub={
             <>
               {address === '' ? 'bez adresy' : address}
-              {isReadyToInvoice(customer) ? null : (
-                <span mix={tagStyle}>
-                  <StatusTag tone="waiting">Chybí údaje</StatusTag>
-                </span>
-              )}
+              <span mix={tagStyle}>
+                <CustomerState customer={customer} />
+              </span>
             </>
           }
           title={customer.name}
         />
-        <span role="cell">
+        <span mix={icoStyle} role="cell">
           {customer.identificationNumber === '' ? (
             <Dash />
           ) : (

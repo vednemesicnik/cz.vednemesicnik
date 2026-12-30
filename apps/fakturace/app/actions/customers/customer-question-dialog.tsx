@@ -114,7 +114,7 @@ function DeleteDialog(handle: Handle<{ customer: Customer }>) {
         <DialogBody>
           <Subject>{name}</Subject>
           <DialogText>
-            {tied`Odběratel se všemi údaji se z aplikace smaže. Smazání nejde vzít zpět.`}
+            {tied`Smažete odběratele i všechny jeho údaje. Tento krok nejde vzít zpět.`}
           </DialogText>
         </DialogBody>
         <DialogActionsForm action={routes.customers.delete.href({ id })} {...returnMark(backHref)}>
@@ -146,7 +146,7 @@ function NotDeletableDialog(
         <DialogBody>
           <Subject>{customer.name}</Subject>
           <DialogText>
-            {tied`Smazat můžete jen odběratele, který nemá žádnou fakturu ani pravidlo opakování.`}
+            {tied`Smazat můžete jen odběratele, který nemá žádné faktury ani pravidla opakování.`}
           </DialogText>
           <DetailList hasShortTerms>
             {invoiceCount === 0 ? null : (
@@ -165,8 +165,8 @@ function NotDeletableDialog(
           {way === null ? null : <DialogText>{way}</DialogText>}
           <DialogText>
             {customer.archived
-              ? tied`V archivu už je, takže ho na nové faktuře nevyberete.`
-              : tied`Místo toho ho můžete archivovat. ${archiveEffect(runningCount)}`}
+              ? tied`Odběratel už je v archivu. Na nové faktuře ho můžete vybrat, až ho z archivu vrátíte.`
+              : tied`Odběratele můžete místo smazání archivovat. ${archiveEffect(runningCount)}`}
           </DialogText>
         </DialogBody>
         {customer.archived ? (

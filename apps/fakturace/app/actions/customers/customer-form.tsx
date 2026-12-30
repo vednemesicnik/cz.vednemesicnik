@@ -116,7 +116,7 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
             <ParentLink href={backHref}>{customer?.name ?? 'Odběratelé'}</ParentLink>
             <PageTitle>{title}</PageTitle>
             {isNew ? (
-              <PageLead>{tied`Stačí název nebo jméno odběratele a e-mail. Ostatní údaje můžete doplnit později.`}</PageLead>
+              <PageLead>{tied`Vyplňte název nebo jméno odběratele a jeho e-mail. Ostatní údaje můžete doplnit později.`}</PageLead>
             ) : null}
           </div>
           <form action={action} data-rmx-document method="post" mix={formStyle} noValidate>
@@ -127,15 +127,11 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
               <div mix={pairStyle}>
                 <TextField
                   {...field('identificationNumber')}
-                  hint={tied`Vyplňte, pokud má odběratel IČO.`}
                   inputMode="numeric"
+                  isOptional
                   label="IČO"
                 />
-                <TextField
-                  {...field('taxNumber')}
-                  hint={tied`Vyplňte, pokud má odběratel DIČ.`}
-                  label="DIČ"
-                />
+                <TextField {...field('taxNumber')} isOptional label="DIČ" />
               </div>
               <TextField {...field('street')} label="Ulice a číslo" />
               <div mix={townStyle}>
@@ -143,7 +139,7 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
                 <TextField {...field('city')} label="Obec" />
               </div>
               <p mix={noteStyle}>
-                {tied`Uložit odběratele jde i bez adresy, vystavit mu fakturu ne.`}
+                {tied`Odběratele můžete uložit i bez adresy. K vystavení faktury potřebujete úplnou adresu.`}
               </p>
               <TextField {...field('founder')} isOptional label="Zřizovatel" />
             </FormSection>
@@ -151,7 +147,7 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
               <TextField {...field('email')} isRequired label="E-mail pro faktury" type="email" />
               <TextField
                 {...field('ccEmail')}
-                hint={tied`Zadejte e-mail toho, kdo má také dostávat každou fakturu e-mailem.`}
+                hint={tied`Na tuto adresu přijde kopie každé faktury odeslané e-mailem.`}
                 isOptional
                 label="Kopie na"
                 type="email"
@@ -171,7 +167,7 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
               <div mix={pairStyle}>
                 <TextField
                   {...field('dueDays')}
-                  hint={tied`Bez vyplnění platí splatnost z Nastavení.`}
+                  hint={tied`Pokud počet dní nezadáte, použije se splatnost z Nastavení.`}
                   inputMode="numeric"
                   isOptional
                   label="Splatnost ve dnech"
@@ -184,7 +180,7 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
                 />
               </div>
               <ChoiceField
-                hint={tied`Rozdíl se na faktuře vypíše na vlastním řádku.`}
+                hint={tied`Při zaokrouhlení se rozdíl na faktuře zobrazí na samostatném řádku.`}
                 label="Zaokrouhlení"
                 name="rounding"
                 options={ROUNDINGS.map((value) => ({ label: roundingLabel(value), value }))}
@@ -192,12 +188,12 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
               />
               {isNew ? null : (
                 <p mix={noteStyle}>
-                  {tied`Změny se projeví jen u nových faktur. Už založené koncepty se nezmění.`}
+                  {tied`Změny splatnosti, způsobu platby a zaokrouhlení se použijí jen u nově založených faktur. Stávající koncepty ani vystavené faktury se nezmění.`}
                 </p>
               )}
             </FormSection>
             <FormSection title="Interní údaje">
-              <Field hint={tied`Na fakturu se netiskne.`} isOptional>
+              <Field hint={tied`Na faktuře se tato poznámka neobjeví.`} isOptional>
                 <FieldLabel>Poznámka</FieldLabel>
                 <FieldTextarea name="note" rows={4} value={values.note} />
               </Field>

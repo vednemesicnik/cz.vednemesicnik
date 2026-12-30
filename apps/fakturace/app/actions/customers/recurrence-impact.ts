@@ -1,14 +1,15 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Customer } from '../../domain/customer.ts'
-import { formatDate } from '../../domain/dates.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { firingPlans, soonestIssue } from '../../ui/recurrence-labels.ts'
+import { firingPlans, resumablePlans } from '../../ui/recurrence-labels.ts'
+import { capitalized } from './capitalized.ts'
+import { nextInvoiceText } from './next-invoice-text.ts'
 
 /** What a change of a customer means for their standing orders. */
 export type RecurrenceImpact = { text: string; title: string }
 
-const KEPT = tied`Každé pravidlo má vlastní ceny, položky a číslo objednávky. Už založené koncepty ani vystavené faktury se nezmění.`
+const READ = 'aktuální adresu, splatnost, e-mail a zaokrouhlení z této karty'
 
 /**
  * The sentence over the form's submit, or null when no standing order will read the record: an
@@ -20,30 +21,32 @@ export function recurrenceImpact(
   plans: readonly RecurrencePlan[],
   today: Temporal.PlainDate,
 ): RecurrenceImpact | null {
-  let read = plans.filter((plan) => plan.ended === null)
   if (customer.archived) {
-    if (read.length === 0) return null
+    let count = resumablePlans(plans, today).length
+    if (count === 0) return null
     return {
-      text:
-        read.length === 1
-          ? tied`Pravidlo je pozastavené. Údaje převezme až při prvním vystavení po zapnutí. ${KEPT}`
-          : tied`Pozastavená pravidla převezmou údaje až při prvním vystavení po zapnutí každého z nich. ${KEPT}`,
-      title: titleFor(read.length),
+      text: kept(count),
+      title:
+        count === 1
+          ? tied`Pravidlo opakování je pozastavené. Až ho znovu zapnete, použije při prvním vystavení faktury ${READ}.`
+          : tied`Pravidla opakování jsou pozastavená. Až některé z nich znovu zapnete, použije při prvním vystavení faktury ${READ}.`,
     }
   }
 
   let firing = firingPlans(plans, today)
-  let soonest = soonestIssue(firing, today)
-  if (soonest === null) return null
+  let next = nextInvoiceText(firing, today)
+  if (next === null) return null
 
   return {
-    text: tied`Nejbližší vystavení ${formatDate(soonest)}. ${KEPT}`,
-    title: titleFor(firing.length),
+    text: tied`${capitalized(next)}. ${kept(firing.length)}`,
+    title:
+      firing.length === 1
+        ? tied`Při každém vystavení faktury použije pravidlo opakování ${READ}.`
+        : tied`Při každém vystavení faktury použijí pravidla opakování ${READ}.`,
   }
 }
 
-function titleFor(planCount: number): string {
-  return planCount === 1
-    ? tied`Pravidlo opakování při každém vystavení převezme aktuální adresu, splatnost, e-mail a zaokrouhlení.`
-    : tied`Pravidla opakování při každém vystavení převezmou aktuální adresu, splatnost, e-mail a zaokrouhlení.`
+function kept(planCount: number): string {
+  let which = planCount === 1 ? 'Pravidlo' : 'Každé pravidlo'
+  return tied`${which} má vlastní ceny, položky a číslo objednávky. Stávající koncepty ani vystavené faktury se nezmění.`
 }

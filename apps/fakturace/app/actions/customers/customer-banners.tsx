@@ -8,6 +8,7 @@ import type { Handle } from 'remix/component'
 import { type Customer, missingBillingDetails } from '../../domain/customer.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { routes } from '../../routes.ts'
+import { resumablePlans } from '../../ui/recurrence-labels.ts'
 
 const CZECH_LIST = new Intl.ListFormat('cs', { type: 'conjunction' })
 
@@ -25,6 +26,7 @@ export function missingDetailsToFill(customer: Customer): string | null {
 export type CustomerBannersProps = {
   customer: Customer
   plans: readonly RecurrencePlan[]
+  today: Temporal.PlainDate
 }
 
 /**
@@ -34,19 +36,19 @@ export type CustomerBannersProps = {
  */
 export function CustomerBanners(handle: Handle<CustomerBannersProps>) {
   return () => {
-    let { customer, plans } = handle.props
+    let { customer, plans, today } = handle.props
 
     if (customer.archived) {
-      let pausedCount = plans.filter((plan) => plan.ended === null).length
+      let pausedCount = resumablePlans(plans, today).length
       return (
         <Callout tone="info">
-          <CalloutTitle>Odběratel je v archivu.</CalloutTitle>
-          {tied`Na nové faktuře ho můžete vybrat až po vrácení z archivu.`}
+          <CalloutTitle>Odběratel je v archivu</CalloutTitle>
+          {tied`Pokud ho chcete vybrat na nové faktuře, nejdřív ho vraťte z archivu.`}
           {pausedCount === 0
             ? null
             : pausedCount === 1
-              ? tied` Pozastavené pravidlo opakování se tím nezapne. Pokud ho chcete dál používat, znovu ho zapněte.`
-              : tied` Pozastavená pravidla opakování se tím nezapnou. Každé zapněte zvlášť, pokud ho chcete dál používat.`}
+              ? tied` Pravidlo opakování zůstane i po vrácení odběratele pozastavené. Pokud ho chcete dál používat, znovu ho zapněte.`
+              : tied` Pravidla opakování zůstanou i po vrácení odběratele pozastavená. Každé pravidlo, které chcete dál používat, zapněte zvlášť.`}
         </Callout>
       )
     }
@@ -57,7 +59,7 @@ export function CustomerBanners(handle: Handle<CustomerBannersProps>) {
     return (
       <Callout tone="warning">
         <CalloutTitle>{tied`Chybí ${missing}`}</CalloutTitle>
-        {tied`Bez celé adresy nejde tomuto odběrateli vystavit fakturu.`}
+        {tied`K vystavení faktury je potřeba úplná adresa odběratele.`}
         <CalloutActions>
           <ButtonLink
             href={routes.customers.edit.href({ id: customer.id })}

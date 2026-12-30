@@ -6,11 +6,13 @@ import {
 } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 import type { Invoice } from '../../domain/invoice.ts'
+import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import { type InvoiceAction, invoiceActions } from '../invoice-actions.ts'
 import { questionHref } from '../question-return.ts'
 
@@ -24,12 +26,21 @@ export function InvoiceRowActions(handle: Handle<InvoiceRowActionsProps>) {
   return () => {
     let { invoice, today } = handle.props
     let { menu, primary } = invoiceActions(invoice, today, 'list')
-    let name = invoice.number ?? 'koncept bez čísla'
+    let draftName = tied`koncept na ${formatAmountWithCurrency(invoice.total)}`
 
     return (
       <>
-        {primary === null ? null : <MainAction action={primary} name={name} />}
-        <ActionMenu items={menuItems(menu)} label={`Další akce ${name}`} size="sm" />
+        {primary === null ? null : (
+          <MainAction
+            action={primary}
+            name={invoice.number === null ? ` ${draftName}` : `: ${invoice.number}`}
+          />
+        )}
+        <ActionMenu
+          items={menuItems(menu)}
+          label={`Další akce ${invoice.number ?? `pro ${draftName}`}`}
+          size="sm"
+        />
       </>
     )
   }
@@ -43,11 +54,12 @@ function hasHref(action: InvoiceAction): action is InvoiceAction & { href: strin
   return action.href !== undefined
 }
 
+/** `name` is what the act is about, joined as it follows the label. */
 function MainAction(handle: Handle<{ action: InvoiceAction; name: string }>) {
   return () => {
     let { action, name } = handle.props
     let label = action.short ?? action.label
-    let accessibleLabel = `${label}: ${name}`
+    let accessibleLabel = `${label}${name}`
 
     return hasHref(action) ? (
       <ButtonLink aria-label={accessibleLabel} href={hrefOf(action)} size="sm" variant="outline">

@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import {
   atCustomers,
   customers,
+  customersFound,
   days,
   invoices,
   invoicesMarkedPaid,
@@ -87,12 +88,17 @@ describe('the customers in a sentence', () => {
   })
 })
 
-describe('the reminders that were sent', () => {
-  it('agree the verb with the count', () => {
-    assert.deepEqual(
-      [1, 2, 5].map((count) => remindersSent(count)),
-      ['byla odeslána 1 upomínka', 'byly odeslány 2 upomínky', 'bylo odesláno 5 upomínek'],
-    )
-    assert.equal(remindersSent(2, 'k ní'), 'byly k ní odeslány 2 upomínky')
+describe('a sentence with a count', () => {
+  it('agrees its verb', () => {
+    assert.deepEqual([1, 2, 5].map(remindersSent), [
+      'odešla 1 upomínka',
+      'odešly 2 upomínky',
+      'odešlo 5 upomínek',
+    ])
+    assert.deepEqual([1, 3, 5].map(customersFound), [
+      'se našel 1 odběratel',
+      'se našli 3 odběratelé',
+      'se našlo 5 odběratelů',
+    ])
   })
 })

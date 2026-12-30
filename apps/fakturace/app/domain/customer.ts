@@ -1,5 +1,5 @@
 import { daysBetween } from './dates.ts'
-import type { BillingParty, Invoice, InvoiceDelivery } from './invoice.ts'
+import type { BillingParty, Invoice, InvoiceDelivery, InvoiceState } from './invoice.ts'
 import {
   amountOutstanding,
   invoiceState,
@@ -287,7 +287,6 @@ export type CustomerSummary = {
   customer: Customer
   /** Null when nothing has ever been invoiced — renders as "—", not "0 Kč". */
   invoicedThisYear: Hellers | null
-  invoiceCount: number
   /** The invoices `invoicedThisYear` adds up. */
   invoiceCountThisYear: number
   lastInvoiceOn: Temporal.PlainDate | null
@@ -350,7 +349,6 @@ export function summariseCustomer(
   today: Temporal.PlainDate,
 ): CustomerSummary {
   let invoicedThisYear: Hellers | null = null
-  let invoiceCount = 0
   let invoiceCountThisYear = 0
   let lastInvoiceOn: Temporal.PlainDate | null = null
   let lastInvoiceCancelled = false
@@ -358,8 +356,6 @@ export function summariseCustomer(
 
   for (let invoice of invoices) {
     if (invoice.status === 'draft') continue
-
-    invoiceCount += 1
 
     if (invoice.issueDate.year === year) {
       // Starts at zero the moment any issued invoice exists this year, so a customer
@@ -387,7 +383,6 @@ export function summariseCustomer(
 
   return {
     customer,
-    invoiceCount,
     invoiceCountThisYear,
     invoicedThisYear,
     lastInvoiceCancelled,
@@ -396,6 +391,9 @@ export function summariseCustomer(
     overdue: overdueDebt(invoices, today),
   }
 }
+
+/** The states of a late invoice a reminder helps. Paid in part, it still owes the rest. */
+const WAITS_FOR_A_REMINDER: ReadonlySet<InvoiceState> = new Set(['overdue', 'partial'])
 
 function overdueDebt(invoices: readonly Invoice[], today: Temporal.PlainDate): OverdueDebt | null {
   let late = invoices
@@ -408,6 +406,7 @@ function overdueDebt(invoices: readonly Invoice[], today: Temporal.PlainDate): O
     amount: late.reduce((sum, invoice) => sum + amountOutstanding(invoice), 0),
     days: daysBetween(oldest.dueDate, today),
     invoiceCount: late.length,
-    toRemind: late.find((invoice) => invoiceState(invoice, today) === 'overdue') ?? null,
+    toRemind:
+      late.find((invoice) => WAITS_FOR_A_REMINDER.has(invoiceState(invoice, today))) ?? null,
   }
 }

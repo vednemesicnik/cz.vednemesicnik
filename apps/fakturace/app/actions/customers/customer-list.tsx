@@ -22,7 +22,7 @@ import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import { routes } from '../../routes.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { atCustomers, customers, invoices } from '../../ui/public/plurals.ts'
+import { atCustomers, customers, customersFound, invoices } from '../../ui/public/plurals.ts'
 import {
   CUSTOMER_FILTERS,
   type CustomerFilter,
@@ -34,17 +34,26 @@ import { CustomerPhoneList } from './customer-phone-list.tsx'
 import { CustomerTable } from './customer-table.tsx'
 
 const FILTER_LABELS: Record<CustomerFilter, string> = {
-  all: 'Vše',
+  all: 'Všichni',
   owing: 'Zbývá zaplatit',
   'with-ico': 'S IČO',
   'without-ico': 'Bez IČO',
 }
 
-/** Among whom a search looked in vain. */
-const SEARCHED_LABELS: Record<Exclude<CustomerFilter, 'all'>, string> = {
-  owing: ', kterým zbývá něco zaplatit',
-  'with-ico': ' s IČO',
-  'without-ico': ' bez IČO',
+/** What the list has none of, by the choice that shows nobody. */
+const NOBODY_LABELS: Record<CustomerFilter, string> = {
+  all: tied`Zatím tu nejsou žádní odběratelé`,
+  owing: tied`Nikomu ze seznamu nezbývá nic zaplatit`,
+  'with-ico': tied`V seznamu není žádný odběratel s IČO`,
+  'without-ico': tied`V seznamu není žádný odběratel bez IČO`,
+}
+
+/** Whom a search did not find, after _Pro „…“ se_. */
+const NOT_FOUND_LABELS: Record<CustomerFilter, string> = {
+  all: 'nenašel žádný odběratel',
+  owing: 'nenašel nikdo, komu zbývá něco zaplatit',
+  'with-ico': 'mezi odběrateli s IČO nikdo nenašel',
+  'without-ico': 'mezi odběrateli bez IČO nikdo nenašel',
 }
 
 /* The field first and the filter after it in one row, which wraps on a phone (`4a`, `1w`). */
@@ -83,9 +92,9 @@ export function CustomerListPage(handle: Handle<CustomerListPageProps>) {
         </ListHeader>
         {summaries.length === 0 ? (
           <EmptyState>
-            <EmptyStateTitle>Zatím tu není žádný odběratel</EmptyStateTitle>
+            <EmptyStateTitle>{NOBODY_LABELS.all}</EmptyStateTitle>
             <EmptyStateText>
-              {tied`Když na nové faktuře vyberete uloženého odběratele, jeho údaje se doplní automaticky.`}
+              {tied`Až na nové faktuře vyberete odběratele ze seznamu, jeho údaje se doplní automaticky.`}
             </EmptyStateText>
           </EmptyState>
         ) : (
@@ -163,12 +172,6 @@ function CustomerFigures(handle: Handle<{ summaries: readonly CustomerSummary[];
   }
 }
 
-function withoutFilter(count: number): string {
-  if (count === 0) return 'Ani bez filtru se nic nenašlo.'
-  let verb = count >= 2 && count <= 4 ? 'odpovídají' : 'odpovídá'
-  return `Bez filtru hledání ${verb} ${customers(count)}.`
-}
-
 /** Why the list is empty, with the way to the customers the filter or the search leaves out. */
 function NobodyShown(handle: Handle<{ everywhereCount: number; view: CustomerListView }>) {
   return () => {
@@ -180,7 +183,7 @@ function NobodyShown(handle: Handle<{ everywhereCount: number; view: CustomerLis
     if (query === '') {
       return (
         <EmptyState>
-          <EmptyStateTitle>{tied`Tomuto filtru neodpovídá žádný odběratel`}</EmptyStateTitle>
+          <EmptyStateTitle>{NOBODY_LABELS[filter]}</EmptyStateTitle>
           <ButtonLink href={listHref({ filter: 'all', query: '' })} size="sm" variant="outline">
             Zobrazit všechny
           </ButtonLink>
@@ -188,21 +191,22 @@ function NobodyShown(handle: Handle<{ everywhereCount: number; view: CustomerLis
       )
     }
 
+    let isElsewhere = everywhereCount > 0
+    let isNowhere = filter !== 'all' && !isElsewhere
+
     return (
       <EmptyState>
         <EmptyStateTitle>
           <span mix={typedTextStyle}>
-            {filter === 'all'
-              ? tied`Pro „${query}“ se nic nenašlo`
-              : tied`Pro „${query}“ se ve výběru nic nenašlo`}
+            {isNowhere
+              ? tied`Ani v celém seznamu se pro „${query}“ nic nenašlo`
+              : tied`Pro „${query}“ se ${NOT_FOUND_LABELS[filter]}`}
           </span>
         </EmptyStateTitle>
-        {filter === 'all' ? null : (
-          <EmptyStateText>
-            {tied`Ve výběru jsou jen odběratelé${SEARCHED_LABELS[filter]}. ${withoutFilter(everywhereCount)}`}
-          </EmptyStateText>
-        )}
-        {filter !== 'all' && everywhereCount > 0 ? (
+        {isElsewhere ? (
+          <EmptyStateText>{tied`V celém seznamu ${customersFound(everywhereCount)}.`}</EmptyStateText>
+        ) : null}
+        {isElsewhere ? (
           <ButtonLink href={listHref({ filter: 'all', query })} size="sm" variant="outline">
             Hledat ve všech
           </ButtonLink>

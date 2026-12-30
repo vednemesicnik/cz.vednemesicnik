@@ -48,7 +48,35 @@ describe('Odběratelé', () => {
     assert.match(html, /u 6 odběratelů/)
     assert.ok(html.includes(`href="${routes.customers.detail.href({ id: school.id })}"`))
     assert.match(html, new RegExp(`href="[^"]*${late.id}[^"]*"[^>]*>Poslat upomínku`))
-    assert.match(html, /Nová faktura/)
+    assert.match(html, /aria-label="Nová faktura: Řehoř Bezdlužný"/)
+  })
+
+  it('offer a customer in the archive only the way back, and the reminder of what is owed', async () => {
+    let archived = await app.repository.createCustomer(customer({ name: 'Zavřený klub' }), AUTHOR)
+    await app.repository.setCustomerArchived(archived.id, true, AUTHOR)
+    let restore = routes.customers.restore.href({ id: archived.id })
+    let page = () => app.page(`${LIST}?q=zavreny`)
+
+    let html = await page()
+    assert.match(html, />Archivovaný</)
+    assert.match(html, /aria-label="Vrátit z archivu: Zavřený klub"/)
+    assert.ok(html.includes(`action="${restore}"`))
+    assert.ok(!html.includes(routes.customers.edit.href({ id: archived.id })))
+    assert.ok(!html.includes(`customer=${archived.id}`))
+
+    let late = await app.repository.createDraft(
+      draft({
+        customerId: archived.id,
+        dueDate: today().subtract({ days: 12 }),
+        issueDate: today().subtract({ days: 26 }),
+      }),
+      EDITOR,
+    )
+    await app.repository.issueInvoice(late.id, EDITOR)
+
+    let owing = await page()
+    assert.match(owing, /aria-label="Poslat upomínku: Zavřený klub"/)
+    assert.ok(owing.includes(`action="${restore}"`))
   })
 
   it('find by a name without its accents', async () => {
@@ -61,8 +89,8 @@ describe('Odběratelé', () => {
   it('say where a search in a filter looked, and offer to look everywhere', async () => {
     let html = await app.page(`${LIST}?filter=owing&q=bezdluzny`)
 
-    assert.match(html, /Pro „bezdluzny“ se ve výběru nic nenašlo/)
-    assert.match(html, /Bez filtru hledání odpovídá 1 odběratel\./)
+    assert.match(html, /Pro „bezdluzny“ se nenašel nikdo, komu zbývá něco zaplatit/)
+    assert.match(html, /V celém seznamu se našel 1 odběratel\./)
     assert.match(html, /href="\/customers\?q=bezdluzny"[^>]*>Hledat ve všech/)
   })
 
@@ -70,7 +98,11 @@ describe('Odběratelé', () => {
     let html = await app.page(`${LIST}?q=nikdo`)
 
     assert.match(html, /href="\/customers"[^>]*>Zrušit hledání/)
-    assert.doesNotMatch(html, /ve výběru/)
+    assert.match(html, /Pro „nikdo“ se nenašel žádný odběratel/)
+    assert.match(
+      await app.page(`${LIST}?filter=owing&q=nikdo`),
+      /Ani v celém seznamu se pro „nikdo“ nic nenašlo/,
+    )
   })
 })
 
