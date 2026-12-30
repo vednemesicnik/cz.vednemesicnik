@@ -13,7 +13,7 @@ The image is a row of `signatures`, keyed by the sha256 of its own content. Ever
 offers it holds the key and the original file name, never the image.
 
 ```
-  Váš podpis                   app/domain/public/settings-form.ts
+  Váš podpis                   app/domain/public/signature-upload.ts
   ┌──────────────┐             ┌───────────────────────────────────┐
   │ drop or pick │             │ readSignatureUpload()             │
   │ look at it   │──bytes────▶ │   non-empty · ≤ 500 kB · PNG magic│
@@ -64,13 +64,13 @@ Two different consumers need two different forms, and neither one dictates stora
   GET /signature/:key                 signatureDataUrl(key, store)
   behind requireMember()              → data:image/png;base64,…
   Cache-Control:                      built once, at render time
-    private, max-age=31536000,
-    immutable
+    private, no-cache + ETag
 ```
 
-`immutable` for a year is honest here in a way it usually is not: the key _is_ the content,
-so a given URL can never answer with different bytes. `private` because the response sits
-behind `requireMember()` and a shared cache has no business holding a copy.
+The key _is_ the content, so a given URL can never answer with different bytes, and the `ETag` is the
+key: a browser that has the image gets a 304. It asks all the same, since on a shared computer the image
+must not be seen once its person signed out. `private` because the response sits behind
+`requireMember()` and a shared cache has no business holding a copy.
 
 Google's HTML-to-PDF converter resolves no external images, so the printable document needs a
 `data:` URI. `signatureDataUrl()` builds one from the stored bytes; the form the renderer wants does
@@ -143,7 +143,7 @@ every image an issued document refers to.
 | `app/data/signatures.server.ts`            | the store, the key, the `data:` URI                       |
 | `app/data/people.server.ts`                | whose signature it is now                                 |
 | `app/data/issuing-parties.server.ts`       | the signature an issued document keeps, and `hashIssuer`  |
-| `app/domain/public/settings-form.ts`       | `readSignatureUpload` — whether bytes may be filed at all |
+| `app/domain/public/signature-upload.ts`    | `readSignatureUpload` — whether bytes may be filed at all |
 | `app/domain/invoice.ts`                    | `SignatureImage` = `{ fileName, key }`                    |
 | `app/actions/signature/`                   | the page, upload, removal, and the serving route          |
 | `app/actions/invoices/invoice-preview.tsx` | prints `invoice.issuer.signature`, never `settings`       |

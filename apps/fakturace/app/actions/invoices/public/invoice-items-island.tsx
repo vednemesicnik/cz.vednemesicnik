@@ -85,7 +85,7 @@ interface InvoiceItemsProps extends SerializableProps {
    */
   rounding: string
   rows: ItemRow[]
-  /** The MJ column's offer, maintained in Nastavení → Číselníky. */
+  /** The MJ column's offer, maintained in Nastavení → Měrné jednotky. */
   units: string[]
 }
 
@@ -527,7 +527,7 @@ export const InvoiceItemsIsland = clientEntry(
                       A select over the code list, not free text. A unit typed by hand is a
                       word that ends up spelled four ways across a year of documents — "ks",
                       "Ks", "kus", "kusů" — each of them fine on the invoice it is on. The
-                      list lives in Nastavení → Číselníky, so a new unit is added once
+                      list lives in Nastavení → Měrné jednotky, so a new unit is added once
                       rather than retyped. `unitOptions` keeps whatever this row already
                       says, list or no list: a select submits only what it renders, so a
                       line written when "výtisk" was still offered must not be quietly

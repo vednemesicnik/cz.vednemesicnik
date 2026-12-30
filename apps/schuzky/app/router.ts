@@ -25,6 +25,7 @@ import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.s
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import { loadFailingJobs } from '@vednemesicnik/server-kit/jobs/failing-jobs.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
@@ -81,7 +82,7 @@ import {
   portalCallers,
   zadostiOrigin,
 } from './environment.server.ts'
-import type { JobKey } from './jobs/jobs.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
@@ -91,7 +92,6 @@ import {
   signInRedirect,
   unauthorized,
 } from './middleware/auth.server.ts'
-import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
@@ -284,7 +284,12 @@ export function createAppRouter(dependencies: AppDependencies) {
       ),
       outsideApi(loadCurrentMeetings(meetings)),
       outsideApi(loadAccountStatus(dependencies.account, isAdministrator)),
-      outsideApi(loadFailingJobs(dependencies.jobRuns)),
+      outsideApi(
+        loadFailingJobs(dependencies.jobRuns, {
+          now,
+          watchedBy: (context) => (isAdministrator(context) ? JOBS : []),
+        }),
+      ),
     ],
   })
 

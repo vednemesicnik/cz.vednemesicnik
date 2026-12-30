@@ -223,6 +223,10 @@ A service that did not answer is a failed run, never a quiet one, and so is one 
 _Nedoručené e‑maily_ without its script and _Tabulka pro účetní_ without its sheet or account fail by the
 name of what is missing, and the app runs.
 
+A job that failed twice in a row or stopped reporting is told over every administrator's page
+(`loadFailingJobs()` of the kit, `app/jobs/watched-jobs.server.ts`); while the app's account is not
+connected its own banner speaks for _Tabulka pro účetní_.
+
 **A standing order never issues an invoice twice, and none it issued stays without its document.** The
 number, the invoice and the plan's date are one transaction, so a run that dies in it has issued
 nothing. One that dies later leaves an invoice without a PDF, and every run files the PDF of each
@@ -291,8 +295,8 @@ sheet in an `iframe`.
 ## What is still its own
 
 The frame of every page is drawn from `packages/ui`: the panel, the top bar, the messages, the sign-in
-and the error pages. So are the sections of Nastavení on access, signatures and the app's account, the
-page of its changes and the pages that refuse invoices. **A screen not redrawn yet stands in
+and the error pages. So are Nastavení with every page under it, _Váš podpis_ and the pages that refuse
+invoices. **A screen not redrawn yet stands in
 `app/ui/old-look/`**, whose `[data-old-look]` alone carries the app's own tokens (`app/ui/tokens.ts`),
 since their names are the shared ones with other values.
 

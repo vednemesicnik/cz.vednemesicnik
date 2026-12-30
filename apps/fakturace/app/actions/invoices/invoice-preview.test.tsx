@@ -328,7 +328,7 @@ describe('the preview screen', () => {
    * away, and `Adresy a routování 10a` puts one name on one target.
    *
    * The capital is the rule, not a typo — 10a: *„Každý úsek drobečku začíná velkým písmenem;
-   * číslo dokladu zůstává číslem."* A lowercase segment beside `Nastavení / Číselníky` reads as
+   * číslo dokladu zůstává číslem."* A lowercase segment beside `Nastavení / Měrné jednotky` reads as
    * a mistake, because the rule that would explain it is not visible on the screen.
    */
   it('names a stored draft the way its own screen does, and links there', async () => {

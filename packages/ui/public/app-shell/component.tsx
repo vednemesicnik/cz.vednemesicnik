@@ -4,6 +4,7 @@ import { css } from 'remix/component'
 import { DialogReturn } from '../dialog-return/component.tsx'
 import { PHONE } from '../page-column.ts'
 import { MenuButton } from '../menu-button/component.tsx'
+import { ParentReturn } from '../parent-return/component.tsx'
 import { PAGE_CHANGE_STATUS_ATTRIBUTE } from '../page-change.ts'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 
@@ -96,7 +97,8 @@ const menuDialogStyle = css({
  * A screen of an app's administrators: the panel on the left and the page beside it. On a
  * phone the top bar with _Menu_ stands over the page instead, and _Menu_ opens the same panel
  * over the whole screen (`11e`), the same on every screen. Every dialog stands over a page of this
- * shell, so it draws `DialogReturn`, which gives the focus back once one is closed.
+ * shell, so it draws `DialogReturn`, which gives the focus back once one is closed, and
+ * `ParentReturn`, which takes a page's `ParentLink` back to where somebody came from.
  */
 export function AppShell(handle: Handle<AppShellProps>) {
   let menuId = `panel-menu-${handle.id}`
@@ -124,6 +126,7 @@ export function AppShell(handle: Handle<AppShellProps>) {
         </dialog>
         {children}
         <DialogReturn />
+        <ParentReturn />
       </div>
     )
   }

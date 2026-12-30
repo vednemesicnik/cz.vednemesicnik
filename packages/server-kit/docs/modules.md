@@ -251,6 +251,8 @@ mechanism of your own; paths are relative to the package. The rules are in
     of one;
   - `job-screens.server.ts` — reads the store into what the pages, the Settings' sentence and the
     banner take;
+  - `failing-jobs.server.ts` — `loadFailingJobs(runs, { now, watchedBy })`, the jobs that keep failing
+    in the request for the banner, of those the app tells the person who asks about;
   - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often;
   - `failing-work.ts` — `failingWork()`, the jobs' work with some jobs throwing on purpose, for the
     fakes and the suites;
@@ -420,7 +422,7 @@ mechanism of your own; paths are relative to the package. The rules are in
   upload goes to, and an app's own fault from a busy Google,
   and `createLogFailure()`, which logs a failure without the address; `google-ask.server.ts`: `createGoogleAsk()`, the same
   call with an answer sorted for its caller: done, not connected, refused or unanswered; `sheet-cells.ts` writes a spreadsheet's cells: a text that is never a formula, a day and an
-  amount; `column-letters.ts` names a spreadsheet's column; `google-json.ts` reads an
+  amount; `column-letters.ts` names a spreadsheet's column; `spreadsheet-url.ts` is where one opens for a person; `google-json.ts` reads an
   answer nobody typed. Which API and what its answers mean stay in each app.
 
 ## Tests, fakes and an app served alone

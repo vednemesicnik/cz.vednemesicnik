@@ -1694,10 +1694,9 @@ export default createController(routes.invoices, {
     /**
      * Writes the note, and answers whoever asked in the terms they asked in.
      *
-     * Two answers, the same pair `settings.preference` gives and for the same reason. The
-     * panel's island has a region to reload and no use for a page, so it asks for JSON and
-     * gets `204`. A submitted form has to land somewhere, and where it lands is the screen it
-     * was written on — see {@link backFrom}.
+     * Two answers. The panel's island has a region to reload and no use for a page, so it asks
+     * for JSON and gets `204`. A submitted form has to land somewhere, and where it lands is the
+     * screen it was written on — see {@link backFrom}.
      */
     async saveNote(context) {
       let repository = context.get(Repository)

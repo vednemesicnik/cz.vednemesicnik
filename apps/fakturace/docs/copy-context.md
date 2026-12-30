@@ -46,7 +46,8 @@ _správce domény_ v Google Workspace; to je někdo jiný než správce Fakturac
 a dnes nedělá nic jiného. Připojí ho správce v Nastavení přihlášením přes Google. Stavy: _Nepřipojeno_
 (nikdy nebyl), _Připojeno_, _Odpojeno_ (Google ho přestal přijímat; proč, aplikace neví). Odpojit ho jde
 jen v Googlu. Bez něj se nezapisuje tabulka a všechno ostatní běží dál. E‑maily z něj nechodí, ty
-odcházejí ze schránky `fakturace@`.
+odcházejí ze schránky `fakturace@`. K ní se aplikace nepřihlašuje; zprávy o nedoručení v ní vyhledává
+samostatný skript a aplikace od něj dostane u každé adresu, předmět, datum a krátký úryvek.
 
 **Tabulka pro účetní** je dokument v Tabulkách Google: list pro každý rok, na něm všechny doklady roku
 a jejich platby. Účetní ji jen čte a do aplikace se nepřihlašuje. Aplikace jednou za hodinu

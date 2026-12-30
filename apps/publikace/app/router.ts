@@ -51,6 +51,7 @@ import {
   webCallers,
   zadostiCallers,
 } from './auth/environment.server.ts'
+import { loadFailingJobs } from '@vednemesicnik/server-kit/jobs/failing-jobs.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -84,7 +85,7 @@ import { createRecordStore } from './data/record.server.ts'
 import { createPublicMailLog } from './data/public-mail.server.ts'
 import { createSqliteSessionStorage } from './data/session-storage.server.ts'
 import { DEFAULT_PUBLIC_MAIL_PER_DAY } from './domain/artwork.ts'
-import type { AppJobKey } from './domain/jobs.ts'
+import { APP_JOBS, type AppJobKey } from './domain/jobs.ts'
 import { now } from './domain/time.ts'
 import { createDriveToken, type DriveToken } from './drive/access-token.server.ts'
 import { createArticleFiles } from './drive/article-files.server.ts'
@@ -118,9 +119,8 @@ import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
 import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
-import { loadAuth, signInRedirect } from './middleware/auth.server.ts'
+import { isEditorInChief, loadAuth, signInRedirect } from './middleware/auth.server.ts'
 import { loadDriveAccount } from './middleware/drive-account.server.ts'
-import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { loadIssues } from './middleware/issues.server.ts'
 import { loadProofreadingCount } from './middleware/proofreading-count.server.ts'
 import { loadReviewCount } from './middleware/review-count.server.ts'
@@ -530,7 +530,13 @@ export function createAppRouter(dependencies: AppDependencies) {
       skipWithoutSession(loadReviewCount(artworksSetup.artworks, articleSetup.articles)),
       skipWithoutSession(loadProofreadingCount(articleSetup.articles)),
       skipWithoutSession(loadSuggestionCount(suggestions)),
-      skipWithoutSession(loadFailingJobs(jobRuns, now)),
+      skipWithoutSession(
+        /* The banner leads into Nastavení, so a proofreader is shown none. */
+        loadFailingJobs(jobRuns, {
+          now,
+          watchedBy: (context) => (isEditorInChief(context) ? APP_JOBS : []),
+        }),
+      ),
       skipWithoutSession(
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.

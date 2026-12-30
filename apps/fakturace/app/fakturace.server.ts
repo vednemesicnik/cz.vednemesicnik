@@ -2,6 +2,7 @@ import { createConnectedAccount } from '@vednemesicnik/server-kit/app-account/co
 import type { ConsentAnswers } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
+import { spreadsheetUrl } from '@vednemesicnik/server-kit/google/spreadsheet-url.ts'
 import { failingWork } from '@vednemesicnik/server-kit/jobs/failing-work.ts'
 import {
   createJobRunner,
@@ -211,11 +212,12 @@ export async function createFakturace(
             }),
             spreadsheetId,
           })
+    let jobRuns = createJobRunStore(database, { newId: newRowId })
     let jobRunner = createJobRunner({
       jobs: JOBS,
       now: () => Temporal.Now.instant(),
       reportError,
-      runs: createJobRunStore(database, { newId: newRowId }),
+      runs: jobRuns,
       work: failingWork(
         createJobWork({
           accountingSheet,
@@ -243,9 +245,12 @@ export async function createFakturace(
       environment,
       fakeGoogle: host.fakeGoogle,
       groupAnswers,
+      jobRunner,
+      jobRuns,
       registry: host.fakeRegistry ?? createAresRegistry(),
       repository,
       services,
+      sheetHref: spreadsheetId === null ? null : spreadsheetUrl(spreadsheetId),
       signatures,
     })
     let backgroundWork = startBackgroundWork(environment, jobRunner, reportError)

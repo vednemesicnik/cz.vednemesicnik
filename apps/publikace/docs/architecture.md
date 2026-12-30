@@ -628,7 +628,8 @@ kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock
   what came after it.
 - **On shutdown** the app starts nothing more and waits for the run before it closes the database,
   as long as the host lets it.
-- **Its runs and starts are kept 30 days**, as long as the page shows them.
+- **Its runs and starts are kept 30 days**, as long as the page shows them, and the last run without
+  an error, with who started it, until a newer one.
 
 One edge stays: the e-mail goes out, its confirmation is lost and what it tells changes before the
 next attempt. The second digest then repeats some of the handovers, which the job's page says.

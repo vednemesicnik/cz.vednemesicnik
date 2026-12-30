@@ -14,8 +14,9 @@ The app was written in a repository of its own and joined this one as a cleaned 
 its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
 It runs on the server kit's database (#1951), sign-in and configuration (#1981), background jobs, signed
-calls and mailer (#1982), and in the shared frame of `packages/ui` (#2061); the screens inside it still
-draw with components of their own. The parts of #1603 bring it over one by one, and
+calls and mailer (#1982), and in the shared frame of `packages/ui` (#2061); Settings and
+_Váš podpis_ are drawn with its components too (#2062), and the other screens inside it still draw with
+components of their own. The parts of #1603 bring it over one by one, and
 [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
 issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
 app into it, and do not take its own as the example for another app.

@@ -355,9 +355,9 @@ function missingSupplierDetails(supplier: Supplier): string[] {
 function supplierProblems(supplier: Supplier): string[] {
   let problems: string[] = []
 
-  if (supplier.iban === '') problems.push('V Nastavení v sekci Fakturace vyplňte IBAN.')
+  if (supplier.iban === '') problems.push('V Nastavení v sekci Vystavování faktur vyplňte IBAN.')
   if (supplier.name === '') {
-    problems.push('V Nastavení v sekci Údaje spolku vyplňte název dodavatele.')
+    problems.push('V Nastavení v sekci Údaje spolku vyplňte název spolku.')
   }
   let missing = missingSupplierDetails(supplier)
   if (missing.length > 0) {

@@ -62,11 +62,11 @@ export function reminders(count: number): string {
   return `${count} upomínek`
 }
 
-/** "1 jednotka", "3 jednotky", "6 jednotek". */
-export function units(count: number): string {
-  if (count === 1) return '1 jednotka'
-  if (count >= 2 && count <= 4) return `${count} jednotky`
-  return `${count} jednotek`
+/** How many units an item of an invoice may be counted in, and what they are for. */
+export function unitsOnOffer(count: number): string {
+  if (count === 1) return '1 měrná jednotka. Při psaní položek faktury ji můžete vybrat.'
+  let units = count >= 2 && count <= 4 ? 'měrné jednotky' : 'měrných jednotek'
+  return `${count} ${units}. Při psaní položek faktury si z nich můžete vybrat.`
 }
 
 /** "1 záznam", "3 záznamy", "8 záznamů". */

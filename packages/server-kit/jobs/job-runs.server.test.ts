@@ -242,6 +242,33 @@ describe('the job run store', () => {
     }
   })
 
+  it('keeps the latest run without an error, however long the job has been failing since', async () => {
+    let app = await jobsDatabase()
+    try {
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
+      let job = 'accounting'
+      let run = async (daysAgo: number, outcome: 'failed' | 'ok') => {
+        let at = AT.subtract({ hours: 24 * daysAgo })
+        let runKey = `r-${daysAgo}`
+        await runs.start({ at, intervalMinutes: 60, job, runKey })
+        await runs.finish(job, runKey, { at: at.add({ minutes: 1 }), error: null, outcome })
+        return at
+      }
+      assert.equal(await runs.latestSucceeded(job), null)
+
+      await run(60, 'ok')
+      let succeeded = await run(50, 'ok')
+      await run(40, 'failed')
+      await run(1, 'failed')
+      await runs.prune(job, AT.subtract({ hours: 24 * 30 }))
+
+      assert.deepEqual((await runs.latestSucceeded(job))?.startedAt, succeeded)
+      assert.equal((await runs.latestRuns(job, 9)).length, 2)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('takes a run whose end cannot be read for one that has not finished', async () => {
     let app = await jobsDatabase()
     try {

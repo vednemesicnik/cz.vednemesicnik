@@ -301,7 +301,7 @@ export type InvoiceFormPageProps = {
    * make the heading lie about the act.
    */
   blockers: readonly InvoiceFormProblem[]
-  /** The MJ column's offer, from Nastavení → Číselníky. */
+  /** The MJ column's offer, from Nastavení → Měrné jednotky. */
   units: string[]
   values: InvoiceFormValues
 }

@@ -148,7 +148,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   rules in forced colours into `public/upload-status/`,
   `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
   `--over`, `--error` and the locked zone into `public/drop-zone/`, `__drop` into
-  `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
+  `public/drop-zone-drop/`, `__thumb` into `public/drop-zone-thumb/`, which shrinks in a narrow zone
+  where the block does not; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
   button into `public/file-row/`; `.vdm-imagetile__failtext` into
   `public/image-tile-fail-text/`; `.vdm-detail-rows` into `public/detail-rows/`, its row's `align-items` into
   `public/detail-row/`, its value's `overflow-wrap` into `public/detail-row-value/`; `.vdm-detail-row__text` into
@@ -189,8 +190,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the `--lg` width of `.vdm-actionmenu__trigger`, `.vdm-menu__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
-  `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
-  `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
+  `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`,
   `.vdm-taskcard__people > span:last-child`, `.vdm-num--amount`, `.vdm-chipinput--focus`,

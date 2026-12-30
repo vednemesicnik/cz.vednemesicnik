@@ -194,11 +194,6 @@ export const ARTWORKS_LIST: SheetLayout = {
 /** The Evidence's lists in their order; the first is the spreadsheet's first. */
 export const EVIDENCE_LISTS: readonly SheetLayout[] = [ARTICLES_LIST, CLAUSES_LIST, ARTWORKS_LIST]
 
-/** The spreadsheet, for _Otevřít Evidenci_ (`12a`, `12h`). */
-export function spreadsheetUrl(spreadsheetId: string): string {
-  return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/edit`
-}
-
 /** The conversation in the mailbox `publikace@`, as _Odkaz na konverzaci_ links it. */
 export function threadUrl(threadId: string): string {
   return `https://mail.google.com/mail/#all/${encodeURIComponent(threadId)}`

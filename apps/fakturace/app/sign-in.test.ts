@@ -153,10 +153,9 @@ describe('somebody already signed in', () => {
       app.membership.setMode('unavailable')
       await app.restart()
 
-      let refused = await browser.post(routes.signature.preference.href(), {
+      let refused = await browser.post(routes.signature.saveIssuerLabel.href(), {
         _csrf: token,
-        preference: 'issuer-label',
-        value: 'Vystavila',
+        label: 'Vystavila',
       })
 
       assert.equal(refusal(refused).error, 'unavailable')

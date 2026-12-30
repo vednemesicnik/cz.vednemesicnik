@@ -51,6 +51,7 @@ export async function startTestApp({ isNew = false }: { isNew?: boolean } = {}) 
   let services = createFakeGasServices()
   let consent = createFakeAccountConsent(APP_ACCOUNT)
   let sheet = createFakeAccountingSheet()
+  let failingJobs = new Set<JobKey>()
   let database: Database | undefined
 
   function start(): Promise<Fakturace> {
@@ -58,6 +59,7 @@ export async function startTestApp({ isNew = false }: { isNew?: boolean } = {}) 
       { ...ENVIRONMENT, DATABASE_PATH: join(directory, 'fakturace.sqlite') },
       {
         checkMembership: membership.check,
+        failsJob: (job) => failingJobs.has(job),
         fakeConsent: withFakeApis(consent, { 'sheets.googleapis.com': sheet.fetch }),
         fakeGoogle: google,
         fakeRegistry: createFakeRegistry(),
@@ -91,6 +93,8 @@ export async function startTestApp({ isNew = false }: { isNew?: boolean } = {}) 
     consent,
     /** The app's own database, for what no form of it can write. */
     database: () => database!,
+    /** The jobs that fail while they are in here. */
+    failingJobs,
     google,
     membership,
     refreshAccount: () => app.refreshAccount(),

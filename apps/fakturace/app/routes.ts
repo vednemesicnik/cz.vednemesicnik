@@ -220,42 +220,36 @@ export const routes = route({
   },
 
   /*
-   * An administrator's alone, all of it (`2b`).
-   *
-   * Four sections, one address each, and `10a` decides that rather than preference: it keeps
-   * one path per screen and the screen's own state in the query, and a settings section is
-   * not the state of one screen — it has its own heading, its own content and its own way of
-   * saving. So there is no `?section=`.
+   * An administrator's alone, all of it (`2b`). What fits on a row stands on the page itself and is
+   * changed in a dialog with an address of its own over it; a longer text, a list and a table have
+   * pages under it.
    */
   settings: {
-    /*
-     * _Přístup_ and under it the rozcestník, and a screen rather than a redirect onto the first
-     * section: the panel item needs an address that lights up, `Nastavení / …` needs a first crumb
-     * that opens, and this is the only place all four are visible at once.
-     */
     index: get('/settings'),
     /* Who changed what in all of them, and when (`9o`). */
     changes: get('/settings/changes'),
-    /*
-     * The code lists — today the units the MJ column offers, tomorrow whatever else
-     * turns out to be a list somebody maintains rather than a field somebody types.
-     * Plural and its own page from the start, so the second list is a block on it
-     * rather than a second address.
-     */
-    codeLists: get('/settings/code-lists'),
-    saveCodeLists: post('/settings/code-lists'),
-    /* The default texts an invoice and a reminder go out with. */
+    /* The default texts an invoice and a reminder go out with (`9j`). */
     email: get('/settings/email'),
     saveEmail: post('/settings/email'),
-    /* What the document says about being paid: the account, the IBAN, the due days, the footer. */
-    invoicing: get('/settings/invoicing'),
-    saveInvoicing: post('/settings/invoicing'),
-    /* Who the association is — copied onto an invoice at the moment it is created. */
-    organization: get('/settings/organization'),
-    saveOrganization: post('/settings/organization'),
-    /* The QR code on an invoice, which applies on the click instead of waiting for a button.
-       `actions/preference-answer.ts` has the two answers it gives. */
-    preference: post('/settings/preference'),
+    /* What the items of an invoice may be counted in (`9k`). */
+    units: get('/settings/units'),
+    saveUnits: post('/settings/units'),
+    /* The values of _Údaje spolku_ and of _Vystavování faktur_, by their names in
+       `domain/setting.ts`. */
+    organization: {
+      ask: get('/settings/organization/:value'),
+      save: post('/settings/organization/:value'),
+    },
+    invoicing: {
+      ask: get('/settings/invoicing/:value'),
+      save: post('/settings/invoicing/:value'),
+    },
+    /* _Úlohy na pozadí_ (`9l`): every job, the runs of one, and starting one by hand. */
+    jobs: {
+      index: get('/settings/jobs'),
+      show: get('/settings/jobs/:job'),
+      start: post('/settings/jobs/:job/start'),
+    },
     /*
      * _Přístup_ (`9a`), on the page above: who administers and whose members work with invoices. A
      * removal asks at an address of its own, a dialog over the page. A row is named by its id, so
@@ -297,8 +291,9 @@ export const routes = route({
   signature: {
     index: get('/signature'),
     save: post('/signature'),
-    /** The word before the name, which applies on the click. */
-    preference: post('/signature/preference'),
+    /* The word before the name (`Vystavil`), a dialog over the page. */
+    askIssuerLabel: get('/signature/issuer-label'),
+    saveIssuerLabel: post('/signature/issuer-label'),
     /*
      * An image, addressed by the sha256 it is stored under, so an address never answers with
      * different bytes. The preview of an invoice asks for the signature frozen onto it, which is

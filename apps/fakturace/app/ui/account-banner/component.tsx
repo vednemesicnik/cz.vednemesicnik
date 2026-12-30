@@ -11,15 +11,18 @@ import { routes } from '../../routes.ts'
    with it at addresses of their own. */
 const PAGES_WITHOUT_CARD = [
   routes.settings.changes,
-  routes.settings.codeLists,
   routes.settings.email,
-  routes.settings.invoicing,
-  routes.settings.organization,
+  routes.settings.jobs.index,
+  routes.settings.units,
 ].map((page) => page.href())
 
 /** Whether the page at `pathname` is Settings itself, which holds the account's card. */
 function hasAccountCard(pathname: string): boolean {
-  return pathname.startsWith(routes.settings.index.href()) && !PAGES_WITHOUT_CARD.includes(pathname)
+  return (
+    pathname.startsWith(routes.settings.index.href()) &&
+    !PAGES_WITHOUT_CARD.includes(pathname) &&
+    !pathname.startsWith(`${routes.settings.jobs.index.href()}/`)
+  )
 }
 
 /** The banner over every page of an administrator while the app cannot work as its account. */

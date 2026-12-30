@@ -1,12 +1,6 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 
-import { AccessLead } from '../access-lead/component.tsx'
-import { DetailSection } from '../detail-section/component.tsx'
-import { DetailSectionActions } from '../detail-section-actions/component.tsx'
-import { DetailSectionHead } from '../detail-section-head/component.tsx'
-import { DetailSectionTitle } from '../detail-section-title/component.tsx'
-import { Link } from '../link/component.tsx'
+import { LinkedSection } from '../linked-section/component.tsx'
 import { PersonName, type PersonNameProps } from '../person-name/component.tsx'
 import {
   LATEST_CHANGE_LABEL,
@@ -22,8 +16,6 @@ export type SettingsChangesSummaryProps = {
   who: PersonNameProps
 }
 
-const linkStyle = css({ fontSize: '14px' })
-
 /**
  * The part _Změny Nastavení_ of an app's Settings, its last one: the latest change and the way to
  * all of them. The page leaves it out until something was changed.
@@ -33,20 +25,10 @@ export function SettingsChangesSummary(handle: Handle<SettingsChangesSummaryProp
     let { href, time, who } = handle.props
 
     return (
-      <DetailSection>
-        <DetailSectionHead>
-          <DetailSectionTitle>{SETTINGS_CHANGES_TITLE}</DetailSectionTitle>
-          <DetailSectionActions>
-            <Link href={href} mix={linkStyle}>
-              {SHOW_CHANGES_LABEL}
-            </Link>
-          </DetailSectionActions>
-        </DetailSectionHead>
-        <AccessLead>
-          {`${LATEST_CHANGE_LABEL} ${time} · `}
-          <PersonName {...who} />
-        </AccessLead>
-      </DetailSection>
+      <LinkedSection href={href} linkLabel={SHOW_CHANGES_LABEL} title={SETTINGS_CHANGES_TITLE}>
+        {`${LATEST_CHANGE_LABEL} ${time} · `}
+        <PersonName {...who} />
+      </LinkedSection>
     )
   }
 }

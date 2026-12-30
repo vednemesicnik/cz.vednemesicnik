@@ -3,6 +3,7 @@ import {
   type FakeConsentMode,
 } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { afterEach, beforeEach, describe, it, type TestContext } from 'remix/test'
 
@@ -157,11 +158,16 @@ describe('the account the accountant’s sheet is written as', () => {
     let browser = await signedIn()
     await testApp.runJob('accounting')
     assert.equal(testApp.sheet.writes, 0)
+    assert.match(await textOf(browser.get(SETTINGS)), /Aktuální k(<[^>]*>)+Zatím neověřeno\./)
 
     await connect(browser)
     await testApp.runJob('accounting')
     assert.equal(testApp.sheet.writes, 1)
     assert.ok(testApp.sheet.tabs.size > 0)
+    assert.match(
+      await textOf(browser.get(SETTINGS)),
+      /Aktuální k(<[^>]*>)+\d+\. \d+\. \d{4}, \d+:\d\d/,
+    )
   })
 
   it('is an administrator’s alone, on the way there and back', async () => {

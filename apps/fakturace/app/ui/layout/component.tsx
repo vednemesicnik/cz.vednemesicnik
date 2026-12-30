@@ -12,6 +12,7 @@ import type { Crumb } from '../breadcrumbs/component.tsx'
 import { Breadcrumbs } from '../breadcrumbs/component.tsx'
 import { Document } from '../document.tsx'
 import { FailedDownload } from '../failed-download/component.tsx'
+import { JobsBanner } from '../jobs-banner/component.tsx'
 import type { LayoutEditor } from '../layout-editor.ts'
 import { OldLook } from '../old-look/component.tsx'
 import type { PanelSection } from '../panel/component.tsx'
@@ -160,8 +161,8 @@ function OldHead(handle: Handle<OldHeadProps>) {
 }
 
 /**
- * A page of the signed-in: Fakturace's panel beside the page, on the shared shell, with the banner
- * of the app's account over it and the report of the previous request under it.
+ * A page of the signed-in: Fakturace's panel beside the page, on the shared shell, with the banners
+ * of the app's account and of its failing jobs over it and the report of the previous request under it.
  */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
@@ -188,6 +189,7 @@ export function Layout(handle: Handle<LayoutProps>) {
         >
           <main mix={hasOwnHead ? mainStyle : wideMainStyle}>
             <AccountBanner />
+            <JobsBanner />
             <FailedDownload />
             {hasOwnHead ? (
               children

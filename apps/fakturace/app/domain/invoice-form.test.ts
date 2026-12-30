@@ -385,8 +385,8 @@ describe('a draft is built from values that are still wrong', () => {
     let incomplete = { ...settings, supplier: { ...settings.supplier, iban: '', name: '' } }
 
     assert.deepEqual(listInvoiceFormErrors(checkInvoiceForm(valuesOf(), incomplete)), [
-      'V Nastavení v sekci Fakturace vyplňte IBAN.',
-      'V Nastavení v sekci Údaje spolku vyplňte název dodavatele.',
+      'V Nastavení v sekci Vystavování faktur vyplňte IBAN.',
+      'V Nastavení v sekci Údaje spolku vyplňte název spolku.',
     ])
     assert.notEqual(buildInvoiceDraft(valuesOf(), incomplete), null)
   })

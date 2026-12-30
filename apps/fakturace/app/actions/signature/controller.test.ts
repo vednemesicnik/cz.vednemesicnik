@@ -1,4 +1,4 @@
-import type { TestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import { type TestBrowser, textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
@@ -16,6 +16,7 @@ import { ORIGIN, startTestApp } from '../../test-app.server.ts'
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02])
 
 const PAGE = routes.signature.index.href()
+const LABEL = routes.signature.askIssuerLabel.href()
 
 let app: Awaited<ReturnType<typeof startTestApp>>
 
@@ -36,7 +37,7 @@ async function signedIn(account: keyof typeof FAKE_ACCOUNTS = 'editor') {
 async function pageOf(browser: TestBrowser): Promise<string> {
   let response = await browser.get(PAGE)
   assert.equal(response.status, 200)
-  return await response.text()
+  return await textOf(response)
 }
 
 function upload(browser: TestBrowser, token: string, file: File): Promise<Response> {
@@ -52,22 +53,15 @@ function upload(browser: TestBrowser, token: string, file: File): Promise<Respon
 
 function choose(
   { browser, token }: { browser: TestBrowser; token: string },
-  preference: string,
-  value: string,
-  accept?: string,
+  label: string,
 ): Promise<Response> {
-  return browser.post(
-    routes.signature.preference.href(),
-    { _csrf: token, preference, value },
-    ORIGIN,
-    accept === undefined ? {} : { Accept: accept },
-  )
+  return browser.post(LABEL, { _csrf: token, label })
 }
 
 describe("a signature of one's own", () => {
   it('is uploaded, shown, and taken off again', async () => {
     let { browser, token } = await signedIn()
-    assert.match(await pageOf(browser), /Přetáhněte sem PNG/)
+    assert.match(await pageOf(browser), /nebo sem soubor přetáhněte/)
 
     let uploaded = await upload(
       browser,
@@ -89,7 +83,7 @@ describe("a signature of one's own", () => {
     assert.equal(removed.headers.get('Location'), PAGE)
 
     let without = await pageOf(browser)
-    assert.match(without, /Přetáhněte sem PNG/)
+    assert.match(without, /nebo sem soubor přetáhněte/)
     assert.match(without, /Podpis odebrán/)
   })
 
@@ -112,11 +106,11 @@ describe("a signature of one's own", () => {
 
     let wrong = await upload(browser, token, new File(['GIF89a'], 'podpis.gif'))
     assert.equal(wrong.status, 400)
-    assert.match(await wrong.text(), /role="alert"[^>]*>Podpis musí být PNG/)
+    assert.match(await textOf(wrong), /Vyberte soubor PNG o velikosti nejvýš 500 kB\./)
 
     let missing = await upload(browser, token, new File([], ''))
     assert.equal(missing.status, 400)
-    assert.match(await missing.text(), /role="alert"[^>]*>Vyberte soubor s podpisem\./)
+    assert.match(await textOf(missing), /Vyberte soubor s podpisem\./)
   })
 
   /* A form answered with a 303 back to its page leaves the reader where they stood only when it
@@ -140,8 +134,25 @@ describe('the image of a signature', () => {
 
     assert.equal(image.status, 200)
     assert.equal(image.headers.get('Content-Type'), 'image/png')
-    assert.match(image.headers.get('Cache-Control') ?? '', /^private,/)
     assert.deepEqual(new Uint8Array(await image.arrayBuffer()), PNG)
+  })
+
+  /* On a shared computer nobody may see the picture after its person signed out. */
+  it('is asked for again every time, and answered without the bytes', async () => {
+    let { browser, token } = await signedIn()
+    await upload(browser, token, new File([PNG], 'podpis.png', { type: 'image/png' }))
+    let path = routes.signature.image.href({ key: signatureKey(PNG) })
+
+    let image = await browser.get(path)
+    assert.equal(image.headers.get('Cache-Control'), 'private, no-cache')
+    let again = await browser.get(path, { 'If-None-Match': image.headers.get('ETag') ?? '' })
+    assert.equal(again.status, 304)
+    assert.equal((await again.arrayBuffer()).byteLength, 0)
+
+    let signedOut = await app.browser().get(path, {
+      'If-None-Match': image.headers.get('ETag') ?? '',
+    })
+    assert.equal(signedOut.status, 303)
   })
 
   it('is a 404 for a key nothing was stored under', async () => {
@@ -157,62 +168,32 @@ describe('the image of a signature', () => {
   })
 })
 
-/*
- * The address answers two callers: a submitted form needs somewhere to land, the island asks for
- * nothing back. The island tells a stored choice by the 204, since an expired sign-in is a 303 too
- * and a fetch cannot see past it.
- */
-describe('a choice that applies on the click', () => {
-  it('sends a submitted form back to the page, and answers the island with nothing', async () => {
+describe('the word before the name', () => {
+  it('is chosen in a dialog over the page, and stands in its row', async () => {
     let person = await signedIn()
+    let dialog = await textOf(person.browser.get(LABEL))
+    assert.match(dialog, /Vystavil: Marie Horáková/)
+    assert.match(dialog, /Vystavila: Marie Horáková/)
 
-    let submitted = await choose(person, 'issuer-label', 'Vystavila')
-    assert.equal(submitted.status, 303)
-    assert.equal(submitted.headers.get('Location'), PAGE)
+    let saved = await choose(person, 'Vystavila')
+    assert.equal(saved.status, 303)
+    assert.equal(saved.headers.get('Location'), PAGE)
 
-    let island = await choose(person, 'issuer-label', 'Vystavil', 'application/json')
-    assert.equal(island.status, 204)
-    assert.equal(island.headers.get('Location'), null)
-  })
-
-  it('stores the word on the person', async () => {
-    let person = await signedIn()
-
-    await choose(person, 'issuer-label', 'Vystavila')
+    let page = await pageOf(person.browser)
+    assert.match(page, /Změna uložena/)
+    assert.match(page, /Vystavila: <strong>Marie Horáková<\/strong>/)
     assert.match(
-      await pageOf(person.browser),
-      /aria-pressed="true"[^>]*name="value"[^>]*value="Vystavila"/,
-    )
-
-    /* A word it does not know leaves the plain form, as for somebody who never chose. */
-    await choose(person, 'issuer-label', 'Vystavilo')
-    assert.match(
-      await pageOf(person.browser),
-      /aria-pressed="true"[^>]*name="value"[^>]*value="Vystavil"/,
+      await textOf(person.browser.get(LABEL)),
+      /<input(?=[^>]*value="Vystavila")(?=[^>]*checked)/,
     )
   })
 
-  /* It validates nothing, so what it writes is a closed set. The association's own choice is not
-     in it, and neither is what an object inherits. */
-  it('refuses every other key', async () => {
+  it('falls back to the plain form for a word it does not know', async () => {
     let person = await signedIn()
 
-    for (let preference of ['jazyk', 'qr', 'theme', 'toString', 'constructor']) {
-      let response = await choose(person, preference, 'no', 'application/json')
-      assert.equal(response.status, 400, preference)
-    }
-  })
+    await choose(person, 'Vystavila')
+    await choose(person, 'Vystavilo')
 
-  it('never passes an ended sign-in for a stored choice', async () => {
-    let person = await signedIn('colleague')
-
-    let response = await choose(
-      { browser: app.browser(), token: person.token },
-      'issuer-label',
-      'Vystavila',
-      'application/json',
-    )
-
-    assert.notEqual(response.status, 204)
+    assert.match(await pageOf(person.browser), /Vystavil: <strong>/)
   })
 })

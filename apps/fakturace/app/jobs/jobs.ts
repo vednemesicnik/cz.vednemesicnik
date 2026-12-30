@@ -67,3 +67,7 @@ export const JOBS: readonly ScheduledJob<JobKey>[] = [
     summary: tied`maže záznamy o neplatných přihlášeních a nepotřebné údaje o uživatelích`,
   },
 ]
+
+export function jobByKey(key: string | undefined): ScheduledJob<JobKey> | null {
+  return JOBS.find((job) => job.key === key) ?? null
+}

@@ -8,7 +8,7 @@ import { SettingsAction } from '../settings-action/component.tsx'
 export type AdministratorRowProps = {
   /**
    * Who added them, by name or else by address; `null` for the first, whom nobody added. Left out
-   * by an app that does not store it.
+   * where it is not known.
    */
   addedBy?: string | null
   /** The day they were added, as the app writes a date. */
@@ -22,7 +22,7 @@ export type AdministratorRowProps = {
   removeHref?: string
 }
 
-/** Since when they may change Settings and who let them, as far as the app stores it. */
+/** Since when they may change Settings and who let them, as far as it is known. */
 function rightText(addedOn: string, addedBy: string | null | undefined): string {
   if (addedBy === null) return 'První správce'
   let since = `Oprávnění uděleno ${addedOn}`

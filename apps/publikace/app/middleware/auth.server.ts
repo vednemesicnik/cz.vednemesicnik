@@ -196,6 +196,12 @@ export function requireProofreading(signedInUntil: SignedInUntilCookie) {
   })
 }
 
+/** Whether the request is an editor-in-chief's; read under `loadAuth()`. */
+export function isEditorInChief(context: Pick<RequestContext, 'get'>): boolean {
+  let state = context.get(Auth)
+  return state?.ok === true && (state.identity as Person).isEditor
+}
+
 /**
  * Protects a screen of the editors-in-chief: an anonymous request goes to the sign-in page, and
  * a proofreader who is not an editor-in-chief is refused in place with 403, at the address they
