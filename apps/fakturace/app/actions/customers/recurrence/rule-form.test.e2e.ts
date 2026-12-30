@@ -31,6 +31,20 @@ function description(page: Page, position = 0) {
   return page.locator('[name="item.description"]').nth(position)
 }
 
+/** Saves a new rule by Enter in its name, and hands back its ID from the address of its page. */
+async function setUpRule(page: Page, name: string): Promise<string> {
+  await openForm(page)
+  await page.getByRole('radio', { name: 'Ročně' }).check()
+  await page.locator('[name="startsOn"]').fill(START.toString())
+  await description(page).fill('Ročenka')
+  await page.locator('[name="item.unitPrice"]').fill('1 000')
+  await page.getByLabel(/^Název.pravidla/).fill(name)
+  await page.keyboard.press('Enter')
+
+  await page.getByRole('heading', { level: 1, name }).waitFor()
+  return new URL(page.url()).pathname.split('/').at(-1) ?? ''
+}
+
 describe('the form of a standing order', () => {
   it('shows the dates and the marks for what is chosen, without a save', async (testContext) => {
     let page = await app.openPage(testContext)
@@ -61,6 +75,53 @@ describe('the form of a standing order', () => {
     await dates.waitFor({ state: 'detached' })
   })
 
+  it('asks for the dates of what was chosen before the script came', async (testContext) => {
+    let page = await app.openPage(testContext)
+    let release = () => {}
+    let isReleased = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/assets/**', async (route) => {
+      if (route.request().resourceType() === 'script') await isReleased
+      await route.continue()
+    })
+    await page.goto(routes.customers.recurrence.blank.href({ id: customerId }), {
+      waitUntil: 'commit',
+    })
+    await page.getByRole('radio', { name: 'Měsíčně' }).check()
+    await page.locator('[name="startsOn"]').fill(START.toString())
+    release()
+
+    await page
+      .getByRole('status')
+      .getByText(/^První.faktura/)
+      .waitFor()
+  })
+
+  it('holds its own rule after a jump in the history from the form of another', async (testContext) => {
+    let page = await app.openPage(testContext)
+    let first = await setUpRule(page, 'Nájem sálu')
+    let second = await setUpRule(page, 'Pronájem dílny')
+    let name = page.locator('[name="name"]')
+    let tab = routes.customers.recurrence.index.href({ id: customerId })
+    let edit = routes.customers.recurrence.edit
+    let follow = (href: string) => page.locator(`main a[href="${href}"]`).first().click()
+    let rule = (planId: string) => routes.customers.recurrence.rule.href({ id: customerId, planId })
+
+    await page.goto(edit.href({ id: customerId, planId: first }))
+    await page.waitForLoadState('networkidle')
+    await follow(rule(first))
+    await follow(tab)
+    await follow(rule(second))
+    await follow(edit.href({ id: customerId, planId: second }))
+    await page.waitForFunction(() => document.querySelector('[name="name"]') !== null)
+    assert.equal(await name.inputValue(), 'Pronájem dílny')
+
+    await page.evaluate(() => history.go(-4))
+    await page.waitForURL(`**${edit.href({ id: customerId, planId: first })}`)
+    await page.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[name="name"]')?.value === 'Nájem sálu',
+    )
+  })
+
   it('puts a mark where the caret stands', async (testContext) => {
     let page = await app.openPage(testContext)
     await openForm(page)
@@ -88,15 +149,7 @@ describe('the form of a standing order', () => {
 
   it('saves by Enter in a field, and never presses a button of an item', async (testContext) => {
     let page = await app.openPage(testContext)
-    await openForm(page)
-    await page.getByRole('radio', { name: 'Ročně' }).check()
-    await page.locator('[name="startsOn"]').fill(START.toString())
-    await description(page).fill('Ročenka')
-    await page.locator('[name="item.unitPrice"]').fill('1 000')
-    await page.getByLabel(/^Název.pravidla/).fill('Ročenka pro knihovnu')
-    await page.keyboard.press('Enter')
-
-    await page.getByRole('heading', { level: 1, name: 'Ročenka pro knihovnu' }).waitFor()
+    await setUpRule(page, 'Ročenka pro knihovnu')
     let plans = await app.repository.listCustomerRecurrencePlans(customerId)
     assert.equal(plans.at(-1)?.items[0]?.description, 'Ročenka')
   })

@@ -21,6 +21,18 @@ const SCHEDULE_FIELDS = ['period', 'startsOn', 'outcome', 'end.kind', 'end.count
 const TYPING_PAUSE_MS = 300
 const ANSWER_TIMEOUT_MS = 10_000
 
+/** Whether a field the dates hang on holds something else than the page was drawn with. */
+function isScheduleChanged(form: HTMLFormElement): boolean {
+  return Array.from(form.elements).some(
+    (field) =>
+      field instanceof HTMLInputElement &&
+      SCHEDULE_FIELDS.includes(field.name) &&
+      (field.type === 'radio'
+        ? field.checked !== field.defaultChecked
+        : field.value !== field.defaultValue),
+  )
+}
+
 /**
  * What the rule will do once it is saved, over the form's buttons (`1h`, `1i`). The server counts the
  * dates, since the browsers of the floor have no `Temporal`. Before the runtime the band holds what the
@@ -76,6 +88,8 @@ export const RuleScheduleCallout = clientEntry(
         },
         { signal },
       )
+      /* Filled in before the script came, or put back by the browser after _Zpět_. */
+      if (isScheduleChanged(form)) void ask(form)
       signal.addEventListener('abort', () => {
         clearTimeout(pause)
         asked?.abort()

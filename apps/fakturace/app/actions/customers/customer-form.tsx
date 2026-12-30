@@ -119,7 +119,17 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
               <PageLead>{tied`Vyplňte název nebo jméno odběratele a jeho e-mail. Ostatní údaje můžete doplnit později.`}</PageLead>
             ) : null}
           </div>
-          <form action={action} data-rmx-document method="post" mix={formStyle} noValidate>
+          {/* The runtime updates the page in place and would leave what another customer's form
+              holds, which the browser's Back came from, in the fields of this one. Another key is
+              another form. */}
+          <form
+            action={action}
+            data-rmx-document
+            data-rmx-key={customer?.id ?? 'new'}
+            method="post"
+            mix={formStyle}
+            noValidate
+          >
             <CsrfField />
             <RequiredLegend />
             <FormSection title="Identifikace">

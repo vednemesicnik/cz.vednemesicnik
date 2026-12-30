@@ -124,7 +124,17 @@ export function RuleFormPage(handle: Handle<RuleFormPageProps>) {
             <PageTitle>{title}</PageTitle>
             {source === null ? null : <PageLead>{sourceText(source)}</PageLead>}
           </div>
-          <form action={action} data-rmx-document method="post" mix={formStyle} noValidate>
+          {/* The runtime updates the page in place and would leave what another rule's form holds,
+              which the browser's Back came from, in the fields of this one. Another key is another
+              form. */}
+          <form
+            action={action}
+            data-rmx-document
+            data-rmx-key={plan?.id ?? `${customer.id}-${source?.id ?? 'blank'}`}
+            method="post"
+            mix={formStyle}
+            noValidate
+          >
             <CsrfField />
             <button aria-hidden="true" mix={defaultSubmitStyle} tabIndex={-1} type="submit" />
             {source === null ? null : <input name="from" type="hidden" value={source.id} />}
