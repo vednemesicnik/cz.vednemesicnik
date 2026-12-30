@@ -11,6 +11,7 @@ import {
   deletedTasks,
   people as peopleTable,
   sessions,
+  settingsChanges,
   solvers,
   taskEvents,
   tasks,
@@ -80,6 +81,15 @@ const BY_ID: Record<string, (id: string) => Promise<unknown>> = {
       id: newRowId(),
       number: 2,
       reason: 'Přidáno omylem.',
+    }),
+  'settings_changes.person_id': (id) =>
+    opened.database.create(settingsChanges, {
+      at: stamp(LONG_AGO),
+      field: 'administrator',
+      id: newRowId(),
+      new_value: TOMAS,
+      old_value: null,
+      person_id: id,
     }),
   'solvers.person_id': (id) =>
     opened.database.create(solvers, {

@@ -24,6 +24,7 @@ import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.s
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
 import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -48,6 +49,7 @@ import {
 import { createBoardStore } from './data/boards.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
 import { createTaskStore } from './data/tasks.server.ts'
+import { ADMINISTRATOR_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import {
   appOrigin,
@@ -121,7 +123,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
-  let administrators = createAdministratorStore(database)
+  let administrators = createAdministratorStore(database, { changeField: ADMINISTRATOR_FIELD })
+  let settingsChanges = createSettingsChangeStore(database)
   let people = createPeopleStore(database)
   let boards = createBoardStore(database)
   let tasks = createTaskStore(database)
@@ -220,9 +223,10 @@ export function createAppRouter(dependencies: AppDependencies) {
     boards,
     domain,
     host: new URL(origin).host,
+    settingsChanges,
     tasks,
   })
-  router.map(routes.settings, createSettingsController({ renderSettings }))
+  router.map(routes.settings, createSettingsController({ boards, renderSettings, settingsChanges }))
   router.map(
     routes.settings.boards,
     createBoardsController({ answers, boards, domain, renderSettings }),

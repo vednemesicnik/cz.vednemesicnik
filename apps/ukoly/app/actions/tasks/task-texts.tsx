@@ -114,7 +114,7 @@ export function TaskTexts(handle: Handle<{ task: Task }>) {
         <DetailSection>
           <DetailSectionTitle>Historie</DetailSectionTitle>
           <TaskHistory events={task.history} />
-          <BlockFoot>{tied`Jednotlivé záznamy v historii nelze smazat.`}</BlockFoot>
+          <BlockFoot>{tied`Jednotlivé záznamy nejde smazat.`}</BlockFoot>
         </DetailSection>
       </DetailMain>
     )

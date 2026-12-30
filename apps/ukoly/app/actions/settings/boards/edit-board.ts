@@ -2,6 +2,7 @@ import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { formText } from '@vednemesicnik/server-kit/settings-change.server.ts'
 
+import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { savedMessage } from '../board-words.ts'
@@ -63,7 +64,7 @@ export function createUpdateBoardAction({
       if (!check.ok) return refuse(check.values, check.errors)
 
       let { draft } = check
-      let result = await boards.edit(person.email, key, draft)
+      let result = await boards.edit(person.email, key, draft, now())
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
         if (result.reason === 'closed' || result.reason === 'not-found') return backToSettings()

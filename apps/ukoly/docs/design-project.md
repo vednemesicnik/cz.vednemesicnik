@@ -42,7 +42,7 @@ First drawn on 1 Dec 2026, completed for the first version on 26 Dec 2026.
 | 15 Nový a úprava        | `15-Formular.dc.html`        | 15a–15d | add, errors, edit changed meanwhile, phone                                                                                                                |
 | 16 Moje úkoly           | `16-Moje-ukoly.dc.html`      | 16a–16c | the person's tasks across boards, empty, phone                                                                                                            |
 | 17 Archiv               | `17-Archiv.dc.html`          | 17a–17d | cancelled and older done tasks, deleted rows, a search that finds nothing, phone, an empty archive                                                        |
-| 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20d | boards and administrators, add a board, edit and close one, remove an administrator, phone and an unknown group                                           |
+| 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20e | boards and administrators, add a board, edit and close one, remove an administrator, phone and an unknown group, the changes of Settings                  |
 | 31 Chybové stránky      | `31-Chybove-stranky.dc.html` | 31a     | the shared error page with Úkoly's one way on                                                                                                             |
 | Součástky               | `Panel.dc.html`              | —       | the panel every screen imports                                                                                                                            |
 

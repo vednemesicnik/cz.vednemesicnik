@@ -3,8 +3,10 @@ import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { recordSettingsChangesOf } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
+import { boardGroupField, boardNameField } from '../domain/settings-fields.ts'
 import { stamp } from '../domain/time.ts'
 import { boards, type BoardsRow } from './schema.generated.ts'
 
@@ -14,7 +16,8 @@ import { boards, type BoardsRow } from './schema.generated.ts'
  * A key belongs to one board until it is deleted, three years after it was closed, since it stands in
  * the links to its tasks. A name and a group belong to one open board at most. A closed board never opens again and
  * nothing about it changes. Every change checks first, inside its own transaction, that the one
- * asking still administers.
+ * asking still administers, and goes there into the changes of Settings: which group a board had when
+ * is the record of who could see it.
  */
 export type Board = {
   addedAt: Temporal.Instant
@@ -55,7 +58,12 @@ export type BoardStore = {
   /** Closes an open board for good. */
   close(actor: string, key: string, when: Temporal.Instant): Promise<BoardResult>
   /** Changes the name and the group of an open board. */
-  edit(actor: string, key: string, change: BoardChange): Promise<BoardResult>
+  edit(
+    actor: string,
+    key: string,
+    change: BoardChange,
+    when: Temporal.Instant,
+  ): Promise<BoardResult>
   findByKey(key: string): Promise<Board | null>
   /** In the order they were added, the closed ones last. */
   list(): Promise<Board[]>
@@ -125,15 +133,24 @@ export function createBoardStore(database: Database): BoardStore {
           let clashing = await clash(transaction, draft, '')
           if (clashing !== null) return refused(clashing)
 
+          let id = newRowId()
           await transaction.create(boards, {
             closed_at: null,
             created_at: stamp(when),
             created_by: actor.id,
             group_email: draft.groupEmail,
-            id: newRowId(),
+            id,
             key: draft.key,
             name: draft.name,
             next_number: 1,
+          })
+          await recordSettingsChangesOf(transaction, {
+            actor: actor.email,
+            at: when,
+            changes: [
+              { field: boardNameField(id), newValue: draft.name, oldValue: null },
+              { field: boardGroupField(id), newValue: draft.groupEmail, oldValue: null },
+            ],
           })
           return DONE
         }),
@@ -143,11 +160,16 @@ export function createBoardStore(database: Database): BoardStore {
     close(actor, key, when) {
       return changeOpen(actor, key, async (transaction, board) => {
         await transaction.update(boards, board.id, { closed_at: stamp(when) })
+        await recordSettingsChangesOf(transaction, {
+          actor,
+          at: when,
+          changes: [{ field: boardNameField(board.id), newValue: null, oldValue: board.name }],
+        })
         return DONE
       })
     },
 
-    edit(actor, key, change) {
+    edit(actor, key, change, when) {
       return changeOpen(actor, key, async (transaction, board) => {
         let clashing = await clash(transaction, change, board.id)
         if (clashing !== null) return refused(clashing)
@@ -155,6 +177,18 @@ export function createBoardStore(database: Database): BoardStore {
         await transaction.update(boards, board.id, {
           group_email: change.groupEmail,
           name: change.name,
+        })
+        await recordSettingsChangesOf(transaction, {
+          actor,
+          at: when,
+          changes: [
+            { field: boardNameField(board.id), newValue: change.name, oldValue: board.name },
+            {
+              field: boardGroupField(board.id),
+              newValue: change.groupEmail,
+              oldValue: board.group_email,
+            },
+          ],
         })
         return DONE
       })

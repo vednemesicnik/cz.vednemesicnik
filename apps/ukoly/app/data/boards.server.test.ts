@@ -113,13 +113,13 @@ describe('the board store', () => {
     await boards.add(marie, REDAKCE, AT)
 
     let change = { groupEmail: 'vybor@vednemesicnik.test', name: 'Redakce a web' }
-    assert.deepEqual(await boards.edit(MARIE, 'redakce', change), { ok: true })
-    assert.deepEqual(await boards.edit(MARIE, 'redakce', change), { ok: true })
+    assert.deepEqual(await boards.edit(MARIE, 'redakce', change, AT), { ok: true })
+    assert.deepEqual(await boards.edit(MARIE, 'redakce', change, AT), { ok: true })
     let board = await boards.findByKey('redakce')
     assert.equal(board?.name, 'Redakce a web')
     assert.equal(board?.groupEmail, 'vybor@vednemesicnik.test')
 
-    assert.deepEqual(await boards.edit(MARIE, 'redakce', { ...change, name: 'Spolek' }), {
+    assert.deepEqual(await boards.edit(MARIE, 'redakce', { ...change, name: 'Spolek' }, AT), {
       ok: false,
       reason: 'duplicate-name',
     })
@@ -130,7 +130,7 @@ describe('the board store', () => {
     await boards.close(MARIE, 'spolek', AT)
 
     let closed = { ok: false, reason: 'closed' }
-    assert.deepEqual(await boards.edit(MARIE, 'spolek', REDAKCE), closed)
+    assert.deepEqual(await boards.edit(MARIE, 'spolek', REDAKCE, AT), closed)
     assert.deepEqual(await boards.close(MARIE, 'spolek', AT.add({ hours: 1 })), closed)
     assert.equal((await boards.findByKey('spolek'))?.closedAt?.toString(), AT.toString())
     assert.deepEqual(await boards.close(MARIE, 'redakce', AT), { ok: false, reason: 'not-found' })
@@ -141,7 +141,7 @@ describe('the board store', () => {
 
     let refusal = { ok: false, reason: 'not-admin' }
     assert.deepEqual(await boards.add(jana, REDAKCE, AT), refusal)
-    assert.deepEqual(await boards.edit(JANA, 'spolek', REDAKCE), refusal)
+    assert.deepEqual(await boards.edit(JANA, 'spolek', REDAKCE, AT), refusal)
     assert.deepEqual(await boards.close(JANA, 'spolek', AT), refusal)
   })
 })

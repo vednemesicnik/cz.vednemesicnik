@@ -27,8 +27,8 @@ export type PeopleStore = {
   recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
   /**
    * Deletes the people nothing names (`security.md` § Personal data): no task, solver, event,
-   * deleted-task line, board or session, nor the list of administrators, which also says who added
-   * each. One first seen since `seenBefore` stays, as their session may not be written yet.
+   * deleted-task line, board, change of Settings or session, nor the list of administrators, which
+   * also says who added each. One first seen since `seenBefore` stays, as their session may not be written yet.
    */
   sweep(seenBefore: Temporal.Instant): Promise<void>
 }
@@ -72,6 +72,7 @@ export function createPeopleStore(database: Database): PeopleStore {
               AND NOT EXISTS (SELECT 1 FROM task_events WHERE person_id = people.id)
               AND NOT EXISTS (SELECT 1 FROM deleted_tasks WHERE deleted_by = people.id)
               AND NOT EXISTS (SELECT 1 FROM boards WHERE created_by = people.id)
+              AND NOT EXISTS (SELECT 1 FROM settings_changes WHERE person_id = people.id)
               AND NOT EXISTS (
                 SELECT 1 FROM administrators WHERE people.email IN (email, added_by)
               )

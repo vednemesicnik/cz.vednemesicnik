@@ -42,7 +42,7 @@ pnpm format:check
 pending migrations from `db/migrations` before its first request, and its migrations follow the
 server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole. Its tables are
 `people`, `administrators`, `sessions`, `boards`, `tasks`, `solvers`, `task_links`,
-`task_events` and `deleted_tasks`; `app/data/schema.generated.ts` is written from
+`task_events`, `deleted_tasks` and `settings_changes`; `app/data/schema.generated.ts` is written from
 the migrations (`pnpm db:types`), and `app/data/schema-generated.server.test.ts` holds it to them.
 `remix.json` is plain JSON with the same settings as
 Publikace's, whose reasons are in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
