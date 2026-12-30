@@ -218,7 +218,21 @@ describe('customers', () => {
       assert.equal((await repository.issueInvoice(invoice.id, EDITOR)).status, 'issued')
     })
 
-    it('leaves a draft somebody typed another name or street into', async () => {
+    it('reaches a draft after other corrections of the customer', async () => {
+      let { invoice, repository, saved } = await drafted()
+      let steps = [
+        { city: '', name: 'ZŠ Příklad 12', street: '', zip: '' },
+        { city: '', name: 'ZŠ Příklad 12', street: 'Příkladná 1', zip: '' },
+        { name: 'ZŠ Příklad 12' },
+      ]
+      for (let step of steps) await repository.updateCustomer(saved.id, detailed(step), AUTHOR)
+
+      let read = await repository.getInvoice(invoice.id)
+      assert.equal(read?.customer.name, 'ZŠ Příklad 12')
+      assert.equal(read?.customer.street, 'Příkladná 11')
+    })
+
+    it('leaves a draft somebody typed another street into', async () => {
       let { invoice, repository, saved } = await drafted({ street: 'Příkladná 99' })
 
       await repository.updateCustomer(saved.id, detailed(), AUTHOR)

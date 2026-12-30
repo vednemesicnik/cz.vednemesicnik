@@ -244,16 +244,17 @@ export function toBillingParty(customer: Customer): BillingParty {
 }
 
 /**
- * The party of a draft written while the customer's address was not whole, once the record is, or
- * null where the draft's own copy stays: it is whole already, or it holds something that never was
- * the customer's, which somebody typed for this one invoice.
+ * The party of a draft written while the customer's address was not whole, after a change of the
+ * record, or null where the draft's own copy stays: it is whole already, or it holds something else
+ * than the record did, which somebody typed for this one invoice. The draft follows every change
+ * until its address is whole, so correcting the name first does not cut it off.
  */
 export function completedBillingParty(
   party: BillingParty,
   former: Customer,
   current: Customer,
 ): BillingParty | null {
-  if (missingBillingDetails(party).length === 0 || !isReadyToInvoice(current)) return null
+  if (missingBillingDetails(party).length === 0) return null
 
   let before = toBillingParty(former)
   let after = toBillingParty(current)
