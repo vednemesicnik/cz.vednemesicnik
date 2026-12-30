@@ -138,7 +138,7 @@ describe('the changes of Settings of Schůzky', () => {
     let page = await changesText()
     assert.ok(
       page.includes(
-        'Vybrán kalendář spolku: Schůzky spolku · Marie HorákováKalendář byl v Googlu později přejmenován na „Porady“.',
+        'Vybrán kalendář spolku: Schůzky spolku · Marie HorákováPozději se tentýž kalendář v Googlu jmenoval „Porady“.',
       ),
       page,
     )

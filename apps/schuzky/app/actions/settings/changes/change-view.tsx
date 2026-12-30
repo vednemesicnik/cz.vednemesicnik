@@ -45,7 +45,7 @@ function calendarWord(changes: readonly SettingsChange[], current: RecordedCalen
       detail:
         laterName === null
           ? undefined
-          : tied`Kalendář byl v Googlu později přejmenován na „${laterName}“.`,
+          : tied`Později se tentýž kalendář v Googlu jmenoval „${laterName}“.`,
       line: <CalendarLine former={former} picked={picked} />,
     }
   }
