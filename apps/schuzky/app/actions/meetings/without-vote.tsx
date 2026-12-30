@@ -28,11 +28,12 @@ const rowStyle = css({
 })
 
 /* It takes the line up to the button, open or shut, so the button stays where it was when the names
-   open. The basis is what `Bez hlasu: 19 lidí` needs beside the button in a window of 320 px; the
-   sentence of `14j` is longer and goes whole under it. */
+   open. The basis is what `Bez hlasu: 19 lidí` needs beside the button in a window of 320 px. */
 const foldedStyle = css({ flex: '1 1 140px', minWidth: 0 })
 
-/* As high as the `quiet` line of the `Disclosure` beside it, so the button is centred on that line. */
+/* As high as the `quiet` line of the `Disclosure` beside it, so the button is centred on that line.
+   A sentence of `14j` has the line under it, whatever its length, or the names would open in what is
+   left beside it. */
 const actionStyle = css({
   '[data-many] > &': {
     alignItems: 'center',
@@ -40,6 +41,7 @@ const actionStyle = css({
     minHeight: '33px',
     [PHONE]: { minHeight: '44px' },
   },
+  '[data-many] > &[data-refused]': { flexBasis: '100%', minHeight: 0 },
 })
 
 const namesStyle = css({
@@ -104,7 +106,7 @@ export function WithoutVote(handle: Handle<WithoutVoteProps>) {
           </p>
         )}
         {!isVoting ? null : (
-          <div mix={actionStyle}>
+          <div data-refused={reminderRefusal === null ? undefined : ''} mix={actionStyle}>
             {reminderRefusal === null ? (
               <form action={routes.meetings.remind.href({ key: meetingKey })} method="post">
                 <CsrfField />
