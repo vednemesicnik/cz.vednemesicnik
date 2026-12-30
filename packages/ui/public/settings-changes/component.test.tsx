@@ -1,0 +1,43 @@
+import * as assert from 'remix/assert'
+import { renderToString } from 'remix/component/server'
+import { describe, it } from 'remix/test'
+
+import { SettingsChanges, type SettingsChangeView } from './component.tsx'
+
+const CHANGE: SettingsChangeView = {
+  field: { gender: 'masculine', noun: 'bankovní účet' },
+  id: 'first',
+  newValue: 'nový',
+  oldValue: 'starý',
+  time: '12. 12. 2026, 10:05',
+  who: { email: null, name: 'Jana Součková' },
+}
+
+describe('SettingsChanges', () => {
+  it('draws the changed sections alone, each change with its time and its person', async () => {
+    let html = await renderToString(
+      <SettingsChanges
+        sections={[
+          { changes: [], title: 'Přístup' },
+          { changes: [CHANGE], title: 'Vystavování faktur' },
+        ]}
+        settingsHref="/settings"
+      />,
+    )
+    assert.match(html, /<h1[^>]*>Změny Nastavení<\/h1>/)
+    assert.match(html, /<h2[^>]*>Vystavování faktur<\/h2>/)
+    assert.doesNotMatch(html, /Přístup/)
+    assert.match(html, /12\. 12\. 2026, 10:05/)
+    assert.match(html, /Změněn bankovní účet: starý → nový/)
+    assert.match(html, /· Jana Součková/)
+    assert.match(html, /Historii nelze mazat\./)
+  })
+
+  it('says so before the first change, with nothing that could be erased', async () => {
+    let html = await renderToString(
+      <SettingsChanges sections={[{ changes: [], title: 'Přístup' }]} settingsHref="/settings" />,
+    )
+    assert.match(html, /Zatím žádná změna\./)
+    assert.doesNotMatch(html, /Historii nelze mazat|Přístup/)
+  })
+})
