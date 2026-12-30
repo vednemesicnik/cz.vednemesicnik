@@ -1,15 +1,17 @@
+import { createAppAccountStore } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { tryMigration } from '@vednemesicnik/server-kit/migrations/migration-trial.server.ts'
 import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { describe, it } from 'remix/test'
 
+import { ACCOUNT_FIELD } from '../domain/settings-fields.ts'
 import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 import { createKindGroupStore } from './kind-groups.server.ts'
 
 /**
  * `20261230090000_settings_changes` copies the changes of groups into the changes of Settings. A
  * database from before it keeps every change with its author, its time and its place among those of
- * one moment, and a rollback takes the changes made since back with the rest.
+ * one moment, and a rollback takes the changes of groups made since back with the rest.
  */
 
 const MIGRATION = '20261230090000_settings_changes'
@@ -69,6 +71,16 @@ describe('the changes of groups as changes of Settings', () => {
 
       let groups = createKindGroupStore(trial.database)
       await groups.setGroup('donation', DONATIONS, MARIE, Temporal.Instant.from(LATER))
+      let account = createAppAccountStore(trial.database, {
+        changeField: ACCOUNT_FIELD,
+        key: Buffer.alloc(32),
+      })
+      await account.connect({
+        at: Temporal.Instant.from(LATER),
+        by: 'marie.horakova@vednemesicnik.test',
+        email: 'zadosti.app@vednemesicnik.test',
+        refreshToken: 'refresh-token',
+      })
       await trial.down()
       await trial.holds()
 
