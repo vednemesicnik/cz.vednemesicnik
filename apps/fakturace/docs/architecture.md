@@ -36,12 +36,13 @@ form's own island, whose `navigate` listener runs in the capture phase, before t
 
 **A question about an invoice or a customer has an address of its own**: `GET` draws it and `POST` on
 the same address answers it. The address carries `from`, the page the question was asked over, and the
-answer leads back there; `app/ui/question-return.ts` takes only a path of this app. A refused form is
+answer leads back there; `app/ui/question-return.ts` takes only an address under
+`/invoices/issued` or `/customers/`. A refused form is
 drawn again at its own address with the 422
 ([log 0248](../../../docs/work-log/0248-a-question-in-fakturace-has-an-address-of-its-own-and-its-forms-guard-themselves-over-the-shared-entry.md)).
 
-**A download that fails** leads back to the page it was asked for on, which says so in a banner with
-_Zkusit znovu_ (`app/middleware/failed-download.server.ts`).
+**A download that fails** leads to the invoice's detail, which says so in a banner with _Zkusit znovu_
+and _Zavřít_ (`app/middleware/failed-download.server.ts`).
 
 ## The layers
 

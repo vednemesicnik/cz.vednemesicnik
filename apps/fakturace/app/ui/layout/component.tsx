@@ -123,8 +123,7 @@ const actionsStyle = css({
   minWidth: 0,
 })
 
-/* The box is `../public/banner.ts`, shared with the card; the space under it belongs to this page's
-   flow and to nothing else. */
+/* The space under the box of `../public/banner.ts`, which carries none of its own. */
 const bannerRowStyle = css({ marginBottom: '18px' })
 
 type OldHeadProps = Pick<

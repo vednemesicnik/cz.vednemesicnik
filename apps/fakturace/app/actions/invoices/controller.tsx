@@ -1315,8 +1315,7 @@ export default createController(routes.invoices, {
 
         /* The one act whose fallback is not the doklad: it has just been deleted, so its
            address would answer 404. The list is where a draft's absence reads, filter and
-           all — and with a script it is the one act that navigates, because the screen the
-           card stood on has just ceased to exist (`10a`, *Rozhoduje adresa odpovědi*).
+           all (`10a`, *Rozhoduje adresa odpovědi*).
            The screen the act was chosen on is honoured for the same reason as everywhere
            else, **unless it is this doklad**: the form names where the question was asked, and
            that place is what has just gone. */

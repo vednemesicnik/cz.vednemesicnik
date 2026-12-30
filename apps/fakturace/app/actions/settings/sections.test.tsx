@@ -206,7 +206,7 @@ describe('QR platba on Fakturace', () => {
     assert.match(html.slice(closing), /QR platba na faktuře/)
   })
 
-  /* It applies on the click, through the same route the theme uses and under its own key. */
+  /* It applies on the click, under a key of its own. */
   it('posts itself as a preference', async () => {
     let html = (await sectionHtml()).invoicing!
 

@@ -17,15 +17,17 @@ said nothing in Fakturace, since only the shared one has that sentence.
 - Fakturace starts the shared entry and has none of its own.
 - A question is a page at the act's own address: `GET` draws it, `POST` answers it, and a refused
   form is drawn there again. `from` in the address names the page it was asked over, and the answer
-  leads back there. Only a path of the app is taken, anything else is ignored.
+  leads back there. Only an address among the invoices or the
+  customers is taken, anything else is ignored.
 - What must happen before a page is left belongs to the form that needs it. The unsaved edit of an
   issued invoice asks through a `navigate` listener of its island, in the capture phase, so it runs
   before the runtime's own whichever of them registered first.
 
 ## What follows
 
-- A later part of #1954 draws the same addresses as dialogs over the page. The addresses, `from` and
-  the refusals stay as they are.
+- A later part of #1954 draws the same addresses as dialogs over the page. The addresses and the
+  refusals stay as they are. `from` holds a whole path until then; the drawing (`10a`) names the place
+  and its filter instead, as Publikace does.
 - Another app whose form has to ask before leaving needs no hook in the shared entry: the island's
   listener is enough. A second one moves it into `packages/ui`.
 - How it works today is in

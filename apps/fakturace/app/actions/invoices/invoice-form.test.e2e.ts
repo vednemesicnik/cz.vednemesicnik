@@ -422,4 +422,14 @@ describe('leaving the editing of an issued invoice', () => {
 
     assert.equal(await card(page).count(), 0, 'an untouched form asked on the way out')
   })
+  /* A form being sent goes through: taken later by its address, the sign-out would be a `GET`,
+     which nothing answers. Last in the file, since its pages share one sign-in. */
+  it('signs out from a changed form', async (testContext) => {
+    let page = await openIssuedEdit(testContext)
+
+    await page.locator('#field-note').fill('Tohle odhlášení zahodí')
+    await page.getByRole('button', { name: 'Odhlásit se' }).click()
+
+    await page.getByRole('heading', { name: 'Jste odhlášeni' }).waitFor()
+  })
 })

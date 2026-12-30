@@ -483,7 +483,7 @@ describe('the preview screen', () => {
     let html = await previewOf(await testRouter(), anIssuedInvoice())
 
     assert.match(html, /<header[\s>]/)
-    assert.match(html, /<main[\s>]/)
+    assert.match(html, /<main[^>]*>[\s\S]*<h1/)
     assert.match(html, /<nav aria-label="Cesta ke stránce">/)
     /* Two assertions rather than one pattern across both attributes, which would be pinning
        the order the renderer happens to write them in. */

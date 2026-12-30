@@ -7,8 +7,8 @@ const FAILED_DOWNLOAD_SESSION_KEY = 'failedDownload'
 export type FailedDownload = { fileName: string; href: string }
 
 /**
- * The download that failed, for the page the person was sent back to: a download leaves its page,
- * so its own answer has nowhere to be read. `null` on every other page.
+ * The download that failed, for the invoice's detail, where the person is sent: a download leaves its
+ * page, so its own answer has nowhere to be read. `null` on every other page.
  */
 export const FailedDownloadKey = createContextKey<FailedDownload | null>(null)
 

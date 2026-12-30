@@ -162,12 +162,14 @@ export const PendingChangesIsland = clientEntry(
       /*
        * In the capture phase, so it runs before the runtime's own listener, which would commit the
        * new address. A navigation that cannot be cancelled is let through: a question about it is
-       * one nobody can answer.
+       * one nobody can answer. So is a form being sent, such as *Odhlásit se*: the exit is taken
+       * later by its address alone, which would turn the `POST` into a `GET`.
        */
       window.navigation.addEventListener(
         'navigate',
         (event) => {
-          if (!event.cancelable || !isPending || card === null || card.open) return
+          if (!event.cancelable || event.formData !== null) return
+          if (!isPending || card === null || card.open) return
 
           destination = event.destination.url
           card.showModal()

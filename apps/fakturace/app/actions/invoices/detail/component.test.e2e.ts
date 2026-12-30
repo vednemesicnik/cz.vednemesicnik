@@ -632,7 +632,10 @@ describe('a download that failed', () => {
     let retry = page.locator('[data-callout]').getByRole('link', { name: 'Zkusit znovu' })
     assert.equal(await retry.getAttribute('href'), file)
 
-    await page.goto(detail)
-    assert.equal(await retry.count(), 0, 'the failure outlived the page it was told on')
+    /* The file handed over at last never redraws the page, so the message has a way out of its
+       own, the same page once more. */
+    await page.locator('[data-callout]').getByRole('link', { name: 'Zavřít' }).click()
+    await retry.waitFor({ state: 'detached' })
+    assert.equal(new URL(page.url()).pathname, detail)
   })
 })

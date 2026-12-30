@@ -311,11 +311,9 @@ export const APP_TOKENS_CSS = `
   --font-size-xl: calc(1rem * pow(var(--type-scale-ratio-lg), 2));
   --font-size-2xl: calc(1rem * pow(var(--type-scale-ratio-lg), 3));
   /* Not \`3xl\`…\`6xl\`. Once a step is written as \`pow(ratio, n)\` its name promises
-     an exponent, and the old \`5xl\` was the sixth power — a lie in a token. These
-     two are not the ladder continued: they are the empty-state figure and the
-     document title, the only two sizes the app has above a screen heading. */
+     an exponent. This one is not the ladder continued: it is the empty-state
+     figure, the only size the app has above a screen heading. */
   --font-size-display-sm: calc(1rem * pow(var(--type-scale-ratio-lg), 6));
-  --font-size-display-lg: calc(1rem * pow(var(--type-scale-ratio-lg), 7));
 
   --line-height-3xs: 1.45;
   --line-height-2xs: 1.5;
@@ -326,7 +324,6 @@ export const APP_TOKENS_CSS = `
   --line-height-xl: 1.4;
   --line-height-2xl: 1.35;
   --line-height-display-sm: 1.2;
-  --line-height-display-lg: 1.15;
 
   /* Two steps of the ladder itself, and still no "wide" one: the mono literals an app
      screen sets — the \`{mesic}\` marks — are copied character by character, which tracking
@@ -350,10 +347,7 @@ ${DOC_TOKENS}}
    rather than at the foot of the file — source order settles the cascade either
    way, so the tie goes to sitting under the declaration being rewritten.
 
-   The breakpoints are the two the app already has: 1000 reshuffles the forms,
-   640 already shrinks the wordmark on the sign-in page. 720 stays layout-only —
-   the panel stacking there moves text without changing how much of it fits, and
-   three typographic breakpoints would be one more than the app has states.
+   Two breakpoints: 1000 is where the forms reshuffle, 640 where a phone starts.
 
    Written flat rather than nested. CSS Nesting would work at the
    floor and buy nothing but two fewer lines. */
@@ -449,7 +443,6 @@ ${DOC_TOKENS}}
   --color-ok-fill: light-dark(var(--emerald-100), var(--emerald-950));
   --color-ok-line: light-dark(var(--emerald-600), var(--emerald-800));
   --color-ok-ink: light-dark(var(--emerald-800), var(--emerald-300));
-  --color-ok-solid: light-dark(var(--emerald-600), var(--emerald-300));
   --color-warn-fill: light-dark(var(--amber-100), var(--amber-950));
   --color-warn-line: light-dark(var(--amber-600), var(--amber-800));
   --color-warn-ink: light-dark(var(--amber-800), var(--amber-300));

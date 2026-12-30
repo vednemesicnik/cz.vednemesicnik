@@ -17,12 +17,6 @@ import { couldNotSave } from './preference-message.ts'
  * strings: what has to hold is that the sentence and the segment read from one source.
  */
 
-const THEME: PreferenceOption[] = [
-  { label: 'Světlý', value: 'light' },
-  { label: 'Tmavý', value: 'dark' },
-  { label: 'Podle systému', value: 'system' },
-]
-
 const QR: PreferenceOption[] = [
   { label: 'Ano', value: 'yes' },
   { label: 'Ne', value: 'no' },
@@ -34,22 +28,11 @@ const ISSUER_LABEL: PreferenceOption[] = [
 ]
 
 describe('the sentence for a preference that would not save', () => {
-  it('names what failed and what holds now', () => {
-    assert.equal(
-      couldNotSave({ subject: 'Vzhled' }, THEME, 'light'),
-      'Vzhled se nepodařilo uložit — zůstává Světlý.',
-    )
-    assert.equal(
-      couldNotSave({ subject: 'Vzhled' }, THEME, 'system'),
-      'Vzhled se nepodařilo uložit — zůstává Podle systému.',
-    )
-  })
-
   /*
    * The subject is carried separately from the label above the switch because Czech will not
    * lend the label out: the sentence needs *QR platbu* where the control says *QR platba*.
    */
-  it('takes the name of the preference in the case the sentence needs', () => {
+  it('names what failed, in the case the sentence needs, and what holds now', () => {
     assert.equal(
       couldNotSave({ subject: 'QR platbu' }, QR, 'yes'),
       'QR platbu se nepodařilo uložit — zůstává Ano.',
@@ -76,6 +59,6 @@ describe('the sentence for a preference that would not save', () => {
    * rather than a behaviour anybody can reach.
    */
   it('says nothing it cannot back up', () => {
-    assert.doesNotMatch(couldNotSave({ subject: 'Vzhled' }, THEME, 'mauve'), /zůstává/)
+    assert.doesNotMatch(couldNotSave({ subject: 'QR platbu' }, QR, 'mauve'), /zůstává/)
   })
 })
