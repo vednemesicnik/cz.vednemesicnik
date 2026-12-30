@@ -17,11 +17,11 @@ export const APP_ACCOUNT_SCOPES = ['https://www.googleapis.com/auth/spreadsheets
 export const ACCOUNT_WORDS: AccountWords = {
   permission: tied`pracovat s tabulkami Google`,
   texts: {
-    connected: tied`Pod tímto účtem aplikace zapisuje faktury do tabulky pro účetní.`,
-    disconnected: tied`Připojte účet znovu, aby aplikace mohla zapisovat faktury do tabulky pro účetní.`,
-    'not-connected': tied`Připojte účet, aby aplikace mohla zapisovat faktury do tabulky pro účetní.`,
+    connected: tied`Pod tímto účtem aplikace zapisuje do tabulky pro účetní vystavené doklady a jejich platby.`,
+    disconnected: tied`Připojte účet znovu, aby aplikace mohla zapisovat do tabulky pro účetní vystavené doklady a jejich platby.`,
+    'not-connected': tied`Připojte účet, aby aplikace mohla zapisovat do tabulky pro účetní vystavené doklady a jejich platby.`,
   },
 }
 
 /** What the banner says does not work until the account is connected. */
-export const WITHOUT_ACCOUNT = tied`Bez něj se faktury nezapisují do tabulky pro účetní.`
+export const WITHOUT_ACCOUNT = tied`Bez něj se tabulka pro účetní neaktualizuje.`

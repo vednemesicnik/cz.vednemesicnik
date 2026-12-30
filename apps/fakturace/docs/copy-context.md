@@ -42,7 +42,7 @@ v Nastavení přidal, a otevře faktury, odběratele a svůj podpis; mezi členy
 v žádné z těch skupin není, faktury nevidí. Člověk může být obojí. Kdo je ve které skupině, mění
 _správce domény_ v Google Workspace; to je někdo jiný než správce Fakturace a věta je nesmí splést.
 
-**Účet aplikace `fakturace.app@`** je účet, pod kterým aplikace zapisuje faktury do _tabulky pro účetní_,
+**Účet aplikace `fakturace.app@`** je účet, pod kterým aplikace zapisuje do _tabulky pro účetní_,
 a dnes nedělá nic jiného. Připojí ho správce v Nastavení přihlášením přes Google. Stavy: _Nepřipojeno_
 (nikdy nebyl), _Připojeno_, _Odpojeno_ (Google ho přestal přijímat; proč, aplikace neví). Odpojit ho jde
 jen v Googlu. Bez něj se nezapisuje tabulka a všechno ostatní běží dál. E‑maily z něj nechodí, ty
