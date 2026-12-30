@@ -9,7 +9,7 @@ import type {
   CustomerId,
   CustomerSummary,
 } from '../domain/customer.ts'
-import { isDeletable, summariseCustomer } from '../domain/customer.ts'
+import { completedBillingParty, isDeletable, summariseCustomer } from '../domain/customer.ts'
 import { today } from '../domain/dates.ts'
 import type { Invoice } from '../domain/invoice.ts'
 import type { Author } from '../domain/person.ts'
@@ -17,6 +17,7 @@ import { authorFrom } from './author-columns.ts'
 import { repositoryError } from './invoice-repository.ts'
 import { readInvoices } from './invoice-rows.server.ts'
 import { applyRecurrencePause } from './invoice-transitions.ts'
+import { writeInvoice } from './invoice-writing.server.ts'
 import { readPlans, writePlan } from './recurrence-rows.server.ts'
 import { type CustomersRow, customers, invoices, recurrencePlans } from './schema.generated.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
@@ -44,7 +45,10 @@ export type CustomerStore = {
    * them again without a word.
    */
   setCustomerArchived(id: CustomerId, archived: boolean, by: Author): Promise<Customer>
-  /** `by` is stamped into *Změněno*; who created the record stays. */
+  /**
+   * `by` is stamped into *Změněno*; who created the record stays. An address that is whole now goes
+   * onto the customer's drafts that lack it (`completedBillingParty`).
+   */
   updateCustomer(id: CustomerId, draft: CustomerDraft, by: Author): Promise<Customer>
 }
 
@@ -216,8 +220,25 @@ export function createCustomerStore(database: Database): CustomerStore {
           updated: { by, on: today() },
         }
         await writeCustomer(transaction, customer)
+        await completeDrafts(transaction, known, customer)
         return customer
       })
     },
+  }
+}
+
+/** Gives the customer's address to their drafts written while it was not whole. */
+async function completeDrafts(
+  transaction: Database,
+  former: Customer,
+  current: Customer,
+): Promise<void> {
+  let drafts = await readInvoices(
+    transaction,
+    sql`i.status = 'draft' AND i.customer_id = ${current.id}`,
+  )
+  for (let draft of drafts) {
+    let party = completedBillingParty(draft.customer, former, current)
+    if (party !== null) await writeInvoice(transaction, { ...draft, customer: party })
   }
 }

@@ -2,7 +2,7 @@ import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
 import type { Customer } from './customer.ts'
-import { toBillingParty, toInvoiceDelivery } from './customer.ts'
+import { missingBillingDetails, toBillingParty, toInvoiceDelivery } from './customer.ts'
 import { parseIsoDate } from './dates.ts'
 import type {
   BillingParty,
@@ -411,6 +411,18 @@ export function checkInvoiceForm(values: InvoiceFormValues, settings: Settings):
   if (values.customer.name === '') {
     errors.customer.name = 'Vyplňte název odběratele.'
   }
+  /* The document prints its own copy, which the customer's whole record says nothing about. A party
+     with no record may be billed by name alone. */
+  let missing = values.customerId === '' ? [] : missingBillingDetails(values.customer)
+  if (values.customer.name !== '' && missing.length > 0) {
+    errors.form.push({
+      anchor: {
+        field: ADDRESS_FIELDS.find((field) => values.customer[field] === '') ?? 'street',
+        kind: 'customer',
+      },
+      message: incompleteCustomerText(values.customer.name, missing),
+    })
+  }
   if (values.deliveryEmail !== '' && !isEmailLike(values.deliveryEmail)) {
     errors.deliveryEmail = `"${values.deliveryEmail}" nevypadá jako e‑mailová adresa.`
   }
@@ -512,6 +524,14 @@ export function checkInvoiceForm(values: InvoiceFormValues, settings: Settings):
   }
 
   return errors
+}
+
+/** The address in the order the form draws it. */
+const ADDRESS_FIELDS = ['street', 'zip', 'city'] as const
+
+/** Why an invoice cannot be issued to this customer, on the document and in their record alike. */
+export function incompleteCustomerText(name: string, missing: readonly string[]): string {
+  return `Odběratel ${name} nemá kompletní údaje — chybí ${missing.join(', ')}.`
 }
 
 /**

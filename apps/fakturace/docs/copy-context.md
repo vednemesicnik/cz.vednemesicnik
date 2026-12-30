@@ -114,7 +114,8 @@ z téhle aplikace:
 
 Obecné pravidlo, ze kterého všechny tři plynou: **co je jednou vystavené, je zmrazené.**
 Odběratele a zaokrouhlení má faktura vlastní už od založení konceptu a pozdější změna na kartě se
-k nim nevrátí. Údaje dodavatele koncept přebírá z Nastavení při každém jejich uložení a zmrazí je až
+k nim nevrátí. Výjimka je jediná: konceptu, kterému adresa chybí, ji aplikace doplní, jakmile je
+u odběratele úplná a nikdo do konceptu nenapsal jinou. Údaje dodavatele koncept přebírá z Nastavení při každém jejich uložení a zmrazí je až
 vystavení, kdy faktura dostane i číslo, jméno a podpis a zmrazí se částky. K vystavené faktuře se
 žádná pozdější změna nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo „aktualizuje", je
 skoro vždycky nepravda.

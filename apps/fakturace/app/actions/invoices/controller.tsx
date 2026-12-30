@@ -33,6 +33,7 @@ import {
   noErrors,
   readInvoiceForm,
   toFormValues,
+  incompleteCustomerText,
 } from '../../domain/invoice-form.ts'
 import type { Recipients } from '../../domain/invoice-recipients.ts'
 import { deliveryRecipients, keptCopies, recipientLine } from '../../domain/invoice-recipients.ts'
@@ -753,10 +754,10 @@ function blockingIssueValues(
 ): InvoiceFormProblem[] {
   let missing = listInvoiceFormProblems(checkInvoiceForm(values, settings))
   if (customer !== null && !isReadyToInvoice(customer)) {
-    missing.push({
-      anchor: { kind: 'customerRecord' },
-      message: `Odběratel ${customer.name} nemá kompletní údaje — chybí ${missingBillingDetails(customer).join(', ')}.`,
-    })
+    let message = incompleteCustomerText(customer.name, missingBillingDetails(customer))
+    /* The record and its copy on the document mostly lack the same, which is said once. */
+    missing = missing.filter((problem) => problem.message !== message)
+    missing.push({ anchor: { kind: 'customerRecord' }, message })
   }
 
   return missing

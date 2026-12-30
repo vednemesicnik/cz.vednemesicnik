@@ -176,6 +176,68 @@ describe('customers', () => {
     assert.deepEqual(edited.updated?.by, namedAuthor('Eva Vzorová'))
   })
 
+  describe('an address filled in', () => {
+    const PARTY = {
+      city: '',
+      identificationNumber: '10000007',
+      name: 'ZŠ Příklad 11',
+      street: '',
+      taxNumber: '',
+      zip: '',
+    }
+
+    async function drafted(party: Partial<typeof PARTY> = {}) {
+      let repository = await emptyRepository()
+      let saved = await repository.createCustomer(
+        detailed({ city: '', street: '', zip: '' }),
+        AUTHOR,
+      )
+      let invoice = await repository.createDraft(
+        draft({ customer: { ...PARTY, ...party }, customerId: saved.id }),
+        EDITOR,
+      )
+      return { invoice, repository, saved }
+    }
+
+    it('goes onto a draft written without it, which can then be issued', async () => {
+      let { invoice, repository, saved } = await drafted()
+      await assert.rejects(
+        () => repository.issueInvoice(invoice.id, EDITOR),
+        /chybí ulice, obec, PSČ/,
+      )
+
+      await repository.updateCustomer(saved.id, detailed(), AUTHOR)
+
+      let read = await repository.getInvoice(invoice.id)
+      assert.deepEqual(read?.customer, {
+        ...PARTY,
+        city: 'Brno',
+        street: 'Příkladná 11',
+        zip: '000 11',
+      })
+      assert.equal((await repository.issueInvoice(invoice.id, EDITOR)).status, 'issued')
+    })
+
+    it('leaves a draft somebody typed another name or street into', async () => {
+      let { invoice, repository, saved } = await drafted({ street: 'Příkladná 99' })
+
+      await repository.updateCustomer(saved.id, detailed(), AUTHOR)
+
+      let read = await repository.getInvoice(invoice.id)
+      assert.equal(read?.customer.street, 'Příkladná 99')
+      assert.equal(read?.customer.zip, '')
+    })
+
+    it('leaves a draft whose own address is whole', async () => {
+      let whole = { city: 'Praha 1', street: 'Příkladná 3', zip: '000 03' }
+      let { invoice, repository, saved } = await drafted(whole)
+
+      await repository.updateCustomer(saved.id, detailed(), AUTHOR)
+
+      assert.deepEqual((await repository.getInvoice(invoice.id))?.customer, { ...PARTY, ...whole })
+    })
+  })
+
   it('deletes a customer nobody ever billed', async () => {
     let repository = await emptyRepository()
     let saved = await repository.createCustomer(detailed(), AUTHOR)
