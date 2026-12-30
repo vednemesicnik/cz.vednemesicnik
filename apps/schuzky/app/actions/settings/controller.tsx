@@ -17,23 +17,29 @@ import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/admin
 import type { ListedGroupChange } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
+import type { AssociationCalendarStore } from '../../data/association-calendar.server.ts'
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
 import { now } from '../../domain/time.ts'
 import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
+import { changesBySection } from './changes/change-view.tsx'
+import { ChangesPage } from './changes/changes-page.tsx'
 import { formText, type PageContext, roleLost, rowIdParam } from './change-steps.ts'
 import type { RenderSettings } from './render-settings.tsx'
 
 export type SettingsDependencies = {
   administrators: AdministratorStore
+  associationCalendar: Pick<AssociationCalendarStore, 'find'>
   /** The membership service, its group names recorded as it answers. */
   checkMembership: MembershipCheck
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
   renderSettings: RenderSettings
+  settingsChanges: SettingsChangeStore
 }
 
 function backToSettings(): Response {
@@ -47,16 +53,18 @@ function afterGroupRemoval(context: PageContext, result: ListedGroupChange): Res
 }
 
 /**
- * Nastavení (`16a`, `16b`): the page, and the administrators and the organiser groups with their add
+ * Nastavení (`16a`, `16b`): the page, its changes (`16k`), and the administrators and the organiser groups with their add
  * form and their removals. Every action is an administrator's; the stores check it again inside the
  * change, so a role lost meanwhile is seen.
  */
 export default function createSettingsController({
   administrators,
+  associationCalendar,
   checkMembership,
   domain,
   groups,
   renderSettings,
+  settingsChanges,
 }: SettingsDependencies) {
   return createController(routes.settings, {
     middleware: [requireAdministrator()],
@@ -149,6 +157,19 @@ export default function createSettingsController({
         let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
         return afterGroupRemoval(context, await groups.remove(context.auth.identity.email, id))
+      },
+
+      async changes(context) {
+        let [changes, calendar] = await Promise.all([
+          settingsChanges.all(),
+          associationCalendar.find(),
+        ])
+        return context.render(
+          <ChangesPage
+            sections={changesBySection(changes, calendar)}
+            user={context.auth.identity}
+          />,
+        )
       },
 
       async checkGroups(context) {

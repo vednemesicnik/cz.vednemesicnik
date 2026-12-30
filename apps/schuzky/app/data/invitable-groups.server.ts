@@ -7,6 +7,7 @@ import {
   type ListedGroupStore,
 } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 
+import { INVITABLE_GROUP_FIELD } from '../domain/settings-fields.ts'
 import { invitableGroups } from './schema.generated.ts'
 
 /**
@@ -21,6 +22,7 @@ export type InvitableGroupStore = ListedGroupStore
 
 export function createInvitableGroupStore(database: Database): InvitableGroupStore {
   return createListedGroupStore(database, {
+    changeField: INVITABLE_GROUP_FIELD,
     isAdministrator: administers,
     table: getTableName(invitableGroups),
   })

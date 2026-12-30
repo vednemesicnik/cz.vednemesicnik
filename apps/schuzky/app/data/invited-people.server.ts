@@ -12,14 +12,15 @@ import { invitedPeople, type InvitedPeopleRow } from './schema.generated.ts'
 
 /**
  * Keeps somebody a meeting invites, inside the caller's transaction. The name of a domain account
- * replaces the one kept, unless the directory gave none; a guest's is theirs to give, so none is
- * set here and an address seen before keeps it.
+ * replaces the one kept, unless there is none to give: the directory knows none, or the account has the
+ * address in its place. A guest's is theirs to give, so none is set here and an address seen before
+ * keeps it.
  */
 export async function keepInvitedPerson(
   database: Database,
   { email, kind, name }: InvitedPeopleRow,
 ): Promise<void> {
-  let given = kind === 'domain' ? name : null
+  let given = kind === 'domain' && name !== email ? name : null
   await database
     .query(invitedPeople)
     .upsert(

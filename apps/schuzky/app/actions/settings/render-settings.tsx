@@ -3,6 +3,7 @@ import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/con
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { AssociationCalendarStore } from '../../data/association-calendar.server.ts'
@@ -43,6 +44,7 @@ export function createRenderSettings({
   groups,
   invitableGroups,
   jobRuns,
+  settingsChanges,
 }: {
   account: AppAccount
   administrators: AdministratorStore
@@ -52,20 +54,29 @@ export function createRenderSettings({
   groups: OrganiserGroupStore
   invitableGroups: InvitableGroupStore
   jobRuns: JobRunStore
+  settingsChanges: SettingsChangeStore
 }): RenderSettings {
   return async (context, user, state = {}, init) => {
     /* Taken before the page is drawn: the page is a stream, and the session is written back with its
        first part. */
     let refusal = takeConnectionRefusal(context.get(Session) as Session)
-    let [administratorList, organiserGroups, invitable, { status }, jobsSummary, picked] =
-      await Promise.all([
-        administrators.list(),
-        groups.list(),
-        invitableGroups.list(),
-        account.store.state(),
-        readJobsSummary(jobRuns, JOBS, now()),
-        associationCalendar.find(),
-      ])
+    let [
+      administratorList,
+      organiserGroups,
+      invitable,
+      { status },
+      jobsSummary,
+      picked,
+      latestChange,
+    ] = await Promise.all([
+      administrators.list(),
+      groups.list(),
+      invitableGroups.list(),
+      account.store.state(),
+      readJobsSummary(jobRuns, JOBS, now()),
+      associationCalendar.find(),
+      settingsChanges.latest(),
+    ])
     // The banner over the page and its card say the same, also when the request itself found out
     // that the account is gone.
     context.set(AccountStatus, { expectedEmail: account.expectedEmail, status })
@@ -85,6 +96,7 @@ export function createRenderSettings({
         groupsCheckLoad={isAlone && organiserGroups.length > 0 ? newKey() : null}
         invitableGroups={invitable}
         jobsSummary={jobsSummary}
+        latestChange={latestChange}
         question={state.question}
         refusedInvitable={state.refusedInvitable}
         toast={takeToast(context)}

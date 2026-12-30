@@ -25,6 +25,7 @@ import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx
 import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsChangesSummary } from '@vednemesicnik/ui/public/settings-changes-summary/component.tsx'
 import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
 import { unknownGroupMark } from '@vednemesicnik/ui/public/unknown-group-mark.ts'
 import { UnknownGroupsCheck } from '@vednemesicnik/ui/public/unknown-groups-check/component.tsx'
@@ -40,12 +41,14 @@ import {
   administratorHint,
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
 import { ACCOUNT_WORDS, MAILBOX_CARD_TEXT } from '../../domain/app-account.ts'
+import { historyTime } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -80,6 +83,8 @@ export type SettingsPageProps = {
   invitableGroups: readonly InvitableGroup[]
   /** The sentence under _Úlohy na pozadí_. */
   jobsSummary: readonly SummaryPart[]
+  /** `null` before the first one, so that Settings do not end with the way to an empty page. */
+  latestChange: SettingsChange | null
   question?: RemovalQuestion
   refusedInvitable?: RefusedInvitableGroup
   toast?: PageToast
@@ -139,7 +144,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 /**
  * Nastavení (`16a`): _Přístup_, which is the organiser groups, the administrators and the add form,
  * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Kalendář spolku_ with its
- * dialog (`16i`), _Účty Schůzek_, and the sentence of _Úlohy na pozadí_. Only an administrator
+ * dialog (`16i`), _Účty Schůzek_, the sentence of _Úlohy na pozadí_ and the latest change. Only an administrator
  * reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
@@ -155,6 +160,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       groupsCheckLoad,
       invitableGroups,
       jobsSummary,
+      latestChange,
       question,
       refusedInvitable,
       toast,
@@ -265,6 +271,13 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </AccountsSection>
 
             <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
+            {latestChange === null ? null : (
+              <SettingsChangesSummary
+                href={routes.settings.changes.href()}
+                time={historyTime(latestChange.at)}
+                who={latestChange.by}
+              />
+            )}
             {groupsCheckLoad === null ? null : (
               <UnknownGroupsCheck
                 csrfToken={getCsrfToken(getContext())}

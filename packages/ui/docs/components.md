@@ -410,7 +410,8 @@ changes from the app; `SettingsChangeLine` words one change from the field's nam
 (`SettingsField`), a long text only by its name, with the former wording in the row's `more`, and
 `SettingsMemberLine` an address put on a list or taken off it and `SettingsAccountLine` the app's account
 connected. Its words are in `public/settings-changes-labels.ts`, and what it draws comes from the
-server kit's `settings-changes/`.
+server kit's `settings-changes/`. A row's `detail` says what happened to a picked thing later outside
+the app.
 
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.

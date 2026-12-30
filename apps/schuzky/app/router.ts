@@ -26,6 +26,7 @@ import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
@@ -95,6 +96,7 @@ import { logRequests } from './middleware/request-log.server.ts'
 import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
+import { ADMINISTRATOR_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import { routes } from './routes.ts'
 
@@ -213,8 +215,9 @@ export function createAppRouter(dependencies: AppDependencies) {
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
-  let administrators = createAdministratorStore(database)
+  let administrators = createAdministratorStore(database, { changeField: ADMINISTRATOR_FIELD })
   let people = createPeopleStore(database)
+  let settingsChanges = createSettingsChangeStore(database)
   let groups = createOrganiserGroupStore(database)
   let meetings = createMeetingStore(database)
   let { checkMembership, groupAnswers } = dependencies
@@ -349,10 +352,19 @@ export function createAppRouter(dependencies: AppDependencies) {
     groups,
     invitableGroups,
     jobRuns: dependencies.jobRuns,
+    settingsChanges,
   })
   router.map(
     routes.settings,
-    createSettingsController({ administrators, checkMembership, domain, groups, renderSettings }),
+    createSettingsController({
+      administrators,
+      associationCalendar,
+      checkMembership,
+      domain,
+      groups,
+      renderSettings,
+      settingsChanges,
+    }),
   )
   router.map(
     routes.settings.invitableGroups,

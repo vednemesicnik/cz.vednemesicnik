@@ -311,7 +311,7 @@ mechanism of your own; paths are relative to the package. The rules are in
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly, Fakturace, Schůzky). With a `changeField` it records who was added and removed among the
-    changes of Settings (Portál, Úkoly, Fakturace);
+    changes of Settings (Portál, Úkoly, Fakturace, Schůzky);
   - `people.server.ts` — `createPeopleStore()`, everybody who signed in, one row of the app's `people`
     for each address (its shape is in the module), and `sweepPeople()`, the nightly deletion of whoever
     no row, session or administrator names, which reads from the schema what refers to a person
@@ -379,8 +379,8 @@ mechanism of your own; paths are relative to the package. The rules are in
     the account and its encrypted refresh token as the one row of the app's table (its shape is in
     the module): never connected, connected or disconnected. `area` is the prefix of its log lines
     and the area of its reports. With a `changeField` a connection is a row of `settings_changes` under
-    that field, in the same transaction (Publikace, Žádosti, Fakturace); a disconnection is never one, since
-    nobody did it;
+    that field, in the same transaction (Publikace, Žádosti, Fakturace, Schůzky); a disconnection is never
+    one, since nobody did it;
   - `connection.ts` — `decideConnection()`, whether a return from Google may become the account:
     the expected address, every scope the app needs, a refresh token;
   - `account-address.ts` — `shortAccount()` and `accountDomain()`, the two parts of its address;

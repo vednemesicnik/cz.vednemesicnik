@@ -17,6 +17,8 @@ import {
 import { AccessLead } from '../access-lead/component.tsx'
 
 export type SettingsChangeView = {
+  /** A second line under the change, for what happened to it later outside the app. */
+  detail?: HistoryItemProps['detail']
   id: string
   /**
    * What the change did: `SettingsChangeLine`, `SettingsMemberLine`, `SettingsAccountLine` or a
@@ -54,8 +56,8 @@ export function SettingsChanges(handle: Handle<SettingsChangesProps>) {
           <DetailSection key={title}>
             <DetailSectionTitle>{title}</DetailSectionTitle>
             <History>
-              {changes.map(({ id, line, more, time, who }) => (
-                <HistoryItem key={id} more={more} time={time} who={who}>
+              {changes.map(({ detail, id, line, more, time, who }) => (
+                <HistoryItem key={id} detail={detail} more={more} time={time} who={who}>
                   {line}
                 </HistoryItem>
               ))}

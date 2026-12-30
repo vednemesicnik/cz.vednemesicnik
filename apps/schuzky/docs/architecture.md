@@ -106,6 +106,7 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
 erDiagram
   PERSON ||--o{ SESSION : has
   PERSON |o--o| ADMINISTRATOR : "by address"
+  PERSON ||--o{ SETTINGS_CHANGE : made
   INVITED_PERSON ||--o{ MEETING : organises
   MEETING ||--|{ SLOT : proposes
   MEETING ||--|{ INVITEE : invites
@@ -282,6 +283,14 @@ erDiagram
     text place "null when not changed"
     instant sent_at
   }
+  SETTINGS_CHANGE {
+    text id PK
+    instant at
+    text person_id FK "who made it"
+    text field "administrator, organiser-group, invitable-group, calendar, app-account"
+    text old_value "null: there was none"
+    text new_value "null: there is none any more"
+  }
   APP_ACCOUNT {
     int id PK "always 1, so there is one at most"
     text email
@@ -306,14 +315,20 @@ migrations are the schema's one source: `app/data/schema.generated.ts` describes
 rows to the code and is written from them, and a test fails while it differs.
 
 **Who signed in and whom a meeting invites are two tables.** `people` holds the domain accounts that
-signed in, as in every Remix app of the repository, kept while a session or the list of
-administrators names them (§ Background jobs, Session sweep). `invited_people` holds everybody a
+signed in, as in every Remix app of the repository, kept while a session, a change of Settings or the
+list of administrators names them (§ Background jobs, Session sweep). `invited_people` holds everybody a
 meeting invites, its organiser included, by address, with the name the meeting shows; a guest is only
 there. Somebody on the domain is usually in both, and each sign-in writes the name Google gave into
 both, so a meeting keeps its organiser's name once their row of `people` is gone (log 0249).
 `administrators` goes by address too, since an administrator is named before they first sign in; when
 the role was given orders Správci. The people, the administrators and the sweep are the server kit's
-(`sign-in/`). The organiser groups and the groups offered for invitation have a table each, a
+(`sign-in/`). A change of Settings is a row of `settings_changes` (the server kit's
+`settings-changes/`), one for each value, kept for good; `app/domain/settings-fields.ts` names the
+fields. A calendar's value is its ID and its name in JSON, since two calendars may have one name; the
+picked one has the name it was picked under, the former one the name Google gave it last. A calendar
+renamed in Google is no change of Settings, and the page reads its later name from the next change,
+the latest one's from the calendar Settings have now.
+The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings writes both, and a meeting invites
 no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
 so has the picked calendar (§ The association's calendar). A guest link stores no expiry: it is derived from the meeting
@@ -424,8 +439,10 @@ with a fake in the suite and on `/_fake`; how the real directory is read is in �
 group on the allow-list is offered or expanded, and a group the directory cannot expand at save stops
 the save with nothing stored. **An address on the domain has to be somebody**: one the directory names,
 or one whose owner has a row of `people`, so signed in within about a week or is
-named by the list of administrators (§ Background jobs, _Session sweep_). Any other is asked for as a
-group. One on the allow-list is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
+named by the list of administrators or by a change of Settings (§ Background jobs, _Session sweep_).
+A change of Settings is kept for good, so a former administrator's address is taken here even after
+Google deleted the account: accepted, since it is a handful of people an organiser would have to ask
+for by address. Any other is asked for as a group. One on the allow-list is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
 would reach nobody who can vote: Google answers alike for a typing error, for somebody's second
 address and for a group that hides its members. While the directory does not answer, the address is
 saved as typed, unless it is on the allow-list. In _Pozvat další_ somebody already invited is not
@@ -891,7 +908,7 @@ _ended_ card without a read; the nightly check catches that move for them:
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                                                                                         |
 | Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                                                                                                   |
 | Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                                                                                                      |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the people no session and no administrator names                                                                                                                                                                                                                        |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the people no session, no change of Settings and no administrator names                                                                                                                                                                                                 |
 | Retention          | every day 3:10 | deletes meetings and all that is theirs 12 months after the end, a past one after its event lost its guests from outside the domain and its description, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
 | Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                                                                                         |
 
