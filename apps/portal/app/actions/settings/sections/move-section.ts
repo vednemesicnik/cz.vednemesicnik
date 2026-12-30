@@ -2,6 +2,7 @@ import { createAction } from 'remix/router'
 import { backToOrder, moveOf } from '@vednemesicnik/server-kit/order.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
+import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../../routes.ts'
 import { CHANGED_MESSAGE } from '../../links/link-words.ts'
@@ -22,7 +23,7 @@ export function createMoveSectionAction({ sections }: Pick<SectionActionDependen
       let move = moveOf(context)
       if (id === null || move === null) return new Response('Bad Request', { status: 400 })
 
-      let result = await sections.move(context.auth.identity.email, id, move.seen, move.to)
+      let result = await sections.move(context.auth.identity.email, id, move.seen, move.to, now())
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
         flashToast(context, { message: CHANGED_MESSAGE, tone: 'error' })

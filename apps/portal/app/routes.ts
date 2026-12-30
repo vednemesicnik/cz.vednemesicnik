@@ -40,6 +40,8 @@ export const routes = route({
      is the sections' order mode. */
   settings: {
     index: get('/settings'),
+    /* _Změny Nastavení_ (`20e`): who changed what there, and when. */
+    changes: get('/settings/changes'),
     sections: {
       add: get('/settings/sections/new'),
       create: post('/settings/sections/new'),

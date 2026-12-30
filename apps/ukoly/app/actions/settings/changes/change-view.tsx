@@ -1,3 +1,4 @@
+import { itemNameAfter } from '@vednemesicnik/server-kit/settings-changes/item-name-after.ts'
 import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { SettingsChangeLine } from '@vednemesicnik/ui/public/settings-change-line/component.tsx'
 import type { SettingsChangeView } from '@vednemesicnik/ui/public/settings-changes/component.tsx'
@@ -5,9 +6,12 @@ import { SettingsMemberLine } from '@vednemesicnik/ui/public/settings-member-lin
 import type { RemixNode } from 'remix/component'
 
 import type { Board } from '../../../data/boards.server.ts'
-import { type RecordedField, recordedField } from '../../../domain/settings-fields.ts'
+import {
+  boardNameField,
+  type RecordedField,
+  recordedField,
+} from '../../../domain/settings-fields.ts'
 import { historyTime } from '../../../domain/time.ts'
-import { boardNameAfter } from './board-name-after.ts'
 
 type Values = Pick<SettingsChange, 'newValue' | 'oldValue'>
 
@@ -37,7 +41,10 @@ function lineOf(
     case 'board-name':
       return boardNameLine(values)
     case 'board-group': {
-      let noun = `skupina nástěnky ${boardNameAfter(recorded.boardId, at, changes, boards)}`
+      let { boardId } = recorded
+      let name = boards.find(({ id }) => id === boardId)?.name
+      let calledThen = itemNameAfter({ name, nameField: boardNameField(boardId) }, at, changes)
+      let noun = `skupina nástěnky ${calledThen}`
       return (
         <SettingsChangeLine field={{ gender: 'feminine', isAddress: true, noun }} {...values} />
       )

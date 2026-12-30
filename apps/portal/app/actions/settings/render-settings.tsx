@@ -1,5 +1,6 @@
 import { takeMove } from '@vednemesicnik/server-kit/order.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
@@ -49,6 +50,7 @@ export function createRenderSettings({
   domain,
   links,
   sections,
+  settingsChanges,
 }: {
   administrators: AdministratorStore
   answers: GroupAnswers
@@ -56,12 +58,14 @@ export function createRenderSettings({
   domain: string
   links: LinkStore
   sections: SectionStore
+  settingsChanges: SettingsChangeStore
 }): RenderSettings {
   return async (context, person, state = {}, init) => {
-    let [admins, listed, live] = await Promise.all([
+    let [admins, listed, live, latestChange] = await Promise.all([
       administrators.list(),
       sections.list(),
       links.list(),
+      settingsChanges.latest(),
     ])
     let linkCounts = countBySection(live)
     let replies = await Promise.all(
@@ -76,6 +80,7 @@ export function createRenderSettings({
         administrators={admins}
         domain={domain}
         isOrderAsked={state.isOrdering === true}
+        latestChange={latestChange}
         linkCounts={linkCounts}
         move={takeMove(context)}
         person={person}
