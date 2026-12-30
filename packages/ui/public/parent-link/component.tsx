@@ -1,6 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { PARENT_LINK_ATTRIBUTE } from '../parent-link-attribute.ts'
+
 export type ParentLinkProps = {
   /** The name of the page one level up, _Žádosti_. */
   children?: RemixNode
@@ -34,11 +36,12 @@ const parentLinkStyle = css({
 
 /**
  * The design system's `ParentLink`: the way one level up, above a page's title. The `‹` stays
- * outside the underline, which runs under the name only.
+ * outside the underline, which runs under the name only. Whoever came from that page finds it where
+ * they left it (`ParentReturn`).
  */
 export function ParentLink(handle: Handle<ParentLinkProps>) {
   return () => (
-    <a href={handle.props.href} mix={parentLinkStyle}>
+    <a href={handle.props.href} mix={parentLinkStyle} {...{ [PARENT_LINK_ATTRIBUTE]: '' }}>
       <span aria-hidden="true">‹</span>
       <span>{handle.props.children}</span>
     </a>
