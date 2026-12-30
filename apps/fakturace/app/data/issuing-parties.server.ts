@@ -3,7 +3,7 @@ import type { Database } from 'remix/data-table'
 
 import type { IssuingParty, Settings } from '../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL, toIssuingParty } from '../domain/invoice.ts'
-import type { Actor } from '../domain/person.ts'
+import { type Actor, authorOf } from '../domain/person.ts'
 import type { Issuing } from './invoice-transitions.ts'
 import { findPerson, signatureColumns, signatureFrom } from './people.server.ts'
 import { invoices, type IssuingPartiesRow, issuingParties } from './schema.generated.ts'
@@ -83,7 +83,7 @@ export async function issuingBy(database: Database, by: Actor): Promise<Issuing>
   let person = await findPerson(database, by.id)
 
   return {
-    actor: by.displayName,
+    actor: authorOf(by),
     label: person?.issuerLabel ?? DEFAULT_ISSUER_LABEL,
     name: by.displayName,
     signature: person?.signature ?? null,

@@ -3,7 +3,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
-import type { Actor } from '../domain/person.ts'
+import { type Actor, namedAuthor } from '../domain/person.ts'
 import { createSeedSettings, type RepositoryState } from '../data/fixtures.server.ts'
 import { openTestStore } from '../data/test-repository.server.ts'
 import type { InvoiceRepository } from '../data/invoice-repository.ts'
@@ -65,7 +65,7 @@ async function aRepository(issueDate = '2026-08-02'): Promise<{
       payment: 'bank' as const,
       rounding: 'none',
     },
-    EDITOR.displayName,
+    { displayName: EDITOR.displayName, id: 'a1' },
   )
   let issued = await repository.issueInvoice(draft.id, EDITOR)
   let sent = await repository.recordSent(
@@ -77,7 +77,7 @@ async function aRepository(issueDate = '2026-08-02'): Promise<{
       versionNumber: 1,
       via: 'email',
     },
-    'Petr Vzorový',
+    namedAuthor('Petr Vzorový'),
   )
 
   return { database, invoice: sent, repository }
@@ -203,7 +203,7 @@ describe('sweeping the mailbox for failures', () => {
         versionNumber: 1,
         via: 'email',
       },
-      'Petr Vzorový',
+      namedAuthor('Petr Vzorový'),
     )
 
     assert.equal(resent.undelivered, null)

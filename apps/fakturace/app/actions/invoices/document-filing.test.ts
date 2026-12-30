@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import { createSeedState } from '../../data/fixtures.server.ts'
 import type { DocumentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { InvoicePdf, PdfRequest } from '../../gas/invoice-pdf.server.ts'
 import { gasFailure } from '../../gas/signed-request.server.ts'
 import { fileInvoiceDocument } from './document-filing.ts'
@@ -51,14 +52,19 @@ describe('filing an invoice document', () => {
     let { pdf } = aPdf()
     let invoice = anInvoice()
 
-    let draft = await fileInvoiceDocument({ by: 'Petr Vzorový', invoice, pdf, renderHtml })
+    let draft = await fileInvoiceDocument({
+      by: namedAuthor('Petr Vzorový'),
+      invoice,
+      pdf,
+      renderHtml,
+    })
 
     assert.equal(draft.fileId, 'drive-file-1')
     assert.equal(draft.fileUrl, 'https://drive.example/drive-file-1')
     assert.equal(draft.fileName, 'faktura-20260001.pdf')
     assert.equal(draft.sha256, 'a'.repeat(64))
     assert.equal(draft.sizeBytes, 84_000)
-    assert.equal(draft.createdBy, 'Petr Vzorový')
+    assert.deepEqual(draft.createdBy, namedAuthor('Petr Vzorový'))
     assert.deepEqual(draft.snapshot, invoice, 'the document says what the invoice said')
   })
 
@@ -84,7 +90,7 @@ describe('filing an invoice document', () => {
     }
 
     let draft = await fileInvoiceDocument({
-      by: 'Petr Vzorový',
+      by: namedAuthor('Petr Vzorový'),
       invoice: anInvoice(),
       pdf,
       renderHtml,
@@ -102,7 +108,7 @@ describe('filing an invoice document', () => {
     let { pdf, requests } = aPdf()
     let file = (html: string) =>
       fileInvoiceDocument({
-        by: 'Petr Vzorový',
+        by: namedAuthor('Petr Vzorový'),
         invoice: anInvoice(),
         pdf,
         renderHtml: async () => html,
@@ -125,14 +131,19 @@ describe('filing an invoice document', () => {
    */
   it('hands the current version’s file to a re-render, and nothing to the first', async () => {
     let first = aPdf()
-    await fileInvoiceDocument({ by: 'Eva', invoice: anInvoice(), pdf: first.pdf, renderHtml })
+    await fileInvoiceDocument({
+      by: namedAuthor('Eva'),
+      invoice: anInvoice(),
+      pdf: first.pdf,
+      renderHtml,
+    })
 
     assert.equal(first.requests[0]?.fileId, undefined, 'nothing is filed yet to replace')
 
     let again = aPdf()
     let filed = { fileId: 'drive-file-1', versionNumber: 1 } as DocumentVersion
     await fileInvoiceDocument({
-      by: 'Eva',
+      by: namedAuthor('Eva'),
       invoice: anInvoice({ versions: [filed] }),
       pdf: again.pdf,
       renderHtml,
@@ -150,9 +161,9 @@ describe('filing an invoice document', () => {
     let { pdf, requests } = aPdf()
     let invoice = anInvoice()
 
-    await fileInvoiceDocument({ by: 'Eva', invoice, pdf, renderHtml })
+    await fileInvoiceDocument({ by: namedAuthor('Eva'), invoice, pdf, renderHtml })
     await fileInvoiceDocument({
-      by: 'Eva',
+      by: namedAuthor('Eva'),
       invoice: { ...invoice, number: 'ODD20260003', series: 'correction' },
       pdf,
       renderHtml,
@@ -167,7 +178,7 @@ describe('filing an invoice document', () => {
     let filed = { versionNumber: 1 } as DocumentVersion
 
     await fileInvoiceDocument({
-      by: 'Petr Vzorový',
+      by: namedAuthor('Petr Vzorový'),
       invoice: anInvoice({ versions: [filed] }),
       pdf,
       renderHtml,
@@ -183,7 +194,7 @@ describe('filing an invoice document', () => {
 
     await assert.rejects(
       fileInvoiceDocument({
-        by: 'Petr Vzorový',
+        by: namedAuthor('Petr Vzorový'),
         invoice: anInvoice({ number: null }),
         pdf,
         async renderHtml() {
@@ -207,7 +218,7 @@ describe('filing an invoice document', () => {
     let invoice = anInvoice()
 
     await assert.rejects(
-      fileInvoiceDocument({ by: 'Petr Vzorový', invoice, pdf, renderHtml }),
+      fileInvoiceDocument({ by: namedAuthor('Petr Vzorový'), invoice, pdf, renderHtml }),
       (error: Error) => {
         assert.match(error.message, new RegExp(invoice.number ?? ''))
         assert.match(error.message, /Disk/, "the service's own sentence survives")

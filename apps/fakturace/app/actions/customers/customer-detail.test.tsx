@@ -12,6 +12,7 @@ import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { Customer } from '../../domain/customer.ts'
 import type { Invoice, InvoicePayment } from '../../domain/invoice.ts'
+import { authorOf } from '../../domain/person.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { CustomerDetailPage } from './customer-detail.tsx'
 import { renderPages } from '../../test-middleware.server.ts'
@@ -189,7 +190,7 @@ describe('the history of a customer with no invoice', () => {
   it('says the archive paused only the rules that were not ended', async () => {
     let ended = {
       ...aPlan(),
-      ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: EDITOR.displayName },
+      ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: authorOf({ id: 'a1' }) },
     }
 
     let over = await pageFor([], { customer: { archived: true }, plans: [ended] })

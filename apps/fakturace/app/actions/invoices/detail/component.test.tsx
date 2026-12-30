@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
 import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -16,6 +17,7 @@ import type { Invoice, InvoiceEvent, InvoicePayment } from '../../../domain/invo
 import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
 import { SCHEDULER } from '../../../domain/recurrence.ts'
 import { INVOICE_SPREADSHEET } from '../../../domain/spreadsheet-source.ts'
+import { namedAuthor } from '../../../domain/person.ts'
 import { routes } from '../../../routes.ts'
 import { internalNoteFrameName } from '../../../ui/invoice-actions.ts'
 import { InvoiceDetailPage } from './component.tsx'
@@ -46,7 +48,7 @@ const EDITOR = {
  * The heading of a card, rather than the word in it.
  *
  * Each card on this page is titled with a single word, and several of those words are ones the
- * page also uses in prose — `Verze 1` on a row, `Historii nelze mazat` in a foot. A test about
+ * page also uses in prose — `Verze 1` on a row, `Záznamy nejde smazat` in a foot. A test about
  * where a card stands has to ask for the heading, or the prose answers it.
  */
 function cardTitle(name: string): string {
@@ -79,6 +81,7 @@ async function pageFor(
   customer: Customer | null = null,
   missing: readonly string[] = [],
   corrections: readonly Invoice[] = [],
+  personNames: PersonNames = new Map(),
 ): Promise<string> {
   let router = createRouter({
     middleware: [
@@ -99,6 +102,7 @@ async function pageFor(
         invoice={invoice}
         missing={missing}
         orgName="Vedneměsíčník, z. s."
+        personNames={personNames}
         today={today()}
       />,
     ),
@@ -549,7 +553,7 @@ describe('the totals of an invoice', () => {
         {
           amount: null,
           at: Temporal.PlainDateTime.from('2026-08-20T10:15'),
-          by: 'Marek Vzorový',
+          by: namedAuthor('Marek Vzorový'),
           channel: null,
           detail: '',
           kind: 'issued',
@@ -644,7 +648,7 @@ describe('the versions of a document', () => {
   ) {
     return {
       createdAt: Temporal.PlainDateTime.from('2026-07-09T09:12'),
-      createdBy: EDITOR.displayName,
+      createdBy: namedAuthor(EDITOR.displayName),
       fileId: 'drive-1',
       fileName: `faktura-${invoice.number}.pdf`,
       fileUrl: 'https://drive.example/drive-1',
@@ -817,7 +821,7 @@ describe('a version filed before its name was recorded', () => {
     let unnamed = (versionNumber: number) =>
       ({
         createdAt: Temporal.PlainDateTime.from('2026-07-09T09:12'),
-        createdBy: EDITOR.displayName,
+        createdBy: namedAuthor(EDITOR.displayName),
         fileId: 'drive-1',
         fileName: null,
         fileUrl: 'https://drive.example/drive-1',
@@ -975,7 +979,7 @@ describe('who a history line ends with', () => {
    */
   function historyOf(html: string): string[] {
     let start = html.indexOf(cardTitle('Historie'))
-    let end = html.indexOf('Historii nelze mazat.', start)
+    let end = html.indexOf('Záznamy nejde smazat.', start)
     assert.ok(start !== -1 && end > start, 'the history card is not on the page')
 
     return html
@@ -989,7 +993,7 @@ describe('who a history line ends with', () => {
     return {
       amount: null,
       at: today().toPlainDateTime({ hour: 9, minute: 12 }),
-      by: 'Eva Vzorová',
+      by: namedAuthor('Eva Vzorová'),
       channel: null,
       detail: '',
       kind: 'issued',
@@ -1319,7 +1323,7 @@ describe('the card on a written-off invoice', () => {
         {
           amount: invoice.total,
           at: today().toPlainDateTime({ hour: 15, minute: 2 }),
-          by: 'Eva Vzorová',
+          by: namedAuthor('Eva Vzorová'),
           channel: null,
           detail: 'Odběratel v likvidaci / insolvenci',
           kind: 'written-off',

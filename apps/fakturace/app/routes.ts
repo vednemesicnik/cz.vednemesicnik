@@ -240,6 +240,8 @@ export const routes = route({
      * that opens, and this is the only place all four are visible at once.
      */
     index: get('/settings'),
+    /* Who changed what in all of them, and when (`9o`). */
+    changes: get('/settings/changes'),
     /*
      * The code lists — today the units the MJ column offers, tomorrow whatever else
      * turns out to be a list somebody maintains rather than a field somebody types.

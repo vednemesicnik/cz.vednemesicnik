@@ -73,6 +73,7 @@ async function settingsHtml(
       editor={EDITOR}
       groups={[]}
       groupsCheckLoad={null}
+      latestChange={null}
       orgName={ORG}
       signatures={{ checkLoad: null, issuingPlans: 0, signed: [], signer: null, ...signatures }}
       signpost={{

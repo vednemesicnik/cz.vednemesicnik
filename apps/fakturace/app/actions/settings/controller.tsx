@@ -1,6 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { roleLost } from '@vednemesicnik/server-kit/settings-change.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import {
@@ -26,6 +27,7 @@ import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
 import { flashToast } from '../../ui/toast.tsx'
 import { storedPreference, unknownPreference } from '../preference-answer.ts'
+import { ChangesPage } from './changes/changes-page.tsx'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { InvoicingPage } from './invoicing.tsx'
@@ -62,14 +64,33 @@ async function save(
  */
 export default function createSettingsController({
   renderSettings,
+  settingsChanges,
 }: {
   renderSettings: RenderSettings
+  settingsChanges: Pick<SettingsChangeStore, 'all'>
 }) {
   return createController(routes.settings, {
     middleware: [requireAdministrator()],
     actions: {
       index(context) {
         return renderSettings(context, context.auth.identity)
+      },
+
+      async changes(context) {
+        let repository = context.get(Repository)
+        let changes = await settingsChanges.all()
+        let [nameOf, settings] = await Promise.all([
+          repository.getPersonNamesByEmail(),
+          repository.getSettings(),
+        ])
+        return context.render(
+          <ChangesPage
+            changes={changes}
+            editor={context.auth.identity}
+            nameOf={nameOf}
+            orgName={organisationName(settings)}
+          />,
+        )
       },
 
       async organization(context) {

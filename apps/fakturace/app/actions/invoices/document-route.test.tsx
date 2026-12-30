@@ -17,6 +17,7 @@ import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { DocumentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { FetchedPdf, InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { gasFailure } from '../../gas/signed-request.server.ts'
@@ -69,7 +70,7 @@ function seedWithFiledDocument({ filed = true } = {}) {
 
   let version: DocumentVersion = {
     createdAt: Temporal.PlainDateTime.from('2026-07-28T09:04'),
-    createdBy: EDITOR.displayName,
+    createdBy: namedAuthor(EDITOR.displayName),
     fileId: 'drive-1',
     fileName: 'faktura-20260001.pdf',
     fileUrl: 'https://drive.example/1',

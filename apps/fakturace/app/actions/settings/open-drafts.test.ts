@@ -3,10 +3,12 @@ import { describe, it } from 'remix/test'
 
 import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
-import { draft, EDITOR, ISSUED_BY } from '../../data/test-data.server.ts'
+import { AUTHOR, draft, EDITOR } from '../../data/test-data.server.ts'
+import { addTestPerson } from '../../data/test-repository.server.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { toFormData, toFormValues } from '../../domain/invoice-form.ts'
 import { renderPaymentQrCodeDataUrl, renderPaymentQrCodeSvg } from '../../domain/qr-code.server.ts'
+import { authorOf } from '../../domain/person.ts'
 import { FAKE_ACCOUNTS } from '../../fake-people.ts'
 import { routes } from '../../routes.ts'
 import { startTestApp } from '../../test-app.server.ts'
@@ -37,6 +39,7 @@ async function inApp(
   try {
     let browser = app.browser()
     await browser.signIn(FAKE_ACCOUNTS.editor)
+    await addTestPerson(app.database())
     await run(app, browser, createInvoiceRepository(app.database()))
   } finally {
     await app.close()
@@ -84,7 +87,7 @@ async function assertAsksFor(
 describe('a bank account changed in Settings', () => {
   it('is on a draft from before the change once it is issued', async () => {
     await inApp(async (app, browser, repository) => {
-      let { id } = await repository.createDraft(draft(), ISSUED_BY)
+      let { id } = await repository.createDraft(draft(), EDITOR)
 
       await changeBankAccount(browser, NEW_ACCOUNT)
       await submit(browser, routes.invoices.issue.href({ id }), {})
@@ -97,7 +100,7 @@ describe('a bank account changed in Settings', () => {
 
   it('leaves an issued invoice as it is, one returned for correction and edited too', async () => {
     await inApp(async (app, browser, repository) => {
-      let { id } = await repository.createDraft(draft(), ISSUED_BY)
+      let { id } = await repository.createDraft(draft(), EDITOR)
       await submit(browser, routes.invoices.issue.href({ id }), {})
       let { supplier } = (await repository.getInvoice(id))!.issuer
       await repository.recordSent(
@@ -109,7 +112,7 @@ describe('a bank account changed in Settings', () => {
           versionNumber: null,
           via: 'post',
         },
-        ISSUED_BY,
+        AUTHOR,
       )
 
       await changeBankAccount(browser, NEW_ACCOUNT)
@@ -118,7 +121,7 @@ describe('a bank account changed in Settings', () => {
       let returned = await repository.returnForCorrection(
         id,
         { actKey: null, on: Temporal.Now.plainDateISO(), reason: 'Chybná adresa.' },
-        EDITOR.displayName,
+        authorOf(EDITOR),
       )
       await changeBankAccount(browser, LATER_ACCOUNT)
       let form = toFormData({ ...toFormValues(returned), note: 'Opravená poznámka.' })

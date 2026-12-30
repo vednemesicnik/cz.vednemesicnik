@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import { editMode, invoiceState } from '../domain/invoice.ts'
 import type { TestRepository } from './test-repository.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
-import { draft, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
+import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
 describe('recordPrinted', () => {
   it('keeps the day an issued invoice was printed, with no history line', async () => {
@@ -29,7 +29,7 @@ describe('recordPrinted', () => {
 
   it('refuses a draft', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     await assert.rejects(
       () => repository.recordPrinted(created.id, REFERENCE),
@@ -44,7 +44,7 @@ describe('recordPrinted', () => {
     let sent = await repository.recordSent(
       invoice.id,
       { isByHand: true, on: REFERENCE, to: '', versionNumber: null, via: 'in-person' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(sent.printedOn?.toString(), REFERENCE.toString())
@@ -59,7 +59,7 @@ describe('recordSent', () => {
     let sent = await repository.recordSent(
       invoice.id,
       { isByHand: true, on: REFERENCE, to: '', versionNumber: null, via: 'post' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(sent.status, 'sent')
@@ -85,7 +85,7 @@ describe('recordSent', () => {
         versionNumber: 2,
         via: 'email',
       },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(sent.history.at(-1)?.versionNumber, 2)
@@ -106,7 +106,7 @@ describe('recordSent', () => {
         versionNumber: 1,
         via: 'email',
       },
-      ISSUED_BY,
+      AUTHOR,
     )
     let event = sent.history.at(-1)
 
@@ -122,7 +122,7 @@ describe('recordSent', () => {
     let sent = await repository.recordSent(
       invoice.id,
       { isByHand: true, on: REFERENCE, to: '', versionNumber: null, via: 'in-person' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(sent.history.at(-1)?.versionNumber, null)
@@ -181,7 +181,7 @@ describe('recordSent', () => {
         versionNumber: 1,
         via: 'email',
       },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(resent.undelivered, null)
@@ -189,14 +189,14 @@ describe('recordSent', () => {
 
   it('refuses to send a draft', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     await assert.rejects(
       () =>
         repository.recordSent(
           created.id,
           { isByHand: false, on: REFERENCE, to: '', versionNumber: null, via: 'email' },
-          ISSUED_BY,
+          AUTHOR,
         ),
       isRepositoryError,
     )
@@ -208,13 +208,13 @@ describe('recordSent', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let sent = await repository.recordSent(
       invoice.id,
       { isByHand: true, on: REFERENCE, to: '', versionNumber: null, via: 'in-person' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     // The status never said "paid" and still does not — the money is what says so.
@@ -239,7 +239,7 @@ describe('returnForCorrection', () => {
           versionNumber: null,
           via: 'email',
         },
-        ISSUED_BY,
+        AUTHOR,
       ),
       repository,
     }
@@ -251,11 +251,11 @@ describe('returnForCorrection', () => {
     let { invoice, repository } = await sent()
     let pressed = { actKey: 'press-1', on: REFERENCE, reason: 'Chybí číslo projektu' }
 
-    await repository.returnForCorrection(invoice.id, pressed, ISSUED_BY)
+    await repository.returnForCorrection(invoice.id, pressed, AUTHOR)
     let again = await repository.returnForCorrection(
       invoice.id,
       { ...pressed, on: REFERENCE.add({ days: 4 }), reason: 'Špatná adresa' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(again.returnedForCorrection?.on.toString(), REFERENCE.toString())
@@ -273,7 +273,7 @@ describe('returnForCorrection', () => {
 
     assert.equal(editMode(invoice), 'locked')
 
-    let back = await repository.returnForCorrection(invoice.id, returned, ISSUED_BY)
+    let back = await repository.returnForCorrection(invoice.id, returned, AUTHOR)
 
     assert.equal(editMode(back), 'recorded')
     assert.equal(invoiceState(back, REFERENCE), 'correcting')
@@ -285,13 +285,13 @@ describe('returnForCorrection', () => {
     let { invoice, repository } = await sent()
     let afterDue = invoice.dueDate.add({ days: 30 })
 
-    let back = await repository.returnForCorrection(invoice.id, returned, ISSUED_BY)
+    let back = await repository.returnForCorrection(invoice.id, returned, AUTHOR)
     assert.equal(invoiceState(back, afterDue), 'correcting')
   })
 
   it('clears when the corrected invoice goes out again', async () => {
     let { invoice, repository } = await sent()
-    await repository.returnForCorrection(invoice.id, returned, ISSUED_BY)
+    await repository.returnForCorrection(invoice.id, returned, AUTHOR)
 
     let resent = await repository.recordSent(
       invoice.id,
@@ -302,7 +302,7 @@ describe('returnForCorrection', () => {
         versionNumber: null,
         via: 'email',
       },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(resent.returnedForCorrection, null)
@@ -317,12 +317,12 @@ describe('returnForCorrection', () => {
    */
   it('lets the correction actually be saved, and records what moved', async () => {
     let { invoice, repository } = await sent()
-    await repository.returnForCorrection(invoice.id, returned, ISSUED_BY)
+    await repository.returnForCorrection(invoice.id, returned, AUTHOR)
 
     let corrected = await repository.updateInvoice(
       invoice.id,
       draft({ note: 'Doplněno číslo projektu' }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(corrected.note, 'Doplněno číslo projektu')
@@ -336,7 +336,7 @@ describe('returnForCorrection', () => {
     let { invoice, repository } = await sent()
 
     await assert.rejects(
-      () => repository.updateInvoice(invoice.id, draft({ note: 'Nelze' }), ISSUED_BY),
+      () => repository.updateInvoice(invoice.id, draft({ note: 'Nelze' }), AUTHOR),
       isRepositoryError,
     )
   })
@@ -348,11 +348,11 @@ describe('returnForCorrection', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: 1000, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     await assert.rejects(
-      () => repository.returnForCorrection(invoice.id, returned, ISSUED_BY),
+      () => repository.returnForCorrection(invoice.id, returned, AUTHOR),
       isRepositoryError,
     )
   })
@@ -360,14 +360,13 @@ describe('returnForCorrection', () => {
   it('refuses an invoice that was never sent, and an empty reason', async () => {
     let { invoice, repository } = await issued()
     await assert.rejects(
-      () => repository.returnForCorrection(invoice.id, returned, ISSUED_BY),
+      () => repository.returnForCorrection(invoice.id, returned, AUTHOR),
       isRepositoryError,
     )
 
     let other = await sent(repository)
     await assert.rejects(
-      () =>
-        repository.returnForCorrection(other.invoice.id, { ...returned, reason: '' }, ISSUED_BY),
+      () => repository.returnForCorrection(other.invoice.id, { ...returned, reason: '' }, AUTHOR),
       isRepositoryError,
     )
   })
@@ -386,7 +385,7 @@ describe('a send recorded by hand', () => {
     let byHand = await repository.recordSent(
       invoice.id,
       { isByHand: true, on: lastWeek, to: '', versionNumber: null, via: 'email' },
-      ISSUED_BY,
+      AUTHOR,
     )
     assert.equal(byHand.history.at(-1)?.occurredOn?.toString(), lastWeek.toString())
     assert.equal(byHand.history.at(-1)?.detail, '')
@@ -400,7 +399,7 @@ describe('a send recorded by hand', () => {
         versionNumber: null,
         via: 'email',
       },
-      ISSUED_BY,
+      AUTHOR,
     )
     assert.equal(byApp.history.at(-1)?.occurredOn, null)
   })
@@ -412,13 +411,13 @@ describe('recordReminder', () => {
     await repository.recordSent(
       invoice.id,
       { isByHand: false, on: REFERENCE, to: '', versionNumber: null, via: 'email' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let reminded = await repository.recordReminder(
       invoice.id,
       { isByHand: false, on: REFERENCE, to: 'ucetni@external.test', via: 'email' },
-      ISSUED_BY,
+      AUTHOR,
     )
     assert.equal(reminded.reminders, 1)
     assert.equal(reminded.history.at(-1)?.kind, 'reminded')
@@ -436,7 +435,7 @@ describe('recordReminder', () => {
     let reminded = await repository.recordReminder(
       invoice.id,
       { isByHand: true, on: byHand, to: '', via: 'post' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let entry = reminded.history.at(-1)
@@ -451,7 +450,7 @@ describe('recordReminder', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     await assert.rejects(
@@ -459,7 +458,7 @@ describe('recordReminder', () => {
         repository.recordReminder(
           invoice.id,
           { isByHand: false, on: REFERENCE, to: '', via: 'email' },
-          ISSUED_BY,
+          AUTHOR,
         ),
       isRepositoryError,
     )

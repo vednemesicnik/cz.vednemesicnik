@@ -12,6 +12,7 @@ import { createRouter, type MiddlewareContext, type RequestContext } from 'remix
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
 import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
@@ -217,13 +218,20 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.invoices, invoicesController)
   router.map(routes.customers, customersController)
   router.map(routes.registry, registryController)
+  let settingsChanges = createSettingsChangeStore(database)
   let settingsDependencies = {
     accessGroups,
     administrators,
     askSignerStanding: dependencies.askSignerStanding,
     checkMembership: dependencies.checkMembership,
     domain,
-    renderSettings: createRenderSettings({ accessGroups, administrators, domain }),
+    renderSettings: createRenderSettings({
+      accessGroups,
+      administrators,
+      domain,
+      settingsChanges,
+    }),
+    settingsChanges,
   }
   router.map(routes.settings, createSettingsController(settingsDependencies))
   router.map(routes.settings.access, createAccessController(settingsDependencies))

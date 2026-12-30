@@ -1,6 +1,8 @@
+import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { DialogReturn } from '@vednemesicnik/ui/public/dialog-return/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsChangesSummary } from '@vednemesicnik/ui/public/settings-changes-summary/component.tsx'
 import { UnknownGroupsCheck } from '@vednemesicnik/ui/public/unknown-groups-check/component.tsx'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
@@ -14,6 +16,7 @@ import { Layout } from '../../ui/layout/component.tsx'
 import { SharedLook } from '../../ui/shared-look/component.tsx'
 import { AccessSection, type AddForm } from './access/access-section.tsx'
 import { StandingCallout } from './access/standing-callout.tsx'
+import { changeTime } from './changes/change-view.tsx'
 import { SettingsDialog, type SettingsQuestion } from './settings-dialog.tsx'
 import { SignaturesSection, type SignaturesSectionProps } from './signatures/signatures-section.tsx'
 import { Signpost, type SignpostProps } from './signpost.tsx'
@@ -30,6 +33,8 @@ export type SettingsPageProps = {
    * answer shows the notes drawn hidden under them. `null` without a group and under a dialog.
    */
   groupsCheckLoad: string | null
+  /** `null` before the first one, and the page leaves their section out. */
+  latestChange: SettingsChange | null
   orgName: string
   question?: SettingsQuestion
   signatures: Omit<SignaturesSectionProps, 'self'>
@@ -38,10 +43,11 @@ export type SettingsPageProps = {
 
 const signpostRowStyle = css({ marginTop: '28px' })
 
-/** Nastavení (`9a`): _Přístup_, _Podpisy_, and under them the way to the other sections. */
+/** Nastavení (`9a`): _Přístup_, _Podpisy_, the way to the other sections, and the changes of them all. */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { groups, groupsCheckLoad, question, signatures, signpost, ...page } = handle.props
+    let { groups, groupsCheckLoad, latestChange, question, signatures, signpost, ...page } =
+      handle.props
 
     return (
       <Layout
@@ -85,6 +91,19 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         <div mix={signpostRowStyle}>
           <Signpost {...signpost} />
         </div>
+        {latestChange === null ? null : (
+          <div mix={signpostRowStyle}>
+            <SharedLook>
+              <Settings>
+                <SettingsChangesSummary
+                  href={routes.settings.changes.href()}
+                  time={changeTime(latestChange.at)}
+                  who={latestChange.by}
+                />
+              </Settings>
+            </SharedLook>
+          </div>
+        )}
       </Layout>
     )
   }

@@ -15,6 +15,7 @@ import { createSeedState } from '../../data/fixtures.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Invoice } from '../../domain/invoice.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
@@ -120,7 +121,7 @@ async function anInvoice() {
   let invoice = await repository.recordDocumentVersion(
     issued.id,
     {
-      createdBy: EDITOR.displayName,
+      createdBy: namedAuthor(EDITOR.displayName),
       fileId: 'drive-file-1',
       fileName: 'faktura.pdf',
       fileUrl: 'https://drive.example/drive-file-1',
@@ -129,7 +130,7 @@ async function anInvoice() {
       sizeBytes: 84_000,
       snapshot: issued,
     },
-    EDITOR.displayName,
+    namedAuthor(EDITOR.displayName),
   )
 
   return { invoice, repository, router: await testRouter(repository) }

@@ -162,6 +162,7 @@ export function previewPlan(
 ): RecurrencePlan {
   return {
     ...schedule,
+    created: saved?.created ?? null,
     customerId: saved?.customerId ?? '',
     ended: saved?.ended ?? null,
     id: saved?.id ?? '',
@@ -172,6 +173,7 @@ export function previewPlan(
     orderNumber: saved?.orderNumber ?? '',
     outcome: saved?.outcome ?? 'issued',
     paused: saved?.paused ?? null,
+    updated: saved?.updated ?? null,
     waitingSince: null,
   }
 }

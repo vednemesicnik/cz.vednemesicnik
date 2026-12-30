@@ -6,7 +6,7 @@ import type { RemixNode } from 'remix/component'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import type { SignatureStore } from '../../data/signatures.server.ts'
 import { isRepositoryError, repositoryError } from '../../data/invoice-repository.ts'
-import type { Actor } from '../../domain/person.ts'
+import { type Actor, authorOf } from '../../domain/person.ts'
 import type { Customer } from '../../domain/customer.ts'
 import { isReadyToInvoice, missingBillingDetails, toCustomerDraft } from '../../domain/customer.ts'
 import { parseIsoDate, today } from '../../domain/dates.ts'
@@ -747,7 +747,7 @@ async function performIssue(options: {
   signatures: SignatureStore
 }): Promise<Response> {
   let { customer, identity, invoice, landing, pdf, remembers, repository, signatures } = options
-  let by = identity.displayName
+  let by = authorOf(identity)
 
   let issued = await repository.issueInvoice(invoice.id, identity)
 
@@ -856,7 +856,7 @@ export default createController(routes.invoices, {
             method: 'bank',
             on: reference,
           },
-          context.auth.identity.displayName,
+          authorOf(context.auth.identity),
         )
         recorded += 1
       }
@@ -891,7 +891,7 @@ export default createController(routes.invoices, {
       }
 
       return actOn(context, invoice, 'cancel', async (cancelled) => {
-        await repository.cancelInvoice(cancelled.id, context.auth.identity.displayName)
+        await repository.cancelInvoice(cancelled.id, authorOf(context.auth.identity))
         return backFrom(context.formData.get('from'), cancelled, context.request.url)
       })
     },
@@ -1000,7 +1000,7 @@ export default createController(routes.invoices, {
       if (intent === AUTOSAVE_INTENT) {
         if (draft === null) return new Response(null, { status: 400 })
 
-        let written = await repository.createDraft(draft, context.auth.identity.displayName)
+        let written = await repository.createDraft(draft, context.auth.identity)
         return saved(written.id)
       }
 
@@ -1035,7 +1035,7 @@ export default createController(routes.invoices, {
         )
       }
 
-      let invoice = await repository.createDraft(draft, context.auth.identity.displayName)
+      let invoice = await repository.createDraft(draft, context.auth.identity)
 
       /* One POST that saves and issues, because a koncept is a koncept whether or not it has been saved — and the
          reason the draft is written first regardless: `issueInvoice` moves a stored row. */
@@ -1133,7 +1133,7 @@ export default createController(routes.invoices, {
         }
       }
 
-      let by = context.auth.identity.displayName
+      let by = authorOf(context.auth.identity)
       let correction: Invoice
 
       try {
@@ -1220,7 +1220,7 @@ export default createController(routes.invoices, {
         await repository.writeOff(
           written.id,
           { actKey: pressed(context.formData), on, reason },
-          context.auth.identity.displayName,
+          authorOf(context.auth.identity),
         )
         return backFrom(context.formData.get('from'), written, context.request.url)
       })
@@ -1255,7 +1255,7 @@ export default createController(routes.invoices, {
         await repository.recordRefund(
           document.id,
           { actKey: pressed(context.formData), on },
-          context.auth.identity.displayName,
+          authorOf(context.auth.identity),
         )
         return backFrom(context.formData.get('from'), document, context.request.url)
       })
@@ -1266,7 +1266,7 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      await repository.reverseWriteOff(invoice.id, context.auth.identity.displayName)
+      await repository.reverseWriteOff(invoice.id, authorOf(context.auth.identity))
       return toDetail(invoice)
     },
 
@@ -1293,7 +1293,7 @@ export default createController(routes.invoices, {
         await repository.returnForCorrection(
           returned.id,
           { actKey: pressed(context.formData), on, reason },
-          context.auth.identity.displayName,
+          authorOf(context.auth.identity),
         )
         return backFrom(context.formData.get('from'), returned, context.request.url)
       })
@@ -1309,6 +1309,7 @@ export default createController(routes.invoices, {
         invoice.customerId === null ? null : repository.getCustomer(invoice.customerId),
         repository.listCorrectionsFor([invoice.id]),
       ])
+      let personNames = await repository.getPersonNames()
 
       return context.render(
         <InvoiceDetailPage
@@ -1319,6 +1320,7 @@ export default createController(routes.invoices, {
           invoice={invoice}
           missing={blockingIssue(invoice, customer, settings).map((problem) => problem.message)}
           orgName={organisationName(settings)}
+          personNames={personNames}
           today={today()}
         />,
       )
@@ -1366,7 +1368,7 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      let copy = await repository.duplicateInvoice(invoice.id, context.auth.identity.displayName)
+      let copy = await repository.duplicateInvoice(invoice.id, context.auth.identity)
       return redirect(routes.invoices.edit.href({ id: copy.id }), 303)
     },
 
@@ -1486,6 +1488,7 @@ export default createController(routes.invoices, {
             invoice={invoice}
             missing={missing.map((problem) => problem.message)}
             orgName={organisationName(settings)}
+            personNames={await repository.getPersonNames()}
             today={today()}
           />,
           { status: 422 },
@@ -1520,7 +1523,7 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      let by = context.auth.identity.displayName
+      let by = authorOf(context.auth.identity)
       let filed = await fileInvoiceDocument({
         by,
         invoice,
@@ -1571,7 +1574,7 @@ export default createController(routes.invoices, {
         await repository.recordPayment(
           paid.id,
           { actKey: pressed(context.formData), ...answer },
-          context.auth.identity.displayName,
+          authorOf(context.auth.identity),
         )
         return backFrom(context.formData.get('from'), paid, context.request.url)
       })
@@ -1591,7 +1594,7 @@ export default createController(routes.invoices, {
       if (invoice === null) return notFound()
 
       if (invoice.payments.length > 0) {
-        await repository.removePayments(invoice.id, context.auth.identity.displayName)
+        await repository.removePayments(invoice.id, authorOf(context.auth.identity))
       }
       return backFrom(context.formData.get('from'), invoice, context.request.url)
     },
@@ -1642,7 +1645,7 @@ export default createController(routes.invoices, {
             current.id,
             editing.id,
             { actKey: pressed(context.formData), ...answer },
-            context.auth.identity.displayName,
+            authorOf(context.auth.identity),
           )
           return backFrom(context.formData.get('from'), current, context.request.url)
         },
@@ -1671,7 +1674,7 @@ export default createController(routes.invoices, {
           await repository.removePayment(
             current.id,
             context.params.paymentId,
-            context.auth.identity.displayName,
+            authorOf(context.auth.identity),
           )
           return backFrom(context.formData.get('from'), current, context.request.url)
         },
@@ -1741,7 +1744,7 @@ export default createController(routes.invoices, {
       await repository.setInternalNote(
         invoice.id,
         String(context.formData.get('internalNote') ?? ''),
-        context.auth.identity.displayName,
+        authorOf(context.auth.identity),
       )
 
       if (context.request.headers.get('Accept')?.includes('application/json') === true) {
@@ -1881,7 +1884,7 @@ export default createController(routes.invoices, {
       await repository.recordReminder(
         invoice.id,
         { isByHand: false, on: today(), to: invoice.deliveryEmail, via: 'email' },
-        context.auth.identity.displayName,
+        authorOf(context.auth.identity),
       )
 
       return toDetail(invoice)
@@ -1935,7 +1938,7 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      let by = context.auth.identity.displayName
+      let by = authorOf(context.auth.identity)
       let openedWith = String(context.formData.get('addressedTo') ?? '')
       let entered = String(context.formData.get('to') ?? '').trim()
       let editedHere = entered !== '' && entered !== openedWith
@@ -2005,7 +2008,7 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      let by = context.auth.identity.displayName
+      let by = authorOf(context.auth.identity)
       let isReminder = context.formData.get('kind') === 'reminder'
 
       /*
@@ -2270,7 +2273,7 @@ export default createController(routes.invoices, {
         if (invoice.status !== 'draft') return new Response(null, { status: 409 })
         if (draft === null) return new Response(null, { status: 400 })
 
-        await repository.updateInvoice(invoice.id, draft, context.auth.identity.displayName)
+        await repository.updateInvoice(invoice.id, draft, authorOf(context.auth.identity))
         return saved(invoice.id)
       }
 
@@ -2309,7 +2312,7 @@ export default createController(routes.invoices, {
         )
       }
 
-      let by = context.auth.identity.displayName
+      let by = authorOf(context.auth.identity)
       let updated = await repository.updateInvoice(invoice.id, draft, by)
 
       /* The saved koncept's own `Vystavit a …`, which is the same button the unsaved form

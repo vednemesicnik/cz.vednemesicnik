@@ -20,6 +20,7 @@ import type { Invoice } from '../../domain/invoice.ts'
 import { editMode, invoiceState } from '../../domain/invoice.ts'
 import type { InvoiceFormValues } from '../../domain/invoice-form.ts'
 import { toFormData, toFormValues } from '../../domain/invoice-form.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import { NO_NUMBER } from './invoice-sheet-pages.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
@@ -238,7 +239,7 @@ function seedWithVersion(invoice: Invoice) {
   function filed(row: Invoice): DocumentVersion {
     return {
       createdAt: Temporal.PlainDateTime.from('2026-08-01T09:00:00'),
-      createdBy: EDITOR.displayName,
+      createdBy: namedAuthor(EDITOR.displayName),
       fileId: 'drive-1',
       fileName: 'faktura-20260001.pdf',
       fileUrl: 'https://drive.example/drive-1',

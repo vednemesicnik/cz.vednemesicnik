@@ -1,5 +1,12 @@
+import {
+  type PersonName,
+  type PersonNames,
+  readPersonNames,
+  readPersonNamesByEmail,
+} from '@vednemesicnik/server-kit/person-names.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { recordSettingsChangesOf } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
@@ -14,6 +21,10 @@ export type PeopleStore = {
   findPersonByEmail(email: string): Promise<Person | null>
   /** The person behind a sign-in, with the signature they have uploaded. */
   getPerson(id: PersonId): Promise<Person | null>
+  /** What to call everybody an act is recorded under, by the ID of their row. */
+  getPersonNames(): Promise<PersonNames>
+  /** What to call somebody a change of Settings names by their address. */
+  getPersonNamesByEmail(): Promise<(email: string) => PersonName>
   /** Everybody who has signed in, in name order: for naming who signs for the association. */
   listPeople(): Promise<Person[]>
   /**
@@ -35,7 +46,8 @@ export type PeopleStore = {
   ): Promise<Person>
   /**
    * Takes off somebody's signature for an administrator, as `savePersonSignature` does for its
-   * owner. `false` when `actor` administers no more, and nothing is written.
+   * owner. Taking off somebody else's is a change of Settings and is recorded as one. `false` when
+   * `actor` administers no more, and nothing is written.
    */
   removeSignature(actor: string, id: PersonId): Promise<boolean>
   /** Stores the word a document this person issues prints in front of their name. */
@@ -46,10 +58,11 @@ export type PeopleStore = {
    */
   savePersonSignature(id: PersonId, signature: SignatureImage | null): Promise<void>
   /**
-   * Deletes the people nothing names and who set nothing (`security.md` § Personal data): not
-   * appointed to sign for the association, no administrator, without a session, without a signature
-   * and under the word everybody starts with. One first seen since `seenBefore` stays, as their
-   * session may not be written yet.
+   * Deletes the people nothing names and who set nothing (`security.md` § Personal data): no history,
+   * version, customer, rule or change of Settings says they did something, not appointed to sign for
+   * the association, no administrator, without a session, without a signature and under the word
+   * everybody starts with. One first seen since `seenBefore` stays, as their session may not be
+   * written yet.
    */
   sweepPeople(seenBefore: Temporal.Instant): Promise<void>
 }
@@ -98,6 +111,14 @@ export function createPeopleStore(database: Database): PeopleStore {
       return readInTurn(database, () => findPerson(database, id))
     },
 
+    getPersonNames() {
+      return readInTurn(database, readPersonNames)
+    },
+
+    getPersonNamesByEmail() {
+      return readInTurn(database, readPersonNamesByEmail)
+    },
+
     async listPeople() {
       let rows = await readInTurn(database, () => database.findMany(people))
       return rows
@@ -130,7 +151,17 @@ export function createPeopleStore(database: Database): PeopleStore {
       return writeInTurn(database, async (transaction) => {
         if (!(await administers(transaction, actor))) return false
 
+        let person = await findPerson(transaction, id)
+        if (person === null || person.signature === null) return true
+
         await transaction.updateMany(people, signatureColumns(null), { where: { id } })
+        if (person.email !== actor) {
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: Temporal.Now.instant(),
+            changes: [{ field: 'signature', newValue: null, oldValue: person.email }],
+          })
+        }
         return true
       })
     },
@@ -154,6 +185,24 @@ export function createPeopleStore(database: Database): PeopleStore {
               WHERE first_seen_at < ${stamp(seenBefore)}
                 AND signature_key IS NULL
                 AND issuer_label = ${DEFAULT_ISSUER_LABEL}
+                AND id NOT IN (
+                  SELECT person_id FROM invoice_events WHERE person_id IS NOT NULL
+                  UNION SELECT created_by_person_id FROM document_versions
+                  WHERE created_by_person_id IS NOT NULL
+                  UNION SELECT created_by_person_id FROM customers
+                  WHERE created_by_person_id IS NOT NULL
+                  UNION SELECT updated_by_person_id FROM customers
+                  WHERE updated_by_person_id IS NOT NULL
+                  UNION SELECT created_by_person_id FROM recurrence_plans
+                  WHERE created_by_person_id IS NOT NULL
+                  UNION SELECT updated_by_person_id FROM recurrence_plans
+                  WHERE updated_by_person_id IS NOT NULL
+                  UNION SELECT paused_by_person_id FROM recurrence_plans
+                  WHERE paused_by_person_id IS NOT NULL
+                  UNION SELECT ended_by_person_id FROM recurrence_plans
+                  WHERE ended_by_person_id IS NOT NULL
+                  UNION SELECT person_id FROM settings_changes
+                )
                 AND NOT EXISTS (SELECT 1 FROM settings WHERE signing_person_id = people.id)
                 AND NOT EXISTS (SELECT 1 FROM administrators WHERE email = people.email)
                 AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)`,

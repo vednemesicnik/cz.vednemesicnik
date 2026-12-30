@@ -3,6 +3,7 @@ import { fillTemplate } from './invoice-email.ts'
 import type { InvoiceItem } from './invoice.ts'
 import type { Hellers } from './public/money.ts'
 import { lineTotal } from './public/money.ts'
+import { type Author, namedAuthor, type PersonAuthor } from './person.ts'
 
 /**
  * A standing order to invoice a customer again and again.
@@ -75,7 +76,7 @@ export type RecurrenceItem = {
 /** Who switched the plan off, and when. Kept for as long as the plan is. */
 export type RecurrencePause = {
   at: Temporal.PlainDateTime
-  by: string
+  by: Author
 }
 
 /**
@@ -91,12 +92,20 @@ export type RecurrencePause = {
  */
 export type RecurrenceEnded = {
   at: Temporal.PlainDateTime
-  by: string
+  by: Author
+}
+
+/** Who set the plan up or changed it, and when. Always a person, since the scheduler does neither. */
+export type RecurrenceAudit = {
+  at: Temporal.PlainDateTime
+  by: PersonAuthor
 }
 
 export type RecurrenceId = string
 
 export type RecurrencePlan = {
+  /** Null on a plan older than this record, as `updated` is. */
+  created: RecurrenceAudit | null
   customerId: CustomerId
   end: RecurrenceEnd
   /** Null until somebody stops it for good. */
@@ -150,6 +159,8 @@ export type RecurrencePlan = {
    * whatever month the record happened to be saved in.
    */
   startsOn: Temporal.PlainDate
+  /** The last change of what the plan says or of its running. A pause and an end keep their own. */
+  updated: RecurrenceAudit | null
   /**
    * When a due invoice first waited for the check whether the person who signs for the association
    * is in an access group; `null` while nothing waits (`scheduled-act.ts`).
@@ -166,7 +177,15 @@ export type RecurrencePlan = {
  */
 export type RecurrencePlanDraft = Omit<
   RecurrencePlan,
-  'customerId' | 'ended' | 'id' | 'issued' | 'lastIssuedOn' | 'paused' | 'waitingSince'
+  | 'created'
+  | 'customerId'
+  | 'ended'
+  | 'id'
+  | 'issued'
+  | 'lastIssuedOn'
+  | 'paused'
+  | 'updated'
+  | 'waitingSince'
 >
 
 /**
@@ -176,7 +195,7 @@ export type RecurrencePlanDraft = Omit<
  * aplikace"* — is also the reason this is not the display name of whoever happens to be
  * signed in: nobody pressed anything, and the history must not suggest somebody did.
  */
-export const SCHEDULER = 'Plánovač'
+export const SCHEDULER = namedAuthor('Plánovač')
 
 const STEP_MONTHS: Record<RecurrencePeriod, number> = {
   'half-yearly': 6,

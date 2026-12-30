@@ -1,3 +1,4 @@
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
@@ -35,6 +36,7 @@ import {
 import { quietBandStyle } from './bands.ts'
 import { CustomerBanners } from './customer-banners.tsx'
 import { CustomerLayout } from './customer-layout.tsx'
+import { RuleMark, RuleMarks } from './rule-marks.tsx'
 import { RecurrenceItemsIsland } from './public/recurrence-items-island.tsx'
 
 /**
@@ -304,6 +306,7 @@ export type RecurrencePageProps = {
   /** Only ever read when `values` is set — a record has nothing to be wrong with. */
   errors: RecurrenceFormErrors
   orgName: string
+  personNames: PersonNames
   plans: RecurrencePlan[]
   /** The rule being worked on, or null while a new one is being written. */
   selected: RecurrencePlan | null
@@ -424,7 +427,12 @@ export function RecurrencePage(handle: Handle<RecurrencePageProps>) {
 
               {values === null ? (
                 selected === null ? null : (
-                  <RuleRecord customer={customer} plan={selected} today={today} />
+                  <RuleRecord
+                    customer={customer}
+                    personNames={handle.props.personNames}
+                    plan={selected}
+                    today={today}
+                  />
                 )
               ) : (
                 <form
@@ -443,6 +451,7 @@ export function RecurrencePage(handle: Handle<RecurrencePageProps>) {
                   <RuleEditor
                     customer={customer}
                     errors={errors}
+                    personNames={handle.props.personNames}
                     plan={selected}
                     source={source}
                     today={today}
@@ -479,6 +488,7 @@ function RuleEditor(
   handle: Handle<{
     customer: Customer
     errors: RecurrenceFormErrors
+    personNames: PersonNames
     plan: RecurrencePlan | null
     source: Invoice | null
     today: Temporal.PlainDate
@@ -488,7 +498,7 @@ function RuleEditor(
   }>,
 ) {
   return () => {
-    let { customer, errors, plan, source, today, units, values } = handle.props
+    let { customer, errors, personNames, plan, source, today, units, values } = handle.props
 
     /*
      * The dates under the controls read the controls, not the store — that is the whole
@@ -748,6 +758,8 @@ function RuleEditor(
             </div>
           )}
         </div>
+
+        {plan === null ? null : <RuleMarks personNames={personNames} plan={plan} />}
       </div>
     )
   }
@@ -929,10 +941,16 @@ function EditorFooter(
  * one way to be rid of it.
  */
 function RuleRecord(
-  handle: Handle<{ customer: Customer; plan: RecurrencePlan; today: Temporal.PlainDate }>,
+  handle: Handle<{
+    customer: Customer
+    personNames: PersonNames
+    plan: RecurrencePlan
+    today: Temporal.PlainDate
+  }>,
 ) {
   return () => {
-    let { customer, plan, today } = handle.props
+    let { customer, personNames, plan, today } = handle.props
+    let stopped = plan.ended ?? plan.paused
 
     let upcoming = upcomingIssueDates(plan, today, 3)
     let state = planState(plan, today)
@@ -952,13 +970,16 @@ function RuleRecord(
                 {plan.name}
               </div>
               <div mix={mutedStyle}>
-                {plan.ended !== null
-                  ? `ukončeno ${plan.ended.by}`
-                  : plan.paused !== null
-                    ? `pozastaveno ${plan.paused.by}`
-                    : plan.issued === 0
-                      ? 'zatím nic nevystavilo'
-                      : `vystavilo ${invoiceCount(plan.issued)}`}
+                {stopped !== null ? (
+                  <>
+                    {plan.ended === null ? 'pozastaveno ' : 'ukončeno '}
+                    <RuleMark mark={stopped} personNames={personNames} />
+                  </>
+                ) : plan.issued === 0 ? (
+                  'zatím nic nevystavilo'
+                ) : (
+                  `vystavilo ${invoiceCount(plan.issued)}`
+                )}
               </div>
             </div>
             {state === null ? null : (
@@ -1025,6 +1046,8 @@ function RuleRecord(
               )}
             </div>
           )}
+
+          <RuleMarks personNames={personNames} plan={plan} />
         </div>
 
         {plan.issued > 0 ? null : (

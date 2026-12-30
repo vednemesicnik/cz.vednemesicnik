@@ -61,7 +61,8 @@ above an undelivered e-mail, and that above being overdue.
 - **Every version of the document is kept as a record** of what it said. A new one is made when
   something printed changes, and when somebody has the file on Drive written again because it no
   longer matches. The PDF on Drive is one file, which the new version overwrites.
-- **The history only grows.** Taking a payment back removes the payment, not its line.
+- **The history only grows.** Taking a payment back removes the payment, not its line. It names whoever
+  did something by the name they have now, with their address where two people share it.
 
 ## Corrective documents
 
@@ -81,8 +82,8 @@ invoice can also be written for somebody who is not saved.
 _Opakování_ belongs to the customer, not to an invoice: it holds its own lines and prices, a period
 (a month, a quarter, half a year, a year), a start and an end (after a number of invoices, on a date,
 or when somebody switches it off). On the day it leaves an issued invoice, or a draft where somebody
-wants to read it first; with billing details missing it leaves a draft too. It never sends. Pausing
-one keeps who did it and when. After an outage it owes one invoice, the latest, and not the whole
+wants to read it first; with billing details missing it leaves a draft too. It never sends. Who
+set one up, changed it last, paused it or ended it is kept, with the day. After an outage it owes one invoice, the latest, and not the whole
 backlog.
 
 It issues under the person who signs for the association, and asks first whether they are still in one
@@ -120,12 +121,16 @@ the page says when the appointed person has left them. An administrator removes 
 appointment, each on its own: without a signature the documents carry the name alone. An issued invoice
 keeps the signature it went out with.
 
+_Změny Nastavení_, a page the last section leads to, lists every change of all of it for good: which
+field, the old and the new value, who and when. A long text says only that it changed, with its former
+wording folded under the row. Žádosti has the same page.
+
 What a person sets for themselves is not here: their signature and the word printed before their name are on
 _Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
 switch of light and dark (#1976), the person's choice stands there too.
 
 The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
-and signatures stand on it with a signpost to four pages under it, without the list of subjects, the accountant's
+and signatures stand on it with a signpost to four pages under it and the changes at the end, without the list of subjects, the accountant's
 spreadsheet and the jobs.
 
 ## Decisions

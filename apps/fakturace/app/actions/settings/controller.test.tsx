@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
@@ -123,12 +124,14 @@ async function testRouter() {
   /* The harness answers that whoever is signed in administers; the store of the settings asks the
      table itself. */
   await administrators.seedFirst(EDITOR.email, Temporal.Now.instant())
+  let settingsChanges = createSettingsChangeStore(database)
   let renderSettings = createRenderSettings({
     accessGroups,
     administrators,
     domain: 'vednemesicnik.test',
+    settingsChanges,
   })
-  router.map(routes.settings, createSettingsController({ renderSettings }))
+  router.map(routes.settings, createSettingsController({ renderSettings, settingsChanges }))
 
   return router
 }

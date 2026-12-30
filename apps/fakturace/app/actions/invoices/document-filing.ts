@@ -7,6 +7,7 @@ import type { DocumentVersionDraft } from '../../domain/document-version.ts'
 import { documentFileName } from '../../domain/document-name.ts'
 import { currentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
+import type { Author } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 
 /**
@@ -35,8 +36,8 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
  * `recordDocumentVersion`, which does the counting.
  */
 export type DocumentFiling = {
-  /** Display name of whoever caused the render. */
-  by: string
+  /** Whoever caused the render. */
+  by: Author
   /** Issued, and therefore numbered — a draft has nothing to name a file after. */
   invoice: Invoice
   pdf: InvoicePdf

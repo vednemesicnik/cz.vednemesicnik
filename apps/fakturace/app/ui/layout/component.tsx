@@ -51,6 +51,8 @@ export type LayoutProps = {
   dialog?: RemixNode
   /** Signed-in editor, shown at the foot of the panel. */
   editor?: LayoutEditor
+  /** Set by a page made of `packages/ui`, which draws its own heading and the way back itself. */
+  hasOwnHead?: boolean
   /**
    * Set by a screen with tabs, which draws {@link ScreenBanner} itself, under them.
    *
@@ -190,6 +192,7 @@ export function Layout(handle: Handle<LayoutProps>) {
       children,
       dialog,
       editor,
+      hasOwnHead,
       hasTabs,
       head,
       heading,
@@ -201,7 +204,7 @@ export function Layout(handle: Handle<LayoutProps>) {
       underSubtitle,
     } = handle.props
 
-    let pageHeading = heading ?? title
+    let pageHeading = hasOwnHead === true ? undefined : (heading ?? title)
     let hasTrail = breadcrumbs.length > 0
 
     return (

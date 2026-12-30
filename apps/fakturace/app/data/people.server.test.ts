@@ -18,7 +18,8 @@ describe('people', () => {
     assert.notEqual(first.id, '')
     assert.equal(second.id, first.id)
     assert.equal(second.email, MAREK)
-    assert.equal((await repository.listPeople()).length, 1)
+    let people = await repository.listPeople()
+    assert.equal(people.filter(({ email }) => email === MAREK).length, 1)
   })
 
   /* The address is who somebody is here, and Google may write it in any case. */

@@ -1,25 +1,27 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { describe, it } from 'remix/test'
 
-import { customer, emptyState, ISSUED_BY, plan } from '../data/test-data.server.ts'
-import { openTestStore } from '../data/test-repository.server.ts'
+import { AUTHOR, customer, emptyState, plan } from '../data/test-data.server.ts'
+import {
+  addTestAdministrator,
+  openTestStore,
+  TEST_ADMINISTRATOR,
+} from '../data/test-repository.server.ts'
 import type { SignerStanding } from '../domain/scheduled-act.ts'
 import type { InvoicePdf } from '../gas/invoice-pdf.server.ts'
 import { runStandingOrders } from './standing-orders.server.ts'
 
 /* A run over the check of the person who signs for the association. */
 
-const ADMINISTRATOR = 'marek@vednemesicnik.test'
 const MORNING = Temporal.Instant.from('2026-08-01T02:00:00Z')
 
 async function aJob() {
   let { database, repository, signatures } = await openTestStore(emptyState())
-  await createAdministratorStore(database).seedFirst(ADMINISTRATOR, MORNING)
-  let owner = await repository.createCustomer(customer(), ISSUED_BY)
-  await repository.createRecurrencePlan(owner.id, plan())
+  await addTestAdministrator(database, MORNING)
+  let owner = await repository.createCustomer(customer(), AUTHOR)
+  await repository.createRecurrencePlan(owner.id, plan(), AUTHOR)
   let hana = await repository.recordSignIn('hana@vednemesicnik.test', 'Hana Vzorová', MORNING)
-  await repository.appointSigner(ADMINISTRATOR, hana.id)
+  await repository.appointSigner(TEST_ADMINISTRATOR, hana.id)
 
   let asked: string[] = []
   let rendered: string[] = []
@@ -76,7 +78,7 @@ describe('a run of the standing orders under the signer', () => {
     let { owner, rendered, repository, run } = await aJob()
     await run('member')
     let [filed] = await repository.listInvoices(2026)
-    await repository.createRecurrencePlan(owner.id, plan({ name: 'Druhý kroužek' }))
+    await repository.createRecurrencePlan(owner.id, plan({ name: 'Druhý kroužek' }), AUTHOR)
 
     let waiting = await run('unverified')
 
@@ -93,7 +95,7 @@ describe('a run of the standing orders under the signer', () => {
   it('does not blame the check for a draft whose customer has no address', async () => {
     let { repository, run } = await aJob()
     let [owner] = await repository.listCustomers()
-    await repository.updateCustomer(owner!.id, customer({ street: '', zip: '' }), ISSUED_BY)
+    await repository.updateCustomer(owner!.id, customer({ street: '', zip: '' }), AUTHOR)
 
     let { error, summary } = await run('unverified')
 

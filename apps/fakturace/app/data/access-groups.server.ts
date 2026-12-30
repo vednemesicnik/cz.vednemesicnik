@@ -16,6 +16,7 @@ export type AccessGroupStore = ListedGroupStore
 /** The groups an administrator lists in Settings › _Přístup_ (`9a`). */
 export function createAccessGroupStore(database: Database): AccessGroupStore {
   return createListedGroupStore(database, {
+    changeField: 'access-group',
     isAdministrator: administers,
     table: getTableName(accessGroups),
   })

@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { RecurrencePlan } from '../domain/recurrence.ts'
+import { namedAuthor } from '../domain/person.ts'
 import {
   archiveOffer,
   asClause,
@@ -18,6 +19,7 @@ function day(value: string): Temporal.PlainDate {
 
 function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   return {
+    created: null,
     customerId: 'c6',
     end: { kind: 'when-switched-off' },
     ended: null,
@@ -31,6 +33,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: day('2026-09-01'),
+    updated: null,
     waitingSince: null,
     ...overrides,
   }
@@ -118,7 +121,10 @@ describe('the rule line of the tally', () => {
       [
         aPlan(),
         aPlan({ id: 'r2' }),
-        aPlan({ ended: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' }, id: 'r3' }),
+        aPlan({
+          ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+          id: 'r3',
+        }),
       ],
       TODAY,
     )
@@ -128,7 +134,7 @@ describe('the rule line of the tally', () => {
   })
 
   it('still reports rules that hold the record but will never fire', () => {
-    let ended = aPlan({ ended: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' } })
+    let ended = aPlan({ ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') } })
     let line = planCounts([ended], TODAY)
 
     assert.equal(line?.figure, '1')
@@ -138,7 +144,7 @@ describe('the rule line of the tally', () => {
   /* "1 pravidla" is what a hard-coded plural produces, and it is what this catches. */
   it('declines the noun at one, at two and at five', () => {
     let ended = (id: string) =>
-      aPlan({ ended: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' }, id })
+      aPlan({ ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') }, id })
 
     assert.match(planCounts([ended('a')], TODAY)?.detail ?? '', /^pravidlo,/)
     assert.match(planCounts([ended('a'), ended('b')], TODAY)?.detail ?? '', /^pravidla,/)

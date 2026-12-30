@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 
 import type { Invoice, InvoiceId, SendChannel } from '../domain/invoice.ts'
+import type { Author } from '../domain/person.ts'
 import {
   applyDeliveryAddress,
   applyPrinted,
@@ -16,14 +17,14 @@ export type DeliveryStore = {
    * Points a sent invoice at a different address, without touching the document: the narrow
    * exception to the edit lock, for the window that repairs a bounced address and sends again.
    */
-  changeDeliveryAddress(id: InvoiceId, address: string, by: string): Promise<Invoice>
+  changeDeliveryAddress(id: InvoiceId, address: string, by: Author): Promise<Invoice>
   /** Records that the invoice was printed. Only while it is `issued`, and the first date stays. */
   recordPrinted(id: InvoiceId, on: Temporal.PlainDate): Promise<Invoice>
   /** Counts one more reminder against an overdue invoice. */
   recordReminder(
     id: InvoiceId,
     reminded: { isByHand: boolean; on: Temporal.PlainDate; to: string; via: SendChannel },
-    by: string,
+    by: Author,
   ): Promise<Invoice>
   /** Records that the invoice reached the customer, however it got there. */
   recordSent(
@@ -37,7 +38,7 @@ export type DeliveryStore = {
       /** The document version the customer was given: see `applySend`. */
       versionNumber: number | null
     },
-    by: string,
+    by: Author,
   ): Promise<Invoice>
   /**
    * Records that the e-mail carrying an invoice came back.

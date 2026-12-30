@@ -1,4 +1,4 @@
-import type { PersonId } from './person.ts'
+import type { Author, PersonId } from './person.ts'
 import type { CustomerId } from './customer.ts'
 import { formatDate } from './dates.ts'
 import type { DocumentVersion } from './document-version.ts'
@@ -116,8 +116,7 @@ export type InvoiceEvent = {
    */
   amount: Hellers | null
   at: Temporal.PlainDateTime
-  /** Display name of whoever did it. */
-  by: string
+  by: Author
   /**
    * Which way *this* send went, and null on every other kind.
    *
@@ -619,8 +618,6 @@ export type Invoice = {
    * happened. It is a state of the app rather than of the doklad, so no surface prints it as data.
    */
   printedOn: Temporal.PlainDate | null
-  /** Set on the replacement when a cancelled invoice is re-issued. */
-  replacesNumber: string | null
   sentOn: Temporal.PlainDate | null
   sentVia: SendChannel | null
   status: InvoiceStatus
@@ -1267,7 +1264,6 @@ export function previewInvoice(
     printedOn: null,
     refund: null,
     writeOff: null,
-    replacesNumber: null,
     sentOn: null,
     sentVia: null,
     status: number === null ? 'draft' : 'issued',

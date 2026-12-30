@@ -1,3 +1,5 @@
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
@@ -7,6 +9,7 @@ import { formatDate } from '../../domain/dates.ts'
 import { roundingLabel } from '../../domain/public/money.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { routes } from '../../routes.ts'
+import { authorName } from '../../ui/author-name.ts'
 import { CsrfField } from '../../ui/csrf-field.tsx'
 import {
   archiveOffer,
@@ -123,13 +126,14 @@ export type CustomerDetailsPageProps = {
   customer: Customer
   editor?: LayoutEditor
   orgName: string
+  personNames: PersonNames
   /** The standing orders, which the tab counts and the banners read. */
   plans: RecurrencePlan[]
 }
 
 export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
   return () => {
-    let { customer, editor, orgName, plans } = handle.props
+    let { customer, editor, orgName, personNames, plans } = handle.props
 
     return (
       <CustomerLayout
@@ -199,10 +203,10 @@ export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
           <Group heading="Interní">
             <Row term="Poznámka">{customer.note === '' ? <Blank>žádná</Blank> : customer.note}</Row>
             <Row term="Založeno">
-              <Stamp audit={customer.created} />
+              <Stamp audit={customer.created} personNames={personNames} />
             </Row>
             <Row term="Změněno">
-              <Stamp audit={customer.updated} />
+              <Stamp audit={customer.updated} personNames={personNames} />
             </Row>
           </Group>
         </div>
@@ -428,15 +432,18 @@ function Contact(handle: Handle<{ customer: Customer }>) {
 }
 
 /** "4. 9. 2024 · Marek Vzorový", or nothing dressed up as something. */
-function Stamp(handle: Handle<{ audit: Customer['created'] }>) {
+function Stamp(handle: Handle<{ audit: Customer['created']; personNames: PersonNames }>) {
   return () => {
-    let { audit } = handle.props
+    let { audit, personNames } = handle.props
     if (audit === null) return <Blank>nezaznamenáno</Blank>
 
     return (
       <>
         <span class="num">{formatDate(audit.on)}</span>
-        <span mix={termStyle}> · {audit.by}</span>
+        <span mix={termStyle}>
+          {' · '}
+          <PersonName {...authorName(audit.by, personNames)} />
+        </span>
       </>
     )
   }

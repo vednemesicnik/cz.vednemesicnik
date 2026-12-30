@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { now, today } from '../../../domain/dates.ts'
 import { invoiceState } from '../../../domain/invoice.ts'
+import { namedAuthor } from '../../../domain/person.ts'
 import { startTestPages, type TestPages } from '../../../test-page.server.ts'
 import { routes } from '../../../routes.ts'
 import { invoiceActions } from '../../../ui/invoice-actions.ts'
@@ -167,7 +168,7 @@ beforeAll(async () => {
   await app.repository.recordDocumentVersion(
     paidInvoiceId,
     {
-      createdBy: 'e2e',
+      createdBy: namedAuthor('e2e'),
       fileId: 'drive-nothing-here',
       fileName: `faktura-${filed.number}.pdf`,
       fileUrl: 'https://drive.example/nothing',
@@ -176,7 +177,7 @@ beforeAll(async () => {
       sizeBytes: 1000,
       snapshot: { ...filed, versions: [] },
     },
-    ISSUER.displayName,
+    namedAuthor(ISSUER.displayName),
   )
 })
 
@@ -569,7 +570,7 @@ describe('an act that gets no answer', () => {
 
     /* The doklad moves under the open card, which is exactly how this refusal happens to
        somebody: the question was true when it was asked. */
-    await app.repository.cancelInvoice(id ?? '', 'e2e')
+    await app.repository.cancelInvoice(id ?? '', namedAuthor('e2e'))
 
     /* A figure of its own rather than the card's *Celá částka*, which the answer recomputes from
        a doklad that now owes nothing — that would be refused for naming no amount, and a
@@ -819,12 +820,15 @@ describe('an act confirmed in the card', () => {
     let page = await app.openPage(testContext)
     /* Its own invoice, because the fixtures carry one that offers *Odepsat* and its check writes
        it off. The store writes off anything unsettled, whatever the menu offers. */
-    let copy = await app.repository.duplicateInvoice(paidInvoiceId, 'Eva Vzorová')
+    let copy = await app.repository.duplicateInvoice(paidInvoiceId, {
+      displayName: 'Eva Vzorová',
+      id: 'a1',
+    })
     let { id } = await app.repository.issueInvoice(copy.id, ISSUER)
     await app.repository.writeOff(
       id,
       { actKey: null, on: today(), reason: 'Odběratel v likvidaci / insolvenci' },
-      'Eva Vzorová',
+      namedAuthor('Eva Vzorová'),
     )
 
     await page.goto(routes.invoices.detail.href({ id }))
@@ -872,7 +876,7 @@ describe('the internal note on the doklad', () => {
   it('shows what was written without leaving the doklad', async (testContext) => {
     let page = await app.openPage(testContext)
     let detail = routes.invoices.detail.href({ id: paidInvoiceId })
-    await app.repository.setInternalNote(paidInvoiceId, '', 'Marek Vzorový')
+    await app.repository.setInternalNote(paidInvoiceId, '', namedAuthor('Marek Vzorový'))
 
     await page.goto(detail)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
@@ -903,7 +907,7 @@ describe('the internal note on the doklad', () => {
    */
   it('lights its own line rather than the window’s', async (testContext) => {
     let page = await app.openPage(testContext)
-    await app.repository.setInternalNote(paidInvoiceId, '', 'Marek Vzorový')
+    await app.repository.setInternalNote(paidInvoiceId, '', namedAuthor('Marek Vzorový'))
 
     await page.goto(routes.invoices.detail.href({ id: paidInvoiceId }))
     await delayNextRead(page, `**${routes.invoices.note.href({ id: paidInvoiceId })}`, 900)
@@ -935,18 +939,21 @@ describe('the internal note on the doklad', () => {
 describe('one payment corrected on its own', () => {
   /* Its own invoice per check, settled in two instalments: both checks write. */
   async function paidInTwo() {
-    let copy = await app.repository.duplicateInvoice(paidInvoiceId, 'Eva Vzorová')
+    let copy = await app.repository.duplicateInvoice(paidInvoiceId, {
+      displayName: 'Eva Vzorová',
+      id: 'a1',
+    })
     let issued = await app.repository.issueInvoice(copy.id, ISSUER)
     let half = Math.floor(issued.total / 2)
     await app.repository.recordPayment(
       issued.id,
       { actKey: null, amount: half, method: 'bank', on: today().subtract({ days: 10 }) },
-      'Eva Vzorová',
+      namedAuthor('Eva Vzorová'),
     )
     let paid = await app.repository.recordPayment(
       issued.id,
       { actKey: null, amount: issued.total - half, method: 'cash', on: today() },
-      'Eva Vzorová',
+      namedAuthor('Eva Vzorová'),
     )
     let [first, second] = paid.payments
     assert.ok(first !== undefined && second !== undefined)
@@ -1027,7 +1034,7 @@ describe('paper waiting for its handover', () => {
         payment: 'bank',
         rounding: source.rounding,
       },
-      ISSUER.displayName,
+      { displayName: ISSUER.displayName, id: 'a1' },
     )
     await app.repository.issueInvoice(draft.id, ISSUER)
     await app.repository.recordPrinted(draft.id, today())

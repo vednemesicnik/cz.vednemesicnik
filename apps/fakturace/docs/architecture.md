@@ -49,23 +49,30 @@ Remix app here ([migrations.md](../../../packages/server-kit/docs/migrations.md)
 server migrates it, gives an empty one its first data and drops the sessions that are over, and only
 then listens.
 
-| Table                                  | What it holds                                                                    |
-| -------------------------------------- | -------------------------------------------------------------------------------- |
-| `customers`                            | the saved customers                                                              |
-| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy         |
-| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added         |
-| `payments`                             | money that arrived                                                               |
-| `invoice_events`                       | the history; rows are only added                                                 |
-| `document_versions`                    | each filed PDF: its Drive file, its hash and the invoice as it stood             |
-| `recurrence_plans`, `recurrence_items` | the standing orders                                                              |
-| `number_ledger`                        | the highest number given out, by series and year; it never goes down             |
-| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word |
-| `signatures`                           | the images of signatures, addressed by their own hash; unused ones are deleted   |
-| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association    |
-| `administrators`                       | who may change Nastavení, by e-mail address, and who added them                  |
-| `access_groups`                        | the Google groups whose members get in, with the name the service gave them      |
-| `sessions`                             | the server side of the session cookie                                            |
-| `job_runs`, `job_starts`               | the runs of the background jobs and who started one, in the server kit's shape   |
+| Table                                  | What it holds                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `customers`                            | the saved customers                                                                            |
+| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy                       |
+| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added                       |
+| `payments`                             | money that arrived                                                                             |
+| `invoice_events`                       | the history; rows are only added                                                               |
+| `document_versions`                    | each filed PDF: its Drive file, its hash and the invoice as it stood                           |
+| `recurrence_plans`, `recurrence_items` | the standing orders                                                                            |
+| `number_ledger`                        | the highest number given out, by series and year; it never goes down                           |
+| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word               |
+| `signatures`                           | the images of signatures, addressed by their own hash; unused ones are deleted                 |
+| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association                  |
+| `administrators`                       | who may change Nastavení, by e-mail address, and who added them                                |
+| `access_groups`                        | the Google groups whose members get in, with the name the service gave them                    |
+| `settings_changes`                     | every changed field of Nastavení, who and when, in the server kit's shape; rows are only added |
+| `sessions`                             | the server side of the session cookie                                                          |
+| `job_runs`, `job_starts`               | the runs of the background jobs and who started one, in the server kit's shape                 |
+
+**Who did something is the ID of their row in `people`**, an `Author` of `app/domain/person.ts`, and a name
+alone only where there is no person: the scheduler, the old spreadsheet, a row older than the link. A
+`CHECK` keeps a row from holding both. The names are read when a page is drawn, with the server kit's
+`readPersonNames()`
+([log 0246](../../../docs/work-log/0246-every-apps-settings-keep-one-record-of-changes-and-a-person-goes-by-the-name-they-have-now.md)).
 
 The lines of an invoice and of a standing order have no id: their key is the parent and the position,
 every save writes them anew, and nothing refers to a line.

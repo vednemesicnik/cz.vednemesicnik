@@ -2,6 +2,7 @@ import { daysBetween } from './dates.ts'
 import type { BillingParty, Invoice, InvoiceDelivery } from './invoice.ts'
 import { amountOutstanding, isOutstanding, isSettled } from './invoice.ts'
 import { settledOn } from './invoice.ts'
+import type { Author } from './person.ts'
 import type { Hellers, Rounding } from './public/money.ts'
 
 /**
@@ -47,7 +48,7 @@ export type CustomerPayment = 'bank' | 'card' | 'cash'
  * question that arrives with "but we always invoiced them at thirty days".
  */
 export type CustomerAudit = {
-  by: string
+  by: Author
   on: Temporal.PlainDate
 }
 

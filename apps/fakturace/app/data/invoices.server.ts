@@ -6,7 +6,7 @@ import type { CustomerId } from '../domain/customer.ts'
 import { today } from '../domain/dates.ts'
 import type { ActKey, Invoice, InvoiceDraft, InvoiceId } from '../domain/invoice.ts'
 import { compareByNewest } from '../domain/invoice.ts'
-import type { Actor } from '../domain/person.ts'
+import { type Actor, type Author, authorOf } from '../domain/person.ts'
 import type { Hellers } from '../domain/public/money.ts'
 import { findInvoice, readInvoices, requireInvoice } from './invoice-rows.server.ts'
 import {
@@ -21,6 +21,7 @@ import {
   buildCorrection,
   buildDraft,
   buildDuplicate,
+  type Drafting,
 } from './invoice-transitions.ts'
 import { changeInvoice, writeInvoice } from './invoice-writing.server.ts'
 import { draftIssuer, issuingBy } from './issuing-parties.server.ts'
@@ -32,13 +33,13 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type InvoiceStore = {
   /** Marks an invoice cancelled. Its number stays reserved forever. */
-  cancelInvoice(id: InvoiceId, by: string): Promise<Invoice>
+  cancelInvoice(id: InvoiceId, by: Author): Promise<Invoice>
   /** Stores a new draft. No number is allocated and nothing is signed: see `issueInvoice`. */
-  createDraft(draft: InvoiceDraft, by: string): Promise<Invoice>
+  createDraft(draft: InvoiceDraft, by: Actor): Promise<Invoice>
   /** Discards a draft outright. Only ever a draft: an issued invoice is cancelled. */
   deleteDraft(id: InvoiceId): Promise<void>
   /** Copies an invoice into a fresh draft, carrying nothing that was earned. */
-  duplicateInvoice(id: InvoiceId, by: string): Promise<Invoice>
+  duplicateInvoice(id: InvoiceId, by: Actor): Promise<Invoice>
   getInvoice(id: InvoiceId): Promise<Invoice | null>
   /**
    * Writes a corrective tax document against an issued invoice and returns the new document.
@@ -90,11 +91,15 @@ export type InvoiceStore = {
   returnForCorrection(
     id: InvoiceId,
     returned: { actKey: ActKey; on: Temporal.PlainDate; reason: string },
-    by: string,
+    by: Author,
   ): Promise<Invoice>
   /** The one field editable in every state, including paid: it is never printed. */
-  setInternalNote(id: InvoiceId, note: string, by: string): Promise<Invoice>
-  updateInvoice(id: InvoiceId, draft: InvoiceDraft, by: string): Promise<Invoice>
+  setInternalNote(id: InvoiceId, note: string, by: Author): Promise<Invoice>
+  updateInvoice(id: InvoiceId, draft: InvoiceDraft, by: Author): Promise<Invoice>
+}
+
+function draftingBy(by: Actor): Drafting {
+  return { actor: authorOf(by), name: by.displayName }
 }
 
 export function createInvoiceStore(database: Database): InvoiceStore {
@@ -106,7 +111,7 @@ export function createInvoiceStore(database: Database): InvoiceStore {
     createDraft(draft, by) {
       return writeInTurn(database, async (transaction) => {
         let issuer = draftIssuer(await readSettings(transaction))
-        let invoice = buildDraft(draft, by, newRowId(), issuer)
+        let invoice = buildDraft(draft, draftingBy(by), newRowId(), issuer)
         await writeInvoice(transaction, invoice)
         return invoice
       })
@@ -124,7 +129,7 @@ export function createInvoiceStore(database: Database): InvoiceStore {
         let original = await requireInvoice(transaction, id)
         // Stamped from the settings and not from the original: a copy is new work.
         let issuer = draftIssuer(await readSettings(transaction))
-        let copy = buildDuplicate(original, by, newRowId(), issuer)
+        let copy = buildDuplicate(original, draftingBy(by), newRowId(), issuer)
         await writeInvoice(transaction, copy)
         return copy
       })

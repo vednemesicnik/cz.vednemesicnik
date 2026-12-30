@@ -1,35 +1,37 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { describe, it } from 'remix/test'
 
 import type { SignerStanding } from '../domain/scheduled-act.ts'
 import {
   AUGUST,
+  AUTHOR,
   customer,
   EDITOR,
   emptyState,
-  ISSUED_BY,
   plan,
   REFERENCE,
 } from './test-data.server.ts'
-import { openTestStore } from './test-repository.server.ts'
+import {
+  addTestAdministrator,
+  openTestStore,
+  TEST_ADMINISTRATOR,
+} from './test-repository.server.ts'
 
 /* What a tick does under the person who signs for the association, by where they stand. */
 
-const ADMINISTRATOR = 'marek@vednemesicnik.test'
 const AT = Temporal.Instant.from('2026-08-01T02:00:00Z')
 
 /** A rule due on `AUGUST`, and Hana, with a stored signature, appointed to sign. */
 async function signed() {
   let store = await openTestStore(emptyState())
   let { database, repository, signatures } = store
-  await createAdministratorStore(database).seedFirst(ADMINISTRATOR, AT)
-  let owner = await repository.createCustomer(customer(), ISSUED_BY)
-  let rule = await repository.createRecurrencePlan(owner.id, plan())
+  await addTestAdministrator(database, AT)
+  let owner = await repository.createCustomer(customer(), AUTHOR)
+  let rule = await repository.createRecurrencePlan(owner.id, plan(), AUTHOR)
   let hana = await repository.recordSignIn('hana@vednemesicnik.test', 'Hana Vzorová', AT)
   let key = await signatures.store(new Uint8Array([1, 2, 3]))
   await repository.savePersonSignature(hana.id, { fileName: 'podpis.png', key })
-  await repository.appointSigner(ADMINISTRATOR, hana.id)
+  await repository.appointSigner(TEST_ADMINISTRATOR, hana.id)
 
   let tick = (standing: SignerStanding, at = AT) =>
     repository.runDueRecurrences(AUGUST, { at, signer: { personId: hana.id, standing } })
@@ -44,7 +46,7 @@ describe('a tick under the signer', () => {
     assert.equal(await repository.findDueSigner(REFERENCE), null)
     assert.equal((await repository.findDueSigner(AUGUST))?.id, hana.id)
 
-    await repository.updateRecurrencePlan(rule.id, plan({ outcome: 'draft' }))
+    await repository.updateRecurrencePlan(rule.id, plan({ outcome: 'draft' }), AUTHOR)
     assert.equal(await repository.findDueSigner(AUGUST), null)
   })
 
@@ -85,7 +87,7 @@ describe('a tick under the signer', () => {
   it('issues nothing when somebody else was appointed while the check ran', async () => {
     let { repository, tick } = await signed()
     let jana = await repository.recordSignIn('jana@vednemesicnik.test', 'Jana Ukázková', AT)
-    await repository.appointSigner(ADMINISTRATOR, jana.id)
+    await repository.appointSigner(TEST_ADMINISTRATOR, jana.id)
 
     assert.deepEqual(await tick('member'), [])
     assert.deepEqual(await repository.runDueRecurrences(AUGUST), [])
@@ -94,19 +96,19 @@ describe('a tick under the signer', () => {
   it('starts the wait again for a new signer and for a rule somebody paused', async () => {
     let { hana, repository, rule, tick, waitingSince } = await signed()
     await tick('unverified')
-    await repository.appointSigner(ADMINISTRATOR, null)
+    await repository.appointSigner(TEST_ADMINISTRATOR, null)
     assert.equal(await waitingSince(), null)
 
-    await repository.appointSigner(ADMINISTRATOR, hana.id)
+    await repository.appointSigner(TEST_ADMINISTRATOR, hana.id)
     await tick('unverified')
-    await repository.pauseRecurrence(rule.id, ISSUED_BY)
+    await repository.pauseRecurrence(rule.id, AUTHOR)
     await tick('unverified', AT.add({ hours: 1 }))
     assert.equal(await waitingSince(), null)
   })
 
   it('issues without a name once nobody is appointed', async () => {
     let { repository } = await signed()
-    await repository.appointSigner(ADMINISTRATOR, null)
+    await repository.appointSigner(TEST_ADMINISTRATOR, null)
 
     let [invoice] = await repository.runDueRecurrences(AUGUST)
 
@@ -118,7 +120,7 @@ describe('a tick under the signer', () => {
     let { hana, key, repository, rule, signatures, tick } = await signed()
     let [before] = await tick('member')
 
-    assert.equal(await repository.removeSignature(ADMINISTRATOR, hana.id), true)
+    assert.equal(await repository.removeSignature(TEST_ADMINISTRATOR, hana.id), true)
     await signatures.sweepSignatures(Temporal.Now.instant().add({ hours: 1 }))
 
     assert.equal((await repository.getInvoice(before!.id))?.issuer.signature?.key, key)

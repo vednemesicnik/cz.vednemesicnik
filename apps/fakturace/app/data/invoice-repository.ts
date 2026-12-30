@@ -15,9 +15,9 @@ import type { SettingsStore } from './settings.server.ts'
  * (`invoice-transitions.ts`). One setter would push all of that into the callers. An act returns
  * the record it wrote, so a caller never reads it again.
  *
- * `by` is the display name of the signed-in editor, for the history. The two methods that issue a
- * document take an `Actor`: they need the person as well as the name, because the signature that
- * goes on the document is read from them.
+ * `by` is whom the record keeps, mostly the signed-in editor (`authorOf`). The methods that write or
+ * issue a document take an `Actor`: the document carries the name of that day, and the signature that
+ * goes on it is read from the person.
  */
 export type InvoiceRepository = CustomerStore &
   DeliveryStore &
