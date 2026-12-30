@@ -58,7 +58,7 @@ export const Playground: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
@@ -127,7 +127,7 @@ export const WithFormErrors: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
@@ -161,7 +161,7 @@ export const RegistrationForm: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
@@ -207,7 +207,7 @@ export const FormWithMultipleActions: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
