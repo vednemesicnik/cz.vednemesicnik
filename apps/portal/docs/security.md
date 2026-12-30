@@ -15,6 +15,7 @@ member writes becomes markup: a link's label and description are text, rendered 
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
 | The links                                                                                         | a link to a Drive folder or a tool tells where the association keeps things          | `links`                                                        |
 | Sessions, administrators, the sections' groups                                                    | decide who reads and changes every section, and who keeps the links                  | `sessions`, `administrators`, `sections`                       |
+| The changes of Settings                                                                           | who could see a section and who could keep the links when, and who let them          | `settings_changes`                                             |
 | The sources' last answers                                                                         | how many things wait for one person in another app: little, but about a named person | `source_answers`                                               |
 | `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `SOURCE_SECRET_<SOURCE>` | forge a session, ask about group membership, ask a source what waits for any address | `.env` locally, `fly secrets` as `PORTAL_<name>` in production |
 
@@ -106,6 +107,13 @@ an answer other than Google's four that only ask for a choice writes a log line.
 - **A move needs the right at both ends.** Moving a link to another section is allowed only to a
   person who may change it where it is and where it goes, so nobody pushes one into a section
   they cannot read.
+- **Every change of Settings is recorded** in `settings_changes`: a section added, renamed, given another
+  group or removed, the mark `keeps_content` moved to another section, the sections put in another order,
+  an administrator added or removed, with the old and the new value, who and when, in the transaction of
+  the change itself. A refused change and a save that changes nothing leave no row. An administrator reads
+  it at `/settings/changes`, anybody else gets 404, and nothing in the app deletes it, so it outlives the
+  section. The first administrator from `INITIAL_ADMIN_EMAIL`, whom nobody adds by hand, is not in it. A
+  change of a link is not either: the link says who changed it last.
 - **A save never silently overwrites another's** (product decision 12): a link's edit and
   removal carry its `version`, and the update is one statement with `WHERE version = ?`; its move
   carries the order the person saw, as a section's move in Settings carries the sections' order. A
@@ -184,12 +192,13 @@ takes no uploads.
 
 ## Personal data
 
-| Data                      | Whose                             | Why it is kept                                         | Kept until                                                                                        |
-| ------------------------- | --------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Address and Google name   | people on the domain              | who changed a link, who administers and who added them | while a link, the list of administrators (who each is and who added them) or a session names them |
-| The sources' last answers | anybody a source has answered for | an unavailable source keeps its card (decision 14)     | 30 days after it arrived, or until the source answers an empty list                               |
-| Sessions                  | anyone who signed in              | sign-in                                                | deleted after they expire                                                                         |
-| Logs                      | operations                        | errors and changes                                     | 30 days, no session ids, addresses masked                                                         |
+| Data                                                                                                                                   | Whose                             | Why it is kept                                                               | Kept until                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Address and Google name                                                                                                                | people on the domain              | who changed a link, who administers and who added them, who changed Settings | while a link, a change of Settings, the list of administrators (who each is and who added them) or a session names them |
+| Changes of Settings: a section's name and group, which one has the mark, the order, an administrator's address, old and new, who, when | administrators, former ones too   | who could see, keep and administer what when                                 | for good                                                                                                                |
+| The sources' last answers                                                                                                              | anybody a source has answered for | an unavailable source keeps its card (decision 14)                           | 30 days after it arrived, or until the source answers an empty list                                                     |
+| Sessions                                                                                                                               | anyone who signed in              | sign-in                                                                      | deleted after they expire                                                                                               |
+| Logs                                                                                                                                   | operations                        | errors and changes                                                           | 30 days, no session ids, addresses masked                                                                               |
 
 The association is the controller; the people whose data it is are on its domain and
 work with it. No separate privacy page.

@@ -144,6 +144,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   `latest()` for `SettingsChanges` and `SettingsChangesSummary` of `packages/ui`. The app's migration
   creates the table, whose shape is in the module, and the app's sweep of `people` keeps everybody it
   names. The fields, what they are called and their sections stay in each app.
+  **`item-name-after.ts`** — `itemNameAfter()`, what an item of a list was called after a given save, for
+  the rows that name it beside another of its values (Portál's sections, Úkoly's boards).
 
 ## Public forms, limits and uploads
 
@@ -309,7 +311,7 @@ mechanism of your own; paths are relative to the package. The rules are in
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly, Fakturace). With a `changeField` it records who was added and removed among the
-    changes of Settings (Úkoly, Fakturace);
+    changes of Settings (Portál, Úkoly, Fakturace);
   - `people.server.ts` — `createPeopleStore()`, everybody who signed in, one row of the app's `people`
     for each address (its shape is in the module), and `sweepPeople()`, the nightly deletion of whoever
     no row, session or administrator names, which reads from the schema what refers to a person
