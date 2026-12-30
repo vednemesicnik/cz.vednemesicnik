@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { today } from './domain/dates.ts'
 import { startTestPages, type TestPages } from './test-page.server.ts'
+import { namedAuthor } from './domain/person.ts'
 import { routes } from './routes.ts'
 
 /**
@@ -76,16 +77,15 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
-    await page.goto(routes.customers.new.href())
+    let [{ id } = { id: '' }] = await app.repository.listCustomers()
+    await app.repository.setCustomerArchived(id, true, namedAuthor('Marek Vzorový'))
+
+    await page.goto(routes.customers.detail.href({ id }))
     await markDocument(page)
+    await page.getByRole('button', { name: 'Vrátit z archivu' }).click()
+    await page.getByRole('link', { name: 'Nová faktura' }).first().waitFor()
 
-    await page.locator('[name="name"]').fill('Družstvo Příklad')
-    await page.locator('[name="email"]').fill('ucetni@external.test')
-    await page.getByRole('button', { name: 'Založit odběratele' }).click()
-
-    await page.getByRole('heading', { name: 'Družstvo Příklad' }).waitFor()
-
-    assert.equal(statuses.of('POST', routes.customers.create.href()), 303)
+    assert.equal(statuses.of('POST', routes.customers.restore.href({ id })), 303)
     assert.equal(await documentMarker(page), MARKER)
   })
 
@@ -94,7 +94,6 @@ describe('the app in a browser', () => {
     let statuses = watchStatuses(page)
 
     await page.goto(routes.customers.new.href())
-    await markDocument(page)
 
     /*
      * Everything the browser itself checks is filled in, and only what the *server* checks
@@ -104,19 +103,19 @@ describe('the app in a browser', () => {
     await page.locator('[name="name"]').fill('Družstvo Příklad')
     await page.locator('[name="email"]').fill('ucetni@external.test')
     await page.locator('[name="identificationNumber"]').fill('123')
-    await page.getByRole('button', { name: 'Založit odběratele' }).click()
+    await page.getByRole('button', { name: 'Přidat odběratele' }).click()
 
     let invalid = page.locator('[aria-invalid="true"]')
     await invalid.waitFor()
 
     // Through `aria-describedby`, because that is the association a screen reader follows —
     // finding the sentence any other way would not prove the field is the one it belongs to.
-    let errorId = await invalid.getAttribute('aria-describedby')
-    assert.ok(errorId !== null, 'the invalid field points at its error')
+    let describedBy = await invalid.getAttribute('aria-describedby')
+    let errorId = describedBy?.split(' ')[0]
+    assert.ok(errorId !== undefined, 'the invalid field points at its error')
     assert.match(await page.locator(`#${errorId}`).innerText(), /IČO/)
 
     assert.equal(statuses.of('POST', routes.customers.create.href()), 400)
-    assert.equal(await documentMarker(page), MARKER)
   })
 
   it('renders a rule nobody guarded as a page, at 422', async (testContext) => {

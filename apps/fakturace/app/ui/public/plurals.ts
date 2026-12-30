@@ -62,6 +62,20 @@ export function reminders(count: number): string {
   return `${count} upomínek`
 }
 
+/** "odešla 1 upomínka", "odešly 2 upomínky", "odešlo 5 upomínek". */
+export function remindersSent(count: number): string {
+  if (count === 1) return `odešla ${reminders(count)}`
+  if (count >= 2 && count <= 4) return `odešly ${reminders(count)}`
+  return `odešlo ${reminders(count)}`
+}
+
+/** "se našel 1 odběratel", "se našli 3 odběratelé", "se našlo 5 odběratelů". */
+export function customersFound(count: number): string {
+  if (count === 1) return `se našel ${customers(count)}`
+  if (count >= 2 && count <= 4) return `se našli ${customers(count)}`
+  return `se našlo ${customers(count)}`
+}
+
 /** How many units an item of an invoice may be counted in, and what they are for. */
 export function unitsOnOffer(count: number): string {
   if (count === 1) return '1 měrná jednotka. Při psaní položek faktury ji můžete vybrat.'
@@ -95,4 +109,16 @@ export function invoicesSkipped(count: number): string {
   if (count === 1) return '1 přeskočena'
   if (count >= 2 && count <= 4) return `${count} přeskočeny`
   return `${count} přeskočeno`
+}
+
+/** "1 odběratel", "3 odběratelé", "0 odběratelů". */
+export function customers(count: number): string {
+  if (count === 1) return '1 odběratel'
+  if (count >= 2 && count <= 4) return `${count} odběratelé`
+  return `${count} odběratelů`
+}
+
+/** "u 1 odběratele", "u 7 odběratelů". */
+export function atCustomers(count: number): string {
+  return `u ${count} ${count === 1 ? 'odběratele' : 'odběratelů'}`
 }

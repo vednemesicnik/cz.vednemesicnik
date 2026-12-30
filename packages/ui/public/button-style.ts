@@ -280,6 +280,15 @@ export const buttonStyle = css({
       '&::after': { content: '""', inset: '-9px', position: 'absolute' },
     },
   },
+  /* The buttons of a `PhoneRow` (`.vdm-phonerow__actions .vdm-btn`), after the small `⋯` they widen:
+     36 px high with a 44 px tap area and more, which lies over the title's stretched link. */
+  '[data-phone-row-actions] &': {
+    boxSizing: 'border-box',
+    minHeight: '36px',
+    position: 'relative',
+    '&::after': { content: '""', inset: '-6px', position: 'absolute' },
+  },
+  '[data-phone-row-actions] [data-action-menu] > &[data-size="sm"]': { width: '36px' },
   /* The page scrolls to the button with focus in it, and the neighbours of its moved row stay in sight. */
   '[data-order-row-moves] &': { scrollMarginBlock: '120px' },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever

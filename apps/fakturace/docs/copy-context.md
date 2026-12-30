@@ -149,6 +149,9 @@ Aplikace mluví **neosobně a bez omluv**. Nemá já a nemá osobnost.
 
 Z toho plyne zbytek:
 
+- **Jasná, dobře čitelná a srozumitelná na první přečtení, a zbytečně ne dlouhá.** Tak má znít každá
+  věta. Má svoje sloveso a nic v ní není k domyšlení: zkratka, kterou si čtenář musí doplnit, šetří
+  místo na jeho úkor.
 - **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, požadavek, server, validace, pole.
   Člověk vyplňuje _e‑mail_, ne _pole e‑mail_. Výjimka: _původní tabulka faktur_ je dokument, ve
   kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí. Stejně
@@ -162,8 +165,8 @@ Z toho plyne zbytek:
 
 ## Formáty a typografie
 
-- Měna je koruna, píše se `Kč` za částkou s mezerou: `19 800 Kč`. Haléře patří na doklad a do
-  součtu, ke kterému se člověk chystá zavázat — nikdy do seznamu a do nadpisu.
+- Měna je koruna, píše se `Kč` za částkou s mezerou a **vždycky s haléři**: `19 800,00 Kč`, i v seznamu
+  a v nadpisu, aby šla částka porovnat s výpisem z banky.
 - Datum se **zobrazuje** jako `15. 8. 2026`, ale do formuláře se **zadává** jako `dd.mm.rrrr`,
   a přesně tak to říká chybová hláška. Když věta o datu radí, co napsat, drží se druhého tvaru.
 - Pomlčka ve větě je **em dash** `—` s mezerami, ne spojovník.

@@ -161,7 +161,10 @@ export const routes = route({
      */
     details: get('/customers/:id/details'),
     edit: get('/customers/:id/edit'),
+    /* The question before the archive; coming back out of it asks nothing. */
+    askArchive: get('/customers/:id/archive'),
     archive: post('/customers/:id/archive'),
+    restore: post('/customers/:id/restore'),
     /*
      * Only ever reaches a customer nobody billed — `isDeletable`. The `GET` is the question,
      * standing at the act's own address like the invoice acts above; three of its four answers
@@ -175,37 +178,39 @@ export const routes = route({
      * file is a typed URL contract and a query string is not part of one — the tab strip
      * is the affordance, the path is the address.
      */
-    recurrence: get('/customers/:id/recurrence'),
+    recurrence: {
+      index: get('/customers/:id/recurrence'),
 
-    /*
-     * "new" before ":planId", and it wins on specificity the same way /invoices/issued/new
-     * does — a rule being written has no id to be addressed by, because ids are minted at
-     * save and the design's `1h` is explicit that nothing exists until then.
-     *
-     * Four addresses rather than one, because starting a rule is a question before it is a
-     * form: `new` asks it (`1f`), `new/pick` is the picker over the top of it (`1g`),
-     * and the two answers land on `new/from-invoice/:invoiceId` (`1h`) or `new/manual` for
-     * the rule whose first invoice does not exist yet.
-     */
-    recurrenceNew: get('/customers/:id/recurrence/new'),
-    recurrencePick: get('/customers/:id/recurrence/new/pick'),
-    recurrenceBlank: get('/customers/:id/recurrence/new/manual'),
-    recurrenceFromInvoice: get('/customers/:id/recurrence/new/from-invoice/:invoiceId'),
-    recurrenceCreate: post('/customers/:id/recurrence/new'),
+      /*
+       * "new" before ":planId", and it wins on specificity the same way /invoices/issued/new
+       * does — a rule being written has no id to be addressed by, because ids are minted at
+       * save and the design's `1h` is explicit that nothing exists until then.
+       *
+       * Four addresses rather than one, because starting a rule is a question before it is a
+       * form: `new` asks it (`1f`), `new/pick` is the picker over the top of it (`1g`),
+       * and the two answers land on `new/from-invoice/:invoiceId` (`1h`) or `new/manual` for
+       * the rule whose first invoice does not exist yet.
+       */
+      new: get('/customers/:id/recurrence/new'),
+      pick: get('/customers/:id/recurrence/new/pick'),
+      blank: get('/customers/:id/recurrence/new/manual'),
+      fromInvoice: get('/customers/:id/recurrence/new/from-invoice/:invoiceId'),
+      create: post('/customers/:id/recurrence/new'),
 
-    /*
-     * One address for a rule, and the design draws it as the editor — `1i` carries the same
-     * URL as the panel it sits in. There is no separate read-only view of a running rule,
-     * because every number it would show has a control above it that decides that number.
-     * A rule that is over is the exception, and `1k` is the screen for it: *"neaktivní
-     * pravidlo je historie, ne formulář"*.
-     */
-    recurrenceRule: get('/customers/:id/recurrence/:planId'),
-    recurrenceUpdate: post('/customers/:id/recurrence/:planId'),
-    recurrencePause: post('/customers/:id/recurrence/:planId/pause'),
-    recurrenceResume: post('/customers/:id/recurrence/:planId/resume'),
-    recurrenceEnd: post('/customers/:id/recurrence/:planId/end'),
-    recurrenceDelete: post('/customers/:id/recurrence/:planId/delete'),
+      /*
+       * One address for a rule, and the design draws it as the editor — `1i` carries the same
+       * URL as the panel it sits in. There is no separate read-only view of a running rule,
+       * because every number it would show has a control above it that decides that number.
+       * A rule that is over is the exception, and `1k` is the screen for it: *"neaktivní
+       * pravidlo je historie, ne formulář"*.
+       */
+      rule: get('/customers/:id/recurrence/:planId'),
+      update: post('/customers/:id/recurrence/:planId'),
+      pause: post('/customers/:id/recurrence/:planId/pause'),
+      resume: post('/customers/:id/recurrence/:planId/resume'),
+      end: post('/customers/:id/recurrence/:planId/end'),
+      delete: post('/customers/:id/recurrence/:planId/delete'),
+    },
   },
 
   /*

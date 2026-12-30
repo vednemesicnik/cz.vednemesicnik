@@ -35,7 +35,8 @@ form's own island, whose `navigate` listener runs in the capture phase, before t
 (`app/actions/invoices/public/pending-changes-island.tsx`).
 
 **A question about an invoice or a customer has an address of its own**: `GET` draws it and `POST` on
-the same address answers it. The address carries `from`, the page the question was asked over, and the
+the same address answers it. About a customer it stands in a dialog over _Údaje_. About an invoice it
+is still a page of its own, whose address carries `from`, the page the question was asked over, and the
 answer leads back there; `app/ui/question-return.ts` takes only an address under
 `/invoices/issued` or `/customers/`. A refused form is
 drawn again at its own address with the 422
@@ -295,8 +296,8 @@ sheet in an `iframe`.
 ## What is still its own
 
 The frame of every page is drawn from `packages/ui`: the panel, the top bar, the messages, the sign-in
-and the error pages. So are Nastavení with every page under it, _Váš podpis_ and the pages that refuse
-invoices. **A screen not redrawn yet stands in
+and the error pages. So are Nastavení with every page under it, _Váš podpis_, the pages that refuse
+invoices, and the customers without their _Opakování_. **A screen not redrawn yet stands in
 `app/ui/old-look/`**, whose `[data-old-look]` alone carries the app's own tokens (`app/ui/tokens.ts`),
 since their names are the shared ones with other values.
 

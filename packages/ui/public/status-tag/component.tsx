@@ -59,6 +59,12 @@ const statusTagStyle = css({
     gap: '8px',
     minWidth: 0,
   },
+  '[data-phone-row-about] > &': {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: '2px 8px',
+  },
   '@container (width >= 438px)': {
     '[data-queue-item-head] > &': { flex: '0 1 auto', maxWidth: 'calc(100% - 296px)' },
     '[data-queue-item-head] > &:not([data-inline])': { alignItems: 'flex-end', textAlign: 'end' },

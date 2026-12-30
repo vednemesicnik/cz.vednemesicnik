@@ -81,6 +81,7 @@ import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
 import type { Registry as BusinessRegistry } from '../../registry/registry.server.ts'
 import { routes } from '../../routes.ts'
+import { includesLoosely } from '../loose-search.ts'
 import { flashFailedDownload } from '../../middleware/failed-download.server.ts'
 import type { Refusal } from '../../ui/invoice-questions.tsx'
 import { paymentQuestion, questionAddresses, questionFor } from '../../ui/invoice-questions.tsx'
@@ -151,24 +152,7 @@ function readFilter(value: string | null): InvoiceListFilter {
   return value === 'drafts' || value === 'issued' || value === 'unpaid' ? value : 'all'
 }
 
-/**
- * Search covers the two things a person has in hand when they come looking: the
- * number on a document, and who it went to. Case- and accent-insensitive, so
- * "prikladov" finds "Příkladov" — `Intl.Collator` with `sensitivity: 'base'` is the
- * only thing in the platform that folds diacritics for a *substring* search
- * without hand-rolling a transliteration table.
- */
-const SEARCH_COLLATOR = new Intl.Collator('cs', { sensitivity: 'base', usage: 'search' })
-
-function includesLoosely(haystack: string, needle: string): boolean {
-  let length = needle.length
-  for (let start = 0; start + length <= haystack.length; start += 1) {
-    if (SEARCH_COLLATOR.compare(haystack.slice(start, start + length), needle) === 0) return true
-  }
-
-  return false
-}
-
+/** Search covers what a person has in hand: a document's number, and whom it went to. */
 function matchesQuery(invoice: Invoice, query: string): boolean {
   if (query === '') return true
 

@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798569792-4510`** on 29 December 2026.
+**Copied from version `1798636319-b936`** on 30 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -87,7 +87,10 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/record-row-style.ts`, which `public/record-row/` and, for `--unlinked`, `public/unlinked-record-row/` draw
   with, `__title` with its hover and its ink under `--unlinked`, `__meta`, `__late`, `__note` and `__tag`, made a flex box, into
   `public/record-row-title/`, `public/record-row-meta/`, `public/record-row-late/`, `public/record-row-note/`
-  and `public/record-row-tag/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
+  and `public/record-row-tag/`; `.vdm-phonelist` into `public/phone-list/`, `.vdm-phonerow` into `public/phone-row/`,
+  `__head`, `__title`, `__value`, `__foot`, `__about`, `__fact`, `__late` and `__actions` into the `public/phone-row-*/` part of the
+  same name, `--muted` into the head's and the value's, the rule on `.vdm-status` into `public/status-tag/` and those on
+  `.vdm-btn` into `public/button-style.ts`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
   `public/avatar/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into

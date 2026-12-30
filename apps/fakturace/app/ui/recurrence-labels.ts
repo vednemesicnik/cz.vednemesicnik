@@ -195,6 +195,14 @@ export function firingPlans(
   )
 }
 
+/** The plans that would write something once somebody switches them on: neither ended nor run out. */
+export function resumablePlans(
+  plans: readonly RecurrencePlan[],
+  today: Temporal.PlainDate,
+): RecurrencePlan[] {
+  return plans.filter((plan) => plan.ended === null && nextIssueOn(plan, today) !== null)
+}
+
 /** The soonest day any of these plans will fire, ignoring the ones that will not. */
 export function soonestIssue(
   plans: readonly RecurrencePlan[],

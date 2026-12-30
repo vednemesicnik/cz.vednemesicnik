@@ -29,7 +29,8 @@ import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-me
 import createAuthController from './actions/auth/controller.tsx'
 import createGoogleController from './actions/auth/google/controller.tsx'
 import controller from './actions/controller.tsx'
-import customersController from './actions/customers/controller.tsx'
+import customersController from './actions/customers/controller.ts'
+import recurrenceController from './actions/customers/recurrence/controller.tsx'
 import invoicesController from './actions/invoices/controller.tsx'
 import registryController from './actions/registry/controller.ts'
 import createAccessController from './actions/settings/access/controller.ts'
@@ -245,6 +246,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   )
   router.map(routes.invoices, invoicesController)
   router.map(routes.customers, customersController)
+  router.map(routes.customers.recurrence, recurrenceController)
   router.map(routes.registry, registryController)
   let settingsChanges = createSettingsChangeStore(database)
   let renderSettings = createRenderSettings({
