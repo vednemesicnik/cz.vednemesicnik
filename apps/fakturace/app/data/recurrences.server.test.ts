@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { nextIssueOn } from '../domain/recurrence.ts'
-import { namedAuthor } from '../domain/person.ts'
+import { authorOf, namedAuthor } from '../domain/person.ts'
 import { createSeedState } from './fixtures.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
 import {
@@ -397,6 +397,21 @@ describe('recurrence', () => {
       await repository.resumeRecurrence(created.id, AUTHOR)
 
       assert.equal((await repository.runDueRecurrences(AUGUST)).length, 1)
+    })
+
+    /* The pause goes with whoever made it, so this is the only trace of who ended it. */
+    it('says whoever resumed it changed it last', async () => {
+      let { plan: created, repository } = await planned()
+      let hana = await repository.recordSignIn(
+        'hana@vednemesicnik.test',
+        'Hana Vzorová',
+        Temporal.Now.instant(),
+      )
+      await repository.pauseRecurrence(created.id, AUTHOR)
+
+      let resumed = await repository.resumeRecurrence(created.id, authorOf(hana))
+
+      assert.deepEqual(resumed.updated?.by, authorOf(hana))
     })
   })
 

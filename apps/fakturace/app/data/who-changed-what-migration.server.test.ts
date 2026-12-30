@@ -14,7 +14,7 @@ import {
 import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 import { createSeedState } from './fixtures.server.ts'
 import type { InvoiceRepository } from './invoice-repository.ts'
-import { AUTHOR, customer, plan } from './test-data.server.ts'
+import { AUTHOR, customer, emptyState, issued, plan, rendered } from './test-data.server.ts'
 import { openTestStore, TEST_PERSON_ID, TEST_PERSON_NAME } from './test-repository.server.ts'
 
 /*
@@ -107,5 +107,29 @@ describe('the people behind the records', () => {
 
     await database.migrate(migrations, { direction: 'down', step: steps })
     assert.deepEqual(await contentsOf(database), old)
+  })
+
+  it('are refused beside a name, and so is nobody at all', async () => {
+    let { database, repository } = await openTestStore(emptyState())
+    let { id: customerId } = await repository.createCustomer(customer(), AUTHOR)
+    let { id: planId } = await repository.createRecurrencePlan(customerId, plan(), AUTHOR)
+    await repository.pauseRecurrence(planId, AUTHOR)
+    let { invoice } = await issued(repository)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
+
+    for (let [table, name, person] of [
+      ['invoice_events', 'by', 'person_id'],
+      ['document_versions', 'created_by', 'created_by_person_id'],
+      ['customers', 'created_by', 'created_by_person_id'],
+      ['recurrence_plans', 'paused_by', 'paused_by_person_id'],
+    ]) {
+      for (let change of [`${name} = 'Eva Malá'`, `${person} = NULL`]) {
+        await assert.rejects(
+          database.exec(rawSql(`UPDATE ${table} SET ${change}`)),
+          (error: Error) => /CHECK constraint failed/.test(String(error.cause)),
+          `${table} took ${change}`,
+        )
+      }
+    }
   })
 })

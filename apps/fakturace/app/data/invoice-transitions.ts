@@ -261,8 +261,6 @@ export function buildDuplicate(
     payments: [],
     recurrenceId: null,
     reminders: 0,
-    // A cancelled invoice's replacement says so on the document; a duplicate of
-    // anything else is just new work.
     returnedForCorrection: null,
     undelivered: null,
     sentOn: null,
