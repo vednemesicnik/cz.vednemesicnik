@@ -45,7 +45,6 @@ import { primaryButton, secondaryButton } from '../../ui/public/button.ts'
 import { inputStyle } from '../../ui/public/input-style.ts'
 import { errors as errorCount } from '../../ui/public/plurals.ts'
 import { SplitAction } from '../../ui/public/split-action-island.tsx'
-import { WaitingLine } from '../../ui/waiting-line/component.tsx'
 import { AutosaveIsland } from './public/autosave-island.tsx'
 import { BillingPartyIsland } from './public/billing-party-island.tsx'
 import { DueDateIsland } from './public/due-date-island.tsx'
@@ -99,7 +98,8 @@ const columnsStyle = css({
   },
 })
 
-const billingBlockStyle = css({ marginTop: '-3px', minWidth: 0 })
+/* `relative`, because the wait line of a lookup runs along this block's top edge. */
+const billingBlockStyle = css({ minWidth: 0, position: 'relative' })
 
 const errorSummaryStyle = css({
   background: 'var(--color-danger-fill)',
@@ -268,7 +268,7 @@ export type InvoiceFormPageProps = {
   customers: Customer[]
   /** Orders this customer has already been billed under — their rules and recent invoices. */
   orderNumbers: string[]
-  editor?: LayoutEditor
+  editor: LayoutEditor
   errors: InvoiceFormErrors
   /** Set when editing; absent for a new invoice. */
   invoice?: Invoice
@@ -278,7 +278,6 @@ export type InvoiceFormPageProps = {
    * je"* — and empty for anything that is not an open koncept.
    */
   missing: readonly InvoiceFormProblem[]
-  orgName: string
   /** What the register said, when this page answers a *Načíst z ARES* round trip (`9c/5`). */
   registry?: RegistryNote
   /**
@@ -316,7 +315,6 @@ export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
       invoice,
       missing,
       orderNumbers,
-      orgName,
       phase,
       blockers,
       registry,
@@ -480,7 +478,6 @@ export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
         ]}
         editor={editor}
         heading={heading}
-        orgName={orgName}
         section="invoices"
         title={heading}
       >
@@ -522,13 +519,7 @@ export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
           */}
           <input name="rounding" type="hidden" value={values.rounding} />
           <div mix={columnsStyle}>
-            {/*
-              The line belongs to the whole block, because a register answer rewrites the whole
-              block (`9c/5`). It keeps three pixels while idle, so the margin gives them back and
-              the legend stays level with the one across the page.
-            */}
             <div mix={billingBlockStyle}>
-              <WaitingLine frame="billing-party" />
               <Fieldset legend="Odběratel">
                 <div mix={stackStyle}>
                   {/*

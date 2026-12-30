@@ -1,11 +1,5 @@
 import type { PreferenceOption } from './preference-island.tsx'
 
-/*
- * Beside the island rather than inside it: `remix/component-hmr` compares every non-component export
- * by identity across a swap, so a function standing next to the component is what stops that
- * component being swapped in place.
- */
-
 /**
  * What to say when a choice did not stick.
  *
@@ -18,7 +12,7 @@ import type { PreferenceOption } from './preference-island.tsx'
  * awkwardly. The sentence is a pointer, not prose: the same word has to be findable two
  * centimetres above it. And the preference is named even though its label is right there,
  * because `role="alert"` is read without its surroundings. `subject` is that name in the
- * accusative the sentence needs — *Vzhled*, *QR platbu* — because Czech will not let the
+ * accusative the sentence needs — *QR platbu* — because Czech will not let the
  * label above the switch be reused as it stands.
  *
  * A switch whose label is the start of a sentence has no noun to lend, and the substitute

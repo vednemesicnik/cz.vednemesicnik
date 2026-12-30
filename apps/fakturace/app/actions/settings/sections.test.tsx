@@ -11,13 +11,13 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { noSettingsErrors, toSettingsFormValues } from '../../domain/public/settings-form.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { InvoicingPage } from './invoicing.tsx'
 import { OrganizationPage } from './organization.tsx'
 import { SettingsPage, type SettingsPageProps } from './settings-page.tsx'
-import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
+import { renderPages } from '../../test-middleware.server.ts'
+import { mainOf } from '../../test-html.ts'
 import type { RemixNode } from 'remix/component'
 
 /**
@@ -35,7 +35,6 @@ const EDITOR = {
   isAdministrator: true,
   standing: 'member' as const,
 }
-const ORG = 'Vedneměsíčník, z. s.'
 
 async function pageHtml(node: RemixNode): Promise<string> {
   let router = createRouter({
@@ -44,7 +43,6 @@ async function pageHtml(node: RemixNode): Promise<string> {
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
-      loadTheme(testThemeCookie),
       csrf(),
     ],
   })
@@ -79,7 +77,6 @@ async function settingsHtml(
       groups={[]}
       groupsCheckLoad={null}
       latestChange={null}
-      orgName={ORG}
       signatures={{ checkLoad: null, issuingPlans: 0, signed: [], signer: null, ...signatures }}
       signpost={{
         dueDays: settings.invoice.dueDays,
@@ -96,12 +93,10 @@ async function sectionHtml(): Promise<Record<string, string>> {
   let errors = noSettingsErrors()
 
   let [organization, invoicing, email, codeLists] = await Promise.all([
-    pageHtml(<OrganizationPage editor={EDITOR} errors={errors} orgName={ORG} values={values} />),
-    pageHtml(<InvoicingPage editor={EDITOR} errors={errors} orgName={ORG} values={values} />),
-    pageHtml(<EmailPage editor={EDITOR} orgName={ORG} values={values} />),
-    pageHtml(
-      <CodeListsPage editor={EDITOR} errors={{}} orgName={ORG} values={{ units: 'ks\nhod' }} />,
-    ),
+    pageHtml(<OrganizationPage editor={EDITOR} errors={errors} values={values} />),
+    pageHtml(<InvoicingPage editor={EDITOR} errors={errors} values={values} />),
+    pageHtml(<EmailPage editor={EDITOR} values={values} />),
+    pageHtml(<CodeListsPage editor={EDITOR} errors={{}} values={{ units: 'ks\nhod' }} />),
   ])
 
   return { codeLists, email, invoicing, organization }
@@ -117,12 +112,8 @@ describe('the rozcestník', () => {
     let html = await settingsHtml()
 
     assert.match(html, /<h1[^>]*>Nastavení<\/h1>/)
-    /*
-     * Counted rather than matched, because the panel's own item points here too and would
-     * answer for a crumb that is not drawn. One link to `/settings` is the panel; a second
-     * is a trail this screen must not have back to itself.
-     */
-    assert.equal([...html.matchAll(/href="\/settings"/g)].length, 1)
+    /* The panel's own item points here too, outside the page. */
+    assert.doesNotMatch(mainOf(html), /href="\/settings"/)
   })
 
   it('opens all four sections', async () => {
@@ -166,9 +157,7 @@ describe('a settings section', () => {
       ['email', 'E‑maily'],
       ['codeLists', 'Číselníky'],
     ] as const) {
-      /* Two links to `/settings`: the panel's item, and the crumb this screen opens with.
-         The panel's alone would satisfy a match, which is why this counts. */
-      assert.equal([...sections[name]!.matchAll(/href="\/settings"/g)].length, 2, name)
+      assert.equal([...mainOf(sections[name]!).matchAll(/href="\/settings"/g)].length, 1, name)
       assert.match(sections[name]!, new RegExp(`>${label}<`), name)
     }
   })
@@ -217,7 +206,7 @@ describe('QR platba on Fakturace', () => {
     assert.match(html.slice(closing), /QR platba na faktuře/)
   })
 
-  /* It applies on the click, through the same route the theme uses and under its own key. */
+  /* It applies on the click, under a key of its own. */
   it('posts itself as a preference', async () => {
     let html = (await sectionHtml()).invoicing!
 

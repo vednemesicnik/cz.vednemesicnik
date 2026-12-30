@@ -72,14 +72,13 @@ function Textarea(handle: Handle<{ hint?: string; label: string; name: string; v
 }
 
 export type EmailPageProps = {
-  editor?: LayoutEditor
-  orgName: string
+  editor: LayoutEditor
   values: SettingsFormValues
 }
 
 export function EmailPage(handle: Handle<EmailPageProps>) {
   return () => {
-    let { editor, orgName, values } = handle.props
+    let { editor, values } = handle.props
 
     return (
       <Layout
@@ -94,7 +93,6 @@ export function EmailPage(handle: Handle<EmailPageProps>) {
         ]}
         editor={editor}
         heading="E‑maily"
-        orgName={orgName}
         section="settings"
         subtitle="Výchozí texty. Před odesláním jdou u každé faktury upravit."
         title="E‑maily"

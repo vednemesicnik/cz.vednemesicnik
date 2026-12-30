@@ -2,6 +2,7 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { roleLost } from '@vednemesicnik/server-kit/settings-change.server.ts'
 import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import {
@@ -10,7 +11,6 @@ import {
   validateCodeListsForm,
 } from '../../domain/code-lists-form.ts'
 import type { Settings } from '../../domain/invoice.ts'
-import { organisationName } from '../../domain/invoice.ts'
 import {
   applyEmailForm,
   noSettingsErrors,
@@ -25,7 +25,6 @@ import { requireAdministrator } from '../../middleware/administrator.server.ts'
 import type { Editor } from '../../middleware/auth.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.tsx'
 import { storedPreference, unknownPreference } from '../preference-answer.ts'
 import { ChangesPage } from './changes/changes-page.tsx'
 import { CodeListsPage } from './code-lists.tsx'
@@ -54,7 +53,7 @@ async function save(
   let saved = await repository.changeSettings(email, change)
   if (saved === null) return roleLost(context, routes.invoices.index.href())
 
-  flashToast(context, { message: 'Nastavení uloženo' })
+  flashToast(context, { message: 'Nastavení uloženo', tone: 'neutral' })
   return redirect(section, 303)
 }
 
@@ -80,17 +79,9 @@ export default function createSettingsController({
       async changes(context) {
         let repository = context.get(Repository)
         let changes = await settingsChanges.all()
-        let [nameOf, settings] = await Promise.all([
-          repository.getPersonNamesByEmail(),
-          repository.getSettings(),
-        ])
+        let nameOf = await repository.getPersonNamesByEmail()
         return context.render(
-          <ChangesPage
-            changes={changes}
-            editor={context.auth.identity}
-            nameOf={nameOf}
-            orgName={organisationName(settings)}
-          />,
+          <ChangesPage changes={changes} editor={context.auth.identity} nameOf={nameOf} />,
         )
       },
 
@@ -101,7 +92,6 @@ export default function createSettingsController({
           <OrganizationPage
             editor={context.auth.identity}
             errors={noSettingsErrors()}
-            orgName={organisationName(settings)}
             values={toSettingsFormValues(settings)}
           />,
         )
@@ -117,7 +107,6 @@ export default function createSettingsController({
             <OrganizationPage
               editor={context.auth.identity}
               errors={result.errors}
-              orgName={organisationName(current)}
               values={values}
             />,
             { status: 400 },
@@ -134,7 +123,6 @@ export default function createSettingsController({
           <InvoicingPage
             editor={context.auth.identity}
             errors={noSettingsErrors()}
-            orgName={organisationName(settings)}
             values={toSettingsFormValues(settings)}
           />,
         )
@@ -148,12 +136,7 @@ export default function createSettingsController({
         let result = validateInvoicingForm(values)
         if (!result.ok) {
           return context.render(
-            <InvoicingPage
-              editor={context.auth.identity}
-              errors={result.errors}
-              orgName={organisationName(current)}
-              values={values}
-            />,
+            <InvoicingPage editor={context.auth.identity} errors={result.errors} values={values} />,
             { status: 400 },
           )
         }
@@ -165,11 +148,7 @@ export default function createSettingsController({
         let settings = await context.get(Repository).getSettings()
 
         return context.render(
-          <EmailPage
-            editor={context.auth.identity}
-            orgName={organisationName(settings)}
-            values={toSettingsFormValues(settings)}
-          />,
+          <EmailPage editor={context.auth.identity} values={toSettingsFormValues(settings)} />,
         )
       },
 
@@ -186,26 +165,18 @@ export default function createSettingsController({
           <CodeListsPage
             editor={context.auth.identity}
             errors={{}}
-            orgName={organisationName(settings)}
             values={toCodeListsFormValues(settings.units)}
           />,
         )
       },
 
       async saveCodeLists(context) {
-        let repository = context.get(Repository)
-        let current = await repository.getSettings()
         let values = readCodeListsForm(context.formData)
 
         let result = validateCodeListsForm(values)
         if (!result.ok) {
           return context.render(
-            <CodeListsPage
-              editor={context.auth.identity}
-              errors={result.errors}
-              orgName={organisationName(current)}
-              values={values}
-            />,
+            <CodeListsPage editor={context.auth.identity} errors={result.errors} values={values} />,
             { status: 400 },
           )
         }

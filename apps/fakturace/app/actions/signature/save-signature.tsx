@@ -1,12 +1,12 @@
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { readSignatureUpload } from '../../domain/public/settings-form.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
 import { routes } from '../../routes.ts'
-import { flashToast } from '../../ui/toast.tsx'
 import { readSignaturePage } from './read-signature-page.ts'
 import { SignaturePage } from './signature-page.tsx'
 
@@ -35,7 +35,7 @@ export const saveSignature = createAction(routes.signature.save, {
     if (context.formData.get('intent') === 'remove') {
       await repository.savePersonSignature(editor.id, null)
       // The image goes from the page either way; the toast says that it was the button that did it.
-      flashToast(context, { message: 'Podpis odebrán' })
+      flashToast(context, { message: 'Podpis odebrán', tone: 'neutral' })
       return redirect(routes.signature.index.href(), 303)
     }
 
@@ -51,7 +51,7 @@ export const saveSignature = createAction(routes.signature.save, {
       fileName: uploaded.name,
       key: await context.get(Signatures).store(result.bytes),
     })
-    flashToast(context, { message: 'Podpis uložen' })
+    flashToast(context, { message: 'Podpis uložen', tone: 'neutral' })
     return redirect(routes.signature.index.href(), 303)
   },
 })

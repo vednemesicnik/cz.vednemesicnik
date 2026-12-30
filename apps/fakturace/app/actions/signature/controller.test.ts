@@ -166,26 +166,13 @@ describe('a choice that applies on the click', () => {
   it('sends a submitted form back to the page, and answers the island with nothing', async () => {
     let person = await signedIn()
 
-    let submitted = await choose(person, 'theme', 'dark')
+    let submitted = await choose(person, 'issuer-label', 'Vystavila')
     assert.equal(submitted.status, 303)
     assert.equal(submitted.headers.get('Location'), PAGE)
-    assert.match(submitted.headers.get('Set-Cookie') ?? '', /fakturace_theme=/)
 
-    let island = await choose(person, 'theme', 'light', 'application/json')
+    let island = await choose(person, 'issuer-label', 'Vystavil', 'application/json')
     assert.equal(island.status, 204)
     assert.equal(island.headers.get('Location'), null)
-    assert.match(island.headers.get('Set-Cookie') ?? '', /fakturace_theme=/)
-  })
-
-  /* The third theme is the absence of a cookie. An answer that forgot to expire it would leave the
-     island showing "podle systému" over a page still pinned to the old colour. */
-  it('forgets the theme in both shapes', async () => {
-    let person = await signedIn()
-
-    for (let accept of [undefined, 'application/json']) {
-      let response = await choose(person, 'theme', 'system', accept)
-      assert.match(response.headers.get('Set-Cookie') ?? '', /Max-Age=0/)
-    }
   })
 
   it('stores the word on the person', async () => {
@@ -210,7 +197,7 @@ describe('a choice that applies on the click', () => {
   it('refuses every other key', async () => {
     let person = await signedIn()
 
-    for (let preference of ['jazyk', 'qr', 'toString', 'constructor']) {
+    for (let preference of ['jazyk', 'qr', 'theme', 'toString', 'constructor']) {
       let response = await choose(person, preference, 'no', 'application/json')
       assert.equal(response.status, 400, preference)
     }
@@ -221,12 +208,11 @@ describe('a choice that applies on the click', () => {
 
     let response = await choose(
       { browser: app.browser(), token: person.token },
-      'theme',
-      'dark',
+      'issuer-label',
+      'Vystavila',
       'application/json',
     )
 
     assert.notEqual(response.status, 204)
-    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /fakturace_theme/)
   })
 })

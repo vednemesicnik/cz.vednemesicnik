@@ -32,10 +32,6 @@ export const routes = route({
 
   auth: {
     signIn: get('/sign-in'),
-    /* Leaving asks first, so the question has this address to itself — one act, one path,
-       `GET` for the question and `POST` for the answer. `10a` (90 Adresy a routování) lists it
-       beside the invoice acts. */
-    askSignOut: get('/sign-out'),
     signOut: post('/sign-out'),
     google: {
       callback: get('/sign-in/google/callback'),
@@ -55,7 +51,6 @@ export const routes = route({
     new: get('/invoices/issued/new'),
     create: post('/invoices/issued/new'),
     bulk: post('/invoices/issued/bulk'),
-    matchPayments: post('/invoices/issued/match-payments'),
 
     // Member.
     detail: get('/invoices/issued/:id'),
@@ -137,7 +132,6 @@ export const routes = route({
      */
     note: get('/invoices/issued/:id/note'),
     saveNote: post('/invoices/issued/:id/note'),
-    remind: post('/invoices/issued/:id/remind'),
     /** GET composes the message, POST records that it went. */
     compose: get('/invoices/issued/:id/send'),
     send: post('/invoices/issued/:id/send'),
@@ -165,7 +159,7 @@ export const routes = route({
      * because they are two different acts. *"Údaje se čtou častěji než mění"*, so the tab
      * lands on the reading and editing is a thing you go and do.
      */
-    details: get('/customers/:id/udaje'),
+    details: get('/customers/:id/details'),
     edit: get('/customers/:id/edit'),
     archive: post('/customers/:id/archive'),
     /*
@@ -173,31 +167,31 @@ export const routes = route({
      * standing at the act's own address like the invoice acts above; three of its four answers
      * refuse and point at archiving instead.
      */
-    askDelete: get('/customers/:id/smazat'),
-    delete: post('/customers/:id/smazat'),
+    askDelete: get('/customers/:id/delete'),
+    delete: post('/customers/:id/delete'),
 
     /*
      * The recurrence tab. A path rather than the design's `?tab=recurring`, because this
      * file is a typed URL contract and a query string is not part of one — the tab strip
      * is the affordance, the path is the address.
      */
-    recurrence: get('/customers/:id/opakovani'),
+    recurrence: get('/customers/:id/recurrence'),
 
     /*
-     * "nove" before ":planId", and it wins on specificity the same way /invoices/issued/new
+     * "new" before ":planId", and it wins on specificity the same way /invoices/issued/new
      * does — a rule being written has no id to be addressed by, because ids are minted at
      * save and the design's `1h` is explicit that nothing exists until then.
      *
      * Four addresses rather than one, because starting a rule is a question before it is a
-     * form: `nove` asks it (`1f`), `nove/vyber` is the picker over the top of it (`1g`),
-     * and the two answers land on `nove/z-faktury/:invoiceId` (`1h`) or `nove/rucne` for
+     * form: `new` asks it (`1f`), `new/pick` is the picker over the top of it (`1g`),
+     * and the two answers land on `new/from-invoice/:invoiceId` (`1h`) or `new/manual` for
      * the rule whose first invoice does not exist yet.
      */
-    recurrenceNew: get('/customers/:id/opakovani/nove'),
-    recurrencePick: get('/customers/:id/opakovani/nove/vyber'),
-    recurrenceBlank: get('/customers/:id/opakovani/nove/rucne'),
-    recurrenceFromInvoice: get('/customers/:id/opakovani/nove/z-faktury/:invoiceId'),
-    recurrenceCreate: post('/customers/:id/opakovani/nove'),
+    recurrenceNew: get('/customers/:id/recurrence/new'),
+    recurrencePick: get('/customers/:id/recurrence/new/pick'),
+    recurrenceBlank: get('/customers/:id/recurrence/new/manual'),
+    recurrenceFromInvoice: get('/customers/:id/recurrence/new/from-invoice/:invoiceId'),
+    recurrenceCreate: post('/customers/:id/recurrence/new'),
 
     /*
      * One address for a rule, and the design draws it as the editor — `1i` carries the same
@@ -206,12 +200,12 @@ export const routes = route({
      * A rule that is over is the exception, and `1k` is the screen for it: *"neaktivní
      * pravidlo je historie, ne formulář"*.
      */
-    recurrenceRule: get('/customers/:id/opakovani/:planId'),
-    recurrenceUpdate: post('/customers/:id/opakovani/:planId'),
-    recurrencePause: post('/customers/:id/opakovani/:planId/pozastavit'),
-    recurrenceResume: post('/customers/:id/opakovani/:planId/zapnout'),
-    recurrenceEnd: post('/customers/:id/opakovani/:planId/ukoncit'),
-    recurrenceDelete: post('/customers/:id/opakovani/:planId/smazat'),
+    recurrenceRule: get('/customers/:id/recurrence/:planId'),
+    recurrenceUpdate: post('/customers/:id/recurrence/:planId'),
+    recurrencePause: post('/customers/:id/recurrence/:planId/pause'),
+    recurrenceResume: post('/customers/:id/recurrence/:planId/resume'),
+    recurrenceEnd: post('/customers/:id/recurrence/:planId/end'),
+    recurrenceDelete: post('/customers/:id/recurrence/:planId/delete'),
   },
 
   /*
@@ -303,7 +297,7 @@ export const routes = route({
   signature: {
     index: get('/signature'),
     save: post('/signature'),
-    /** The word before the name and the theme, which apply on the click. */
+    /** The word before the name, which applies on the click. */
     preference: post('/signature/preference'),
     /*
      * An image, addressed by the sha256 it is stored under, so an address never answers with

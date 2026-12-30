@@ -9,7 +9,6 @@ import { CsrfField } from '../../ui/csrf-field.tsx'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { primaryButton, secondaryButton } from '../../ui/public/button.ts'
-import { ScreenBanner } from '../../ui/screen-banner/component.tsx'
 import { customerTabs, Tabs } from '../../ui/tabs.tsx'
 
 /**
@@ -69,8 +68,7 @@ export type CustomerLayoutProps = {
   customer: Customer
   /** Handed straight to `Layout`, which draws it outside the shell it makes `inert`. */
   dialog?: RemixNode
-  editor?: LayoutEditor
-  orgName: string
+  editor: LayoutEditor
   /** The Opakování tab's badge. A count rather than the rules: the block reads no plan. */
   recurrenceCount: number
   title: string
@@ -78,8 +76,7 @@ export type CustomerLayoutProps = {
 
 export function CustomerLayout(handle: Handle<CustomerLayoutProps>) {
   return () => {
-    let { children, current, customer, dialog, editor, orgName, recurrenceCount, title } =
-      handle.props
+    let { children, current, customer, dialog, editor, recurrenceCount, title } = handle.props
 
     return (
       <Layout
@@ -87,10 +84,8 @@ export function CustomerLayout(handle: Handle<CustomerLayoutProps>) {
         breadcrumbs={trail(customer, current)}
         dialog={dialog}
         editor={editor}
-        hasTabs
         heading={customer.name}
         headingAside={<StateTag customer={customer} />}
-        orgName={orgName}
         section="customers"
         title={title}
       >
@@ -108,13 +103,6 @@ export function CustomerLayout(handle: Handle<CustomerLayoutProps>) {
             recurrence: routes.customers.recurrence.href({ id: customer.id }),
           })}
         />
-        {/*
-          The banner a browser module raises, drawn here rather than by `Layout`: `9g` keeps the
-          heading and the strip one block that does not move, so it stands under the tabs as the
-          first content of the tab. Once for all four of them, which is what stops the four pages
-          drawing four of it.
-        */}
-        <ScreenBanner />
         {children}
       </Layout>
     )

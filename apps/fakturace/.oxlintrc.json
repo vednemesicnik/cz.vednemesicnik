@@ -67,7 +67,7 @@
       "rules": { "max-lines": "off" }
     },
     {
-      "files": ["app/actions/auth/sign-in-page.tsx", "app/ui/note-icon.tsx"],
+      "files": ["app/ui/note-icon.tsx"],
       "rules": { "vdm/no-inline-svg": "off" }
     }
   ]

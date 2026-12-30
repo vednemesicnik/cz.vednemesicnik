@@ -5,12 +5,9 @@ import { formPagePath } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 
 import { MembershipUnknownPage } from '../actions/access/membership-unknown-page.tsx'
 import { MembersOnlyPage } from '../actions/access/members-only-page.tsx'
-import type { InvoiceRepository } from '../data/invoice-repository.ts'
-import { organisationName } from '../domain/invoice.ts'
 import { routes } from '../routes.ts'
 import { type Editor, isPage, requireEditor, signedInEditor } from './auth.server.ts'
 import { AppOrigin } from './origin.server.ts'
-import { Repository } from './repository.server.ts'
 
 /**
  * The address to ask for again: the page itself, or the one a refused form was sent from, since an
@@ -33,17 +30,14 @@ async function refuse(context: RequestContext, editor: Editor): Promise<Response
   }
 
   let render = context.get(Renderer) as (node: RemixNode, init?: ResponseInit) => Response
-  let repository = context.get(Repository) as InvoiceRepository
-  let orgName = organisationName(await repository.getSettings())
   let isSignature = context.url.pathname.startsWith(routes.signature.index.href())
 
   return render(
     isOutside ? (
-      <MembersOnlyPage editor={editor} orgName={orgName} />
+      <MembersOnlyPage editor={editor} />
     ) : (
       <MembershipUnknownPage
         editor={editor}
-        orgName={orgName}
         retryHref={retryPath(context)}
         subject={isSignature ? 'signature' : 'invoices'}
       />

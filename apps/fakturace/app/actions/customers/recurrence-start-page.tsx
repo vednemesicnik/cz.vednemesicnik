@@ -7,6 +7,7 @@ import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { routes } from '../../routes.ts'
+import { OldLook } from '../../ui/old-look/component.tsx'
 import { questionTitleStyle } from '../../ui/public/question.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { ghostButton, primaryButton, secondaryButton } from '../../ui/public/button.ts'
@@ -146,8 +147,7 @@ export type RecurrenceStartPageProps = {
   /** Every invoice a rule may stand on, newest first. Empty when there is nothing to copy. */
   candidates: Invoice[]
   customer: Customer
-  editor?: LayoutEditor
-  orgName: string
+  editor: LayoutEditor
   /** Open the picker over the question. */
   picking: boolean
   plans: RecurrencePlan[]
@@ -158,7 +158,7 @@ export type RecurrenceStartPageProps = {
 
 export function RecurrenceStartPage(handle: Handle<RecurrenceStartPageProps>) {
   return () => {
-    let { candidates, customer, editor, orgName, picking, plans, query, today } = handle.props
+    let { candidates, customer, editor, picking, plans, query, today } = handle.props
 
     let closeHref = routes.customers.recurrenceNew.href({ id: customer.id })
     let latest = candidates[0] ?? null
@@ -169,16 +169,17 @@ export function RecurrenceStartPage(handle: Handle<RecurrenceStartPageProps>) {
         customer={customer}
         dialog={
           picking ? (
-            <InvoicePicker
-              candidates={candidates}
-              closeHref={closeHref}
-              customerId={customer.id}
-              query={query}
-            />
+            <OldLook>
+              <InvoicePicker
+                candidates={candidates}
+                closeHref={closeHref}
+                customerId={customer.id}
+                query={query}
+              />
+            </OldLook>
           ) : undefined
         }
         editor={editor}
-        orgName={orgName}
         recurrenceCount={plans.length}
         title={`Nové opakování — ${customer.name}`}
       >

@@ -25,17 +25,12 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
-import { takeArrival, takeToasts } from '../../middleware/toasts.server.ts'
+import { takeFailedDownload } from '../../middleware/failed-download.server.ts'
+import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The download, driven through the real route.
@@ -149,8 +144,7 @@ async function testRouter(
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      takeArrival(),
-      loadTheme(testThemeCookie),
+      takeFailedDownload(),
     ],
   })
 

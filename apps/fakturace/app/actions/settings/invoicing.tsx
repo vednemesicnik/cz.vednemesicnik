@@ -46,15 +46,14 @@ const QR_OPTIONS: PreferenceOption[] = [
 ]
 
 export type InvoicingPageProps = {
-  editor?: LayoutEditor
+  editor: LayoutEditor
   errors: SettingsFormErrors
-  orgName: string
   values: SettingsFormValues
 }
 
 export function InvoicingPage(handle: Handle<InvoicingPageProps>) {
   return () => {
-    let { editor, errors, orgName, values } = handle.props
+    let { editor, errors, values } = handle.props
 
     return (
       <Layout
@@ -69,7 +68,6 @@ export function InvoicingPage(handle: Handle<InvoicingPageProps>) {
         ]}
         editor={editor}
         heading="Fakturace"
-        orgName={orgName}
         section="settings"
         subtitle="Platební údaje na faktuře."
         title="Fakturace"

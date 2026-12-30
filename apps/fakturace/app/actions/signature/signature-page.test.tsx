@@ -10,15 +10,14 @@ import { createRouter } from 'remix/router'
 
 import type { IssuerLabel, SignatureImage } from '../../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../../domain/invoice.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import type { RemixNode } from 'remix/component'
 import { SignaturePage } from './signature-page.tsx'
-import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
+import { renderPages } from '../../test-middleware.server.ts'
+import { mainOf } from '../../test-html.ts'
 
 /**
  * Rendered through the app's own stack minus what a URL has nothing to do with, the same
- * trimming `app/ui/layout/component.test.tsx` explains. `loadTheme()` is not optional: the
- * switch reads the current choice from context rather than a prop.
+ * trimming `app/ui/layout/component.test.tsx` explains.
  */
 
 const EDITOR = {
@@ -35,7 +34,6 @@ async function pageHtml(node: RemixNode): Promise<string> {
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
-      loadTheme(testThemeCookie),
       csrf(),
     ],
   })
@@ -63,7 +61,6 @@ async function signatureHtml(
     <SignaturePage
       editor={EDITOR}
       issuerLabel={issuerLabel}
-      orgName="Vedneměsíčník, z. s."
       signature={signature}
       signatureError={signatureError}
     />,
@@ -77,7 +74,7 @@ describe("the page of a person's own signature", () => {
     let html = await signatureHtml()
 
     assert.match(html, /<h1[^>]*>Váš podpis<\/h1>/)
-    assert.equal([...html.matchAll(/href="\/settings"/g)].length, 1)
+    assert.doesNotMatch(mainOf(html), /href="\/settings"/)
     assert.match(html, /<a aria-current="page"[^>]*href="\/signature"[^>]*>Váš podpis</)
   })
 
@@ -101,8 +98,8 @@ describe("the page of a person's own signature", () => {
     let html = await signatureHtml()
 
     assert.match(html, /action="\/signature\/preference"/)
-    assert.match(html, /name="preference"[^>]*value="theme"/)
-    for (let value of ['light', 'dark', 'system']) {
+    assert.match(html, /name="preference"[^>]*value="issuer-label"/)
+    for (let value of ['Vystavil', 'Vystavila']) {
       assert.match(html, new RegExp(`name="value"[^>]*value="${value}"`))
     }
   })
@@ -139,16 +136,14 @@ describe("the page of a person's own signature", () => {
    * Both halves of one strip, so they stand in one block and in the order the paper has
    * them: the picture, then the word that goes in front of the name.
    */
-  it('keeps the choice with the signature rather than with the preferences', async () => {
+  it('keeps the choice in the signature’s own block', async () => {
     let html = await signatureHtml()
 
-    let theme = html.indexOf('Vzhled aplikace')
     let block = html.indexOf('>Podpis<')
     let area = html.indexOf('Přetáhněte sem PNG')
     let choice = html.indexOf('Na dokladu se podepisujete jako')
 
-    assert.ok(theme !== -1 && block !== -1 && area !== -1 && choice !== -1, 'the page lost a block')
-    assert.ok(theme < block, 'the theme stands apart from the signature')
+    assert.ok(block !== -1 && area !== -1 && choice !== -1, 'the page lost a block')
     assert.ok(block < choice && area < choice, 'the choice stands last in the signature block')
   })
 

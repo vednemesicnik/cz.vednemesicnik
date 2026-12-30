@@ -250,8 +250,6 @@ COPY apps/ukoly/static apps/ukoly/static
 COPY apps/fakturace/package.json apps/fakturace/tsconfig.json apps/fakturace/remix.json apps/fakturace/.browserslistrc apps/fakturace/
 COPY apps/fakturace/app apps/fakturace/app
 COPY apps/fakturace/db/migrations apps/fakturace/db/migrations
-# The favicon and the logos, served as they are.
-COPY apps/fakturace/public apps/fakturace/public
 # The import of the old invoices, run by hand on the machine at the go-live (#1956).
 COPY apps/fakturace/scripts/import-invoices.ts apps/fakturace/scripts/import-invoices.ts
 COPY apps/fakturace/scripts/import-invoices apps/fakturace/scripts/import-invoices

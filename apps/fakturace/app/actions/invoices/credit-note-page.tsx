@@ -138,9 +138,8 @@ const FORM_ID = 'credit-note-form'
 /**
  * The controls this screen draws, which is what decides the shape a refusal takes.
  *
- * It lives here rather than beside the cards' list because this is where the controls are: a
- * refusal naming something the surface has not is, to the person in front of it, the state of
- * the document however the rule phrased it. That is `9g`'s test, and it is about the surface.
+ * A refusal naming something the screen has not is, to the person in front of it, the state of
+ * the document however the rule phrased it. That is `9g`'s test.
  */
 const ADDRESSED_FIELDS: readonly string[] = [
   'amount',
@@ -158,9 +157,6 @@ export function creditNoteAddresses(field: string | null): boolean {
 
 /**
  * What a refusal names, and what the person had typed when it arrived.
- *
- * Its own type rather than the cards', because the screen owns its own controls: the two shapes
- * are alike today and there is no rule keeping them so.
  */
 export type CreditNoteRefusal = {
   /** The control the sentence stands under, or null when it is about the document itself. */
@@ -174,23 +170,21 @@ export type CreditNotePageProps = {
   /**
    * The press this submission would be, so that making it twice is not two documents.
    *
-   * Minted fresh for every drawing of the form and read back by the store. The screen
-   * carries it the way the card does — a hidden field beside the CSRF token — because it is the
-   * submission that has to be recognised, not the surface it left from.
+   * Minted fresh for every drawing of the form, carried in a hidden field and read back by the
+   * store.
    */
   actKey: string
   /** What *Datum splatnosti* opens with: the issue date plus the term in Nastavení (`7o`). */
   dueDate: Temporal.PlainDate
-  editor?: LayoutEditor
+  editor: LayoutEditor
   invoice: Invoice
-  orgName: string
   refusal?: CreditNoteRefusal
   today: Temporal.PlainDate
 }
 
 export function CreditNotePage(handle: Handle<CreditNotePageProps>) {
   return () => {
-    let { actKey, dueDate, editor, invoice, orgName, refusal, today } = handle.props
+    let { actKey, dueDate, editor, invoice, refusal, today } = handle.props
 
     /** What this field carries now: what was typed, or the value the screen opens with. */
     let typed = (name: string, fallback: string): string =>
@@ -249,7 +243,6 @@ export function CreditNotePage(handle: Handle<CreditNotePageProps>) {
         ]}
         editor={editor}
         heading={heading}
-        orgName={orgName}
         section="invoices"
         subtitle={[
           invoice.customer.name,

@@ -124,8 +124,7 @@ const offerHeadingStyle = css({ color: 'var(--color-text)', fontWeight: 600, mar
 
 export type CustomerDetailsPageProps = {
   customer: Customer
-  editor?: LayoutEditor
-  orgName: string
+  editor: LayoutEditor
   personNames: PersonNames
   /** The standing orders, which the tab counts and the banners read. */
   plans: RecurrencePlan[]
@@ -133,14 +132,13 @@ export type CustomerDetailsPageProps = {
 
 export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
   return () => {
-    let { customer, editor, orgName, personNames, plans } = handle.props
+    let { customer, editor, personNames, plans } = handle.props
 
     return (
       <CustomerLayout
         current="details"
         customer={customer}
         editor={editor}
-        orgName={orgName}
         recurrenceCount={plans.length}
         title={`Údaje — ${customer.name}`}
       >
@@ -239,7 +237,6 @@ export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
             wanted — so hiding the way to it would leave them looking for one.
           */}
           <a
-            data-ask
             href={routes.customers.askDelete.href({ id: customer.id })}
             mix={ghostButton}
             /* Pushed away from the archive button, but only while there is one to push away
@@ -270,9 +267,7 @@ export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
  * the page underneath, said and explained, so pressing *Smazat* was already a decision
  * against it. *"Archiv nabízí dialog jen tam, kde mazání nejde."*
  *
- * Words and no surface, because the same question is asked on two: as a card over this card,
- * and as the act's own page where no script runs — `10a` (90 Adresy a routování). The screen
- * refusal comes back to is the caller's, since only the caller knows which surface this is.
+ * Words alone: the page they stand on is the caller's, and so is where it leads back.
  */
 export function deleteQuestion(input: {
   customer: Customer

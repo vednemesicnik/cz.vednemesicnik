@@ -14,7 +14,7 @@ import { testAssets } from './test-middleware.server.ts'
  * test has.
  */
 
-const SERVED = 'app/actions/public/entry.ts'
+const SERVED = 'app/ui/public/internal-note-island.tsx'
 
 const REFUSED = [
   /* Outside every `public/` directory: allowed by nothing. */

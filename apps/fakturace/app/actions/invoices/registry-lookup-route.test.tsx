@@ -26,18 +26,12 @@ import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRegistry } from '../../middleware/registry.server.ts'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { Registry } from '../../registry/registry.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
 /**
  * *Načíst z ARES* as the round trip it is without JavaScript (`9c/5`): what the form redraws for
@@ -97,7 +91,6 @@ async function setUp(answers: Record<string, RegistryLookup> = { '10101013': FOU
       loadRegistry(registry),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 
@@ -332,6 +325,5 @@ describe('what never asks the register', () => {
 
     assert.match(html, /<button[^>]*formnovalidate[^>]*value="lookup-registry"[^>]*>Načíst z ARES/)
     assert.ok(html.includes('Načtení z ARES přepíše název, adresu a DIČ — i dosud vyplněné údaje.'))
-    assert.ok(html.includes('data-waiting-line="billing-party"'))
   })
 })

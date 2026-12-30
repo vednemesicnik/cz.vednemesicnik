@@ -25,17 +25,12 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
+import { mainOf } from '../../test-html.ts'
 
 /**
  * *Vystavit opravný doklad* at its own address, driven through the real routes.
@@ -96,7 +91,6 @@ async function testRouter(given?: InvoiceRepository) {
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 
@@ -194,14 +188,11 @@ describe('the corrective document at its own address', () => {
 
     assert.equal(response.status, 200)
     assert.match(html, /<h1[^>]*>Opravný doklad k faktuře/, 'the act has not got the page heading')
-    assert.ok(
-      html.indexOf('id="credit-note-form"') < html.indexOf('<dialog'),
-      'the form is drawn inside the shell’s card rather than on the page',
-    )
+    assert.match(mainOf(html), /id="credit-note-form"/)
   })
 
-  /* `10a`, *Obrazovka aktu*: the step is the last crumb, a noun and not the verb on the button —
-     which is the one thing that separates this trail from the five the cards still draw. */
+  /* `10a`, *Obrazovka aktu*: the step is the last crumb, a noun and not the verb on the
+     button. */
   it('ends its trail in the noun, keeping the verb on the button', async () => {
     let html = await (await openAt(addressOf(anInvoice()))).text()
 
@@ -211,17 +202,16 @@ describe('the corrective document at its own address', () => {
 
   /*
    * The acts stand in the head and reach the form through `form=`, so they are ordinary submits
-   * with no script involved — and there is no second pair under the form, which is the shape the
-   * card had and the one thing this surface must not inherit.
+   * with no script involved, and there is no second pair under the form.
    */
   it('puts its act in the head, reaching the form, and draws no footer', async () => {
     let html = await (await openAt(addressOf(anInvoice()))).text()
 
     assert.match(html, /<button[^>]*form="credit-note-form"[^>]*type="submit"/)
     assert.equal(
-      html.split(/<button[^>]*type="submit"/).length - 1,
+      mainOf(html).split(/<button[^>]*type="submit"/).length - 1,
       1,
-      'the screen draws a second confirm, so the card’s footer came with it',
+      'the screen draws a second confirm',
     )
   })
 
@@ -244,9 +234,8 @@ describe('the corrective document at its own address', () => {
   })
 
   /*
-   * Where the act lands, and it is not where the card landed. The card carried a `from` its
-   * island had set from the address underneath; a screen has no island, so there is nothing to
-   * come back to — and `7j` draws the corrective doklad as what this screen produces.
+   * `7j` draws the corrective doklad as what this screen produces, so the act lands there and not
+   * where it was chosen.
    */
   it('lands on the document it just issued', async () => {
     let repository = await createTestRepository()
@@ -550,7 +539,7 @@ describe('a corrective document the rules refuse', () => {
       html.includes('Ke konceptu nelze vystavit opravný doklad'),
       'the refusal says nothing',
     )
-    assert.doesNotMatch(html, /<button[^>]*type="submit"/)
+    assert.doesNotMatch(mainOf(html), /<button[^>]*type="submit"/)
     assert.ok(html.includes('>Zrušit<'), 'the one way out is gone as well')
   })
 
@@ -586,6 +575,6 @@ describe('a corrective document the rules refuse', () => {
       !html.includes('credit-note-problem-email'),
       'a control the screen has not was addressed',
     )
-    assert.doesNotMatch(html, /<button[^>]*type="submit"/)
+    assert.doesNotMatch(mainOf(html), /<button[^>]*type="submit"/)
   })
 })

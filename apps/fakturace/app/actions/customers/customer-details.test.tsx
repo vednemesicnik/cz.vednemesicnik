@@ -41,19 +41,18 @@ async function detailsHtml(): Promise<string> {
     ],
   })
 
-  router.get('/customers/c1/udaje', (context) =>
+  router.get('/customers/c1/details', (context) =>
     context.render(
       <CustomerDetailsPage
         customer={customer}
         editor={EDITOR}
-        orgName="Vedneměsíčník, z. s."
         personNames={new Map()}
         plans={[]}
       />,
     ),
   )
 
-  let response = await router.fetch(new Request('http://localhost/customers/c1/udaje'))
+  let response = await router.fetch(new Request('http://localhost/customers/c1/details'))
   assert.equal(response.status, 200)
 
   return await response.text()
@@ -62,19 +61,16 @@ async function detailsHtml(): Promise<string> {
 /**
  * The way to deleting a customer, which is a link and not a card.
  *
- * `10a` (90 Adresy a routování), since 2 Sep 2026: the question has the act's own address and the
- * card is a state — so this screen carries a link to `/customers/:id/smazat` and nothing else.
- * Without a script that link *is* the question, as a page; with one the island cancels it and
- * draws the card where the reader stands, which is why `data-ask` has to be on the anchor.
+ * The question has the act's own address (`10a`), so this screen carries a link to
+ * `/customers/:id/delete` and nothing else.
  */
 describe('the way to deleting a customer', () => {
-  /* One link whatever the answer will be: the screen no longer decides between the card that
-     deletes and the card that refuses, because both are the same question and the far end is
-     where it is answered. This screen is the offer — *„Offered even when it will be refused."* */
-  it('offers the act as a link the island can take over', async () => {
+  /* One link whatever the answer will be: whether the customer can be deleted is said at the
+     question's own address. This screen is the offer — *„Offered even when it will be refused."* */
+  it('offers the act as a link to its question', async () => {
     let html = await detailsHtml()
 
-    assert.match(html, /<a[^>]*data-ask[^>]*href="\/customers\/c0+1\/smazat"/)
+    assert.match(html, /<a[^>]*href="\/customers\/c0+1\/delete"/)
   })
 
   it('draws no card and switches nothing off', async () => {

@@ -24,8 +24,25 @@ standing order cannot issue an invoice here while the old script still issues th
 ([log 0238](../../../docs/work-log/0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md)).
 
 `app/router.ts` builds the router over `app/routes.ts`, with its middleware in the order its
-comment explains. Pages are drawn on the server; islands are hydrated from `**/public/**`, compiled
-for the browsers in `.browserslistrc`.
+comment explains. Every address is English. Pages are drawn on the server; islands are hydrated from
+`**/public/**`, compiled for the browsers in `.browserslistrc`.
+
+**The browser runs the shared entry**, `packages/ui/public/entry.ts`, as in every other Remix app
+([log 0217](../../../docs/work-log/0217-the-remix-apps-share-one-browser-entry-and-a-first-versions-gate-stands-outside-the-error-pages.md)):
+the wait of a page change, the sentence when one fails and the toasts are its own. The one thing
+Fakturace needs before the page is left, _Neuložené změny_ of an issued invoice, is asked by the
+form's own island, whose `navigate` listener runs in the capture phase, before the entry's
+(`app/actions/invoices/public/pending-changes-island.tsx`).
+
+**A question about an invoice or a customer has an address of its own**: `GET` draws it and `POST` on
+the same address answers it. The address carries `from`, the page the question was asked over, and the
+answer leads back there; `app/ui/question-return.ts` takes only an address under
+`/invoices/issued` or `/customers/`. A refused form is
+drawn again at its own address with the 422
+([log 0248](../../../docs/work-log/0248-a-question-in-fakturace-has-an-address-of-its-own-and-its-forms-guard-themselves-over-the-shared-entry.md)).
+
+**A download that fails** leads to the invoice's detail, which says so in a banner with _Zkusit znovu_
+and _Zavřít_ (`app/middleware/failed-download.server.ts`).
 
 ## The layers
 
@@ -273,10 +290,12 @@ sheet in an `iframe`.
 
 ## What is still its own
 
-The section _Přístup_ in Nastavení, its dialogs and the two pages that refuse invoices are drawn from
-`packages/ui` already. So every page links the shared token sheet before the app's own, and
-`app/ui/shared-look/` hands those parts the shared values back.
+The frame of every page is drawn from `packages/ui`: the panel, the top bar, the messages, the sign-in
+and the error pages. So are the sections of Nastavení on access, signatures and the app's account, the
+page of its changes and the pages that refuse invoices. **A screen not redrawn yet stands in
+`app/ui/old-look/`**, whose `[data-old-look]` alone carries the app's own tokens (`app/ui/tokens.ts`),
+since their names are the shared ones with other values.
 
-| Part                                                                                        | Moves in |
-| ------------------------------------------------------------------------------------------- | -------- |
-| the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |
+| Part                                                                                                      | Moves in |
+| --------------------------------------------------------------------------------------------------------- | -------- |
+| the screens inside the frame, the tokens (`app/ui/tokens.ts`), the components of `app/ui/` they draw with | #1954    |

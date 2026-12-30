@@ -110,7 +110,6 @@ async function pageFor(
           title: `Faktura ${invoice.number}`,
           to: 'ucetni@external.test',
         }}
-        orgName="Vedneměsíčník, z. s."
         today={today()}
       />,
     ),

@@ -130,8 +130,8 @@ field, the old and the new value, who and when. A long text says only that it ch
 wording folded under the row. Žádosti has the same page.
 
 What a person sets for themselves is not here: their signature and the word printed before their name are on
-_Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
-switch of light and dark (#1976), the person's choice stands there too.
+_Váš podpis_, a page of its own that the panel leads to from under the name. The app is light or
+dark as the person's device is, until the apps share one switch (#1976).
 
 The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
 and signatures stand on it, then a signpost to four pages under it, the app's account and the changes, without the list of subjects, the accountant's

@@ -160,9 +160,8 @@ const archiveButtonStyle = css({
 export type CustomerFormPageProps = {
   /** Set when editing; absent when creating. */
   customer?: Customer
-  editor?: LayoutEditor
+  editor: LayoutEditor
   errors: CustomerFormErrors
-  orgName: string
   /** Their standing orders, for the band about what this edit will reach. Absent when new. */
   plans?: RecurrencePlan[]
   /** The figures behind the subtitle. Absent for a customer that does not exist yet. */
@@ -260,7 +259,7 @@ function RecurrenceImpact(
 
 export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
   return () => {
-    let { customer, editor, errors, orgName, plans, summary, today, values } = handle.props
+    let { customer, editor, errors, plans, summary, today, values } = handle.props
 
     let id = customer?.id
     let heading = id === undefined ? 'Nový odběratel' : 'Upravit odběratele'
@@ -292,7 +291,6 @@ export function CustomerFormPage(handle: Handle<CustomerFormPageProps>) {
         ]}
         editor={editor}
         heading={heading}
-        orgName={orgName}
         section="customers"
         subtitle={subtitle}
         title={heading}

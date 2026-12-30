@@ -155,9 +155,8 @@ export function questionAddresses(action: string, field: string | null): boolean
 /**
  * What pairs a control with the sentence under it.
  *
- * One question is drawn at a time — the card is modal and the page is a page — so the field's
- * own name is unique in the document and no instance counter is needed. Same argument as
- * `QUESTION_TITLE_ID`, which the card and its title are paired by.
+ * One question is drawn on a page, so the field's own name is unique in the document and no
+ * instance counter is needed.
  */
 function problemId(field: string): string {
   return `question-problem-${field}`

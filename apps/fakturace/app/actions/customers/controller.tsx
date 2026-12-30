@@ -14,7 +14,7 @@ import type { Customer, CustomerId, CustomerSummary } from '../../domain/custome
 import { averageDaysToPay, hasIco, summariseCustomer } from '../../domain/customer.ts'
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
-import { isOverdue, organisationName } from '../../domain/invoice.ts'
+import { isOverdue } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import type { RecurrenceFormValues } from '../../domain/recurrence-form.ts'
@@ -32,7 +32,7 @@ import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
-import { QuestionSurface } from '../../ui/question-surface/component.tsx'
+import { QuestionPage } from '../../ui/question-page/component.tsx'
 import { CustomerDetailPage } from './customer-detail.tsx'
 import { CustomerDetailsPage, deleteQuestion } from './customer-details.tsx'
 import { CustomerFormPage } from './customer-form.tsx'
@@ -100,7 +100,6 @@ function applyRowIntent(intent: string, values: RecurrenceFormValues): Recurrenc
 
 type RecurrenceContext = {
   customer: Customer
-  orgName: string
   personNames: PersonNames
   plans: RecurrencePlan[]
   /** The MJ column's offer, the same list the invoice form gets. */
@@ -123,7 +122,6 @@ async function loadRecurrence(
 
   return {
     customer,
-    orgName: organisationName(settings),
     personNames,
     plans,
     units: settings.units,
@@ -243,8 +241,6 @@ export default createController(routes.customers, {
 
     async create(context) {
       let repository = context.get(Repository)
-      let settings = await repository.getSettings()
-
       let values = readCustomerForm(context.formData)
       let result = validateCustomerForm(values)
 
@@ -253,7 +249,6 @@ export default createController(routes.customers, {
           <CustomerFormPage
             editor={context.auth.identity}
             errors={result.errors}
-            orgName={organisationName(settings)}
             today={today()}
             values={values}
           />,
@@ -271,8 +266,7 @@ export default createController(routes.customers, {
       if (customer === null) return notFound()
 
       let reference = today()
-      let [settings, invoices, plans] = await Promise.all([
-        repository.getSettings(),
+      let [invoices, plans] = await Promise.all([
         repository.listInvoicesForCustomer(customer.id),
         repository.listCustomerRecurrencePlans(customer.id),
       ])
@@ -283,7 +277,6 @@ export default createController(routes.customers, {
           customer={customer}
           editor={context.auth.identity}
           invoices={invoices}
-          orgName={organisationName(settings)}
           plans={plans}
           summary={summariseCustomer(customer, invoices, reference.year, reference)}
           today={reference}
@@ -311,7 +304,6 @@ export default createController(routes.customers, {
             candidates={await sourcesFor(repository, page.customer.id, '')}
             customer={page.customer}
             editor={context.auth.identity}
-            orgName={page.orgName}
             picking={false}
             plans={page.plans}
             query={''}
@@ -327,7 +319,6 @@ export default createController(routes.customers, {
           customer={page.customer}
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
-          orgName={page.orgName}
           personNames={page.personNames}
           units={page.units}
           plans={page.plans}
@@ -354,7 +345,6 @@ export default createController(routes.customers, {
           customer={page.customer}
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
-          orgName={page.orgName}
           personNames={page.personNames}
           units={page.units}
           plans={page.plans}
@@ -380,7 +370,6 @@ export default createController(routes.customers, {
           candidates={await sourcesFor(repository, page.customer.id, '')}
           customer={page.customer}
           editor={context.auth.identity}
-          orgName={page.orgName}
           picking={false}
           plans={page.plans}
           query={''}
@@ -405,7 +394,6 @@ export default createController(routes.customers, {
           candidates={await sourcesFor(repository, page.customer.id, query)}
           customer={page.customer}
           editor={context.auth.identity}
-          orgName={page.orgName}
           picking={true}
           plans={page.plans}
           query={query}
@@ -433,7 +421,6 @@ export default createController(routes.customers, {
           customer={page.customer}
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
-          orgName={page.orgName}
           personNames={page.personNames}
           units={page.units}
           plans={page.plans}
@@ -470,7 +457,6 @@ export default createController(routes.customers, {
           customer={page.customer}
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
-          orgName={page.orgName}
           personNames={page.personNames}
           units={page.units}
           plans={page.plans}
@@ -508,7 +494,6 @@ export default createController(routes.customers, {
             customer={page.customer}
             editor={context.auth.identity}
             errors={noRecurrenceErrors()}
-            orgName={page.orgName}
             personNames={page.personNames}
             units={page.units}
             plans={page.plans}
@@ -527,7 +512,6 @@ export default createController(routes.customers, {
             customer={page.customer}
             editor={context.auth.identity}
             errors={result.errors}
-            orgName={page.orgName}
             personNames={page.personNames}
             units={page.units}
             plans={page.plans}
@@ -573,7 +557,6 @@ export default createController(routes.customers, {
             customer={page.customer}
             editor={context.auth.identity}
             errors={noRecurrenceErrors()}
-            orgName={page.orgName}
             personNames={page.personNames}
             units={page.units}
             plans={page.plans}
@@ -592,7 +575,6 @@ export default createController(routes.customers, {
             customer={page.customer}
             editor={context.auth.identity}
             errors={result.errors}
-            orgName={page.orgName}
             personNames={page.personNames}
             units={page.units}
             plans={page.plans}
@@ -656,7 +638,6 @@ export default createController(routes.customers, {
         <CustomerDetailsPage
           customer={page.customer}
           editor={context.auth.identity}
-          orgName={page.orgName}
           personNames={page.personNames}
           plans={page.plans}
         />,
@@ -676,8 +657,7 @@ export default createController(routes.customers, {
       if (customer === null) return notFound()
 
       let reference = today()
-      let [settings, plans, invoices] = await Promise.all([
-        repository.getSettings(),
+      let [plans, invoices] = await Promise.all([
         repository.listCustomerRecurrencePlans(customer.id),
         repository.listInvoicesForCustomer(customer.id),
       ])
@@ -685,7 +665,7 @@ export default createController(routes.customers, {
       let details = routes.customers.details.href({ id: customer.id })
 
       return context.render(
-        <QuestionSurface
+        <QuestionPage
           breadcrumbs={[
             { href: routes.customers.index.href(), label: 'Odběratelé' },
             { href: details, label: customer.name },
@@ -693,7 +673,6 @@ export default createController(routes.customers, {
           ]}
           closeHref={details}
           editor={context.auth.identity}
-          orgName={organisationName(settings)}
           question={deleteQuestion({
             customer,
             invoiceCount: invoices.length,
@@ -724,8 +703,7 @@ export default createController(routes.customers, {
       if (customer === null) return notFound()
 
       let reference = today()
-      let [settings, invoices, plans] = await Promise.all([
-        repository.getSettings(),
+      let [invoices, plans] = await Promise.all([
         repository.listInvoicesForCustomer(customer.id),
         repository.listCustomerRecurrencePlans(customer.id),
       ])
@@ -735,7 +713,6 @@ export default createController(routes.customers, {
           customer={customer}
           editor={context.auth.identity}
           errors={noCustomerErrors()}
-          orgName={organisationName(settings)}
           plans={plans}
           summary={summariseCustomer(customer, invoices, reference.year, reference)}
           today={today()}
@@ -748,10 +725,7 @@ export default createController(routes.customers, {
       let repository = context.get(Repository)
       let reference = today()
 
-      let [settings, all] = await Promise.all([
-        repository.getSettings(),
-        repository.listCustomerSummaries(reference.year, reference),
-      ])
+      let all = await repository.listCustomerSummaries(reference.year, reference)
 
       let filter = readFilter(context.url.searchParams.get('filter'))
       let query = (context.url.searchParams.get('q') ?? '').trim()
@@ -766,7 +740,6 @@ export default createController(routes.customers, {
         <CustomerListPage
           editor={context.auth.identity}
           filter={filter}
-          orgName={organisationName(settings)}
           query={query}
           summaries={summaries}
           totalInvoiceCount={all.reduce((sum, summary) => sum + summary.invoiceCount, 0)}
@@ -779,14 +752,11 @@ export default createController(routes.customers, {
       )
     },
 
-    async new(context) {
-      let settings = await context.get(Repository).getSettings()
-
+    new(context) {
       return context.render(
         <CustomerFormPage
           editor={context.auth.identity}
           errors={noCustomerErrors()}
-          orgName={organisationName(settings)}
           today={today()}
           values={emptyCustomerFormValues()}
         />,
@@ -798,7 +768,6 @@ export default createController(routes.customers, {
       let customer = await repository.getCustomer(context.params.id)
       if (customer === null) return notFound()
 
-      let settings = await repository.getSettings()
       let values = readCustomerForm(context.formData)
       let result = validateCustomerForm(values)
 
@@ -814,7 +783,6 @@ export default createController(routes.customers, {
             customer={customer}
             editor={context.auth.identity}
             errors={result.errors}
-            orgName={organisationName(settings)}
             plans={plans}
             summary={summariseCustomer(customer, invoices, reference.year, reference)}
             today={today()}

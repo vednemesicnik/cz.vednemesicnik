@@ -23,7 +23,7 @@ describe('logRequests', () => {
       '/invoices/issued?q=tajne',
       '/customers?q=tajne',
       '/registry?q=tajne',
-      '/customers/c1/opakovani/nove/vyber?q=tajne',
+      '/customers/c1/recurrence/new/pick?q=tajne',
       '/sign-in/google/callback?code=tajne&state=tajne',
       '/settings/account/callback?code=tajne&state=tajne',
       '/sign-in/google?redirectTo=%2Ftajne',

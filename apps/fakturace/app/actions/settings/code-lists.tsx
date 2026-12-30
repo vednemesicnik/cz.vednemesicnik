@@ -50,15 +50,14 @@ const errorStyle = css({
 const FORM_ID = 'code-lists-form'
 
 export type CodeListsPageProps = {
-  editor?: LayoutEditor
+  editor: LayoutEditor
   errors: CodeListsFormErrors
-  orgName: string
   values: CodeListsFormValues
 }
 
 export function CodeListsPage(handle: Handle<CodeListsPageProps>) {
   return () => {
-    let { editor, errors, orgName, values } = handle.props
+    let { editor, errors, values } = handle.props
 
     return (
       <Layout
@@ -73,7 +72,6 @@ export function CodeListsPage(handle: Handle<CodeListsPageProps>) {
         ]}
         editor={editor}
         heading="Číselníky"
-        orgName={orgName}
         section="settings"
         subtitle="Seznamy, které formuláře nabízejí místo volného psaní."
         title="Číselníky"

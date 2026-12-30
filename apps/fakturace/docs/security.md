@@ -6,7 +6,7 @@ What Fakturace protects, from whom, and how. Read it with [architecture.md](arch
 background until #1956. Where Fakturace does what Publikace or Úkoly does, the control is theirs
 ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. **No path but the
-sign-in answers a person without a session**; the favicon, the logos and the built styles and scripts
+sign-in answers a person without a session**; the favicon and the built styles and scripts
 hold nothing of the association's.
 
 ## What is worth protecting

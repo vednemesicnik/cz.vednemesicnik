@@ -9,14 +9,11 @@ import { redirect } from 'remix/response/redirect'
  * with one shape the switch would move and nothing would be stored, while its position is the whole
  * confirmation (`9g`).
  */
-export function storedPreference(
-  request: Request,
-  { back, headers }: { back: string; headers?: HeadersInit },
-): Response {
+export function storedPreference(request: Request, { back }: { back: string }): Response {
   if (request.headers.get('Accept')?.includes('application/json') === true) {
-    return new Response(null, { headers, status: 204 })
+    return new Response(null, { status: 204 })
   }
-  return redirect(back, { headers, status: 303 })
+  return redirect(back, 303)
 }
 
 /** The answer to a key the address does not write. A typo never passes for a stored choice. */

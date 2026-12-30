@@ -4,8 +4,8 @@
  * Everything else is a `css({})` mixin next to the component that uses it.
  * This file exists for the three things a mixin cannot express:
  *
- *   1. custom properties on `:root`,
- *   2. bare element selectors (`body`, `*`),
+ *   1. custom properties for a whole subtree,
+ *   2. bare element selectors (`h1`, `*`),
  *   3. at-rules that apply to the document rather than a class (`@page`).
  *
  * ## Where the values come from
@@ -48,7 +48,6 @@
  * a document has to render both to show them side by side. `light-dark()` says
  * the same thing once per token, which is the point: two maps are two places a
  * token can be edited, and the second one is the one that gets forgotten.
- * `data-theme` is then only ever a `color-scheme`, never a second palette.
  *
  * **Only the semantic layer carries the `--color-` prefix.** The design page
  * prefixes the primitive ramps too (`--color-charcoal-800`); the app keeps them
@@ -183,8 +182,13 @@ const DOC_TOKENS = `
 export const DOC_TOKENS_CSS = `:root {${DOC_TOKENS}}
 `
 
+/**
+ * The app's own look, for the screens that do not draw on `@vednemesicnik/ui` yet: everything in
+ * it holds inside `OldLook` (`old-look/component.tsx`) alone, since many a token has the name of a
+ * shared one and another value.
+ */
 export const APP_TOKENS_CSS = `
-:root {
+[data-old-look] {
   /* Primitives — Tailwind steps, copied value for value. Every ramp is written
      out whole, including the steps only dark reaches, so a shade is never
      invented at the point it is first needed. */
@@ -248,7 +252,7 @@ export const APP_TOKENS_CSS = `
   --radius-lg: 12px;
   --radius-pill: 999px;
 
-  --font-body: "Inter", system-ui, sans-serif;
+  --font-body: var(--font-sans);
   /* The line between the two families is *a sentence against a transcript*, not
      text against numbers — design's wording, and the test it gives is: does the
      reader say this out loud, or copy it character by character?
@@ -271,10 +275,6 @@ export const APP_TOKENS_CSS = `
      how the documentation writes a name, not a use in the app. */
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
 
-  /* These three and no fourth: \`document.tsx\` asks Google Fonts for
-     \`wght@400;500;600\` and gets exactly those cuts. A weight token without a cut
-     behind it is synthesised by the browser, which looks like a broken font
-     rather than a missing request. */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -311,11 +311,9 @@ export const APP_TOKENS_CSS = `
   --font-size-xl: calc(1rem * pow(var(--type-scale-ratio-lg), 2));
   --font-size-2xl: calc(1rem * pow(var(--type-scale-ratio-lg), 3));
   /* Not \`3xl\`…\`6xl\`. Once a step is written as \`pow(ratio, n)\` its name promises
-     an exponent, and the old \`5xl\` was the sixth power — a lie in a token. These
-     two are not the ladder continued: they are the empty-state figure and the
-     document title, the only two sizes the app has above a screen heading. */
+     an exponent. This one is not the ladder continued: it is the empty-state
+     figure, the only size the app has above a screen heading. */
   --font-size-display-sm: calc(1rem * pow(var(--type-scale-ratio-lg), 6));
-  --font-size-display-lg: calc(1rem * pow(var(--type-scale-ratio-lg), 7));
 
   --line-height-3xs: 1.45;
   --line-height-2xs: 1.5;
@@ -326,7 +324,6 @@ export const APP_TOKENS_CSS = `
   --line-height-xl: 1.4;
   --line-height-2xl: 1.35;
   --line-height-display-sm: 1.2;
-  --line-height-display-lg: 1.15;
 
   /* Two steps of the ladder itself, and still no "wide" one: the mono literals an app
      screen sets — the \`{mesic}\` marks — are copied character by character, which tracking
@@ -350,35 +347,26 @@ ${DOC_TOKENS}}
    rather than at the foot of the file — source order settles the cascade either
    way, so the tie goes to sitting under the declaration being rewritten.
 
-   The breakpoints are the two the app already has: 1000 reshuffles the forms,
-   640 already shrinks the wordmark on the sign-in page. 720 stays layout-only —
-   the panel stacking there moves text without changing how much of it fits, and
-   three typographic breakpoints would be one more than the app has states.
+   Two breakpoints: 1000 is where the forms reshuffle, 640 where a phone starts.
 
-   Written flat rather than nested inside \`:root\`. CSS Nesting would work at the
+   Written flat rather than nested. CSS Nesting would work at the
    floor and buy nothing but two fewer lines. */
 @media (max-width: 1000px) {
-  :root {
+  [data-old-look] {
     --type-scale-ratio-lg: 1.1;
   }
 }
 
 @media (max-width: 640px) {
-  :root {
+  [data-old-look] {
     --type-scale-ratio-lg: 1.08;
   }
 }
 
 /* Semantics. Both values live in one declaration, so a token cannot be changed
    in light and forgotten in dark. \`light-dark()\` reads whichever the element's
-   \`color-scheme\` resolves to, which makes \`data-theme\` below a scheme switch
-   rather than a second palette. */
-:root {
-  /* The system setting decides, unless \`data-theme\` below overrides it. Never
-     pin this to one scheme: that is the state the theme choice cannot express,
-     because "follow the system" then has nothing left to fall back to. */
-  color-scheme: light dark;
-
+   \`color-scheme\` resolves to, which the page's own sheet sets. */
+[data-old-look] {
   --color-bg: light-dark(#ffffff, var(--charcoal-800));
   --color-surface: light-dark(var(--charcoal-50), var(--charcoal-900));
   /* Same white as --color-bg in light, and that is why it must exist: nothing
@@ -455,7 +443,6 @@ ${DOC_TOKENS}}
   --color-ok-fill: light-dark(var(--emerald-100), var(--emerald-950));
   --color-ok-line: light-dark(var(--emerald-600), var(--emerald-800));
   --color-ok-ink: light-dark(var(--emerald-800), var(--emerald-300));
-  --color-ok-solid: light-dark(var(--emerald-600), var(--emerald-300));
   --color-warn-fill: light-dark(var(--amber-100), var(--amber-950));
   --color-warn-line: light-dark(var(--amber-600), var(--amber-800));
   --color-warn-ink: light-dark(var(--amber-800), var(--amber-300));
@@ -485,15 +472,8 @@ ${DOC_TOKENS}}
   --shadow-lg: 0 18px 44px light-dark(rgba(23, 25, 28, 0.14), rgba(0, 0, 0, 0.62));
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-}
-
-* {
+[data-old-look],
+[data-old-look] * {
   box-sizing: border-box;
 }
 
@@ -504,9 +484,13 @@ ${DOC_TOKENS}}
  * Family, size and leading separately rather than the \`font:\` shorthand, which cannot
  * carry a \`calc()\` size.
  */
-body {
-  margin: 0;
-  background: var(--color-bg);
+[data-old-look] {
+  /* A column that fills the height left on the page, so a screen can push its foot to the
+     bottom edge with \`margin-top: auto\`. */
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--font-size-sm);
@@ -514,7 +498,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4, h5 {
+[data-old-look] :is(h1, h2, h3, h4, h5) {
   letter-spacing: var(--tracking-tight);
 }
 
@@ -525,7 +509,7 @@ h1, h2, h3, h4, h5 {
    the two have nothing to do with each other. Named for what it does, because a name
    suggesting a monospaced face is one somebody reaches for and gets neither the
    family nor an error. Design's own page calls it \`.num\`. */
-.num {
+[data-old-look] .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

@@ -18,8 +18,7 @@ import { renderPages } from '../../test-middleware.server.ts'
 /**
  * That a button says where the keyboard is — and that it is the app's ring saying it.
  *
- * Rendered rather than read off the module, for the reason `theme.test.tsx` gives: what can
- * break is not a function. Every one of these styles declares its ring correctly on its own;
+ * Rendered rather than read off the module, because what can break is not a function. Every one of these styles declares its ring correctly on its own;
  * what decides whether a ring is drawn is what the other blocks of the tuple set.
  *
  * All blocks share one cascade layer, and two of the same weight rank by the order the page

@@ -26,12 +26,11 @@ import { catchProblems } from '../../middleware/problems.server.tsx'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { loadRepository, Repository } from '../../middleware/repository.server.ts'
 import { loadSignatures } from '../../middleware/signatures.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import createSettingsController from './controller.tsx'
 import { createRenderSettings } from './render-settings.tsx'
-import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middleware.server.ts'
+import { loadTestEditor, renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The settings actions, driven through the real controller and its `requireAdministrator()` —
@@ -93,7 +92,6 @@ async function testRouter() {
       loadSignatures({} as SignatureStore),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 

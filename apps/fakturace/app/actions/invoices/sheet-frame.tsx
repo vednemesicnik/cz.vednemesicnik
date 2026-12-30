@@ -38,15 +38,7 @@ import { SHEET_FRAME_ID } from './public/sheet-frame-id.ts'
  */
 const ZOOM = 0.92
 
-/*
- * The desk is this screen's `<main>`: the paper is what the screen is for, and everything
- * else on it — the trail, the name, the acts — is the bar above.
- *
- * The landmark sits here rather than as a wrapper around `<SheetFrame>` at the call site,
- * which would put a second box around the one this component already draws. Knowing which
- * page it is on is allowed: it has one caller and lives beside that caller's controller,
- * not in `app/ui/`. This screen has no `Layout`, so nothing else claims the element.
- */
+/* The desk the paper lies on, under the bar. */
 const deskStyle = css({
   alignItems: 'center',
   display: 'flex',
@@ -126,7 +118,7 @@ export function SheetFrame(handle: Handle<SheetFrameProps>) {
     let height = `calc(297mm * ${pages})`
 
     return (
-      <main mix={deskStyle}>
+      <div mix={deskStyle}>
         <div
           mix={frameStyle}
           style={{ height: `calc(${height} * ${ZOOM})`, width: `calc(210mm * ${ZOOM})` }}
@@ -150,7 +142,7 @@ export function SheetFrame(handle: Handle<SheetFrameProps>) {
             </div>
           ))}
         </div>
-      </main>
+      </div>
     )
   }
 }

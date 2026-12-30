@@ -76,7 +76,6 @@ describe('createFakturace in production', () => {
         routes.invoices.index.href(),
         routes.settings.index.href(),
         '/favicon.ico',
-        '/vdm-square-logo.png',
         stylesheetHref,
         scriptEntry.href,
         '/anything',

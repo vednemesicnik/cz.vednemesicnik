@@ -1,5 +1,6 @@
 import type { Handle, SerializableProps } from 'remix/component'
 import { attrs, clientEntry, css, on } from 'remix/component'
+import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
 import type { BillingParty } from '../../../domain/invoice.ts'
 import type { RegistryLookup, RegistryNote } from '../../../domain/public/registry.ts'
@@ -11,10 +12,10 @@ import {
   registryNote,
 } from '../../../domain/public/registry.ts'
 import { secondaryButton } from '../../../ui/public/button.ts'
+import { createDelayedWait } from '../../../ui/public/delayed-wait.ts'
 import { focusRing } from '../../../ui/public/focus.ts'
 import { inputStyle } from '../../../ui/public/input-style.ts'
 import { watchRedraw } from '../../../ui/public/server-redraw.ts'
-import { beginWaiting } from '../../public/waiting.ts'
 
 /**
  * The customer's billing block — name, IČO, DIČ and address — with *Načíst z ARES* beside the
@@ -54,14 +55,6 @@ interface BillingPartyProps extends SerializableProps {
   note?: RegistryNote
   values: BillingParty
 }
-
-/**
- * The address `app/ui/waiting-line` is drawn under, above the block.
- *
- * A literal on both sides, for the reason `WaitingLine` gives for its own attributes: the page
- * draws the line from a `.tsx` this module cannot import.
- */
-const WAITING_LINE = 'billing-party'
 
 /**
  * Past the server's own four seconds, so it is the server that says *nepodařilo se načíst*
@@ -189,6 +182,7 @@ export const BillingPartyIsland = clientEntry(
 
     /** The lookup in the air, and whether anything was typed into the block since its press. */
     let pending: { isStale: boolean } | null = null
+    let wait = createDelayedWait(handle)
 
     function edit(field: PartyField, value: string): void {
       party = { ...party, [field]: value }
@@ -214,8 +208,7 @@ export const BillingPartyIsland = clientEntry(
       let button = event.currentTarget
       let asked = { isStale: false }
       pending = asked
-      // Not a submission: *Uložit* pressed while the register is being asked still saves.
-      let endWaiting = beginWaiting(WAITING_LINE, { holdsSubmissions: false })
+      wait.begin()
 
       let url = `${handle.props.lookupHref}?ico=${encodeURIComponent(normalizeIco(party.identificationNumber))}`
 
@@ -237,7 +230,7 @@ export const BillingPartyIsland = clientEntry(
         })
         .catch((): RegistryLookup => ({ status: 'unreachable' }))
         .then((lookup) => {
-          endWaiting()
+          wait.end()
           pending = null
 
           if (lookup === null) {
@@ -350,6 +343,8 @@ export const BillingPartyIsland = clientEntry(
 
       return (
         <>
+          {/* Along the top edge of the whole block, which is what an answer rewrites (`9c/5`). */}
+          {wait.isShown() ? <WaitLine place="edge" /> : null}
           <label for={fieldId('name')} mix={fieldStyle}>
             {label('Název / jméno', true)}
             {/* `list` through `attrs()`, for the reason `Field` gives. */}
