@@ -23,10 +23,11 @@ import { css, type Handle, type RemixNode } from 'remix/component'
 import type { Customer } from '../../../domain/customer.ts'
 import type { Invoice } from '../../../domain/invoice.ts'
 import type { RecurrenceFormErrors, RecurrenceFormValues } from '../../../domain/recurrence-form.ts'
-import type {
-  RecurrenceOutcome,
-  RecurrencePeriod,
-  RecurrencePlan,
+import {
+  MOST_ISSUES,
+  type RecurrenceOutcome,
+  type RecurrencePeriod,
+  type RecurrencePlan,
 } from '../../../domain/recurrence.ts'
 import { routes } from '../../../routes.ts'
 import type { LayoutEditor } from '../../../ui/layout-editor.ts'
@@ -290,6 +291,7 @@ function EndFields(handle: Handle<EndFieldsProps>) {
                 autocomplete="off"
                 autofocus={focused === 'endCount'}
                 inputMode="numeric"
+                maxLength={String(MOST_ISSUES).length}
                 mix={countStyle}
                 name="end.count"
                 value={values.endCount}

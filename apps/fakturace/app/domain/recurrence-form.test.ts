@@ -15,7 +15,7 @@ import {
   toRecurrenceFormValues,
   validateRecurrenceForm,
 } from './recurrence-form.ts'
-import type { RecurrencePlan } from './recurrence.ts'
+import { MOST_ISSUES, type RecurrencePlan } from './recurrence.ts'
 
 /**
  * The editor is the only way a standing order gets written, and what it writes runs
@@ -191,6 +191,11 @@ describe('validateRecurrenceForm', () => {
 
     assert.ok(!result.ok)
     assert.notEqual(result.errors.endCount, undefined)
+  })
+
+  it('refuses a count whose dates would take the server long to list', () => {
+    assert.ok(validateRecurrenceForm(valuesOf({ endCount: String(MOST_ISSUES) })).ok)
+    assert.ok(!validateRecurrenceForm(valuesOf({ endCount: '1000000000' })).ok)
   })
 
   it('refuses a fractional count', () => {

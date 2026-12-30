@@ -150,6 +150,12 @@ describe('the three ways a plan ends', () => {
     assert.equal(finalIssueOn(plan, REFERENCE)?.toString(), '2027-04-01')
   })
 
+  it('gives up on a count no plan could reach, rather than list its every date', () => {
+    let plan = aPlan({ end: { count: 1_000_000_000, kind: 'after-count' } })
+
+    assert.ok((finalIssueOn(plan, REFERENCE)?.year ?? 0) < 2200)
+  })
+
   it('stops offering dates once the count is spent', () => {
     let plan = aPlan({
       end: { count: 2, kind: 'after-count' },

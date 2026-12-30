@@ -1,7 +1,7 @@
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import type { Handle, RemixNode } from 'remix/component'
+import { css, type Handle, type RemixNode } from 'remix/component'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
@@ -17,6 +17,9 @@ import { RuleStart } from './rule-start.tsx'
 import { findSources } from './rule-sources.ts'
 import { RulesPage } from './rules-page.tsx'
 import { SourcePickerDialog } from './source-picker-dialog.tsx'
+
+/* The gaps of the form's head, so that the title stands still on the way there. */
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 type RuleStartPageProps = { dialog?: RemixNode; editor: LayoutEditor; record: CustomerRecord }
 
@@ -48,10 +51,12 @@ function RuleStartPage(handle: Handle<RuleStartPageProps>) {
     let title = tied`Nové pravidlo opakování`
     return (
       <Layout dialog={dialog} editor={editor} hasOwnHead section="customers" title={title}>
-        <ParentLink href={routes.customers.recurrence.index.href({ id: customer.id })}>
-          {customer.name}
-        </ParentLink>
-        <PageTitle>{title}</PageTitle>
+        <div mix={headStyle}>
+          <ParentLink href={routes.customers.recurrence.index.href({ id: customer.id })}>
+            {customer.name}
+          </ParentLink>
+          <PageTitle>{title}</PageTitle>
+        </div>
         <RuleStart customer={customer} latest={findSources(invoices)[0] ?? null} />
       </Layout>
     )

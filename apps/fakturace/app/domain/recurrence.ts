@@ -26,6 +26,13 @@ import { type Author, namedAuthor, type PersonAuthor } from './person.ts'
  * a name and a timestamp instead of being a boolean.
  */
 
+/** The most dates a plan may be set to end after: three digits, over eighty years of a monthly one. */
+export const MOST_ISSUES = 999
+
+/* A monthly plan of a hundred years, past any end somebody would set. It bounds the work a plan can
+   ask for, since its dates are listed one by one. */
+const FURTHEST_ISSUES = 1200
+
 /**
  * How often the plan fires.
  *
@@ -320,7 +327,7 @@ export function finalIssueOn(
   if (plan.end.kind === 'when-switched-off') return null
 
   if (plan.end.kind === 'after-count') {
-    let remaining = remainingIssues(plan) ?? 0
+    let remaining = Math.min(remainingIssues(plan) ?? 0, FURTHEST_ISSUES)
     return upcomingIssueDates(plan, from, remaining).at(-1) ?? null
   }
 
@@ -336,9 +343,6 @@ export function finalIssueOn(
 
   return null
 }
-
-/* A monthly plan of a hundred years, past any end somebody would set. */
-const FURTHEST_ISSUES = 1200
 
 /** How many dates are still to come before the plan ends, or null when only somebody ends it. */
 export function remainingDates(plan: RecurrencePlan, from: Temporal.PlainDate): number | null {

@@ -13,12 +13,13 @@ import {
   parseDecimal,
   readsAsNumber,
 } from './public/money.ts'
-import type {
-  RecurrenceEnd,
-  RecurrenceItem,
-  RecurrencePeriod,
-  RecurrencePlan,
-  RecurrencePlanDraft,
+import {
+  MOST_ISSUES,
+  type RecurrenceEnd,
+  type RecurrenceItem,
+  type RecurrencePeriod,
+  type RecurrencePlan,
+  type RecurrencePlanDraft,
 } from './recurrence.ts'
 
 /**
@@ -319,7 +320,7 @@ function readEnd(
 ): RecurrenceEnd | null {
   if (values.endKind === 'after-count') {
     let count = Number(values.endCount)
-    if (!Number.isInteger(count) || count < 1) {
+    if (!Number.isInteger(count) || count < 1 || count > MOST_ISSUES) {
       errors.endCount = tied`Zadejte celé číslo větší než nula.`
       return null
     }
