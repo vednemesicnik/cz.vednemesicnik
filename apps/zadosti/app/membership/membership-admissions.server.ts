@@ -1,3 +1,5 @@
+import type { ConnectedAccount } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
@@ -7,8 +9,6 @@ import type { MembershipStore } from '../data/memberships.server.ts'
 import type { RequestStore } from '../data/requests.server.ts'
 import type { ScanFiles } from '../data/scan-files.server.ts'
 import type { RegisterIds } from '../environment.server.ts'
-import type { ConnectedAccount } from '../google/app-account.server.ts'
-import { createRegisterCall } from '../google/register-call.server.ts'
 import { createRegisterFiles } from '../google/register-files.server.ts'
 import { createRegisterSheet, registerSheetUrl } from '../google/register-sheet.server.ts'
 import { createAdmissionMail, type SendAdmissionMail } from './admission-mail.server.ts'
@@ -62,7 +62,7 @@ export function createMembershipAdmissions(dependencies: {
 
   let recorder: AdmissionRecorder | null = null
   if (registerIds !== null) {
-    let call = createRegisterCall({ account: connectedAccount.token, reportError })
+    let call = createGoogleAsk({ area: 'register', account: connectedAccount.token, reportError })
     recorder = createAdmissionRecorder({
       admissions: store,
       memberships,

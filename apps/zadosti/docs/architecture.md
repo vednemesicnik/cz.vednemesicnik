@@ -131,6 +131,7 @@ erDiagram
   PERSON ||--o{ MEMBERSHIP_ADMISSION : "began"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
+  PERSON ||--o{ SETTINGS_CHANGE : "changed"
   PERSON ||--o{ GROUP_CHANGE : "changed"
   PERSON ||--o{ SESSION : "signed in, by email"
   KIND_GROUP ||--o{ GROUP_CHANGE : "by kind"
@@ -260,6 +261,14 @@ erDiagram
     text connected_by "an administrator's address"
     instant disconnected_at "Google stopped accepting the token"
   }
+  SETTINGS_CHANGE {
+    text id PK "a CUID"
+    text field "a kind's group, or the app's account"
+    text old_value "null when set"
+    text new_value "null when taken away"
+    text person_id FK
+    instant at
+  }
   GROUP_CHANGE {
     text id PK "a CUID"
     text kind
@@ -309,7 +318,7 @@ request is in. The queues are read whole and the code picks the page
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `settings_changes` (`packages/server-kit/settings-changes/`), kept for good: who could
-see a queue when is its record. The administrator reads it at `/settings/changes`. `group_changes` is
+see a queue when is its record. A connection of the app's account is a row there too. The administrator reads it at `/settings/changes`. `group_changes` is
 what the app wrote before that table and is no longer read (#2029).
 
 **`people` is everybody who signed in**, by address, with the name Google last gave. A decision,
@@ -656,9 +665,9 @@ sequenceDiagram
 - **One application is decided once at a time**: recording, finishing, closing and _Poslat znovu_ share a
   queue (`createDecisionQueue`), and one recording asks Google for 30 s at
   most before the row and 15 s for the row's write alone, so that no row is sent with a second left.
-- **`app/google/`** holds the calls: `register-call.server.ts` (what an answer means),
-  `register-files.server.ts`, `register-sheet.server.ts` and `register-row.ts` (the columns). The HTTP
-  layer is the server kit's `google/`.
+- **`app/google/`** holds the calls: `register-files.server.ts`, `register-sheet.server.ts`
+  and `register-row.ts` (the columns). The HTTP layer, what an answer means and how a cell is written are the
+  server kit's `google/`.
 
 ## The status API
 

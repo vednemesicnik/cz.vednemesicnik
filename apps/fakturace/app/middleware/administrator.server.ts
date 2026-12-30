@@ -9,9 +9,11 @@ import { requireEditor, signedInEditor } from './auth.server.ts'
  * Protects Settings. To somebody who does not administer they do not exist: a page asked for
  * answers 404, and a form they sent, which they could have opened only while they still
  * administered, goes to the invoices with the error toast.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
  */
-export function requireAdministrator() {
-  let signedIn = requireEditor()
+export function requireAdministrator(options: { returnTo?: string } = {}) {
+  let signedIn = requireEditor(options)
   let middleware: typeof signedIn = (context, next) =>
     signedIn(context, () => {
       if (signedInEditor(context).isAdministrator) return next()

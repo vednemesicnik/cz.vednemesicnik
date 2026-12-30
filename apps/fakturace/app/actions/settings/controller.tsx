@@ -60,7 +60,8 @@ async function save(
 
 /**
  * Nastavení: its page (`9a`) and the sections it leads to. Every action is an administrator's; the
- * store checks it again inside the change, so a role lost meanwhile is seen.
+ * store checks it again inside the change, so a role lost meanwhile is seen. Connecting the app's
+ * account has its own controller and is asked on the way back from Google.
  */
 export default function createSettingsController({
   renderSettings,

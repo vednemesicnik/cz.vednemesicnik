@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { routes } from '../../routes.ts'
+import { AccountBanner } from '../account-banner/component.tsx'
 import { ArrivalBanner } from '../arrival-banner/component.tsx'
 import { bannerStyle } from '../public/banner.ts'
 import type { Crumb } from '../breadcrumbs/component.tsx'
@@ -230,6 +231,8 @@ export function Layout(handle: Handle<LayoutProps>) {
           />
 
           <div mix={pageStyle}>
+            <AccountBanner />
+
             {/*
               The screen's banner, and `<header>` is what says so: the trail, the title, the state
               beside it, the descriptive line and the acts of the screen. The trail stands inside

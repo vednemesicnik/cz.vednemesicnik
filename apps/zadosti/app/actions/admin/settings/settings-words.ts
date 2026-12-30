@@ -14,6 +14,9 @@ import {
 /** `20f`: the section of the kinds and their groups, and the heading of its changes. */
 export const KINDS_TITLE = tied`Kdo rozhoduje o žádostech`
 
+/** `20f`: the section of the app's accounts, and the heading of their changes. */
+export const ACCOUNTS_TITLE = tied`Účty aplikace Žádosti`
+
 /** `20f`: who decides what, said before the list of kinds. */
 export const KINDS_LEAD = tied`Přístup ke každému druhu žádostí mají jen členové příslušné skupiny Google. Výjimkou jsou žádosti o účet, ke kterým má vždy přístup i správce.`
 

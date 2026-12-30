@@ -4,8 +4,12 @@ import { kindById, type RequestKind } from './request-kinds.ts'
 
 /*
  * The fields of Settings whose changes are recorded, as `settings_changes.field` names them: the
- * group of each kind of request.
+ * group of each kind of request and the account an admission is filed as.
  */
+
+/** The field a connection of the app's account is recorded under. */
+export const ACCOUNT_FIELD = 'app-account'
+
 const GROUP_SUFFIX = '-group'
 
 /** The field a kind's group is recorded under. */

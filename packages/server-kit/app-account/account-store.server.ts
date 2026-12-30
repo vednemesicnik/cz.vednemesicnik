@@ -4,6 +4,7 @@ import { rawSql, sql } from 'remix/data-table'
 import { oneAtATime } from '../database.server.ts'
 import { ignoreErrors, type ReportError } from '../report.ts'
 import { readRow, type RowReader } from '../row-reader.server.ts'
+import { recordSettingsChangesOf } from '../settings-changes/settings-changes.server.ts'
 import { stamp } from '../stamp.ts'
 import { decryptToken, encryptToken } from './token-cipher.server.ts'
 
@@ -36,6 +37,11 @@ export type AccountStore = {
 export type AccountStoreOptions = {
   /** The part of the app the account belongs to: the log line's prefix and the report's area. */
   area: string
+  /**
+   * The field a connection is recorded under in `settings_changes`. Left out by an app that keeps no
+   * record of its Settings.
+   */
+  changeField?: string
   /** Encrypts the refresh token (`accountTokenKey()`). */
   key: Buffer
   /**
@@ -63,12 +69,12 @@ export type AccountStoreOptions = {
  */
 export function createAccountStore(
   database: Database,
-  { area, key, reportError = ignoreErrors, table }: AccountStoreOptions,
+  { area, changeField, key, reportError = ignoreErrors, table }: AccountStoreOptions,
 ): AccountStore {
   let account = rawSql(table)
 
-  async function read(): Promise<RowReader | null> {
-    let result = await database.exec(sql`SELECT * FROM ${account} WHERE id = 1`)
+  async function read(from: Database = database): Promise<RowReader | null> {
+    let result = await from.exec(sql`SELECT * FROM ${account} WHERE id = 1`)
     let row = result.rows?.[0]
     return row === undefined ? null : readRow(table, row)
   }
@@ -76,6 +82,12 @@ export function createAccountStore(
   /* Only whether the time is there: nothing asks when. */
   function isDisconnected(current: RowReader): boolean {
     return current.optionalText('disconnected_at') !== null
+  }
+
+  /* An account Google stopped accepting counts as none, so connecting it again is a change. */
+  async function connectedEmail(transaction: Database): Promise<string | null> {
+    let current = await read(transaction)
+    return current === null || isDisconnected(current) ? null : current.text('email')
   }
 
   async function markDisconnected(when: Temporal.Instant): Promise<void> {
@@ -90,16 +102,25 @@ export function createAccountStore(
     async connect({ at, by, email, refreshToken }) {
       let ciphertext = encryptToken(refreshToken, key)
       await oneAtATime(database, () =>
-        database.exec(
-          sql`INSERT INTO ${account} (id, email, refresh_token, connected_at, connected_by, disconnected_at)
-            VALUES (1, ${email}, ${ciphertext}, ${stamp(at)}, ${by}, NULL)
-            ON CONFLICT (id) DO UPDATE SET
-              email = excluded.email,
-              refresh_token = excluded.refresh_token,
-              connected_at = excluded.connected_at,
-              connected_by = excluded.connected_by,
-              disconnected_at = NULL`,
-        ),
+        database.transaction(async (transaction) => {
+          let oldValue = changeField === undefined ? null : await connectedEmail(transaction)
+          await transaction.exec(
+            sql`INSERT INTO ${account} (id, email, refresh_token, connected_at, connected_by, disconnected_at)
+              VALUES (1, ${email}, ${ciphertext}, ${stamp(at)}, ${by}, NULL)
+              ON CONFLICT (id) DO UPDATE SET
+                email = excluded.email,
+                refresh_token = excluded.refresh_token,
+                connected_at = excluded.connected_at,
+                connected_by = excluded.connected_by,
+                disconnected_at = NULL`,
+          )
+          if (changeField === undefined) return
+          await recordSettingsChangesOf(transaction, {
+            actor: by,
+            at,
+            changes: [{ field: changeField, newValue: email, oldValue }],
+          })
+        }),
       )
     },
 

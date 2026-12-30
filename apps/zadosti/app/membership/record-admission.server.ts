@@ -1,10 +1,11 @@
+import type { GoogleAnswer } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
+
 import type { Admission, AdmissionStore } from '../data/admissions.server.ts'
 import type { MembershipStore } from '../data/memberships.server.ts'
 import type { VerifiedRequest } from '../data/requests.server.ts'
 import type { ScanFiles } from '../data/scan-files.server.ts'
 import { SCAN_EXTENSIONS, type ScanType } from '../domain/declaration-scan.ts'
 import { now, pragueDate } from '../domain/time.ts'
-import type { RegisterAnswer } from '../google/register-call.server.ts'
 import type { FileStanding, RegisterFiles } from '../google/register-files.server.ts'
 import type { RegisterEntry } from '../google/register-row.ts'
 import {
@@ -110,7 +111,7 @@ export function createAdmissionRecorder(dependencies: {
   }
 
   /** Whether the account reaches the sheet and the folder, before the attempt is noted. */
-  async function findPlace({ request, signal }: Attempt): Promise<RegisterAnswer<Place>> {
+  async function findPlace({ request, signal }: Attempt): Promise<GoogleAnswer<Place>> {
     let layout = await sheet.layout(signal)
     if (layout.status !== 'ok') return layout
     let year = Temporal.PlainDate.from(pragueDate(request.verifiedAt)).year
@@ -181,7 +182,7 @@ export function createAdmissionRecorder(dependencies: {
     { request, signal }: Attempt,
     { fileId, fileStoredAt }: Admission,
     standing: FileStanding,
-  ): Promise<RegisterAnswer<string>> {
+  ): Promise<GoogleAnswer<string>> {
     if (standing === 'missing' && fileStoredAt === null) return { status: 'ok', value: fileId }
     let fresh = await files.newId(signal)
     if (fresh.status === 'ok') await admissions.noteNewFile(request.id, fresh.value)
@@ -198,7 +199,7 @@ export function createAdmissionRecorder(dependencies: {
     application: Application,
     { folderId }: Place,
     standing: FileStanding,
-  ): Promise<RegisterAnswer<null>> {
+  ): Promise<GoogleAnswer<null>> {
     let { request, signal } = attempt
     let { fileId } = admission
     if (standing !== 'stored') {

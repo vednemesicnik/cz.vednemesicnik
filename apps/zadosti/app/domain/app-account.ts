@@ -1,4 +1,3 @@
-import { shortAccount } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import type { AccountWords } from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -30,12 +29,5 @@ export const ACCOUNT_WORDS: AccountWords = {
  */
 export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí všechny e-maily aplikace Žádosti. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
 
-const WITHOUT_ACCOUNT = tied`Bez něj nejde zapsat přijetí do spolku.`
-
-export function notConnectedBanner(expectedEmail: string): string {
-  return `Připojte účet ${shortAccount(expectedEmail)}. ${WITHOUT_ACCOUNT}`
-}
-
-export function disconnectedBanner(expectedEmail: string): string {
-  return `Znovu připojte účet ${shortAccount(expectedEmail)}. ${WITHOUT_ACCOUNT}`
-}
+/** What the banner says does not work until the account is connected. */
+export const WITHOUT_ACCOUNT = tied`Bez něj nejde zapsat přijetí do spolku.`

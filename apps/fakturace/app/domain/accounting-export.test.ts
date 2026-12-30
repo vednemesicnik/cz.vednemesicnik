@@ -1,12 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import type { SheetCell } from '@vednemesicnik/server-kit/google/sheet-cells.ts'
 import { describe, it } from 'remix/test'
 
 import { createSeedState } from '../data/fixtures.server.ts'
-import {
-  ACCOUNTING_EXPORT_HEADER,
-  ACCOUNTING_EXPORT_PARSED_COLUMNS,
-  accountingExportRows,
-} from './accounting-export.ts'
+import { ACCOUNTING_EXPORT_HEADER, accountingExportRows } from './accounting-export.ts'
 import type { Invoice } from './invoice.ts'
 
 const TODAY = Temporal.PlainDate.from('2026-08-03')
@@ -15,10 +12,14 @@ function invoices(): Invoice[] {
   return createSeedState().invoices
 }
 
-function columnOf(row: readonly string[], heading: string): string {
+function cellOf(row: readonly SheetCell[], heading: string): SheetCell {
   let index = ACCOUNTING_EXPORT_HEADER.indexOf(heading as never)
   assert.notEqual(index, -1, `the export has no column called ${heading}`)
-  return row[index] ?? ''
+  return row[index] ?? {}
+}
+
+function columnOf(row: readonly SheetCell[], heading: string): string {
+  return String(Object.values(cellOf(row, heading).userEnteredValue ?? {})[0] ?? '')
 }
 
 describe('what the accountant is given', () => {
@@ -28,16 +29,25 @@ describe('what the accountant is given', () => {
     }
   })
 
-  /*
-   * Only dates and amounts are left for the sheet to parse. A name or an IČO parsed by it
-   * runs as a formula when it starts with `=`, and 01234567 becomes 1234567.
-   */
-  it('lets the sheet parse only the dates and amounts', () => {
-    for (let heading of ['Číslo dokladu', 'Odběratel', 'IČO', 'Objednávka', 'Opravuje']) {
-      assert.ok(!(ACCOUNTING_EXPORT_PARSED_COLUMNS as readonly string[]).includes(heading), heading)
+  it('gives the accountant dates and amounts to sort and sum, and everything else as a text', () => {
+    let kinds: Record<string, string> = {
+      Částka: 'NUMBER',
+      'Odepsáno dne': 'DATE',
+      Splatnost: 'DATE',
+      'Uhrazeno dne': 'DATE',
+      Vystaveno: 'DATE',
+      Zaplaceno: 'NUMBER',
+      Zbývá: 'NUMBER',
     }
-    for (let heading of ACCOUNTING_EXPORT_PARSED_COLUMNS) {
-      assert.ok(ACCOUNTING_EXPORT_HEADER.includes(heading), heading)
+    for (let row of accountingExportRows(invoices(), TODAY)) {
+      for (let heading of ACCOUNTING_EXPORT_HEADER) {
+        let cell = cellOf(row, heading)
+        if (cell.userEnteredValue === undefined) assert.equal(kinds[heading], 'DATE', heading)
+        else {
+          let { type } = cell.userEnteredFormat!.numberFormat
+          assert.equal(type, kinds[heading] ?? 'TEXT', heading)
+        }
+      }
     }
   })
 
@@ -109,13 +119,13 @@ describe('what the accountant is given', () => {
     assert.notEqual(columnOf(row, 'Uhrazeno dne'), '', 'a settled invoice carries its date')
   })
 
-  /* Every cell is a string a person reads, because a spreadsheet cell has no types worth
-   * relying on and a date that arrives as a number has to be un-formatted before use. */
-  it('writes dates the way they are read', () => {
-    let row = accountingExportRows(invoices(), TODAY)[0]
-    assert.ok(row)
+  it('writes an amount in crowns', () => {
+    let [invoice] = invoices().filter(({ number, status }) => number !== null && status !== 'draft')
+    let [row] = accountingExportRows([{ ...invoice!, payments: [], total: 123_450 }], TODAY)
 
-    assert.match(columnOf(row, 'Vystaveno'), /^\d{1,2}\. \d{1,2}\. \d{4}$/)
+    assert.equal(columnOf(row!, 'Částka'), '1234.5')
+    assert.equal(columnOf(row!, 'Zaplaceno'), '0')
+    assert.equal(columnOf(row!, 'Zbývá'), '1234.5')
   })
 })
 
@@ -138,7 +148,6 @@ describe('a corrective document in the export', () => {
     )
 
     assert.ok(row, 'the corrective document is missing from the export')
-    assert.ok(row.includes('Opravný doklad'))
-    assert.ok(!row.includes('Opravný daňový doklad'))
+    assert.equal(columnOf(row, 'Typ'), 'Opravný doklad')
   })
 })

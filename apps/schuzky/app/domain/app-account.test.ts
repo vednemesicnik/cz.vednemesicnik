@@ -2,9 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { describe, it } from 'remix/test'
 
-import { ACCOUNT_WORDS, disconnectedBanner, notConnectedBanner } from './app-account.ts'
-
-const EXPECTED = 'schuzky.app@vednemesicnik.test'
+import { ACCOUNT_WORDS, WITHOUT_ACCOUNT } from './app-account.ts'
 
 /** The tied text as typed: `tied` keeps one-letter words with the next one. */
 function plain(text: string): string {
@@ -16,11 +14,10 @@ describe('the words of the app’s account (kxeqmj6f)', () => {
     assert.equal(plain(ACCOUNT_WORDS.permission), 'pracovat s kalendáři a adresářem')
   })
 
-  it('names the account short in the banners', () => {
+  it('says in the banner what does not work until the account is connected', () => {
     assert.equal(
-      plain(notConnectedBanner(EXPECTED)),
-      'Připojte účet schuzky.app@. Bez něj se u termínů neukáže obsazenost, při pozvání se nenabídnou lidé ani skupiny z adresáře a schůzku nelze zapsat do kalendáře spolku.',
+      plain(WITHOUT_ACCOUNT),
+      'Bez něj se u termínů neukáže obsazenost, při pozvání se nenabídnou lidé ani skupiny z adresáře a schůzku nelze zapsat do kalendáře spolku.',
     )
-    assert.match(disconnectedBanner(EXPECTED), /^Znovu připojte účet schuzky\.app@\. Bez/)
   })
 })

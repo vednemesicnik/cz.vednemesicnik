@@ -7,6 +7,9 @@ import type { Settings } from './invoice.ts'
  * page of changes (`9o`) words each of them, `actions/settings/changes/change-view.tsx`.
  */
 
+/** The field a connection of the app's account is recorded under. */
+export const ACCOUNT_FIELD = 'app-account'
+
 /** What a save of a section of Settings can change, in the order the page shows it. */
 const SAVED_FIELDS = {
   name: ({ supplier }) => supplier.name,
@@ -32,10 +35,11 @@ const SAVED_FIELDS = {
 /**
  * A field a change is recorded under. Beside those a save changes, the groups with access and the
  * administrators, an address each; who signs for the association and whose signature an
- * administrator took off, both by the person's address.
+ * administrator took off, both by the person's address; and the app's account, when it is connected.
  */
 export type SettingsFieldName =
   | keyof typeof SAVED_FIELDS
+  | typeof ACCOUNT_FIELD
   | 'access-group'
   | 'administrator'
   | 'signature'

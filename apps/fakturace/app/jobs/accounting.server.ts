@@ -1,119 +1,76 @@
 import { createHash } from 'node:crypto'
+import type { GoogleFailure } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
+import { type SheetCell, textCell } from '@vednemesicnik/server-kit/google/sheet-cells.ts'
 import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 
 import type { InvoiceRepository } from '../data/invoice-repository.ts'
-import {
-  ACCOUNTING_EXPORT_HEADER,
-  ACCOUNTING_EXPORT_PARSED_COLUMNS,
-  accountingExportRows,
-} from '../domain/accounting-export.ts'
+import { ACCOUNTING_EXPORT_HEADER, accountingExportRows } from '../domain/accounting-export.ts'
 import { TIMEZONE } from '../domain/dates.ts'
-import type { AccountingExport, ExportResult } from '../gas/accounting-export.server.ts'
+import type { AccountingSheet, YearRows } from '../google/accounting-sheet.server.ts'
 
 /**
- * Keeping the accountant's spreadsheet in step with the books.
+ * Keeping the accountant's sheet in step with the books.
  *
- * The export is a **projection**: the year is written whole, and what is in the sheet is
- * whatever the database says now. Nothing is ever read back — see
- * `gas/accounting-export.server.ts` for why a sheet somebody can edit would undo the
- * reason the data stopped living in one.
+ * The sheet is a **projection**: every year that has a document is written whole, and says what the
+ * database says now.
  *
- * ## Why an hourly run and a fingerprint, rather than writing on every change
- *
- * Writing on every change would mean every action in the app reaching for a Google service
- * — inside the request, on the path of somebody who is doing something else. The accountant
- * does not need the sheet to be current to the second; they need it to be current, and to
- * be able to trust that it is.
- *
- * So the run asks what the sheet holds, compares it with what it would send, and
- * writes only when the two differ. On the many hours where nothing changed that is one
- * cheap call and no write at all — and the sheet is never rewritten under somebody who has
- * it open for no reason.
- *
- * The fingerprint is over the rows themselves, so it moves when and only when what the
- * accountant would read moves. A state that is derived rather than stored — *Po
- * splatnosti*, which arrives with a date rather than with an edit — therefore does trigger
- * a rewrite, which is right: the sheet said something yesterday that is no longer true.
+ * It runs by the hour and not on every change, which would have every action of the app reach for
+ * Google on the path of somebody doing something else. A run compares the fingerprint of the last
+ * write with what it would write now and writes only the years that differ, so a sheet somebody has
+ * open is not rewritten for nothing. A state that comes with a date rather than with an edit, _Po
+ * splatnosti_, makes a year differ too: the sheet said something yesterday that is no longer true.
  */
 
-export type ExportOutcome =
-  /** The sheet was rewritten. */
-  | { kind: 'written'; result: ExportResult }
-  /** It already said exactly this. */
-  | { kind: 'current' }
-  /** Nothing was written, and the reason is worth saying out loud. */
-  | { kind: 'failed'; message: string }
+/** How long a run waits to learn what the sheet says. */
+const READ_TIME_LIMIT_MS = 30_000
 
-export type ExportRunOptions = {
-  exporter: AccountingExport
-  /** The day the sheet is written for: its year, and what is past due on it. */
-  on: Temporal.PlainDate
-  repository: InvoiceRepository
+const FAILURES: Record<GoogleFailure['status'], string> = {
+  'no-account': 'The app’s Google account is not connected',
+  /* Google's own reason is in the log, under `[accounting]`, or `[account]` without a token. */
+  refused:
+    'Google refused the call or gave no access token; the log says why. Check that the sheet is shared with the app’s account',
+  unanswered: 'Google did not answer',
+}
+
+function failed(error: string): JobReport {
+  return { error, summary: null }
+}
+
+/** Of everything a write would put on the tab, the header and the formats of the cells included. */
+export function fingerprintRows(rows: readonly (readonly SheetCell[])[]): string {
+  return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
 }
 
 /**
- * Of the rows, of the header above them, and of the columns the sheet may parse.
+ * The job: a sheet that is not set up, or could not be read or written, is a failed run.
  *
- * The header is in it because renaming a column changes what the sheet says as surely as
- * changing a figure does — and a rename that did not trigger a rewrite would leave the
- * accountant reading last release's headings over this release's rows. The parsed columns
- * are in it for the same reason: moving a column in or out turns its cells from dates and
- * numbers into text, or back.
+ * @param sources.sheet `null` while the deployment names no sheet.
  */
-export function fingerprintRows(
-  header: readonly string[],
-  parsedColumns: readonly string[],
-  rows: readonly (readonly string[])[],
-): string {
-  return createHash('sha256')
-    .update(JSON.stringify([header, parsedColumns, ...rows]))
-    .digest('hex')
-}
-
-/** One pass: compare what the sheet holds with what it should hold, and write if they differ. */
-export async function runAccountingExport(options: ExportRunOptions): Promise<ExportOutcome> {
-  let { year } = options.on
-  let invoices = await options.repository.listInvoices(year)
-  let rows = accountingExportRows(invoices, options.on)
-  let fingerprint = fingerprintRows(
-    ACCOUNTING_EXPORT_HEADER,
-    ACCOUNTING_EXPORT_PARSED_COLUMNS,
-    rows,
-  )
-
-  let state = await options.exporter.status(year)
-  if (!state.ok) return { kind: 'failed', message: state.message }
-  if (state.state?.fingerprint === fingerprint) return { kind: 'current' }
-
-  let written = await options.exporter.replace({
-    fingerprint,
-    header: ACCOUNTING_EXPORT_HEADER,
-    /*
-     * The fingerprint is the key. Every attempt at one write carries it — which is what
-     * lets the transport retry — and a later write of the same rows is the same work, so
-     * answering it from the cache is the right answer rather than a coincidence.
-     */
-    idempotencyKey: `export:${year}:${fingerprint}`,
-    parsedColumns: ACCOUNTING_EXPORT_PARSED_COLUMNS,
-    rows,
-    year,
-  })
-  if (!written.ok) return { kind: 'failed', message: written.message }
-
-  return { kind: 'written', result: written }
-}
-
-/** The job: a sheet that could not be read or written is a failed run. */
 export async function runAccounting(
-  { exporter, repository }: { exporter: AccountingExport; repository: InvoiceRepository },
+  { repository, sheet }: { repository: InvoiceRepository; sheet: AccountingSheet | null },
   at: Temporal.Instant,
 ): Promise<JobReport | undefined> {
-  let on = at.toZonedDateTimeISO(TIMEZONE).toPlainDate()
-  let outcome = await runAccountingExport({ exporter, on, repository })
-  if (outcome.kind === 'failed') return { error: outcome.message, summary: null }
+  if (sheet === null) return failed('ACCOUNTING_SPREADSHEET_ID is not set')
 
-  if (outcome.kind === 'written') {
-    console.log(`Účetní přehled aktualizován: ${outcome.result.rows} dokladů.`)
+  let tabs = await sheet.tabs(AbortSignal.timeout(READ_TIME_LIMIT_MS))
+  if (tabs.status !== 'ok') return failed(FAILURES[tabs.status])
+
+  let today = at.toZonedDateTimeISO(TIMEZONE).toPlainDate()
+  let header = ACCOUNTING_EXPORT_HEADER.map(textCell)
+  let changed: YearRows[] = []
+  for (let year of (await repository.listYears()).toSorted()) {
+    let documents = accountingExportRows(await repository.listInvoices(year), today)
+    let tab = tabs.value.byName.get(String(year))
+    if (documents.length === 0 && tab === undefined) continue
+    let rows = [header, ...documents]
+    let fingerprint = fingerprintRows(rows)
+    if (tab?.fingerprint !== fingerprint) changed.push({ fingerprint, rows, year })
   }
+  if (changed.length === 0) return undefined
+
+  let written = await sheet.write(changed, tabs.value)
+  if (written.status !== 'ok') return failed(FAILURES[written.status])
+
+  console.log(`Tabulka pro účetní zapsána: ${changed.map(({ year }) => year).join(', ')}.`)
   return undefined
 }

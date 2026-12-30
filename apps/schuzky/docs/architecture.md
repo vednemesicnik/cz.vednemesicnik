@@ -815,7 +815,7 @@ Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-
   (the kit's `account-status.server.ts`), so it goes with the state.
 
 The directory, the list of calendars and the calendar itself take their access token from
-`createAccountToken()` in `schuzky.server.ts`. All call Google through `createGoogleCall()`
+the kit's `createConnectedAccount()`. All call Google through `createGoogleCall()`
 (the kit's `google/google-call.server.ts`), which waits for the token and the answer no longer than its
 caller and says whether anything was sent. The first two read through `createGoogleRead()`
 (`app/google/google-read.server.ts`) above it, which tells Google's answers apart: what is hidden, what

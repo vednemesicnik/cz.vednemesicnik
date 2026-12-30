@@ -1,4 +1,8 @@
-import type { ConsentAnswers } from './app-account.server.ts'
+import {
+  type ConsentAnswers,
+  withFakeApis,
+} from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+
 import { REGISTER_COLUMNS } from './register-row.ts'
 
 /**
@@ -195,16 +199,10 @@ export function createFakeRegister(): FakeRegister {
   return register
 }
 
-const REGISTER_HOSTS = new Set(['sheets.googleapis.com', 'www.googleapis.com'])
-
 /** The fake consent whose account also reaches the fake Drive and Sheets. */
 export function withFakeRegister(consent: ConsentAnswers, register: FakeRegister): ConsentAnswers {
-  return {
-    consent: consent.consent,
-    credentials: consent.credentials,
-    fetch: async (input, init) => {
-      let { hostname } = new URL(String(input))
-      return (REGISTER_HOSTS.has(hostname) ? register.fetch : consent.fetch)(input, init)
-    },
-  }
+  return withFakeApis(consent, {
+    'sheets.googleapis.com': register.fetch,
+    'www.googleapis.com': register.fetch,
+  })
 }

@@ -1,3 +1,4 @@
+import { createAppAccountStore } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
@@ -127,6 +128,10 @@ async function testRouter() {
   let settingsChanges = createSettingsChangeStore(database)
   let renderSettings = createRenderSettings({
     accessGroups,
+    account: {
+      expectedEmail: 'fakturace.app@vednemesicnik.test',
+      store: createAppAccountStore(database, { key: Buffer.alloc(32) }),
+    },
     administrators,
     domain: 'vednemesicnik.test',
     settingsChanges,

@@ -12,6 +12,7 @@ import { routes } from '../../../../routes.ts'
 
 const SETTINGS = routes.admin.settings.index.href()
 const CONNECT = routes.admin.settings.account.connect.href()
+const CHANGES = routes.admin.settings.changes.href()
 const CALLBACK = routes.admin.settings.account.callback.href()
 const QUEUES = routes.admin.requests.index.href()
 
@@ -77,6 +78,22 @@ describe('the account an admission is filed as (20f, 20z)', () => {
     for (let shown of [refreshToken, Buffer.from(refreshToken, 'base64').toString()]) {
       assert.equal(shown.includes('fake-refresh-token'), false)
     }
+  })
+
+  it('is a change of Settings: who connected it, and again only after Google ended it', async () => {
+    let browser = await zadosti.signedIn(MARIE)
+    await connect(browser)
+    await connect(browser)
+    let changes = await htmlOf(browser.get(CHANGES))
+    let text = changes.replace(/<style.*?<\/style>|<[^>]*>/gs, '').replaceAll('\u2060', '')
+    assert.ok(text.includes(`Připojen účet ${APP_ACCOUNT}`))
+    assert.equal(text.split('Připojen účet').length, 2)
+    assert.match(changes, /<h2[^>]*>Účty aplikace Žádosti/)
+
+    zadosti.consent.revokeTokens()
+    await zadosti.app.refreshAccount()
+    await connect(browser)
+    assert.equal((await htmlOf(browser.get(CHANGES))).split('Připojen účet').length, 3)
   })
 
   it('refuses another account and an incomplete permission with the reason', async (testContext) => {

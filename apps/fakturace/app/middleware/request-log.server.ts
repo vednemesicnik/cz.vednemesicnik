@@ -7,10 +7,10 @@ import {
 import { routes } from '../routes.ts'
 
 /*
- * The queries left out: Google's callback, whose `code` and `state` are the sign-in in progress
- * and whose refusal the controller's own `[auth]` line tells; the sign-in's two pages, whose
- * `redirectTo` may carry a path somebody was headed to; and the pages with a search and the
- * business register, whose query may be a customer's name or number.
+ * The queries left out: Google's two callbacks, the sign-in's and the app account's, whose `code`
+ * and `state` are the consent in progress and whose refusal their own log lines tell; the
+ * sign-in's two pages, whose `redirectTo` may carry a path somebody was headed to; and the pages
+ * with a search and the business register, whose query may be a customer's name or number.
  */
 const withoutPrivateQuery = withoutQueryOf([
   ...[
@@ -20,6 +20,7 @@ const withoutPrivateQuery = withoutQueryOf([
     routes.customers.index,
     routes.invoices.index,
     routes.registry.lookup,
+    routes.settings.account.callback,
   ].map((path) => path.href()),
   `/${routes.customers.recurrencePick.pattern.toJSON().pathname}`,
 ])

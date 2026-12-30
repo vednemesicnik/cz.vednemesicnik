@@ -92,3 +92,23 @@ export function createFakeConsent({
 }
 
 export type FakeConsent = ReturnType<typeof createFakeConsent>
+
+/** What an app takes of the suite's fake consent. */
+export type ConsentAnswers = Pick<FakeConsent, 'consent' | 'credentials' | 'fetch'>
+
+/**
+ * The fake consent whose account also reaches the fakes of Google's APIs.
+ *
+ * @param apis The fake that answers each host, as `sheets.googleapis.com`; the token endpoint stays
+ *   the consent's.
+ */
+export function withFakeApis(
+  { consent, credentials, fetch }: ConsentAnswers,
+  apis: Readonly<Record<string, typeof globalThis.fetch>>,
+): ConsentAnswers {
+  return {
+    consent,
+    credentials,
+    fetch: async (input, init) => (apis[new URL(String(input)).hostname] ?? fetch)(input, init),
+  }
+}

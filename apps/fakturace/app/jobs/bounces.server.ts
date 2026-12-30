@@ -73,11 +73,18 @@ export async function sweepBounces(
   return { tagged, unmatched: answer.bounces.length - matches.length }
 }
 
-/** The job: a mailbox that could not be read is a failed run. */
+/** The job: a mailbox that is not set up or could not be read is a failed run. */
 export async function runBounceSweep(
-  { bounces, repository }: { bounces: MailBounces; repository: InvoiceRepository },
+  { bounces, repository }: { bounces: MailBounces | null; repository: InvoiceRepository },
   at: Temporal.Instant,
 ): Promise<JobReport | undefined> {
+  if (bounces === null) {
+    return {
+      error: 'GAS_MAIL_BOUNCES_URL and GAS_MAIL_BOUNCES_SECRET are not both set',
+      summary: null,
+    }
+  }
+
   let result = await sweepBounces(repository, bounces, at)
   if ('failed' in result) return { error: result.failed, summary: null }
 

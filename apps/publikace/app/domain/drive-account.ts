@@ -4,8 +4,8 @@
  * account, and the words around connecting it, are the server kit's.
  */
 
-import { shortAccount } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import type { AccountWords } from '@vednemesicnik/server-kit/app-account/account-card.ts'
+import { accountBannerText } from '@vednemesicnik/server-kit/app-account/connection-words.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The scope the app asks for. Anything narrower cannot create in a folder it did not create. */
@@ -34,10 +34,10 @@ export function accountWords(hasRegistry: boolean): AccountWords {
 
 export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí všechny e-maily Publikace. Chodí sem i odpovědi na žádosti o souhlas. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
 
-export function notConnectedBanner(expectedEmail: string): string {
-  return `Připojte účet ${shortAccount(expectedEmail)}. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.`
-}
+/** What the banner says does not work until the account is connected. */
+export const WITHOUT_ACCOUNT =
+  'Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.'
 
 export function disconnectedBanner(expectedEmail: string): string {
-  return `Znovu připojte účet ${shortAccount(expectedEmail)}. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.`
+  return accountBannerText('disconnected', expectedEmail, WITHOUT_ACCOUNT)
 }

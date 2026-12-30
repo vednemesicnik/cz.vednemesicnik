@@ -42,6 +42,17 @@ v Nastavení přidal, a otevře faktury, odběratele a svůj podpis; mezi členy
 v žádné z těch skupin není, faktury nevidí. Člověk může být obojí. Kdo je ve které skupině, mění
 _správce domény_ v Google Workspace; to je někdo jiný než správce Fakturace a věta je nesmí splést.
 
+**Účet aplikace `fakturace.app@`** je účet, pod kterým aplikace zapisuje do _tabulky pro účetní_,
+a dnes nedělá nic jiného. Připojí ho správce v Nastavení přihlášením přes Google. Stavy: _Nepřipojeno_
+(nikdy nebyl), _Připojeno_, _Odpojeno_ (Google ho přestal přijímat; proč, aplikace neví). Odpojit ho jde
+jen v Googlu. Bez něj se nezapisuje tabulka a všechno ostatní běží dál. E‑maily z něj nechodí, ty
+odcházejí ze schránky `fakturace@`.
+
+**Tabulka pro účetní** je dokument v Tabulkách Google: list pro každý rok, na něm všechny doklady roku
+a jejich platby. Účetní ji jen čte a do aplikace se nepřihlašuje. Aplikace jednou za hodinu
+porovná své doklady s tím, co do ní zapsala naposled, a rok, který se změnil, zapíše celý znovu. Co do
+listu někdo dopsal, přepíše až tehdy.
+
 ## Termíny: co se nesmí přejmenovat
 
 Tohle nejsou slova, jsou to **jména věcí**. Každé z nich pojmenovává něco, co má v aplikaci
@@ -139,7 +150,8 @@ Z toho plyne zbytek:
 
 - **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, požadavek, server, validace, pole.
   Člověk vyplňuje _e‑mail_, ne _pole e‑mail_. Výjimka: _původní tabulka faktur_ je dokument, ve
-  kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí.
+  kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí. Stejně
+  tak _tabulka pro účetní_.
 - **Důvod patří za pomlčku**, když věc bez něj nedává smysl. Ne do závorky a ne do druhé věty.
 - **Kratší vyhrává** a věta vyhrává nad souvětím — ale nikdy za cenu tvrzení, které není pravda.
 - Chybová věta říká, co udělat, ne co se stalo špatně. **Výjimka: když udělat nejde nic.**

@@ -7,9 +7,8 @@ import { createGasServices, type GasServices } from './services.server.ts'
 /** One call of each service, whatever it asks for. */
 function callEach(services: GasServices) {
   return {
-    ACCOUNTING_EXPORT: () => services.accounting.status(2026),
     INVOICE_PDF: () => services.pdf.fetchPdf('a-document'),
-    MAIL_BOUNCES: () => services.bounces.bounces(3),
+    MAIL_BOUNCES: () => services.bounces?.bounces(3),
     MAIL_SEND: () =>
       services.mail.send({
         htmlBody: '<p>Dobrý den</p>',
@@ -24,15 +23,18 @@ describe('createGasServices', () => {
   it('answers that a service without an address is unavailable, and asks nobody', async (testContext) => {
     let asked = testContext.mock.method(globalThis, 'fetch', async () => new Response())
 
-    for (let [name, call] of Object.entries(callEach(createGasServices({ NODE_ENV: 'test' })))) {
+    let services = createGasServices({ NODE_ENV: 'test' })
+    assert.equal(services.bounces, null)
+    let { INVOICE_PDF, MAIL_SEND } = callEach(services)
+    for (let call of [INVOICE_PDF, MAIL_SEND]) {
       let answer = await call()
-      assert.equal(answer.ok ? null : answer.error, 'unreachable', name)
+      assert.equal(answer.ok ? null : answer.error, 'unreachable')
     }
 
     assert.equal(asked.mock.calls.length, 0)
   })
 
-  it('gives a year of rows longer than the rest', async (testContext) => {
+  it('gives every call the same limit', async (testContext) => {
     let limits: number[] = []
     let limit = AbortSignal.timeout.bind(AbortSignal)
     testContext.mock.method(AbortSignal, 'timeout', (milliseconds: number) => {
@@ -43,25 +45,19 @@ describe('createGasServices', () => {
     testContext.mock.method(globalThis, 'fetch', async () =>
       Response.json({ error: 'unauthorized', ok: false }),
     )
-
-    let measured: Record<string, number | undefined> = {}
-    for (let name of Object.keys(callEach(createGasServices({ NODE_ENV: 'test' })))) {
-      let environment: Environment = {
-        [`GAS_${name}_SECRET`]: 'fake-secret',
-        [`GAS_${name}_URL`]: `https://script.google.test/${name}`,
-        NODE_ENV: 'test',
-      }
-      let calls = callEach(createGasServices(environment))
-      await calls[name as keyof typeof calls]()
-      measured[name] = limits.at(-1)
+    let names = Object.keys(callEach(createGasServices({ NODE_ENV: 'test' })))
+    let environment: Environment = {
+      ...Object.fromEntries(
+        names.flatMap((name) => [
+          [`GAS_${name}_SECRET`, 'fake-secret'],
+          [`GAS_${name}_URL`, `https://script.google.test/${name}`],
+        ]),
+      ),
+      NODE_ENV: 'test',
     }
 
-    assert.deepEqual(measured, {
-      ACCOUNTING_EXPORT: 60_000,
-      INVOICE_PDF: 30_000,
-      MAIL_BOUNCES: 30_000,
-      MAIL_SEND: 30_000,
-    })
-    assert.equal(limits.length, 4)
+    for (let call of Object.values(callEach(createGasServices(environment)))) await call()
+
+    assert.deepEqual(limits, [30_000, 30_000, 30_000])
   })
 })

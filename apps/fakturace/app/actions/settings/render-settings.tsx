@@ -1,6 +1,9 @@
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
+import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { Session } from 'remix/session'
 
 import type { AccessGroupStore } from '../../data/access-groups.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
@@ -27,6 +30,7 @@ export type RenderSettings = (
 
 export type RenderSettingsSources = {
   accessGroups: Pick<AccessGroupStore, 'list'>
+  account: AppAccount
   administrators: Pick<AdministratorStore, 'list'>
   /** Without the `@`. */
   domain: string
@@ -36,13 +40,15 @@ export type RenderSettingsSources = {
 /** The page of Settings (`9a`), for every action that answers with it. */
 export function createRenderSettings({
   accessGroups,
+  account,
   administrators,
   domain,
   settingsChanges,
 }: RenderSettingsSources): RenderSettings {
   return async (context, editor, { addForm, question } = {}, init) => {
     let repository = context.get(Repository) as InvoiceRepository
-    let [groups, listed, people, plans, settings, latestChange] = await Promise.all([
+    let [{ status }, groups, listed, people, plans, settings, latestChange] = await Promise.all([
+      account.store.state(),
       accessGroups.list(),
       administrators.list(),
       repository.listPeople(),
@@ -57,6 +63,11 @@ export function createRenderSettings({
 
     return context.render(
       <SettingsPage
+        account={{
+          expectedEmail: account.expectedEmail,
+          refusal: takeConnectionRefusal(context.get(Session) as Session),
+          status,
+        }}
         addForm={addForm}
         administrators={listed}
         domain={domain}
