@@ -55,7 +55,7 @@ app's islands share. `public/marked-block.ts` is what `DialogReturn` and `Marked
 bringing the whole row of a focused control into sight.
 
 `ByWidth` (`public/by-width/`) writes one thing in two lengths of which the window shows one, such as
-a date in words and on a phone in figures.
+a date in words and on a phone in figures, or, with `isBlock`, draws it in two shapes.
 
 ## Copying and sharing
 
@@ -457,6 +457,14 @@ The few records of one person under a heading: `RecordList` (`data-record-list`)
 `RecordRowLate`, a text under the facts `RecordRowNote`, which keeps its line breaks) and, only where
 the rows differ by it, `RecordRowTag` around a `StatusTag`. A record that leads nowhere, of which
 nothing more is left, is an `UnlinkedRecordRow` (`data-unlinked`) of the same parts.
+
+A `Table` whose rows carry actions is on a phone a `PhoneList` (`data-phone-list`) of `PhoneRow`s
+(`data-phone-row`, `data-muted`), drawn beside the table and shown below 768 px in its place
+(`ByWidth` with `isBlock`): a
+`PhoneRowHead` of `PhoneRowTitle`, whose link covers the whole row, and `PhoneRowValue`, then a
+`PhoneRowFoot` of `PhoneRowAbout` (`data-phone-row-about`; a `StatusTag` or a `PhoneRowLate`, then the
+facts, a label with its value in a `PhoneRowFact`) and `PhoneRowActions` (`data-phone-row-actions`), the
+same actions as the table's.
 
 ## A list whose order somebody decides
 

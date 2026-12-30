@@ -1856,6 +1856,47 @@ a.vdm-recordrow:hover .vdm-recordrow__title { text-decoration: underline; text-u
   .vdm-recordrow__tag { margin-inline-start: 12px; }
 }
 
+/* ---------- Phone row (z Fakturace) ----------
+   A row of a table on a phone, where the row carries actions. Below 768 px the
+   table's rows are written as a <ul class="vdm-phonelist"> of
+   <li class="vdm-phonerow">: who and how much on the first line (__title,
+   __value), under it on the left the state with its detail and one line of facts
+   (__about), on the right the same actions the table has, the main one and „⋯“
+   (__actions). Everything the thumb presses stands at the right edge of every
+   row, the amounts under one another above it.
+   The title's link is stretched over the whole row, so a tap beside the buttons
+   opens the record; the ring stays on the title. The actions follow it in the
+   markup, so they lie above it without a z-index and an open menu is not
+   covered by the next row.
+   Nothing is cut: a long title wraps beside its value, and actions that do not
+   leave __about 140px go to a line of their own. A button is 36px high here and
+   its target 44px. --muted is a record out of play (a cancelled invoice), its
+   value also struck. __late is a term that has passed, in problem ink with its
+   own word. __fact keeps a label and its value (splatnost 16. 7. 2026) on one
+   line when the facts wrap. A row with nothing to press but itself is a .vdm-recordrow; a table
+   with no actions keeps its own phone shape.
+   Rozhodnuto 30. 12. 2026, z Fakturace. */
+.vdm-phonelist { min-width: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-phonerow { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.vdm-phonerow__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 15px; font-weight: var(--font-weight-semibold); line-height: 1.4; }
+.vdm-phonerow__title { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.vdm-phonerow__title > a { color: inherit; text-decoration: none; }
+.vdm-phonerow__title > a::after { content: ""; position: absolute; inset: 0; }
+.vdm-phonerow__title > a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.vdm-phonerow__title > a:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-phonerow__value { flex: none; margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vdm-phonerow__foot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.vdm-phonerow__about { flex: 1 1 140px; align-self: flex-start; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+.vdm-phonerow__about > .vdm-status { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.vdm-phonerow__fact { display: inline-block; }
+.vdm-phonerow__late { font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
+.vdm-phonerow__actions { flex: none; margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+.vdm-phonerow__actions .vdm-btn { position: relative; box-sizing: border-box; min-height: 36px; }
+.vdm-phonerow__actions .vdm-btn.vdm-actionmenu__trigger { width: 36px; }
+.vdm-phonerow__actions .vdm-btn::after { content: ""; position: absolute; inset: -6px; }
+.vdm-phonerow--muted .vdm-phonerow__head { color: var(--text-tertiary); }
+.vdm-phonerow--muted .vdm-phonerow__value { text-decoration: line-through; }
+
 /* ---------- Overview card (z Portálu) ----------
    One figure another tool owns, on an overview: how many things wait for the
    person (or how something stands), since when, and the way to where the work
