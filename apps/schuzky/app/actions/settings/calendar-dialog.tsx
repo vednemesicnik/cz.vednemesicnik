@@ -26,7 +26,7 @@ import { routes } from '../../routes.ts'
 import { CALENDAR_ID } from './calendar-section.tsx'
 
 /** The field of the picked calendar, by Google's id. */
-export const CALENDAR_FIELD = 'calendar'
+export const CALENDAR_INPUT_NAME = 'calendar'
 
 /** `16i`: the calendars to pick from, with the sentence after a save that did not go through. */
 export type CalendarQuestion = {
@@ -101,7 +101,7 @@ function Choices(handle: Handle<{ hasFocus: boolean; label: string; question: Ca
               <RadioRow
                 autofocus={(hasFocus && option === first) || undefined}
                 checked={option.id === question.selected}
-                name={CALENDAR_FIELD}
+                name={CALENDAR_INPUT_NAME}
                 value={option.id}
               >
                 {option.name}
@@ -113,7 +113,7 @@ function Choices(handle: Handle<{ hasFocus: boolean; label: string; question: Ca
           </RadioRowGroup>
         ) : (
           <div mix={onlyStyle}>
-            <input name={CALENDAR_FIELD} type="hidden" value={only.id} />
+            <input name={CALENDAR_INPUT_NAME} type="hidden" value={only.id} />
             {only.name}
             {detailsOf(only).map((line) => (
               <span mix={noteStyle}>{line}</span>

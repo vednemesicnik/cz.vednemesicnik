@@ -16,7 +16,7 @@ import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-s
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToAccounts } from '../account/back-to-accounts.ts'
-import { CALENDAR_FIELD, type CalendarQuestion } from '../calendar-dialog.tsx'
+import { CALENDAR_INPUT_NAME, type CalendarQuestion } from '../calendar-dialog.tsx'
 import { formText, roleLost } from '../change-steps.ts'
 import type { RenderSettings } from '../render-settings.tsx'
 import { backToCalendar } from './back-to-calendar.ts'
@@ -96,7 +96,7 @@ export function createPickCalendarActions({
     middleware: [requireAdministrator()],
     async handler(context) {
       let user = context.auth.identity
-      let selected = formText(context, CALENDAR_FIELD)
+      let selected = formText(context, CALENDAR_INPUT_NAME)
       let refuse = (calendarQuestion: CalendarQuestion) =>
         renderSettings(context, user, { calendarQuestion }, { status: 400 })
 
