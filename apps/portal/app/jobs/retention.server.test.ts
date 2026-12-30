@@ -5,7 +5,7 @@ import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/admi
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import type { Keeper } from '../data/keeper.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
-import { createPeopleStore } from '../data/people.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { createSectionStore } from '../data/sections.server.ts'
 import { createSourceAnswerStore } from '../data/source-answers.server.ts'
 import { SOURCE_ANSWER_DAYS, sweepRemovedLinks, sweepSourceAnswers } from './retention.server.ts'
