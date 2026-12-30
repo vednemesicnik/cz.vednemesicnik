@@ -2,7 +2,9 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
-import { EVA, textOf } from '../../test-app.server.ts'
+import { EVA, MARIE, textOf } from '../../test-app.server.ts'
+import { CONFIRMED_TEXT } from './confirmed-text.ts'
+import { DATES_TEXT } from './dates-text.ts'
 import {
   type Browser,
   confirmDate,
@@ -12,6 +14,7 @@ import {
   inDays,
   KAREL,
   keyOf,
+  moveSlot,
   organiser,
   plain,
   setState,
@@ -88,6 +91,55 @@ describe('Termíny (40b)', () => {
     assert.match(page, /Bez hlasu: /)
     assert.doesNotMatch(page, />Připomenout</)
     assert.match(page, />Hlasy <span[^>]*>hlasy ostatních vidíte jen vy</)
+  })
+
+  it('folds five people without a vote, with the reminder or its refusal outside (14ag)', async () => {
+    let jakub = await organiser()
+    let invitee = [EVA.email, KAREL, MARIE.email, GUEST, 'petra.dvorakova@external.test']
+    let key = keyOf(await create(jakub, { group: [], invitee }))
+    let show = routes.meetings.show.href({ key })
+    /* From the summary to the table: the names, then what is outside the fold. */
+    let foldOf = (page: string) => page.slice(page.indexOf('Bez hlasu: 5 lidí')).split('</details>')
+
+    let [names, outside] = foldOf(await pageOf(jakub, key))
+    assert.match(names!, /<\/summary>[\s\S]*Karel Černý/)
+    assert.match(outside!, />Připomenout</)
+
+    await jakub.post(routes.meetings.remind.href({ key }), { _csrf: await jakub.csrfToken(show) })
+    /* The second page, since the first says in a message that the reminder went. */
+    await pageOf(jakub, key)
+    let [, refused] = foldOf(await pageOf(jakub, key))
+    assert.match(refused!.slice(0, refused!.indexOf(TABLE_SECTION)), /Připomínka odešla/)
+    assert.doesNotMatch(refused!, />Připomenout</)
+  })
+
+  it('says under the dates that a tie was broken (14ag)', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    await vote(jakub, key, ['yes', 'yes'])
+    let tieRule = plain(DATES_TEXT.tieBroken)
+    assert.equal((await pageOf(jakub, key)).split(tieRule).length, 1)
+
+    await vote(await signedIn(EVA), key, ['maybe', 'no'])
+    let page = await pageOf(jakub, key)
+    assert.equal(page.split(tieRule).length, 2)
+    assert.ok(page.indexOf(tieRule) < page.indexOf(TABLE_SECTION))
+  })
+
+  it('says once that a begun date is left out, to an invitee under their table', async () => {
+    let jakub = await organiser()
+    let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+    let [first] = await slotIdsOf(jakub, key)
+    await vote(jakub, key, ['yes', 'maybe'])
+    await moveSlot(first!)
+
+    let sentence = plain(CONFIRMED_TEXT.begunSkipped)
+    let own = await pageOf(jakub, key)
+    assert.equal(own.split(sentence).length, 2)
+    assert.ok(own.indexOf(sentence) < own.indexOf(TABLE_SECTION))
+    let invitees = await pageOf(await signedIn(EVA), key)
+    assert.equal(invitees.split(sentence).length, 2)
+    assert.ok(invitees.indexOf(sentence) > invitees.indexOf(TABLE_SECTION))
   })
 
   it('is nobody’s but the organiser’s, and gone once a date is confirmed', async () => {

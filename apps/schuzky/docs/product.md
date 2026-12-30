@@ -120,7 +120,7 @@ to be picked, with a single date too: every date with its counts, the names of t
 _Nemůžu_ and _Když to bude nutné_, and _Vybrat_. The dates stand from the one that suits most people
 (§ Votes and what stands in for one); the table under it keeps them by time.
 
-The organiser's own vote is one line over the overview, its dates with their choices (`14a`); the
+The organiser's own vote is one line over _Termíny_, its dates with their choices (`14a`); the
 form opens at `/m/{key}/vote`. After the deadline the invitees' form gives way to the same line,
 read only, and a sentence saying the organiser picks the date (`13g`, `13h`). Under _Termíny_
 _Bez hlasu_ names who has not voted; a meeting that waits for no date has neither (`14e`), and its

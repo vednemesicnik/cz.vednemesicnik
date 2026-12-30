@@ -27,8 +27,12 @@ const rowStyle = css({
   '&[data-many]': { alignItems: 'flex-start' },
 })
 
-/* As high as the `quiet` line of the `Disclosure` beside it, so the button stays on that line when the
-   names open under it. */
+/* It takes the line up to the button, open or shut, so the button stays where it was when the names
+   open. The basis is what `Bez hlasu: 19 lidí` needs beside the button in a window of 320 px; the
+   sentence of `14j` is longer and goes whole under it. */
+const foldedStyle = css({ flex: '1 1 140px', minWidth: 0 })
+
+/* As high as the `quiet` line of the `Disclosure` beside it, so the button is centred on that line. */
 const actionStyle = css({
   '[data-many] > &': {
     alignItems: 'center',
@@ -87,7 +91,11 @@ export function WithoutVote(handle: Handle<WithoutVoteProps>) {
     return (
       <div data-many={isMany ? '' : undefined} mix={rowStyle}>
         {isMany ? (
-          <Disclosure summary={peopleCount(DATES_TEXT.withoutVote, count)} variant="quiet">
+          <Disclosure
+            mix={foldedStyle}
+            summary={peopleCount(DATES_TEXT.withoutVote, count)}
+            variant="quiet"
+          >
             <p mix={namesStyle}>{names}</p>
           </Disclosure>
         ) : (

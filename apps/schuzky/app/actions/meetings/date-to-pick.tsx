@@ -91,8 +91,13 @@ const namesStyle = css({
   fontWeight: 'var(--font-weight-medium)',
 })
 
-/* Its line is taller than a line of names, and the row's own gap is enough around it. */
-const moreStyle = css({ marginBlock: '-6px', '&[open]': { marginBlockEnd: 0 } })
+/* Its line is taller than a line of names, and the row's own gap is enough around it. Of two under
+   one another the lower gives back only what is left of that gap, so their lines never overlap. */
+const moreStyle = css({
+  marginBlock: '-6px',
+  '&[open]': { marginBlockEnd: 0 },
+  '[data-disclosure] + &': { marginBlockStart: '-2px' },
+})
 
 /** `Nemůžu: Jana Svobodová a Karel Černý`, nothing for nobody. */
 function namesLine(label: string, people: readonly NamedPerson[]) {

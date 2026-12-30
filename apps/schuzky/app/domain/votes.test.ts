@@ -380,7 +380,7 @@ describe('the overview of a meeting choosing or confirmed (14b, 14e)', () => {
   })
 })
 
-describe('the organiser’s lines under the overview (14a)', () => {
+describe('the organiser’s lines under the dates (14a)', () => {
   function column(yes: number, no: number, maybe: number, isLeading: boolean): OverviewColumn {
     let startsAt = Temporal.PlainDateTime.from('2026-12-08T18:00')
     return {
