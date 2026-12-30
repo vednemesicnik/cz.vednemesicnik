@@ -127,6 +127,7 @@ describe('the account the accountant’s sheet is written as', () => {
     let browser = await signedIn()
     let invoices = await htmlOf(browser.get(INVOICES))
     assert.match(invoices, NOT_CONNECTED)
+    assert.ok(invoices.search(NOT_CONNECTED) < invoices.indexOf('<h1'), 'above the title')
     assert.match(invoices, /href="\/settings#accounts"[^>]*>Do Nastavení/)
     assert.match(await htmlOf(browser.get(SETTINGS)), /href="#accounts"[^>]*>Přejít k účtu/)
     let member = await signedIn(colleague)

@@ -231,6 +231,8 @@ export function Layout(handle: Handle<LayoutProps>) {
           />
 
           <div mix={pageStyle}>
+            <AccountBanner />
+
             {/*
               The screen's banner, and `<header>` is what says so: the trail, the title, the state
               beside it, the descriptive line and the acts of the screen. The trail stands inside
@@ -271,8 +273,6 @@ export function Layout(handle: Handle<LayoutProps>) {
                 )}
               </header>
             ) : null}
-
-            <AccountBanner />
 
             {banner === undefined ? null : <div mix={[bannerStyle, bannerRowStyle]}>{banner}</div>}
 

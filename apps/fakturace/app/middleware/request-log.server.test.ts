@@ -18,13 +18,14 @@ async function linesOf(paths: readonly string[]): Promise<string[]> {
 }
 
 describe('logRequests', () => {
-  it('leaves out every search, the business register and the sign-in', async () => {
+  it('leaves out every search, the business register, the sign-in and the account’s return', async () => {
     let paths = [
       '/invoices/issued?q=tajne',
       '/customers?q=tajne',
       '/registry?q=tajne',
       '/customers/c1/opakovani/nove/vyber?q=tajne',
       '/sign-in/google/callback?code=tajne&state=tajne',
+      '/settings/account/callback?code=tajne&state=tajne',
       '/sign-in/google?redirectTo=%2Ftajne',
       '/sign-in?redirectTo=%2Ftajne',
     ]
