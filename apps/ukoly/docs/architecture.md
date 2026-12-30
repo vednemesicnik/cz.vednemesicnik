@@ -139,6 +139,7 @@ erDiagram
   PERSON ||--o{ TASK : added
   PERSON ||--o{ BOARD : added
   PERSON ||--o{ DELETED_TASK : deleted
+  PERSON ||--o{ SETTINGS_CHANGE : made
 
   BOARD {
     text id PK "a CUID"
@@ -209,13 +210,21 @@ erDiagram
     text added_by "email; null for the first, from INITIAL_ADMIN_EMAIL"
     instant added_at
   }
+  SETTINGS_CHANGE {
+    text id PK "a CUID"
+    instant at
+    text person_id FK "who made it"
+    text field "administrator, or a board's ID with -name or -group"
+    text old_value "null: there was none"
+    text new_value "null: there is none any more"
+  }
 ```
 
-The tables are `boards`, `tasks`, `solvers`, `task_links`, `task_events`, `deleted_tasks`, `people`
-and `administrators`, beside the kit's `sessions` (log 0104) and `data_table_migrations`.
+The tables are `boards`, `tasks`, `solvers`, `task_links`, `task_events`, `deleted_tasks`, `people`,
+`administrators` and `settings_changes`, beside the kit's `sessions` (log 0104) and `data_table_migrations`.
 `administrators` is as in Portál, by address, since an administrator is named before they first sign
 in. The first migration makes `people`, `administrators`, `sessions` and `boards`, the second
-`tasks`, `solvers`, `task_links` and `task_events`, the third `deleted_tasks`.
+`tasks`, `solvers`, `task_links` and `task_events`, the third `deleted_tasks`, the fourth `settings_changes`.
 
 - **The state** is read by precedence, not by time: _Zrušeno_ if `cancelled_at` is set, else
   _Hotovo_ if `done_at`, else _Rozpracováno_ if `started_at`, else _K řešení_ if `ready_at`, else
@@ -262,7 +271,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   rows name the ID, and so does whatever a browser sends: the filter's `?solver=`, the form that
   takes solvers off. So no address reaches a URL or the request log. The name shown is the latest
   from Google, so a renamed member reads right everywhere. Only `sessions` and `administrators`
-  name the address.
+  name the address, and a change of the administrators holds the one it was about.
 - **An event's `detail`** holds the fields an edit changed, with the previous title and description
   and the deadline before and after; the result a task was finished with and the reason it was cancelled for, which outlive
   `done_note` and `cancel_reason`; the people a cancellation or a return to the backlog let go, and
@@ -286,6 +295,11 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   from the sequence is explained; a search leaves it out, since there is no title to look in, and says
   so. It goes with the board, whose deletion deletes it first, as it does the tasks. A task whose three years
   are over leaves no such row, so its number is then missing without a word.
+- **A change of Settings is a row of `settings_changes`** (`packages/server-kit/settings-changes/`), one
+  for each value, kept for good. `app/domain/settings-fields.ts` names the fields. A board's name stands
+  under it from its adding to its closing, so an added board is a name and a group that were not there
+  before, and a closed one a name that is there no more. The field holds the board's ID, since its key is
+  free again once the board is deleted; such a board is then called by the name it was closed under.
 - **A deletion is a change like the others** (log 0226): it carries the version, so a task somebody has just
   changed stays, with the reason handed back, and the same form sent twice ends as one sent once. A step on a
   task that was deleted meanwhile leads to the list it was made from, which says so (`13g`); a step made
@@ -314,6 +328,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 | `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore` | the changes that ask nothing                                                                                                          |
 | `POST …/move?order=`                                                               | a move within the column `?order=` names, in the order mode or by a drag on the board                                                 |
 | `/settings`                                                                        | boards and administrators (`20a`)                                                                                                     |
+| `/settings/changes`                                                                | every change of them: who, when, from what to what (`21a`)                                                                            |
 | `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                   | the boards' dialogs (`20b`, `20c`)                                                                                                    |
 | `POST /settings/admins`, `/settings/admins/{id}/remove`                            | add an administrator, remove one (`20c`)                                                                                              |
 | `/api/v1/portal/waiting`                                                           | the source answer for Portál, signed                                                                                                  |
@@ -384,7 +399,7 @@ since the sessions and the tasks may be the last to name a person, and the files
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Expired sessions | deletes them                                                                                                                               |
 | Tasks and boards | deletes the tasks done or cancelled 3 years ago with their links, solvers and events, and a board closed 3 years ago with everything on it |
-| People           | deletes a person no task, solver, event, deleted row, board, administrator or session names                                                |
+| People           | deletes a person no task, solver, event, deleted row, board, change of Settings, administrator or session names                            |
 | The files        | writes the database's file anew and empties the write-ahead log, whether this run deleted anything or not                                  |
 
 - **The three years are counted in whole days in Prague** (`domain/retention.ts`): what ended on 30 June 2026

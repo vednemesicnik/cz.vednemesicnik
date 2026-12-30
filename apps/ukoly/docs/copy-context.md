@@ -28,6 +28,8 @@ na něm dobrovolníci. Mluví se o něm jinde, na Slacku nebo na schůzi; aplika
 - **Správce** je jmenovaný účet, který spravuje Nastavení: nástěnky, jejich skupiny a správce. Čte
   každou nástěnku a jako jediný smí úkol smazat. Na nástěnce, v jejíž skupině je, dělá i všechno,
   co člen; na ostatních jen čte a maže. Zavřenou nástěnku jen čte i on.
+  Každou změnu nástěnek, jejich skupin a správců aplikace zapíše s jeho jménem a časem; vidí ji jen
+  správce a smazat ji nejde. Zápis zůstane i po smazané nástěnce.
 
 Bez přihlášení aplikace neukáže nic: přihlášení nechce jen samo přihlášení a manuál na `/manual`.
 
