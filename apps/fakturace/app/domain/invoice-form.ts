@@ -25,6 +25,7 @@ import {
 import { isEmailLike } from './public/email-address.ts'
 import type { RegisteredParty } from './public/registry.ts'
 import { fillFromRegistry, isWellFormedIco } from './public/registry.ts'
+import { startingUnit } from './public/units.ts'
 
 /**
  * The invoice form: reading it, validating it, and turning it into a draft.
@@ -160,8 +161,9 @@ export type InvoiceFormAnchor =
 
 export type InvoiceFormProblem = { anchor: InvoiceFormAnchor; message: string }
 
-export function createEmptyItem(): ItemFormValues {
-  return { description: '', quantity: '1', unit: 'ks', unitPrice: '' }
+/** @param unit What a new row starts with, by the units Settings offer (`startingUnit`). */
+export function createEmptyItem(unit: string): ItemFormValues {
+  return { description: '', quantity: '1', unit, unitPrice: '' }
 }
 
 /** A clean slate — what a screen sends when nothing has been asked of the values yet. */
@@ -222,7 +224,10 @@ export function hasErrors(errors: InvoiceFormErrors): boolean {
 }
 
 /** Reads the submitted form. Never throws — every value is optional at this stage. */
-export function readInvoiceForm(source: FormData | URLSearchParams): InvoiceFormValues {
+export function readInvoiceForm(
+  source: FormData | URLSearchParams,
+  units: readonly string[],
+): InvoiceFormValues {
   let raw = schema.parse(invoiceFormSchema, source)
 
   let rowCount = Math.max(
@@ -244,7 +249,8 @@ export function readInvoiceForm(source: FormData | URLSearchParams): InvoiceForm
    * the island hydrated, or with scripting off. It becomes the row it would have become on
    * the screen, so the words survive whichever submit came next.
    */
-  if (raw.newItem !== '') items.push({ ...createEmptyItem(), description: raw.newItem })
+  if (raw.newItem !== '')
+    items.push({ ...createEmptyItem(startingUnit(units)), description: raw.newItem })
 
   return {
     customer: {

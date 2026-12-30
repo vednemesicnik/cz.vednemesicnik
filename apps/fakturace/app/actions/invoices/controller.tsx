@@ -70,6 +70,7 @@ import {
 } from '../../domain/invoice.ts'
 import type { Hellers } from '../../domain/public/money.ts'
 import { parseAmount } from '../../domain/public/money.ts'
+import { startingUnit } from '../../domain/public/units.ts'
 import type { RegistryNote } from '../../domain/public/registry.ts'
 import { LOOKUP_REGISTRY_INTENT, registryNote } from '../../domain/public/registry.ts'
 import { renderPaymentQrCodeDataUrl, renderPaymentQrCodeSvg } from '../../domain/qr-code.server.ts'
@@ -581,6 +582,7 @@ async function applyNonSavingIntent(
   values: InvoiceFormValues,
   customers: readonly Customer[],
   registry: BusinessRegistry,
+  units: readonly string[],
 ): Promise<FormRedraw | null> {
   if (intent === 'pick-customer') {
     return { values: applyPickedCustomer(values, customers) }
@@ -591,7 +593,7 @@ async function applyNonSavingIntent(
   }
 
   if (intent === 'add-item') {
-    return { values: { ...values, items: [...values.items, createEmptyItem()] } }
+    return { values: { ...values, items: [...values.items, createEmptyItem(startingUnit(units))] } }
   }
 
   if (intent.startsWith(REMOVE_ITEM_PREFIX)) {
@@ -912,10 +914,16 @@ export default createController(routes.invoices, {
         repository.listCustomers(),
       ])
 
-      let values = readInvoiceForm(context.formData)
+      let values = readInvoiceForm(context.formData, settings.units)
       let intent = String(context.formData.get('intent') ?? '')
 
-      let redraw = await applyNonSavingIntent(intent, values, customers, context.get(Registry))
+      let redraw = await applyNonSavingIntent(
+        intent,
+        values,
+        customers,
+        context.get(Registry),
+        settings.units,
+      )
 
       if (redraw !== null) {
         return context.render(
@@ -2154,10 +2162,16 @@ export default createController(routes.invoices, {
         repository.listCustomers(),
       ])
 
-      let values = readInvoiceForm(context.formData)
+      let values = readInvoiceForm(context.formData, settings.units)
       let intent = String(context.formData.get('intent') ?? '')
 
-      let redraw = await applyNonSavingIntent(intent, values, customers, context.get(Registry))
+      let redraw = await applyNonSavingIntent(
+        intent,
+        values,
+        customers,
+        context.get(Registry),
+        settings.units,
+      )
 
       if (redraw !== null) {
         return context.render(
