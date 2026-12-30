@@ -60,7 +60,7 @@ function pageOf(browser: Browser, key: string): Promise<string> {
 
 /** The row of `name` in the overview. */
 function rowOf(html: string, name: string): string {
-  let overview = html.slice(html.indexOf('data-overview-head'))
+  let overview = html.slice(html.indexOf('<thead data-overview-head'))
   let start = overview.indexOf(`>${name}<`)
   return start === -1 ? '' : overview.slice(start, overview.indexOf('</tr>', start))
 }

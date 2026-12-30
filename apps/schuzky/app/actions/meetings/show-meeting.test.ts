@@ -133,7 +133,8 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     )
 
     let organisers = await textOf(jakub.get(`/m/${key}`))
-    assert.match(organisers, /hlasovalo 1 z \d+ · hlasy ostatních vidíte jen vy/)
+    assert.match(organisers, />hlasovalo 1 z \d+</)
+    assert.match(organisers, />hlasy ostatních vidíte jen vy</)
     assert.match(organisers, /data-tone="no" data-vote-cell=""/)
   })
 
