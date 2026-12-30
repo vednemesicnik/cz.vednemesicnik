@@ -49,8 +49,9 @@ jen v Googlu. Bez něj se nezapisuje tabulka a všechno ostatní běží dál. E
 odcházejí ze schránky `fakturace@`.
 
 **Tabulka pro účetní** je dokument v Tabulkách Google: list pro každý rok, na něm všechny doklady roku
-a jejich platby. Účetní ji jen čte a do aplikace se nepřihlašuje. Aplikace ji jednou za hodinu srovná
-s tím, co do ní zapsala naposled. Co do listu někdo dopsal, přepíše až s další změnou toho roku.
+a jejich platby. Účetní ji jen čte a do aplikace se nepřihlašuje. Aplikace jednou za hodinu
+porovná své doklady s tím, co do ní zapsala naposled, a rok, který se změnil, zapíše celý znovu. Co do
+listu někdo dopsal, přepíše až tehdy.
 
 ## Termíny: co se nesmí přejmenovat
 
