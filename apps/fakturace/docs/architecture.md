@@ -240,7 +240,8 @@ the next run tries again
 **Whether the signer may sign is asked before that transaction and compared in it.** `scheduledAct()`
 (`app/domain/scheduled-act.ts`) decides from the answer whether to issue, leave a draft or wait. When
 somebody else was appointed while the service answered, the run issues nothing and the next one asks about
-them. `recurrence_plans.waiting_since` holds the first unanswered check. A run that waits has failed, and
+them. `recurrence_plans.owes_from` is the first day an invoice is owed for: the day the order was set
+up, switched on or given another schedule. `recurrence_plans.waiting_since` holds the first unanswered check. A run that waits has failed, and
 it still files the missing documents
 ([log 0244](../../../docs/work-log/0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md)).
 

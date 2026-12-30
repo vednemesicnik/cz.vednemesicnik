@@ -49,7 +49,7 @@ import type {
   RecurrencePlan,
   RecurrencePlanDraft,
 } from '../domain/recurrence.ts'
-import { dueIssueDate, isSameSchedule, recurringItems } from '../domain/recurrence.ts'
+import { recurringItems, rescheduled } from '../domain/recurrence.ts'
 import { repositoryError } from './invoice-repository.ts'
 
 /**
@@ -892,9 +892,7 @@ export function buildRecurrencePlan(
  * to start again at twelve, and it is certainly not a reason for a plan somebody
  * deliberately switched off to start sending invoices again.
  *
- * Another schedule counts from `on`, so moving the start or the end back issues nothing for the days
- * gone by. An invoice already due, which waits for the signer's check or for the next run, stays owed
- * while its day is one of the new schedule's.
+ * Another schedule changes from which day the plan owes anything (`rescheduled`).
  */
 export function applyRecurrencePlanEdit(
   plan: RecurrencePlan,
@@ -909,7 +907,7 @@ export function applyRecurrencePlanEdit(
     ...draft,
     end: copiedEnd(draft.end),
     items: positionedPlanItems(draft),
-    owesFrom: isSameSchedule(plan, draft) ? plan.owesFrom : (dueIssueDate(plan, on) ?? on),
+    ...rescheduled(plan, draft, on),
     updated: { at: now(), by },
   }
 }

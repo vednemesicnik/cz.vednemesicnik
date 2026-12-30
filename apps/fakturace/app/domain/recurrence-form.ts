@@ -7,11 +7,11 @@ import type { Invoice } from './invoice.ts'
 import { ITEM_ERRORS } from './public/invoice-items.ts'
 import {
   formatAmount,
-  formatQuantity,
   lineTotal,
   parseAmount,
   parseDecimal,
   readsAsNumber,
+  quantityForField,
 } from './public/money.ts'
 import {
   MOST_ISSUES,
@@ -358,7 +358,7 @@ export function toRecurrenceFormValues(plan: RecurrencePlan): RecurrenceFormValu
     endOn: plan.end.kind === 'on-date' ? plan.end.on.toString() : '',
     items: plan.items.map((item) => ({
       description: item.description,
-      quantity: formatQuantity(item.quantity),
+      quantity: quantityForField(item.quantity),
       unit: item.unit,
       unitPrice: formatAmount(item.unitPrice),
     })),
@@ -384,7 +384,7 @@ export function toRecurrenceFormValues(plan: RecurrencePlan): RecurrenceFormValu
  *
  * The name is the first line, because that is the sentence somebody would use for this
  * arrangement out loud. The number is the fallback for an invoice whose first line is
- * blank — nameless is not an option, since the panel tells rules apart by name.
+ * blank — nameless is not an option, since the list tells rules apart by name.
  */
 export function recurrenceFormValuesFromInvoice(invoice: Invoice): RecurrenceFormValues {
   let first = invoice.items[0]
@@ -393,7 +393,7 @@ export function recurrenceFormValuesFromInvoice(invoice: Invoice): RecurrenceFor
     ...emptyRecurrenceFormValues(''),
     items: invoice.items.map((item) => ({
       description: item.description,
-      quantity: formatQuantity(item.quantity),
+      quantity: quantityForField(item.quantity),
       unit: item.unit,
       unitPrice: formatAmount(item.unitPrice),
     })),

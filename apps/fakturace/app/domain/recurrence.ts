@@ -218,8 +218,11 @@ const STEP_MONTHS: Record<RecurrencePeriod, number> = {
   yearly: 12,
 }
 
+/** Which days a plan falls on, whatever it bills. */
+type Rhythm = Pick<RecurrencePlan, 'period' | 'startsOn'>
+
 /** The month the rhythm is counted from, as a first-of-month date. */
-function anchorMonth(plan: RecurrencePlan): Temporal.PlainDate {
+function anchorMonth(plan: Rhythm): Temporal.PlainDate {
   return plan.startsOn.with({ day: 1 })
 }
 
@@ -231,13 +234,13 @@ function anchorMonth(plan: RecurrencePlan): Temporal.PlainDate {
  * and a plan that silently skipped the short months would be the kind of bug nobody
  * notices until the accounts are being closed.
  */
-function occurrence(plan: RecurrencePlan, index: number): Temporal.PlainDate {
+function occurrence(plan: Rhythm, index: number): Temporal.PlainDate {
   let month = anchorMonth(plan).add({ months: index * STEP_MONTHS[plan.period] })
   return month.with({ day: Math.min(plan.startsOn.day, month.daysInMonth) })
 }
 
 /** How many steps from the anchor to the month `date` falls in, never below zero. */
-function indexOfMonth(plan: RecurrencePlan, date: Temporal.PlainDate): number {
+function indexOfMonth(plan: Rhythm, date: Temporal.PlainDate): number {
   let months = anchorMonth(plan).until(date.with({ day: 1 }), { largestUnit: 'month' }).months
   return Math.max(0, Math.floor(months / STEP_MONTHS[plan.period]))
 }
@@ -264,10 +267,11 @@ export function remainingIssues(plan: RecurrencePlan): number | null {
 /**
  * The scheduled dates still to come, soonest first, at most `limit` of them.
  *
- * `from` is the earliest day to consider — "today", for the design's preview
+ * `from` is "today", for the design's preview
  * *"Nejbližší vystavení: 1. 8. 2026 · 1. 9. 2026 · 1. 10. 2026"*. Dates the plan has
  * already been run for are excluded regardless of `from`, so the preview cannot offer a
- * day whose invoice is already in the customer's inbox.
+ * day whose invoice is already in the customer's inbox. A day gone by that the plan still owes, since
+ * no run has got to it or the signer's check has no answer yet, comes first: its invoice is the next.
  *
  * Pausing does not shorten this list. A paused plan is one that will resume, and the
  * design keeps its dates on screen — what a pause stops is `dueIssueDate`.
@@ -282,6 +286,10 @@ export function upcomingIssueDates(
 
   let remaining = remainingIssues(plan)
   if (remaining !== null && remaining <= 0) return dates
+
+  let owed = dueIssueDate(plan, from)
+  if (owed !== null && isBefore(owed, from)) dates.push(owed)
+  if (dates.length === remaining) return dates
 
   let earliest = laterOf(
     laterOf(from, plan.startsOn),
@@ -372,6 +380,30 @@ export function isSameSchedule(left: Schedule, right: Schedule): boolean {
   )
 }
 
+/**
+ * From which day a plan owes its invoices once it has another schedule, and since when it waits for
+ * the signer's check. Another schedule counts from `on`, so moving the start or the end back issues
+ * nothing for the days gone by. An invoice already due stays owed only while its day is the one the
+ * new schedule owes too.
+ */
+export function rescheduled(
+  plan: RecurrencePlan,
+  schedule: Schedule,
+  on: Temporal.PlainDate,
+): Pick<RecurrencePlan, 'owesFrom' | 'waitingSince'> {
+  if (isSameSchedule(plan, schedule)) {
+    return { owesFrom: plan.owesFrom, waitingSince: plan.waitingSince }
+  }
+
+  let owed = dueIssueDate(plan, on)
+  let { end, period, startsOn } = schedule
+  let stillOwed =
+    owed === null ? null : dueIssueDate({ ...plan, end, owesFrom: owed, period, startsOn }, on)
+  return owed !== null && stillOwed !== null && owed.equals(stillOwed)
+    ? { owesFrom: owed, waitingSince: plan.waitingSince }
+    : { owesFrom: on, waitingSince: null }
+}
+
 function endText(end: RecurrenceEnd): string {
   if (end.kind === 'after-count') return `${end.kind} ${end.count}`
   return end.kind === 'on-date' ? `${end.kind} ${end.on.toString()}` : end.kind
@@ -433,10 +465,7 @@ export function countIssuingPlans(
   on: Temporal.PlainDate,
 ): number {
   return plans.filter(
-    (plan) =>
-      plan.outcome === 'issued' &&
-      plan.paused === null &&
-      (dueIssueDate(plan, on) !== null || nextIssueOn(plan, on) !== null),
+    (plan) => plan.outcome === 'issued' && plan.paused === null && nextIssueOn(plan, on) !== null,
   ).length
 }
 
@@ -470,8 +499,8 @@ export function quarterLabel(on: Temporal.PlainDate): string {
  * "1. 8. 2026 – 31. 8. 2026" — because the repetition is what makes the long form hard
  * to read at the end of a description.
  */
-export function periodLabel(on: Temporal.PlainDate, period: RecurrencePeriod): string {
-  let until = on.add({ months: STEP_MONTHS[period] }).subtract({ days: 1 })
+export function periodLabel(on: Temporal.PlainDate, rhythm: Rhythm): string {
+  let until = occurrence(rhythm, indexOfMonth(rhythm, on) + 1).subtract({ days: 1 })
 
   if (on.year !== until.year) {
     return `${on.day}. ${on.month}. ${on.year} – ${until.day}. ${until.month}. ${until.year}`
@@ -484,11 +513,11 @@ export function periodLabel(on: Temporal.PlainDate, period: RecurrencePeriod): s
 }
 
 /** What each mark becomes on an invoice issued on the day `on`. */
-export function markValues(on: Temporal.PlainDate, period: RecurrencePeriod): MarkValues {
+export function markValues(on: Temporal.PlainDate, rhythm: Rhythm): MarkValues {
   return {
     ctvrtleti: quarterLabel(on),
     mesic: monthLabel(on),
-    obdobi: periodLabel(on, period),
+    obdobi: periodLabel(on, rhythm),
     rok: String(on.year),
   }
 }
@@ -507,9 +536,9 @@ export function markValues(on: Temporal.PlainDate, period: RecurrencePeriod): Ma
 export function expandRecurringDescription(
   description: string,
   on: Temporal.PlainDate,
-  period: RecurrencePeriod,
+  rhythm: Rhythm,
 ): string {
-  return fillTemplate(description, markValues(on, period))
+  return fillTemplate(description, markValues(on, rhythm))
 }
 
 /**
@@ -521,7 +550,7 @@ export function expandRecurringDescription(
  */
 export function recurringItems(plan: RecurrencePlan, on: Temporal.PlainDate): InvoiceItem[] {
   return plan.items.map((item, index) => ({
-    description: expandRecurringDescription(item.description, on, plan.period),
+    description: expandRecurringDescription(item.description, on, plan),
     position: index + 1,
     quantity: item.quantity,
     total: lineTotal(item.quantity, item.unitPrice),

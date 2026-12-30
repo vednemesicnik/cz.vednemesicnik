@@ -214,6 +214,11 @@ export function formatDifference(amount: Hellers, format: (amount: Hellers) => s
   return amount > 0 ? `+${format(amount)}` : formatSigned(amount, format)
 }
 
+/** A quantity as a field holds it, with every decimal it has, so that saving the form changes none. */
+export function quantityForField(quantity: number): string {
+  return String(quantity).replace('.', ',')
+}
+
 /** Whole quantities print without decimals ("2", not "2,00"); fractions keep up to three. */
 export function formatQuantity(quantity: number): string {
   return QUANTITY_FORMAT.format(quantity)

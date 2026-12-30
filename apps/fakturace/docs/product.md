@@ -23,8 +23,8 @@ that most needs watching stands between them: issued, and not sent yet (_K odesl
 
 A draft (_Koncept_) has no number, can be changed freely and can be deleted. Until it is issued it
 follows our own details in Nastavení: a changed bank account is on every open draft at once. The
-customer's details are its own copy, but for an address that was missing: completed at the customer, it
-goes onto their drafts too, unless somebody typed another one there. No invoice to a customer from the
+customer's details are its own copy, but for an address that was missing: until it is whole on
+a draft, the draft takes over what is changed at the customer, unless somebody typed other details there. No invoice to a customer from the
 list is issued while the address on it is incomplete. An issued invoice that nobody outside has seen can still be corrected: the number and the issue date
 stay, and the change is written into its history. Once it has gone, it is locked, and a correction is
 either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.

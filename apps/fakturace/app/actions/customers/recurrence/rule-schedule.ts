@@ -12,6 +12,7 @@ import {
   markValues,
   type RecurrenceOutcome,
   type RecurrencePlan,
+  rescheduled,
   upcomingIssueDates,
 } from '../../../domain/recurrence.ts'
 import { periodLabel } from '../../../ui/recurrence-labels.ts'
@@ -43,13 +44,13 @@ export function ruleSchedule(
     }
   }
 
-  let plan = drawnPlan(schedule, values.outcome === 'draft' ? 'draft' : 'issued', saved)
+  let plan = drawnPlan(schedule, values.outcome === 'draft' ? 'draft' : 'issued', saved, today)
   let [next, ...later] = upcomingIssueDates(plan, today, 3)
   if (next === undefined) return { callout: nothingComes(plan, today), sample: null }
 
   return {
     callout: comes({ later, next, plan, saved, today }),
-    sample: { day: formatDate(next), marks: markValues(next, plan.period) },
+    sample: { day: formatDate(next), marks: markValues(next, plan) },
   }
 }
 
@@ -70,6 +71,7 @@ function drawnPlan(
   schedule: RecurrenceSchedule,
   outcome: RecurrenceOutcome,
   saved: RecurrencePlan | null,
+  today: Temporal.PlainDate,
 ): RecurrencePlan {
   return {
     created: null,
@@ -81,12 +83,13 @@ function drawnPlan(
     lastIssuedOn: null,
     name: '',
     orderNumber: '',
-    owesFrom: null,
+    owesFrom: today,
     paused: null,
     updated: null,
     waitingSince: null,
     ...saved,
     ...schedule,
+    ...(saved === null ? {} : rescheduled(saved, schedule, today)),
     outcome,
   }
 }

@@ -55,7 +55,7 @@ export type RecurrenceStore = {
    */
   endRecurrence(id: RecurrenceId, by: Author): Promise<RecurrencePlan>
   getRecurrencePlan(id: RecurrenceId): Promise<RecurrencePlan | null>
-  /** One customer's standing orders, in name order: the panel down the left of their tab. */
+  /** One customer's standing orders, in name order. */
   listCustomerRecurrencePlans(id: CustomerId): Promise<RecurrencePlan[]>
   /** Every plan there is, in the order of the customers' names. */
   listRecurrencePlans(): Promise<RecurrencePlan[]>

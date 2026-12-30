@@ -399,8 +399,8 @@ describe('recurrence', () => {
 
     assert.equal(stored.startsOn.toString(), '2026-08-05')
     assert.equal(
-      nextIssueOn(stored, Temporal.PlainDate.from('2026-08-20'))?.toString(),
-      '2026-09-05',
+      nextIssueOn(stored, Temporal.PlainDate.from('2026-08-03'))?.toString(),
+      '2026-08-05',
     )
   })
 

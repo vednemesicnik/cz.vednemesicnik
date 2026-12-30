@@ -71,6 +71,29 @@ describe('the days a standing order owes nothing for', () => {
     assert.deepEqual(await issueToday(), [])
   })
 
+  it('are those another start would put in place of the day an outage missed', async () => {
+    let { clock, issueToday, repository, setUp } = await started()
+    let rule = await setUp({ startsOn: Temporal.PlainDate.from('2026-08-01') })
+    clock.day = Temporal.PlainDate.from('2026-08-20')
+    let moved = plan({ startsOn: Temporal.PlainDate.from('2026-08-15') })
+    await repository.updateRecurrencePlan(rule.id, moved, AUTHOR)
+
+    assert.deepEqual(await issueToday(), [])
+  })
+
+  it('are not the day it is switched on, nor one it issued for before the pause', async () => {
+    let { clock, issueToday, repository, setUp } = await started()
+    let rule = await setUp({ startsOn: FEBRUARY })
+    clock.day = Temporal.PlainDate.from('2026-08-01')
+    await repository.pauseRecurrence(rule.id, AUTHOR)
+    await repository.resumeRecurrence(rule.id, AUTHOR)
+    assert.deepEqual(await issueToday(), ['2026-08-01'])
+
+    await repository.pauseRecurrence(rule.id, AUTHOR)
+    await repository.resumeRecurrence(rule.id, AUTHOR)
+    assert.deepEqual(await issueToday(), [])
+  })
+
   it('are not those an outage missed, whatever else is changed meanwhile', async () => {
     let { clock, issueToday, repository, setUp } = await started()
     let rule = await setUp({ startsOn: FEBRUARY })

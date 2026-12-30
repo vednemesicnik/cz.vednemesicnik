@@ -8,11 +8,19 @@ import {
   expandRecurringDescription,
   finalIssueOn,
   nextIssueOn,
+  planTotal,
+  type RecurrencePeriod,
   recurringItems,
+  remainingDates,
   remainingIssues,
   upcomingIssueDates,
 } from './recurrence.ts'
 import { namedAuthor } from './person.ts'
+
+/** A description on the invoice of a plan that started on that day. */
+function expanded(description: string, on: Temporal.PlainDate, period: RecurrencePeriod): string {
+  return expandRecurringDescription(description, on, { period, startsOn: on })
+}
 
 const REFERENCE = Temporal.PlainDate.from('2026-07-28')
 
@@ -156,6 +164,19 @@ describe('the three ways a plan ends', () => {
     assert.ok((finalIssueOn(plan, REFERENCE)?.year ?? 0) < 2200)
   })
 
+  it('offers the date it still owes first, and counts it among those left', () => {
+    let plan = aPlan({
+      end: { count: 2, kind: 'after-count' },
+      issued: 1,
+      lastIssuedOn: day('2026-08-01'),
+      owesFrom: day('2026-07-28'),
+    })
+
+    assert.deepEqual(asStrings(upcomingIssueDates(plan, day('2026-09-03'), 3)), ['2026-09-01'])
+    assert.equal(remainingDates(plan, day('2026-09-03')), 1)
+    assert.equal(finalIssueOn(plan, day('2026-09-03'))?.toString(), '2026-09-01')
+  })
+
   it('stops offering dates once the count is spent', () => {
     let plan = aPlan({
       end: { count: 2, kind: 'after-count' },
@@ -242,25 +263,25 @@ describe('the lines the plan writes', () => {
   /* The design's four marks, and only those four. */
   it('fills {mesic} in from the issue date, in the nominative and without the year', () => {
     assert.equal(
-      expandRecurringDescription('Vedení kroužku — {mesic}', day('2026-08-01'), 'monthly'),
+      expanded('Vedení kroužku — {mesic}', day('2026-08-01'), 'monthly'),
       'Vedení kroužku — srpen',
     )
   })
 
   it('gives the year its own mark, so a description can use either or both', () => {
     assert.equal(
-      expandRecurringDescription('Vedení kroužku — {mesic} {rok}', day('2026-08-01'), 'monthly'),
+      expanded('Vedení kroužku — {mesic} {rok}', day('2026-08-01'), 'monthly'),
       'Vedení kroužku — srpen 2026',
     )
     assert.equal(
-      expandRecurringDescription('Předplatné na rok {rok}', day('2026-08-01'), 'yearly'),
+      expanded('Předplatné na rok {rok}', day('2026-08-01'), 'yearly'),
       'Předplatné na rok 2026',
     )
   })
 
   it('names the calendar quarter the invoice falls in', () => {
     assert.equal(
-      expandRecurringDescription('Nájem — {ctvrtleti}', day('2026-08-01'), 'quarterly'),
+      expanded('Nájem — {ctvrtleti}', day('2026-08-01'), 'quarterly'),
       'Nájem — 3. čtvrtletí',
     )
   })
@@ -268,27 +289,32 @@ describe('the lines the plan writes', () => {
   /* "1.–31. 8. 2026" — what the design prints, repeated parts collapsed. */
   it('spells out the interval the invoice covers, which depends on the period', () => {
     assert.equal(
-      expandRecurringDescription('Nájem za {obdobi}', day('2026-08-01'), 'monthly'),
+      expanded('Nájem za {obdobi}', day('2026-08-01'), 'monthly'),
       'Nájem za 1.–31. 8. 2026',
     )
     assert.equal(
-      expandRecurringDescription('Nájem za {obdobi}', day('2026-08-01'), 'quarterly'),
+      expanded('Nájem za {obdobi}', day('2026-08-01'), 'quarterly'),
       'Nájem za 1. 8. – 31. 10. 2026',
     )
   })
 
   it('carries the interval over the turn of the year', () => {
     assert.equal(
-      expandRecurringDescription('Nájem za {obdobi}', day('2026-12-01'), 'quarterly'),
+      expanded('Nájem za {obdobi}', day('2026-12-01'), 'quarterly'),
       'Nájem za 1. 12. 2026 – 28. 2. 2027',
     )
   })
 
+  it('leaves no day out where a plan of the 31st meets a shorter month', () => {
+    let rhythm = { period: 'monthly', startsOn: day('2027-01-31') } as const
+    let period = (on: string) => expandRecurringDescription('{obdobi}', day(on), rhythm)
+
+    assert.equal(period('2027-02-28'), '28. 2. – 30. 3. 2027')
+    assert.equal(period('2027-03-31'), '31. 3. – 29. 4. 2027')
+  })
+
   it('leaves a mark it does not know alone', () => {
-    assert.equal(
-      expandRecurringDescription('Faktura {neznamy}', day('2026-08-01'), 'monthly'),
-      'Faktura {neznamy}',
-    )
+    assert.equal(expanded('Faktura {neznamy}', day('2026-08-01'), 'monthly'), 'Faktura {neznamy}')
   })
 
   it('takes the price from the plan and computes the line total at issue', () => {
@@ -314,5 +340,15 @@ describe('the lines the plan writes', () => {
       items.map((item) => item.position),
       [1, 2],
     )
+  })
+})
+
+describe('planTotal', () => {
+  it('rounds the sum as the invoices of the customer are', () => {
+    let items = [{ ...aPlan().items[0]!, quantity: 1, unitPrice: 10_047 }]
+
+    assert.equal(planTotal({ items }, 'none'), 10_047)
+    assert.equal(planTotal({ items }, 'tenths'), 10_050)
+    assert.equal(planTotal({ items }, 'crowns'), 10_000)
   })
 })

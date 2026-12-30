@@ -186,6 +186,18 @@ describe('validateRecurrenceForm', () => {
     })
   })
 
+  it('keeps every decimal of a quantity through the form', () => {
+    let result = validateRecurrenceForm(
+      valuesOf({
+        items: [{ description: 'Tisk', quantity: '0,3333', unit: 'ks', unitPrice: '30000' }],
+      }),
+    )
+    assert.ok(result.ok)
+    let plan = { ...result.draft, orderNumber: '' } as RecurrencePlan
+
+    assert.equal(toRecurrenceFormValues(plan).items[0]?.quantity, '0,3333')
+  })
+
   it('refuses a count of zero', () => {
     let result = validateRecurrenceForm(valuesOf({ endCount: '0' }))
 
@@ -411,6 +423,10 @@ describe('recurrenceSources', () => {
       recurrenceSources([draft, cancelled, issued]).map((invoice) => invoice.status),
       ['issued'],
     )
+  })
+
+  it('offers no corrective document, whose lines take back what another one billed', () => {
+    assert.deepEqual(recurrenceSources([{ ...anInvoice(), series: 'correction' }]), [])
   })
 
   it('offers a sent invoice, which is an issued one that left the building', () => {
