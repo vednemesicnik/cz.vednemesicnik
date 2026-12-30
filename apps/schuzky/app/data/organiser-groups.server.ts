@@ -1,5 +1,6 @@
 import type { Database } from 'remix/data-table'
 import { getTableName } from 'remix/data-table'
+import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import {
   createListedGroupStore,
   type ListedGroup,
@@ -7,7 +8,6 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 
 import { organiserGroups } from './schema.generated.ts'
-import { isAdministrator } from './users.server.ts'
 
 /**
  * The Google groups whose members may create meetings (`16a`). The code holds none; only an
@@ -19,7 +19,7 @@ export type OrganiserGroupStore = Pick<ListedGroupStore, 'add' | 'list' | 'recor
 
 export function createOrganiserGroupStore(database: Database): OrganiserGroupStore {
   return createListedGroupStore(database, {
-    isAdministrator,
+    isAdministrator: administers,
     table: getTableName(organiserGroups),
   })
 }

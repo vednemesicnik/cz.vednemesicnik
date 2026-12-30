@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createInvitableGroupStore, type InvitableGroupStore } from './invitable-groups.server.ts'
-import { createUserStore } from './users.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-09T08:00:00Z')
 const LATER = AT.add({ hours: 1 })
@@ -20,7 +20,7 @@ describe('the groups a meeting may invite', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     groups = createInvitableGroupStore(opened.database)
-    await createUserStore(opened.database).seedInitialAdmin(MARIE, AT)
+    await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
   })
 
   after(async () => {

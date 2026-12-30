@@ -256,7 +256,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0222](0222-every-remix-app-has-one-settings-page-drawn-in-the-design-system.md) | Every Remix app has one Settings page, drawn in the design system | 2026-12-27 |  |
 | [0223](0223-taking-a-solver-off-asks-the-membership-service-itself-and-one-member-stops-it.md) | Taking a solver off asks the membership service itself, and one member stops it | 2026-12-27 |  |
 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |
-| [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) | The sections of the administrators and of an app's accounts live in the packages | 2026-12-27 |  |
+| [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) | The sections of the administrators and of an app's accounts live in the packages | 2026-12-27 | [0249](0249-schuzkys-people-are-those-who-signed-in-and-whom-a-meeting-invites-is-a-table-of-its-own.md) |
 | [0226](0226-a-task-of-ukoly-is-deleted-like-any-other-change-and-leaves-a-line-without-its-content.md) | A task of Úkoly is deleted like any other change, and leaves a line without its content | 2026-12-27 |  |
 | [0227](0227-settings-says-which-group-is-no-longer-known-and-waits-for-the-service-only-where-it-must.md) | Settings says which group is no longer known and waits for the service only where it must | 2026-12-27 | [0233](0233-any-google-group-of-the-domain-works-in-an-app-without-being-listed-first.md) |
 | [0228](0228-the-manuals-are-open-to-anybody-and-kept-out-of-search-engines.md) | The manuals are open to anybody and kept out of search engines | 2026-12-27 |  |
@@ -280,3 +280,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0246](0246-every-apps-settings-keep-one-record-of-changes-and-a-person-goes-by-the-name-they-have-now.md) | Every app's Settings keep one record of changes, and a person goes by the name they have now | 2026-12-30 |  |
 | [0247](0247-fakturace-writes-the-accountants-sheet-as-its-own-account-and-starts-without-it.md) | Fakturace writes the accountant's sheet as its own account, and starts without it | 2026-12-30 |  |
 | [0248](0248-a-question-in-fakturace-has-an-address-of-its-own-and-its-forms-guard-themselves-over-the-shared-entry.md) | A question in Fakturace has an address of its own, and its forms guard themselves over the shared entry | 2026-12-30 |  |
+| [0249](0249-schuzkys-people-are-those-who-signed-in-and-whom-a-meeting-invites-is-a-table-of-its-own.md) | Schůzky's people are those who signed in, and whom a meeting invites is a table of its own | 2026-12-30 |  |

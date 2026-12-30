@@ -6,11 +6,12 @@ import {
   createSignInRedirect,
   type SignInSetup,
 } from '@vednemesicnik/server-kit/sign-in/sign-in-redirect.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { ROLE_LOST_MESSAGE } from '@vednemesicnik/server-kit/settings-change.server.ts'
 
 import { type StoredUser, USER_SESSION_KEY } from '../auth/session.server.ts'
-import type { UserStore } from '../data/users.server.ts'
 import { routes } from '../routes.ts'
 
 export type { SignInSetup }
@@ -36,11 +37,14 @@ export type SignedInUser = {
 }
 
 /**
- * Resolves the user from the session and reads their row on every request, so whether they
- * administer is current. A session whose user has no row loses its identity, and the request
+ * Resolves the user from the session, with their row of `people` and whether they administer, both
+ * read on every request. A session whose user has no row loses its identity, and the request
  * goes on without one.
  */
-export function loadUser(users: UserStore, setup: SignInSetup) {
+export function loadUser(
+  stores: { administrators: AdministratorStore; people: PeopleStore },
+  setup: SignInSetup,
+) {
   let middleware = auth({
     schemes: [
       createSessionAuthScheme<SignedInUser, StoredUser>({
@@ -50,14 +54,13 @@ export function loadUser(users: UserStore, setup: SignInSetup) {
         name: 'session',
         read: (session) => (session.get(USER_SESSION_KEY) as StoredUser | undefined) ?? null,
         async verify(stored) {
-          let user = await users.find(stored.email)
-          if (user === null) return null
-          return {
-            displayName: user.displayName ?? stored.displayName,
-            email: user.email,
-            id: user.id,
-            isAdmin: user.isAdmin,
-          }
+          let [person, isAdmin] = await Promise.all([
+            stores.people.find(stored.email),
+            stores.administrators.isAdministrator(stored.email),
+          ])
+          if (person === null) return null
+          let { displayName, email, id } = person
+          return { displayName: displayName ?? stored.displayName, email, id, isAdmin }
         },
       }),
     ],

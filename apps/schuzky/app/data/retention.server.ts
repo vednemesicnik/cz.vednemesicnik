@@ -114,8 +114,8 @@ export function deleteExpired(database: Database, at: Temporal.Instant): Promise
               AND calendar_events.deleted_at IS NULL)`,
       )
       await transaction.exec(
-        sql`DELETE FROM people
-          WHERE NOT EXISTS (SELECT 1 FROM invitees WHERE invitees.email = people.email)`,
+        sql`DELETE FROM invited_people
+          WHERE NOT EXISTS (SELECT 1 FROM invitees WHERE invitees.email = invited_people.email)`,
       )
       await transaction.exec(
         sql`DELETE FROM pending_votes

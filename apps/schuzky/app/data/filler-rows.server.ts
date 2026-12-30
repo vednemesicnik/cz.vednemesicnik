@@ -2,7 +2,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { Database } from 'remix/data-table'
 
 import { stamp } from '../domain/time.ts'
-import { invitees, notices, type NoticesRow, people } from './schema.generated.ts'
+import { invitedPeople, invitees, notices, type NoticesRow } from './schema.generated.ts'
 
 /* The rows a test needs in number before a limit is reached: a day of e-mails, a full meeting. */
 
@@ -46,7 +46,7 @@ export async function fillInvitees(
     (_, index) => `doplneny-${index + 1}@vednemesicnik.test`,
   )
   for (let email of added) {
-    await database.create(people, { email, kind: 'domain' })
+    await database.create(invitedPeople, { email, kind: 'domain' })
     await database.create(invitees, { email, id: newRowId(), meeting_key: key })
   }
   return added

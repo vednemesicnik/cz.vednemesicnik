@@ -1,14 +1,18 @@
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
+
 import type { Meeting } from '../data/meetings.server.ts'
-import type { UserStore } from '../data/users.server.ts'
 
 export type OrganiserNameOf = ReturnType<typeof createOrganiserNameOf>
 
-/** The organiser's name as their account has it, else as the meeting does, else their address. */
-export function createOrganiserNameOf({ users }: { users: Pick<UserStore, 'find'> }) {
+/**
+ * The organiser's name as Google last gave it, else as the meeting has it, which is where it stands
+ * once the app no longer keeps their sign-in, else their address.
+ */
+export function createOrganiserNameOf({ people }: { people: Pick<PeopleStore, 'find'> }) {
   async function organiserNameOf(meeting: Meeting): Promise<string> {
     let organiserRow = meeting.invitees.find((invitee) => invitee.email === meeting.organiser)
     return (
-      (await users.find(meeting.organiser))?.displayName ?? organiserRow?.name ?? meeting.organiser
+      (await people.find(meeting.organiser))?.displayName ?? organiserRow?.name ?? meeting.organiser
     )
   }
 

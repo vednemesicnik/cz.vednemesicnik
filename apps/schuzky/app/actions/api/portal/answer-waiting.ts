@@ -3,10 +3,10 @@ import {
   type PortalAnswer,
 } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { createAction } from 'remix/router'
 
 import type { MeetingStore } from '../../../data/meetings.server.ts'
-import type { UserStore } from '../../../data/users.server.ts'
 import { portalWaiting } from '../../../domain/overview.ts'
 import { routes } from '../../../routes.ts'
 
@@ -17,7 +17,7 @@ export type PortalWaitingDependencies = {
   now: () => Temporal.Instant
   /** `APP_ORIGIN`, which the card's link leads to and Portál checks it against. */
   origin: string
-  users: Pick<UserStore, 'find'>
+  people: Pick<PeopleStore, 'find'>
 }
 
 /**
@@ -26,7 +26,7 @@ export type PortalWaitingDependencies = {
  * many meetings wait for the address, the number beside _Schůzky_ in its own panel (a vote, also
  * on a date added since, or a date for the organiser to pick), the nearest last day of voting
  * among them, and a link to the overview, which lists them under _Čeká na vás_. Somebody with
- * nothing waiting gets a card of 0; an address Schůzky keeps no user for and finds in no current
+ * nothing waiting gets a card of 0; somebody Schůzky keeps no sign-in of and finds in no current
  * meeting, an empty list.
  *
  * The call, its refusals and the log are the server kit's (`answerPortalWaiting`). The answer is
@@ -34,12 +34,12 @@ export type PortalWaitingDependencies = {
  * meeting's title, its dates, its invitees or their votes.
  */
 export function createAnswerWaitingAction(dependencies: PortalWaitingDependencies) {
-  let { callers, meetings, now, origin, users } = dependencies
+  let { callers, meetings, now, origin, people } = dependencies
   let href = new URL(routes.home.href(), origin).href
 
   async function answer(email: string): Promise<PortalAnswer> {
     let summaries = await meetings.current(email, now())
-    if (summaries.length === 0 && (await users.find(email)) === null) {
+    if (summaries.length === 0 && (await people.find(email)) === null) {
       return { cards: [], outcome: 'nothing, unknown address' }
     }
     let { count, dueOn } = portalWaiting(summaries, email)

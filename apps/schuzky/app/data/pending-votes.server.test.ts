@@ -25,7 +25,7 @@ import {
   meetings as meetingsTable,
   notices,
   pendingVotes,
-  people,
+  invitedPeople,
   slots,
   votes,
 } from './schema.generated.ts'
@@ -329,7 +329,7 @@ describe('confirming a pending vote (17f)', () => {
 
   it('replaces an invited guest’s vote, keeps their name and their earlier link', async () => {
     let { guestToken, linkKey, meeting } = await created()
-    await opened!.database.update(people, { email: GUEST }, { name: 'Ondra' })
+    await opened!.database.update(invitedPeople, { email: GUEST }, { name: 'Ondra' })
     let { token } = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, GUEST, ['no', 'no']), linkKey, meeting }),
     )

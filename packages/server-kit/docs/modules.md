@@ -310,12 +310,12 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
-    (Portál, Úkoly, Fakturace). With a `changeField` it records who was added and removed among the
+    (Portál, Úkoly, Fakturace, Schůzky). With a `changeField` it records who was added and removed among the
     changes of Settings (Portál, Úkoly, Fakturace);
   - `people.server.ts` — `createPeopleStore()`, everybody who signed in, one row of the app's `people`
     for each address (its shape is in the module), and `sweepPeople()`, the nightly deletion of whoever
     no row, session or administrator names, which reads from the schema what refers to a person
-    (Portál, Úkoly);
+    (Portál, Úkoly, Schůzky);
   - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
     administrators keep, in a table of the app's own (its shape is in the module): add, remove,
     the name last given, all checked against the app's own administrators, and recorded among the changes of Settings with a
@@ -324,11 +324,11 @@ mechanism of your own; paths are relative to the package. The rules are in
     Fakturace's access);
   - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
     `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
-    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky, Fakturace);
+    removed: not oneself and not the last. A list that does not say who added them leaves it out (Portál, Úkoly, Schůzky, Fakturace);
   - `administrator-steps.server.ts` — `addAdministrator()`, `askedAdministrator()` and
     `removeAdministrator()`, what the three actions of Settings do between the app's own access check
     and its page. The first gives back a refused form for the app to draw again (Portál, Úkoly;
-    where the form adds a group too, Fakturace takes the last two and Schůzky the question alone);
+    where the form adds a group too, Fakturace and Schůzky take the last two);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;

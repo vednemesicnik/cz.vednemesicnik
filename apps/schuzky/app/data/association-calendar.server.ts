@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { and, eq, ne, or } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import {
@@ -8,7 +9,6 @@ import {
   type AssociationCalendarRow,
   calendarEvents,
 } from './schema.generated.ts'
-import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
 
 /**
  * The calendar confirmed meetings are written into (`16a`, `16i`). Only an administrator picks it,
@@ -25,6 +25,9 @@ export type AssociationCalendar = {
   name: string
 }
 
+/** Only an administrator picks the calendar, so a refusal is always a role lost meanwhile. */
+export type CalendarSave = { ok: false; reason: 'not-admin' } | { ok: true }
+
 export type AssociationCalendarStore = {
   /** `null` until an administrator picks one. */
   find(): Promise<AssociationCalendar | null>
@@ -35,7 +38,7 @@ export type AssociationCalendarStore = {
   record(calendar: AssociationCalendar): Promise<void>
   /** Google refused an event with a Meet link in the calendar `id`. */
   recordWithoutMeet(id: string): Promise<void>
-  save(actor: string, calendar: AssociationCalendar, when: Temporal.Instant): Promise<ChangeResult>
+  save(actor: string, calendar: AssociationCalendar, when: Temporal.Instant): Promise<CalendarSave>
 }
 
 /* The table holds one row, the calendar picked. */
@@ -88,8 +91,8 @@ export function createAssociationCalendarStore(database: Database): AssociationC
 
     save(actor, { hasMeet, id, name }, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction): Promise<CalendarSave> => {
+          if (!(await administers(transaction, actor))) return { ok: false, reason: 'not-admin' }
           let row: AssociationCalendarRow = {
             calendar_id: id,
             chosen_at: stamp(when),
@@ -98,7 +101,7 @@ export function createAssociationCalendarStore(database: Database): AssociationC
             name,
           }
           await transaction.query(associationCalendar).upsert(row)
-          return DONE
+          return { ok: true }
         }),
       )
     },
