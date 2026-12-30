@@ -27,31 +27,21 @@ export type QuestionPageProps = {
   breadcrumbs?: Crumb[]
   /** Where refusal goes: the screen this question belongs to. */
   closeHref: string
-  editor?: LayoutEditor
-  orgName?: string
+  editor: LayoutEditor
+  /** The screen the question was asked on, for the act to come back to. */
+  from?: string
   question: Question
   section?: PanelSection
 }
 
 /**
- * A question as a screen, for the browser that reaches its address without a script.
- *
- * `10a` (90 Adresy a routování), *Bez skriptu je otázka stránka*: *„Tiskne se tedy obsah: titulek s
- * otázkou, věta o důsledku, pole a dvě tlačítka v běžném těle stránky, vlevo, na míře karty, a
- * nad tím drobeček."* The title is the page's own heading rather than a second one inside the
- * body, which is what puts the trail above it without any furniture of its own.
- *
- * No `dialog` slot and no `inert`: there is no screen underneath to switch off. What the card
- * and this share is `QuestionForm`, so the fields and the two buttons cannot come to disagree —
- * the reason design refused a second drawing rather than a reason of ours.
- *
- * A refusal stands in the page's own banner slot, which is where `9g` puts a state that lasts —
- * directly under the heading, and the heading here is the question itself. The card has no such
- * slot and draws the same words over its title.
+ * A question at an address of its own (`10a`): the sentence about the consequence, the fields and
+ * the two buttons in the body of the page, at the measure of a card, under a trail. The question is
+ * the page's own heading, and a refusal stands in the page's banner directly under it.
  */
 export function QuestionPage(handle: Handle<QuestionPageProps>) {
   return () => {
-    let { breadcrumbs, closeHref, editor, orgName, question, section } = handle.props
+    let { breadcrumbs, closeHref, editor, from, question, section } = handle.props
 
     return (
       <Layout
@@ -59,7 +49,6 @@ export function QuestionPage(handle: Handle<QuestionPageProps>) {
         breadcrumbs={breadcrumbs}
         editor={editor}
         heading={question.title}
-        orgName={orgName}
         section={section}
         title={question.title}
       >
@@ -76,6 +65,7 @@ export function QuestionPage(handle: Handle<QuestionPageProps>) {
             counterAct={question.counterAct}
             danger={question.danger}
             fields={question.fields}
+            from={from}
             post={question.post}
           />
         </div>

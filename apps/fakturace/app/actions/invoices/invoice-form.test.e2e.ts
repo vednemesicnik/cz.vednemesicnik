@@ -325,7 +325,11 @@ describe('leaving the editing of an issued invoice', () => {
       'Uložit a zobrazit náhled',
       'the editing of an issued invoice lost a verb it still performs',
     )
-    assert.equal(await page.locator('[role="status"]').count(), 0, 'it claims to save itself')
+    assert.equal(
+      await page.locator('main form [role="status"]').count(),
+      0,
+      'it claims to save itself',
+    )
     assert.equal(await page.getByRole('link', { name: 'Zahodit změny' }).count(), 1)
   })
 

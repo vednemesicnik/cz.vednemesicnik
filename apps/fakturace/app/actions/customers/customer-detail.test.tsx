@@ -72,7 +72,6 @@ async function pageFor(
         customer={customer}
         editor={EDITOR}
         invoices={invoices}
-        orgName="Vedneměsíčník, z. s."
         plans={plans}
         summary={{
           customer,

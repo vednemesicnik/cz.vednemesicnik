@@ -9,7 +9,6 @@ import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { PreferenceSwitch } from '../../ui/preference-switch/component.tsx'
 import { secondaryButton } from '../../ui/public/button.ts'
-import { ThemeSwitch } from '../../ui/theme-switch/component.tsx'
 import { SignatureUploadIsland } from './public/signature-upload-island.tsx'
 
 const rowStyle = css({
@@ -54,8 +53,6 @@ const emailStyle = css({
   whiteSpace: 'nowrap',
 })
 
-const preferencesStyle = css({ maxWidth: '440px' })
-
 /*
  * The two forms of the word, and the segment shows the word itself: there is nothing to
  * name the choice with that is shorter or clearer than what it puts on the paper.
@@ -88,32 +85,24 @@ function initials(name: string): string {
 export type SignaturePageProps = {
   /** Never optional here: `requireEditor()` guarantees one, and this screen is about them. */
   editor: LayoutEditor
-  /** The account's own choice, read from its row — unlike the theme, which is a cookie. */
+  /** The account's own choice, read from its row. */
   issuerLabel: IssuerLabel
-  orgName: string
   signature: SignatureImage | null
   signatureError?: string
 }
 
 /**
- * _Váš podpis_ (`9i`): the picture and the word that a person puts on the documents they issue,
- * and until every app shares one switch of the theme (#1976), that switch.
+ * _Váš podpis_ (`9i`): the picture and the word that a person puts on the documents they issue.
  *
  * It has no way back to Settings, which are the association's, and no `Uložit`: everything here
  * applies on the click or carries a button of its own.
  */
 export function SignaturePage(handle: Handle<SignaturePageProps>) {
   return () => {
-    let { editor, issuerLabel, orgName, signature, signatureError } = handle.props
+    let { editor, issuerLabel, signature, signatureError } = handle.props
 
     return (
-      <Layout
-        editor={editor}
-        heading="Váš podpis"
-        orgName={orgName}
-        section="signature"
-        title="Váš podpis"
-      >
+      <Layout editor={editor} heading="Váš podpis" section="signature" title="Váš podpis">
         <div mix={rowStyle}>
           <span aria-hidden="true" mix={avatarStyle}>
             {initials(editor.displayName)}
@@ -122,10 +111,6 @@ export function SignaturePage(handle: Handle<SignaturePageProps>) {
             {editor.displayName}
             <span mix={emailStyle}>{editor.email} · přihlášeno přes Google</span>
           </span>
-        </div>
-
-        <div mix={preferencesStyle}>
-          <ThemeSwitch />
         </div>
 
         {/*

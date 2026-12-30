@@ -23,15 +23,14 @@ import { sectionColumnStyle } from './section-column.ts'
 const FORM_ID = 'settings-organization-form'
 
 export type OrganizationPageProps = {
-  editor?: LayoutEditor
+  editor: LayoutEditor
   errors: SettingsFormErrors
-  orgName: string
   values: SettingsFormValues
 }
 
 export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
   return () => {
-    let { editor, errors, orgName, values } = handle.props
+    let { editor, errors, values } = handle.props
 
     return (
       <Layout
@@ -46,7 +45,6 @@ export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
         ]}
         editor={editor}
         heading="Údaje spolku"
-        orgName={orgName}
         section="settings"
         subtitle="Uložením změníte údaje dodavatele ve všech konceptech, ale vystavené faktury zůstanou beze změny."
         title="Údaje spolku"

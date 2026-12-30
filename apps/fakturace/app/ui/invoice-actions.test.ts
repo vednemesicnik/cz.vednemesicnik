@@ -552,8 +552,7 @@ describe('one name, one target', () => {
 /*
  * The header of this module promises that an ellipsis means a confirmation follows. That
  * promise is only kept if such an action links to the question's own address instead of
- * posting straight through, and only the marker makes the card possible — without `data-ask`
- * the link is a navigation and the reader leaves the screen the act was chosen on.
+ * posting straight through.
  */
 describe('actions that promise a confirmation ask for one', () => {
   function find(invoice: Invoice, label: string) {

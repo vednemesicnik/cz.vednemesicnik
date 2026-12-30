@@ -6,7 +6,6 @@ import type { AccessRule } from './auth/access.server.ts'
 import { createSignedInUntilCookie } from './auth/session.server.ts'
 import type { Environment } from './environment.server.ts'
 import { type Editor, loadEditor } from './middleware/auth.server.ts'
-import { createThemeCookie } from './middleware/theme.server.ts'
 
 /*
  * What a test that drives a controller on a router of its own puts in place of the parts
@@ -17,8 +16,6 @@ export const TEST_ENVIRONMENT: Environment = { NODE_ENV: 'test' }
 
 /** The app's own asset server, one per test file. */
 export const testAssets = await createAssets(TEST_ENVIRONMENT)
-
-export const testThemeCookie = createThemeCookie(TEST_ENVIRONMENT)
 
 /** `render()` with the assets the page shell asks for, as `serveAssets()` leaves them there. */
 export function renderPages(): ReturnType<typeof render> {

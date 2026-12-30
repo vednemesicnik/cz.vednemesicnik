@@ -2,15 +2,14 @@ import type { Handle } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { SharedLook } from '../../ui/shared-look/component.tsx'
 
 export type MembershipUnknownPageProps = {
   editor: LayoutEditor
-  orgName: string
   /** Where the person was headed, asked for again by _Zkusit znovu_. */
   retryHref: string
   /** What the address would show: the page of one's own signature, or invoices and customers. */
@@ -28,22 +27,21 @@ const TITLE = {
  */
 export function MembershipUnknownPage(handle: Handle<MembershipUnknownPageProps>) {
   return () => {
-    let { editor, orgName, retryHref, subject } = handle.props
+    let { editor, retryHref, subject } = handle.props
 
     return (
-      <Layout editor={editor} orgName={orgName} title={TITLE[subject]}>
-        <SharedLook>
-          <Callout tone="warning">
-            <p style={{ margin: 0 }}>
-              {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit.`}
-            </p>
-            <CalloutActions>
-              <ButtonLink href={retryHref} size="sm" variant="outline">
-                {tied`Zkusit znovu`}
-              </ButtonLink>
-            </CalloutActions>
-          </Callout>
-        </SharedLook>
+      <Layout editor={editor} hasOwnHead title={TITLE[subject]}>
+        <PageTitle>{TITLE[subject]}</PageTitle>
+        <Callout tone="warning">
+          <p style={{ margin: 0 }}>
+            {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit.`}
+          </p>
+          <CalloutActions>
+            <ButtonLink href={retryHref} size="sm" variant="outline">
+              {tied`Zkusit znovu`}
+            </ButtonLink>
+          </CalloutActions>
+        </Callout>
       </Layout>
     )
   }

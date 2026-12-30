@@ -187,7 +187,7 @@ describe('signing out', () => {
     await withApp(async (app) => {
       let browser = app.browser()
       await browser.signIn(FAKE_ACCOUNTS.editor)
-      let token = await browser.csrfToken(routes.auth.askSignOut.href())
+      let token = await browser.csrfToken(HOME)
 
       let left = await browser.post(routes.auth.signOut.href(), { _csrf: token })
       assert.equal(left.headers.get('Location'), `${routes.auth.signIn.href()}?signed-out=1`)

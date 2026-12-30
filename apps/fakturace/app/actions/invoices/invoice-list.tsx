@@ -12,7 +12,7 @@ import { invoiceActions } from '../../ui/invoice-actions.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NoteIcon } from '../../ui/note-icon.tsx'
-import { ghostButton, primaryButton, secondaryButton } from '../../ui/public/button.ts'
+import { primaryButton, secondaryButton } from '../../ui/public/button.ts'
 import { inputStyle } from '../../ui/public/input-style.ts'
 import { invoices as invoiceCount } from '../../ui/public/plurals.ts'
 import { RowActions } from '../../ui/row-actions.tsx'
@@ -315,12 +315,10 @@ const bulkButtonStyle = css({ marginLeft: 'auto' })
 
 const checkboxCellStyle = css({ width: '32px' })
 
-const footerActionStyle = css({ marginTop: '20px' })
-
 export type InvoiceListPageProps = {
   /** The corrective documents of the listed invoices, from any year — for *vrátit / doplatit*. */
   corrections: Invoice[]
-  editor?: LayoutEditor
+  editor: LayoutEditor
   filter: InvoiceListFilter
   /** The year's invoices, already filtered and searched. */
   invoices: Invoice[]
@@ -375,7 +373,6 @@ export function InvoiceListPage(handle: Handle<InvoiceListPageProps>) {
         }
         editor={editor}
         heading="Faktury"
-        orgName={orgName}
         section="invoices"
         subtitle={`${orgName} · ${year}`}
         title="Přehled faktur"
@@ -492,14 +489,6 @@ export function InvoiceListPage(handle: Handle<InvoiceListPageProps>) {
             </form>
           </div>
         )}
-
-        {/* Quiet and last: a maintenance action, not something the page is about. */}
-        <form action={routes.invoices.matchPayments.href()} method="post" mix={footerActionStyle}>
-          <CsrfField />
-          <button mix={ghostButton} type="submit">
-            Spárovat platby z banky
-          </button>
-        </form>
       </Layout>
     )
   }

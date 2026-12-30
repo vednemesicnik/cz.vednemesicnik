@@ -208,9 +208,8 @@ const emptyBodyStyle = css({
 })
 
 export type CustomerListPageProps = {
-  editor?: LayoutEditor
+  editor: LayoutEditor
   filter: CustomerFilter
-  orgName: string
   query: string
   /** Already filtered and searched. */
   summaries: CustomerSummary[]
@@ -239,7 +238,6 @@ export function CustomerListPage(handle: Handle<CustomerListPageProps>) {
     let {
       editor,
       filter,
-      orgName,
       query,
       summaries,
       totalInvoiceCount,
@@ -259,7 +257,6 @@ export function CustomerListPage(handle: Handle<CustomerListPageProps>) {
         }
         editor={editor}
         heading="Odběratelé"
-        orgName={orgName}
         section="customers"
         subtitle={`${records(totalRecords)} · ${invoiceCount(totalInvoiceCount)} celkem`}
         title="Odběratelé"

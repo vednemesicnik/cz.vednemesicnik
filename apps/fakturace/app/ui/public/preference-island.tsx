@@ -8,15 +8,12 @@ import { couldNotSave } from './preference-message.ts'
  * does not reload the page.
  *
  * Without this the switch is a plain form: POST, 303, and the browser fetches the screen
- * again. That is correct and it is the fallback, but it costs two things. On the account it
- * costs the scroll position, and changing a colour is not a good reason to lose your place.
- * On Fakturace it costs more: `9a` stands QR platba **below** `Uložit` and outside the form,
+ * again. That is correct and it is the fallback, but it costs the scroll position.
+ * In Settings it costs more: `9a` stands QR platba **below** `Uložit` and outside the form,
  * so a navigation there would throw away whatever is typed and unsaved in the fields above
  * it. A fetch that does not navigate is what makes that arrangement safe to draw.
  *
- * So the click paints first and posts second. For the theme that painting is literal —
- * `data-theme` on `<html>`, the same attribute the server writes, a round trip earlier;
- * for every other preference the button's own position is the whole of it.
+ * So the click moves the button first and posts second.
  *
  * **Without JavaScript nothing here happens and the form submits as a form.** That is the
  * point of hydrating the buttons rather than replacing them: the fallback is not a second
@@ -25,8 +22,7 @@ import { couldNotSave } from './preference-message.ts'
  * ## Why a frame is not the shape here
  *
  * A named frame reloading itself is the runtime's own answer to "repaint without navigating",
- * and it is the wrong one for a switch. `resolve-frame.ts` renders every HTML answer whatever
- * its status, so `requireEditor()` bouncing an expired session to the sign-in page would
+ * and it is the wrong one for a switch. The runtime renders an HTML answer to a refused write too, so `requireEditor()` bouncing an expired session to the sign-in page would
  * render as a page and the switch would have no way to know that nothing was stored. `9g`
  * makes the position the whole confirmation, which means the position has to be able to be
  * wrong — and the `204` is what leaves exactly one shape that means success. The collapsing
@@ -76,7 +72,7 @@ const optionStyle = css({
 })
 
 /* `9g` puts the failure of a single control beside it — never a toast, which would
-   outlive nothing and disappear before the wrong colour did. Same size as an error under a
+   outlive nothing and disappear before the wrong position did. Same size as an error under a
    field, and right-aligned because the spec aligns the sentence with what it belongs to:
    under a field left, under a switch right. `--color-danger-ink` rather than the literal
    rose-800 the spec writes — the design has no dark theme, and this token is that value
@@ -115,26 +111,13 @@ const previewNameStyle = css({ fontWeight: 600 })
 
 export type PreferenceOption = { label: string; value: string }
 
-/**
- * The attribute the server would have written, written here instead.
- *
- * "Podle systému" removes it rather than setting a third value: `color-scheme: light dark`
- * in the token sheet means an absent attribute already follows the OS, and follows it live.
- */
-function paintTheme(value: string): void {
-  let root = document.documentElement
-
-  if (value === 'light' || value === 'dark') root.dataset.theme = value
-  else delete root.dataset.theme
-}
-
 interface PreferenceIslandProps extends SerializableProps {
   /** The value one of `options` carries; whatever the server last confirmed. */
   current: string
   /** Where the value holds, for a switch whose label lends no subject — *na dokladu*. */
   holds?: string
   options: PreferenceOption[]
-  /** The key the form's address knows it by — `theme`, `qr`. */
+  /** The key the form's address knows it by — `issuer-label`, `payment-qr`. */
   preference: string
   /** The name the chosen word stands in front of, on a switch that shows what it will print. */
   previewName?: string
@@ -145,7 +128,7 @@ interface PreferenceIslandProps extends SerializableProps {
 export const PreferenceIsland = clientEntry(
   import.meta.url,
   function PreferenceIsland(handle: Handle<PreferenceIslandProps>) {
-    let { holds, options, preference, previewName, subject } = handle.props
+    let { holds, options, previewName, subject } = handle.props
     let chosen = handle.props.current
     let error: string | undefined
 
@@ -153,15 +136,15 @@ export const PreferenceIsland = clientEntry(
      * One request at a time, and the clicks in between are collapsed.
      *
      * Two POSTs in flight can reach the action in the order they were sent and still be
-     * *processed* the other way round, which leaves the cookie holding one colour and the
-     * switch showing the other. Nothing on the client can order them: aborting the older
+     * *processed* the other way round, which leaves one value stored and the switch showing
+     * the other. Nothing on the client can order them: aborting the older
      * one does not un-run it, because a fetch that is abandoned is not a request that was
-     * withdrawn — the server may already have written the cookie.
+     * withdrawn — the server may already have stored the value.
      *
      * So the client never has two. While one is in flight, a click only records what the
      * person now wants; when the answer lands, whatever they last asked for is sent, once.
-     * Ten clicks are at most two requests, and the last of them is always the one the
-     * cookie ends on.
+     * Ten clicks are at most two requests, and the last of them is always the one
+     * that stays stored.
      */
     let confirmed = handle.props.current
     let sending = false
@@ -174,8 +157,8 @@ export const PreferenceIsland = clientEntry(
       body.set('value', value)
 
       /*
-       * `Accept` asks the action for the answer this caller can actually use: the colour
-       * is already painted, so `204` and nothing else. The form's own submit still gets
+       * `Accept` asks the action for the answer this caller can actually use: the switch
+       * has already moved, so `204` and nothing else. The form's own submit still gets
        * the redirect it needs.
        *
        * `manual` is what makes that answer worth asking for. Every failure this can have
@@ -217,7 +200,6 @@ export const PreferenceIsland = clientEntry(
            */
           if (chosen !== confirmed) {
             chosen = confirmed
-            if (preference === 'theme') paintTheme(confirmed)
             error = couldNotSave({ holds, subject }, options, confirmed)
           }
 
@@ -228,7 +210,6 @@ export const PreferenceIsland = clientEntry(
     function choose(button: HTMLButtonElement, form: HTMLFormElement): void {
       chosen = button.value
       error = undefined
-      if (preference === 'theme') paintTheme(chosen)
       handle.update()
 
       if (sending) wanted = button.value

@@ -25,17 +25,11 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
 /**
  * `5d`'s act, driven through the real routes.
@@ -86,7 +80,6 @@ async function testRouter(state = createSeedState(), given?: InvoiceRepository) 
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 

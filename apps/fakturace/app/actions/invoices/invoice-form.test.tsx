@@ -40,7 +40,6 @@ async function blankForm(): Promise<string> {
         errors={noErrors()}
         missing={[]}
         orderNumbers={[]}
-        orgName="Vedneměsíčník, z. s."
         phase="opened"
         blockers={[]}
         units={[]}

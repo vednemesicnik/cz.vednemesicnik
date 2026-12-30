@@ -27,17 +27,12 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
+import { mainOf } from '../../test-html.ts'
 
 /**
  * The six questions at the six act addresses, driven through the real routes.
@@ -46,11 +41,6 @@ import {
  * What no component test can see is that the pair share one path — a `GET` reaching the act
  * itself, or answering with something that is not the question, is a failure only the router
  * can report.
- *
- * The other half is what the answer is **not**. *„Na stránce se tiskne obsah karty, ne karta"*:
- * no floating plane, no `role="dialog"`, and therefore no shell switched off behind it. Drawn
- * with the card's own components, that is exactly the mistake that would render and pass a
- * typecheck.
  */
 
 const EDITOR = {
@@ -99,7 +89,6 @@ async function testRouter(given?: InvoiceRepository) {
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 
@@ -146,11 +135,11 @@ async function askAt(path: string): Promise<Response> {
 }
 
 /**
- * Answers the act at its address, the way the card's form does — with the marker on it.
+ * Answers the act at its address, the way the question's form does.
  *
  * The token is read off the question the same request would have opened, because that is where
  * the form the browser submits gets it: a POST without one is a `403` and says nothing about
- * the act. `postTo` is for the word at the foot of a card, which posts that form elsewhere.
+ * the act. `postTo` is for the word at the question's foot, which posts that form elsewhere.
  */
 async function answerAt(
   path: string,
@@ -176,7 +165,6 @@ async function answerAt(
   )
 }
 
-/** The fixtures' draft, which the six refuse in different ways. */
 /** One the write-off rules would let through, so a refusal is about the reason and nothing else. */
 function anOpenInvoice(): Invoice {
   let open = createSeedState().invoices.find(
@@ -274,31 +262,15 @@ describe('an act asked at its own address', () => {
 })
 
 /**
- * The same address, asked for as the card rather than as a page.
- *
- * `10a` (90 Adresy a routování) refuses the card an address of its own — *„karta nepřidává nic,
- * protože není adresa"* — so the two surfaces share one path and the marker on the fetch says
- * which one is wanted. What must not happen is the page: a whole `Layout` inside the card would
- * draw a second document within the first, and it would render and typecheck perfectly.
- */
-/**
  * The key that makes a second press of one drawing a repeat rather than a second act.
- *
- * It is minted where the question is drawn, so both surfaces get one without either of them
- * knowing about it — which is the whole reason it is checked here, at the address they share,
- * rather than against a component.
  */
 describe('the key a confirmation carries', () => {
   let keyIn = (html: string) => /name="actKey"[^>]*value="([^"]+)"/.exec(html)?.[1] ?? null
 
-  it('travels as a hidden field on the page and on the card alike', async () => {
-    let address = addressOf(anInvoice(), 'mark-paid')
+  it('travels as a hidden field', async () => {
+    let key = keyIn(await (await askAt(addressOf(anInvoice(), 'mark-paid'))).text())
 
-    let onPage = keyIn(await (await askAt(address)).text())
-    let onCard = keyIn(await (await askAt(`${address}?card`)).text())
-
-    assert.ok(onPage, 'the page drew no key, so its confirm cannot be recognised again')
-    assert.ok(onCard, 'the card drew no key')
+    assert.ok(key, 'the page drew no key, so its confirm cannot be recognised again')
   })
 
   /* Two openings are two acts — somebody paying the same instalment twice on the same day is
@@ -315,54 +287,58 @@ describe('the key a confirmation carries', () => {
   /* A question the state has killed has no confirm, so `QuestionForm` draws no form at all —
      and a key outside a form would be a press nobody can make. */
   it('is gone from a question the state refused', async () => {
-    let html = await (await answerAt(`${addressOf(aDraft(), 'cancel')}?card`, {})).text()
+    let html = await (await answerAt(addressOf(aDraft(), 'cancel'), {})).text()
 
     assert.doesNotMatch(html, /name="actKey"/)
   })
 })
 
-describe('an act asked for as the card', () => {
-  it('answers with the question and none of the page around it', async () => {
+describe('the screen a question was asked on', () => {
+  let list = '/invoices/issued?year=2026&status=overdue'
+
+  it('is where refusal leads, and travels with the answer', async () => {
+    let address = `${addressOf(anInvoice(), 'cancel')}?${new URLSearchParams({ from: list })}`
+    let main = mainOf(await (await askAt(address)).text())
+
+    assert.ok(main.includes(`<a href="${list.replace('&', '&amp;')}"`), 'Zpět leads elsewhere')
+    assert.match(main, /<input[^>]*name="from"[^>]*value="\/invoices\/issued\?year=2026/)
+  })
+
+  it('is kept when the act is refused', async () => {
+    let refused = await answerAt(addressOf(aDraft(), 'cancel'), { from: list })
+    let main = mainOf(await refused.text())
+
+    assert.equal(refused.status, 422)
+    assert.ok(main.includes(`<a href="${list.replace('&', '&amp;')}"`), 'Zavřít leads elsewhere')
+  })
+
+  it('is never a page outside the lists that ask', async () => {
     let invoice = anInvoice()
-    let address = addressOf(invoice, 'cancel')
+    for (let from of [
+      'https://phishing.external.test/',
+      '//phishing.external.test/',
+      '/settings',
+    ]) {
+      let address = `${addressOf(invoice, 'cancel')}?${new URLSearchParams({ from })}`
+      let main = mainOf(await (await askAt(address)).text())
 
-    let html = await (await askAt(`${address}?card`)).text()
-
-    assert.ok(html.includes('Stornovat'), 'the confirm the design drew is missing')
-    assert.ok(!html.includes('<main'), 'the card came back wrapped in a page')
-    assert.ok(!html.includes('Faktury vydané'), "the card carries the page's trail")
-  })
-
-  /* The way out goes nowhere on this surface: the island closes the card and the screen
-     underneath was never left. A link here would navigate for anyone whose script had not
-     loaded yet, off the very screen the act was chosen on. */
-  it('draws the way out as a button rather than a link', async () => {
-    let html = await (await askAt(`${addressOf(anInvoice(), 'cancel')}?card`)).text()
-
-    assert.match(html, /<button[^>]*data-close/)
-    assert.doesNotMatch(html, /<a[^>]*data-close/)
-  })
-
-  it('posts in card shape, so that a refusal comes back as the card', async () => {
-    let address = addressOf(anInvoice(), 'cancel')
-    let html = await (await askAt(`${address}?card`)).text()
-
-    assert.ok(html.includes(`<form action="${address}?card"`), 'the confirmation posts elsewhere')
+      assert.doesNotMatch(main, /name="from"/, from)
+      assert.doesNotMatch(main, /phishing|href="\/settings/, from)
+    }
   })
 })
 
 /**
  * What a refused act gives back.
  *
- * `9g`, since 2 Sep 2026: *„odmítnutí se kreslí uvnitř karty"*. The card has no history entry to
- * walk back out of, so a whole page of apology would take the date, the amount and the note with
- * it — which is the one thing this issue must not introduce.
+ * The question comes back with what was typed in it: a page of apology instead would take the
+ * date, the amount and the note with it.
  */
 describe('an act the rules refuse', () => {
   it('comes back as the question, with the sentence over it', async () => {
     let draft = aDraft()
 
-    let response = await answerAt(`${addressOf(draft, 'cancel')}?card`, {})
+    let response = await answerAt(addressOf(draft, 'cancel'), {})
     let html = await response.text()
 
     assert.equal(response.status, 422)
@@ -370,25 +346,13 @@ describe('an act the rules refuse', () => {
     assert.ok(html.includes('Stornovat koncept?'), 'the question the refusal stands over is gone')
   })
 
-  /*
-   * `9g`, *Potvrzení bez odpovědi*, since 11 Sep 2026: in the card the banner is drawn by the
-   * region the island holds in the `<dialog>`, because this card replaces the last one whole and
-   * a live region built together with its text is announced unreliably. So what the card sends
-   * is the sentence, not the box — and the island is what puts it where it is read.
-   */
-  it('hands the sentence to the card’s region instead of drawing it', async () => {
-    let html = await (await answerAt(`${addressOf(aDraft(), 'cancel')}?card`, {})).text()
-
-    assert.match(html, /<span[^>]*data-problem[^>]*hidden[^>]*>Koncept se nestornuje/)
-  })
-
   /* *„U banneru ze stavu odchází potvrzovací tlačítko"* — the question is dead, and a confirm
      that can never succeed is the unreachable primary action refused on 20 Aug. */
   it('takes the confirm away when the document’s state is what refused', async () => {
-    let html = await (await answerAt(`${addressOf(aDraft(), 'cancel')}?card`, {})).text()
+    let html = await (await answerAt(addressOf(aDraft(), 'cancel'), {})).text()
 
     assert.ok(html.includes('Zavřít'), 'the one way out is not offered')
-    assert.doesNotMatch(html, /<button[^>]*type="submit"/)
+    assert.doesNotMatch(mainOf(html), /<button[^>]*type="submit"/)
   })
 
   /* A refusal a field can fix keeps both buttons, because trying again is the point — and it
@@ -396,7 +360,7 @@ describe('an act the rules refuse', () => {
   it('keeps the pair of buttons and the typed values when a field is what refused', async () => {
     let invoice = anInvoice()
 
-    let response = await answerAt(`${addressOf(invoice, 'mark-paid')}?card`, {
+    let response = await answerAt(addressOf(invoice, 'mark-paid'), {
       amount: 'nesmysl',
       amountChoice: 'other',
       paidOn: '2026-08-14',
@@ -405,7 +369,7 @@ describe('an act the rules refuse', () => {
 
     assert.equal(response.status, 422)
     assert.ok(html.includes('Zadejte částku platby'), 'the sentence about the field is missing')
-    assert.match(html, /<button[^>]*type="submit"/)
+    assert.match(mainOf(html), /<button[^>]*type="submit"/)
     assert.ok(html.includes('value="2026-08-14"'), 'the date the person typed is gone')
     assert.ok(html.includes('value="nesmysl"'), 'the amount the person typed is gone')
   })
@@ -417,7 +381,7 @@ describe('an act the rules refuse', () => {
    */
   it('stands the sentence under the control the refusal names, and marks it', async () => {
     let html = await (
-      await answerAt(`${addressOf(anInvoice(), 'mark-paid')}?card`, {
+      await answerAt(addressOf(anInvoice(), 'mark-paid'), {
         amountChoice: 'other',
         paidOn: '2026-08-14',
       })
@@ -446,7 +410,7 @@ describe('an act the rules refuse', () => {
    * every correction.
    */
   it('stands the write-off date’s fact beside it, and out of its name', async () => {
-    let html = await (await askAt(`${addressOf(anInvoice(), 'write-off')}?card`)).text()
+    let html = await (await askAt(addressOf(anInvoice(), 'write-off'))).text()
 
     let dated = /<input[^>]*name="writtenOffOn"[^>]*>/.exec(html)
     assert.ok(dated, 'the card draws no date to write the odpis on')
@@ -466,7 +430,7 @@ describe('an act the rules refuse', () => {
   /* `7g`'s two rows, with the same check on names as the write-off date above: the sentence
      is what the control points at, never part of what it is called. */
   it('stands the payment’s two facts beside their controls, and out of their names', async () => {
-    let html = await (await askAt(`${addressOf(anInvoice(), 'mark-paid')}?card`)).text()
+    let html = await (await askAt(addressOf(anInvoice(), 'mark-paid'))).text()
 
     let dated = /<input[^>]*name="paidOn"[^>]*>/.exec(html)
     assert.ok(dated, 'the card draws no date for the payment')
@@ -498,7 +462,7 @@ describe('an act the rules refuse', () => {
 
   it('names the invoice a payment is of, as 7g writes it', async () => {
     let invoice = anInvoice()
-    let html = await (await askAt(`${addressOf(invoice, 'mark-paid')}?card`)).text()
+    let html = await (await askAt(addressOf(invoice, 'mark-paid'))).text()
 
     assert.ok(html.includes(`platbu faktury ${invoice.number}`), 'the title lost the genitive')
     assert.ok(!html.includes('platbu fakturu'))
@@ -506,13 +470,13 @@ describe('an act the rules refuse', () => {
 
   /* `7g`: the doklad's note is *Interní poznámka*, and a second one per payment had no reader. */
   it('asks for no note with the payment', async () => {
-    let html = await (await askAt(`${addressOf(anInvoice(), 'mark-paid')}?card`)).text()
+    let html = await (await askAt(addressOf(anInvoice(), 'mark-paid'))).text()
 
     assert.doesNotMatch(html, /name="note"/)
   })
 
   it('offers 7e’s reasons after an empty first option, with the box and its hint under them', async () => {
-    let html = await (await askAt(`${addressOf(anInvoice(), 'write-off')}?card`)).text()
+    let html = await (await askAt(addressOf(anInvoice(), 'write-off'))).text()
 
     let select = /<select[^>]*name="reason"[^>]*>([\s\S]*?)<\/select>/.exec(html)
     assert.ok(select, 'the reason is not a select, as 7e draws it')
@@ -536,7 +500,7 @@ describe('an act the rules refuse', () => {
 
   /* The one refusal only the form can make: the store sees a string and never the choice. */
   it('stands an empty Vlastní důvod under its box, in place of the hint, with the choice kept', async () => {
-    let response = await answerAt(`${addressOf(anOpenInvoice(), 'write-off')}?card`, {
+    let response = await answerAt(addressOf(anOpenInvoice(), 'write-off'), {
       customReason: '',
       reason: 'Jiný důvod',
       writtenOffOn: '2026-08-14',
@@ -550,11 +514,11 @@ describe('an act the rules refuse', () => {
     )
     assert.doesNotMatch(html, /id="question-hint-customReason"/)
     assert.match(html, /<option[^>]*selected[^>]*value="Jiný důvod"/)
-    assert.match(html, /<button[^>]*type="submit"/)
+    assert.match(mainOf(html), /<button[^>]*type="submit"/)
   })
 
   it('stands a missing reason under the choice, with the typed box kept', async () => {
-    let response = await answerAt(`${addressOf(anOpenInvoice(), 'write-off')}?card`, {
+    let response = await answerAt(addressOf(anOpenInvoice(), 'write-off'), {
       customReason: 'škola zanikla',
       reason: '',
       writtenOffOn: '2026-08-14',
@@ -570,7 +534,7 @@ describe('an act the rules refuse', () => {
   })
 
   it('leaves the payment date’s fact standing when the date is refused', async () => {
-    let response = await answerAt(`${addressOf(anInvoice(), 'mark-paid')}?card`, {
+    let response = await answerAt(addressOf(anInvoice(), 'mark-paid'), {
       amountChoice: 'full',
       paidOn: 'nesmysl',
       paymentMethod: 'cash',
@@ -600,7 +564,7 @@ describe('an act the rules refuse', () => {
    * somebody is correcting it.
    */
   it('leaves the write-off date’s fact standing when the date is refused', async () => {
-    let response = await answerAt(`${addressOf(anInvoice(), 'write-off')}?card`, {
+    let response = await answerAt(addressOf(anInvoice(), 'write-off'), {
       reason: 'Odběratel v likvidaci',
       writtenOffOn: 'nesmysl',
     })
@@ -640,7 +604,7 @@ describe('an act the rules refuse', () => {
     }
 
     let response = await answerAt(
-      `${addressOf(anInvoice(), 'write-off')}?card`,
+      addressOf(anInvoice(), 'write-off'),
       { reason: 'Nedobytná', writtenOffOn: '2026-08-14' },
       refusing,
     )
@@ -650,7 +614,7 @@ describe('an act the rules refuse', () => {
     assert.ok(html.includes('Odběratel nemá e‑mailovou adresu.'), 'the refusal says nothing')
     assert.ok(!html.includes('question-problem-email'), 'a control the card has not was addressed')
     assert.ok(html.includes('Zavřít'), 'the one way out is not offered')
-    assert.doesNotMatch(html, /<button[^>]*type="submit"/)
+    assert.doesNotMatch(mainOf(html), /<button[^>]*type="submit"/)
   })
 })
 
@@ -678,10 +642,8 @@ describe('an act the rules refuse', () => {
 describe('what a question’s controls point at', () => {
   for (let action of Object.keys(ADDRESSABLE_FIELDS)) {
     it(`exists in the document ${action} draws`, async () => {
-      let asked = await (await askAt(`${questionAddress(action)}?card`)).text()
-      let refused = await (
-        await answerAt(`${questionAddress(action)}?card`, { amount: 'nesmysl' })
-      ).text()
+      let asked = await (await askAt(questionAddress(action))).text()
+      let refused = await (await answerAt(questionAddress(action), { amount: 'nesmysl' })).text()
 
       for (let html of [asked, refused]) {
         let ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]))
@@ -699,7 +661,7 @@ describe('what a question’s controls point at', () => {
 describe('the controls a refusal may be addressed to', () => {
   for (let [action, fields] of Object.entries(ADDRESSABLE_FIELDS)) {
     it(`are all drawn by ${action}`, async () => {
-      let html = await (await askAt(`${questionAddress(action)}?card`)).text()
+      let html = await (await askAt(questionAddress(action))).text()
 
       let drawn = [...html.matchAll(/<(?:input|select)[^>]*\bname="([^"]+)"/g)].map(
         (match) => match[1],
@@ -804,7 +766,7 @@ describe('one payment’s card', () => {
   it('comes back with the sentence under the date when the date is not one', async () => {
     let { edit, repository, second } = await paidInTwo()
 
-    let response = await answerAt(`${edit(second.id)}?card`, { paidOn: 'včera' }, repository)
+    let response = await answerAt(edit(second.id), { paidOn: 'včera' }, repository)
     let html = await response.text()
 
     assert.equal(response.status, 422)
@@ -877,13 +839,13 @@ describe('a storno the payments stand in the way of', () => {
 
   it('says why and offers taking the payments back instead of the storno', async () => {
     let { invoice, repository } = await settledBy((total) => total)
-    let html = await (await askWith(repository, `${addressOf(invoice, 'cancel')}?card`)).text()
+    let html = await (await askWith(repository, addressOf(invoice, 'cancel'))).text()
 
     assert.ok(html.includes(`Faktura ${invoice.number} je zaplacená`), 'the title asks the storno')
     assert.ok(html.includes('>Vrátit mezi nezaplacené<'), 'the one step to the storno is missing')
-    assert.ok(!html.includes('>Stornovat<'), 'the card still offers the storno that cannot pass')
+    assert.doesNotMatch(html, /<button[^>]*>Stornovat</, 'the storno that cannot pass is offered')
     assert.ok(
-      html.includes(`<form action="${routes.invoices.markUnpaid.href({ id: invoice.id })}?card"`),
+      html.includes(`<form action="${routes.invoices.markUnpaid.href({ id: invoice.id })}"`),
       'the confirm does not take the payments back',
     )
     assert.ok(html.includes('Vystavit opravný doklad'), 'the other way is not named')
@@ -903,7 +865,7 @@ describe('a storno the payments stand in the way of', () => {
     let { invoice, repository } = await settledBy((total) => total + 60000)
     let [only] = invoice.payments
     assert.ok(only !== undefined)
-    let html = await (await askWith(repository, `${addressOf(invoice, 'cancel')}?card`)).text()
+    let html = await (await askWith(repository, addressOf(invoice, 'cancel'))).text()
 
     assert.ok(
       html.includes(`U faktury je zapsaná platba ${formatAmountWithCurrency(only.amount)} přijatá`),
@@ -918,7 +880,7 @@ describe('a storno the payments stand in the way of', () => {
       () => 50000,
       (total) => total - 50000,
     )
-    let html = await (await askWith(repository, `${addressOf(invoice, 'cancel')}?card`)).text()
+    let html = await (await askWith(repository, addressOf(invoice, 'cancel'))).text()
 
     assert.ok(
       html.includes(
@@ -951,7 +913,7 @@ describe('a storno the payments stand in the way of', () => {
     let { invoice, repository } = await settledBy((total) => total)
     let router = await testRouter(repository)
     let cookie = await browserWithSession(router)
-    let address = `${addressOf(invoice, 'cancel')}?card`
+    let address = addressOf(invoice, 'cancel')
 
     let asked = await router.fetch(
       new Request(`http://localhost${address}`, { headers: { cookie } }),
@@ -995,7 +957,7 @@ describe('a storno the payments stand in the way of', () => {
       namedAuthor('Marek Vzorový'),
     )
     assert.ok(isSettled(paid), 'the payment did not settle the corrective document')
-    let html = await (await askWith(repository, `${addressOf(paid, 'cancel')}?card`)).text()
+    let html = await (await askWith(repository, addressOf(paid, 'cancel'))).text()
 
     assert.ok(html.includes(`Opravný doklad ${paid.number} nelze stornovat`), 'called a faktura')
     assert.ok(html.includes('U tohoto opravného dokladu je zapsaná platba 500'))
@@ -1017,7 +979,7 @@ describe('a storno the payments stand in the way of', () => {
       },
       { displayName: EDITOR.displayName, id: 'a1' },
     )
-    let html = await (await askWith(repository, `${addressOf(decrease, 'cancel')}?card`)).text()
+    let html = await (await askWith(repository, addressOf(decrease, 'cancel'))).text()
 
     assert.ok(html.includes(`Stornovat opravný doklad ${decrease.number}?`))
   })
@@ -1035,7 +997,7 @@ describe('a storno the payments stand in the way of', () => {
       },
       { displayName: EDITOR.displayName, id: 'a1' },
     )
-    let html = await (await askWith(repository, `${addressOf(increase, 'write-off')}?card`)).text()
+    let html = await (await askWith(repository, addressOf(increase, 'write-off'))).text()
 
     assert.ok(html.includes(`Odepsat opravný doklad ${increase.number}?`))
   })

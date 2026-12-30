@@ -302,10 +302,9 @@ const START_HINT =
 
 export type RecurrencePageProps = {
   customer: Customer
-  editor?: LayoutEditor
+  editor: LayoutEditor
   /** Only ever read when `values` is set — a record has nothing to be wrong with. */
   errors: RecurrenceFormErrors
-  orgName: string
   personNames: PersonNames
   plans: RecurrencePlan[]
   /** The rule being worked on, or null while a new one is being written. */
@@ -331,7 +330,7 @@ export type RecurrencePageProps = {
 
 export function RecurrencePage(handle: Handle<RecurrencePageProps>) {
   return () => {
-    let { customer, editor, errors, orgName, plans, selected, source, today, units } = handle.props
+    let { customer, editor, errors, plans, selected, source, today, units } = handle.props
     let values = handle.props.values
 
     let editing = values !== null
@@ -342,7 +341,6 @@ export function RecurrencePage(handle: Handle<RecurrencePageProps>) {
         current="recurrence"
         customer={customer}
         editor={editor}
-        orgName={orgName}
         recurrenceCount={plans.length}
         title={`Opakování — ${customer.name}`}
       >

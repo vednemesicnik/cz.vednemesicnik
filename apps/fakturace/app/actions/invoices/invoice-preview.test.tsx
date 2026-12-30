@@ -28,17 +28,12 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
+import { mainOf } from '../../test-html.ts'
 
 /**
  * The preview screen and the sheet it frames are two documents, and the whole design
@@ -105,7 +100,6 @@ async function testRouter(state = createSeedState(), given?: InvoiceRepository) 
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 
@@ -859,14 +853,10 @@ describe('putting a half-written invoice down', () => {
       )
 
       /* The summary belongs to an act, and opening a koncept refuses nothing — so neither its
-         heading nor the interruption that goes with it may appear here.
-
-         Read from `<main>` on, which is where the page's own blocks begin, and with the card
-         cut out of it: two empty live regions stand on every screen for what only the browser
-         finds out — the shell's banner (`ui/screen-banner/`) above `<main>`, and the card's own
-         (`ui/public/question-dialog.tsx`) after it — and an empty one announces nothing. */
-      let content = html.slice(html.indexOf('<main')).replace(/<dialog[\s\S]*?<\/dialog>/g, '')
+         heading nor the interruption that goes with it may appear here. */
       assert.ok(!html.includes('Fakturu nelze uložit'), 'the band was drawn as a refusal')
+      /* The page's own blocks end where the region of its toasts begins. */
+      let [content = ''] = mainOf(html).split('data-toast-stack')
       assert.ok(!content.includes('role="alert"'), 'the band interrupts a reader who asked for it')
       assert.ok(!html.includes('autofocus'), 'the caret was stolen from somebody opening a form')
     })

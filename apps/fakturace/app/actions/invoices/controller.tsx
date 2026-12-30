@@ -2,6 +2,7 @@ import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import type { RemixNode } from 'remix/component'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import type { SignatureStore } from '../../data/signatures.server.ts'
@@ -75,13 +76,12 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
 import { Documents } from '../../middleware/documents.server.ts'
 import { Mail } from '../../middleware/mail.server.ts'
-import { AppOrigin } from '../../middleware/origin.server.ts'
 import { Registry } from '../../middleware/registry.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
 import type { Registry as BusinessRegistry } from '../../registry/registry.server.ts'
 import { routes } from '../../routes.ts'
-import { flashArrivalNotice } from '../../ui/arrival-banner/component.tsx'
+import { flashFailedDownload } from '../../middleware/failed-download.server.ts'
 import type { Refusal } from '../../ui/invoice-questions.tsx'
 import { paymentQuestion, questionAddresses, questionFor } from '../../ui/invoice-questions.tsx'
 import type { IssueLanding } from '../../ui/invoice-actions.ts'
@@ -97,9 +97,8 @@ import {
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { invoicesMarkedPaid, invoicesSkipped } from '../../ui/public/plurals.ts'
 import type { Question } from '../../ui/public/question.ts'
-import { QuestionSurface } from '../../ui/question-surface/component.tsx'
-import { flashToast } from '../../ui/toast.tsx'
-import { notImplemented } from '../not-implemented.ts'
+import { QuestionPage } from '../../ui/question-page/component.tsx'
+import { questionReturn } from '../../ui/question-return.ts'
 import type { CreditNoteRefusal } from './credit-note-page.tsx'
 import { CreditNotePage, creditNoteAddresses } from './credit-note-page.tsx'
 import { InvoiceDetailPage } from './detail/component.tsx'
@@ -250,45 +249,44 @@ type QuestionContext = {
   get: (key: typeof Repository) => InvoiceRepository
   params: { id: string }
   render: (node: RemixNode, init?: ResponseInit) => Response
+  url: URL
 }
 
 /**
- * The act's question, drawn on whichever surface asked for it.
- *
- * `10a` (90 Adresy a routování): *„táž cesta odpověď přijme (`POST`) i otázku vykreslí (`GET`)."*
- * The words are `questionFor`'s and the surface is `QuestionSurface`'s; what this adds is the
- * trail above them and the screen refusal comes back to.
+ * The act's question on its own address (`10a`): the same path draws it on `GET` and takes the
+ * answer on `POST`.
  *
  * **The trail names the act by its confirm label**, which is the word the button carries:
- * *Faktury vydané / 20260014 / Stornovat*. The doklad is where *Zpět* goes, and it is the crumb
- * directly above, so the two say the same thing. `crumb` is passed rather than read off the
- * question, because a refusal about the document's state arrives with no confirm to name.
+ * *Faktury vydané / 20260014 / Stornovat*. `crumb` is passed rather than read off the question,
+ * because a refusal about the document's state arrives with no confirm to name.
  *
  * **The key is minted here**, for every question rather than for the three acts that read it
  * back: this is the one place a drawing happens, and an act that comes to need one later is
- * already carrying it. What makes it work is that the card fetches this same address — so the
- * two surfaces get one key each without either of them knowing about it.
+ * already carrying it.
+ *
+ * @param from The screen the act was chosen on, where the answer and the refusal both lead back.
+ *   The invoice's own page when there is none.
  */
 async function drawQuestion(
   context: QuestionContext,
   invoice: Invoice,
   question: Question,
-  crumb: string,
+  { crumb, from }: { crumb: string; from: unknown },
   init?: ResponseInit,
 ): Promise<Response> {
-  let settings = await context.get(Repository).getSettings()
   let detail = routes.invoices.detail.href({ id: invoice.id })
+  let askedOn = questionReturn(from, context.url)
 
   return context.render(
-    <QuestionSurface
+    <QuestionPage
       breadcrumbs={[
         { href: routes.invoices.index.href(), label: 'Faktury vydané' },
         { href: detail, label: invoice.number ?? 'Koncept' },
         { label: crumb },
       ]}
-      closeHref={detail}
+      closeHref={askedOn ?? detail}
       editor={context.auth.identity}
-      orgName={organisationName(settings)}
+      from={askedOn ?? undefined}
       question={{ ...question, actKey: newKey() }}
       section="invoices"
     />,
@@ -303,9 +301,8 @@ async function drawQuestion(
  * per drawing, so the second press of a form that was answered once carries the key the store
  * already knows while a form drawn again is a new press.
  *
- * It is not `drawQuestion`'s neighbour by accident — it does the same job for the act that left
- * the questions on 12 Sep 2026 — but it shares none of its code: there is no surface to choose
- * between and no card to fetch, only a page.
+ * It is not `drawQuestion`'s neighbour by accident — it does the same job for a form too long
+ * for a question — but it shares none of its code.
  */
 async function drawCreditNote(
   context: QuestionContext,
@@ -321,7 +318,6 @@ async function drawCreditNote(
       dueDate={today().add({ days: settings.invoice.dueDays })}
       editor={context.auth.identity}
       invoice={invoice}
-      orgName={organisationName(settings)}
       refusal={refusal}
       today={today()}
     />,
@@ -333,7 +329,7 @@ async function drawCreditNote(
  * A rule refused the act, and the form comes back with what was typed still in it.
  *
  * The shape is `9g`'s test asked of this screen — *„spravilo by to pole, které plocha má?"* — and
- * the screen answers it with its own list of controls rather than the cards': a sentence under
+ * the screen answers it with its own list of controls rather than a question's: a sentence under
  * the control it names, or the page's banner with the primary gone.
  */
 function refuseCreditNote(
@@ -354,10 +350,6 @@ function refuseCreditNote(
 /**
  * The question as it is asked the first time.
  *
- * No `from`: the field says which of three screens an act was chosen on, and nobody chose this
- * one from a row — either they arrived at its address, or the browser is about to add it to the
- * confirmation itself (`ui/public/question-dialog.tsx`).
- *
  * Whether the act is *available* is not asked here. The `POST` is what refuses, so a question
  * about an invoice that cannot be cancelled reads the same as one opened over the doklad.
  */
@@ -371,7 +363,8 @@ async function askAboutInvoice(context: QuestionContext, action: string): Promis
   let question = questionFor(action, invoice, today())
   if (question === null) return notFound('Tato akce u faktury neexistuje.')
 
-  return drawQuestion(context, invoice, question, crumbOf(question))
+  let from = context.url.searchParams.get('from')
+  return drawQuestion(context, invoice, question, { crumb: crumbOf(question), from })
 }
 
 /** The last crumb of a question's page: the act its address names. */
@@ -382,10 +375,8 @@ function crumbOf(question: Question): string {
 /**
  * What the reader is given back when the act was refused.
  *
- * `9g`, since 2 Sep 2026: *„odmítnutí se kreslí uvnitř karty"* — the card has no history entry
- * to walk back out of, so a whole page of apology would take the date, the amount and the note
- * with it. The question comes back with what was typed still in it, on whichever surface asked,
- * and the sentence lands in one of two places.
+ * The question comes back with what was typed still in it, since a page of apology would take the
+ * date, the amount and the note with it, and the sentence lands in one of two places.
  *
  * **One question decides the shape, and it is `9g`'s:** *„spravilo by to pole, které karta
  * má?"* A refusal that names one leaves the pair of buttons and stands under that control,
@@ -393,7 +384,7 @@ function crumbOf(question: Question): string {
  * the question, and the confirm goes — the question is dead, and a confirm that can never
  * succeed is the unreachable primary action refused on 20 Aug.
  *
- * The test is about the **card** and not about where the rule is written, so a refusal naming a
+ * The test is about the **question** and not about where the rule is written, so a refusal naming a
  * control this act does not draw takes the second shape however the server phrased it.
  */
 async function refuseAct(
@@ -415,7 +406,8 @@ async function refuseAct(
     ? asked
     : { ...asked, closeLabel: 'Zavřít', confirmLabel: undefined, post: undefined, problem: message }
 
-  return drawQuestion(context, invoice, question, crumb, { status: 422 })
+  let from = context.formData.get('from')
+  return drawQuestion(context, invoice, question, { crumb, from }, { status: 422 })
 }
 
 /**
@@ -445,7 +437,7 @@ async function actOn(
 /**
  * How a refused act's question is asked again, with the refusal in it.
  *
- * A function rather than the act's name because one act is not the invoice's: the card that edits
+ * A function rather than the act's name because one act is not the invoice's: the question that edits
  * a payment needs the payment as well, and `questionFor` answers by name alone.
  */
 type Asking = (refusal: Refusal) => Question | null
@@ -502,16 +494,6 @@ function pressed(formData: FormData): ActKey {
 }
 
 /**
- * The sections a screen may say it came from.
- *
- * A whitelist and not a check for "somewhere in this app", because the value arrived through
- * the browser: an open redirect is the thing being refused, and a list of two is easier to be
- * right about than a rule. Both are sections that draw the row menu — the invoice list and a
- * customer's card (`Adresy a routování 10a`).
- */
-const RETURNABLE_SECTIONS = ['/invoices/issued', '/customers/']
-
-/**
  * Where an act performed from a row lands: the screen it was performed on.
  *
  * One panel and six dialogs are drawn on three screens and post to one address each, so the
@@ -520,9 +502,8 @@ const RETURNABLE_SECTIONS = ['/invoices/issued', '/customers/']
  * do. `fallback` is the answer when nothing says otherwise, and it is the doklad for
  * everything except the act that deletes the doklad.
  *
- * The value travelled through the browser, so it is not a redirect target until it has been
- * checked: our own origin and one of the sections above, or nothing. A path is enough to say
- * which screen somebody was on, and it cannot say *elsewhere*.
+ * The value travelled through the browser, so it is not a redirect target until
+ * `questionReturn()` has checked it.
  */
 function backFrom(
   from: FormDataEntryValue | null,
@@ -530,19 +511,9 @@ function backFrom(
   base: string,
   fallback?: string,
 ): Response {
-  let otherwise = (): Response =>
-    fallback === undefined ? toDetail(invoice) : redirect(fallback, 303)
-
-  if (typeof from !== 'string') return otherwise()
-
-  let here = new URL(base)
-  let target = URL.parse(from, here)
-  if (target === null || target.origin !== here.origin) return otherwise()
-
-  let allowed = RETURNABLE_SECTIONS.some((section) => target.pathname.startsWith(section))
-  if (!allowed) return otherwise()
-
-  return redirect(target.pathname + target.search, 303)
+  let target = questionReturn(from, base)
+  if (target !== null) return redirect(target, 303)
+  return fallback === undefined ? toDetail(invoice) : redirect(fallback, 303)
 }
 
 /**
@@ -871,6 +842,7 @@ export default createController(routes.invoices, {
           recorded === ids.length
             ? invoicesMarkedPaid(recorded)
             : `${invoicesMarkedPaid(recorded)}, ${invoicesSkipped(ids.length - recorded)}`,
+        tone: 'neutral',
       })
 
       return redirect(routes.invoices.index.href(), 303)
@@ -881,13 +853,15 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      /* Money recorded since the plain storno card was drawn. The answer is the card `9h` draws
+      /* Money recorded since the plain storno question was drawn. The answer is the one `9h` draws
          for a settled invoice, with its way forward still pressable — the banner a refusal from
          the store gets would take that confirm away along with the storno's. */
       if (isSettled(invoice)) {
         let question = questionFor('cancel', invoice, today())
         if (question === null) return notFound()
-        return drawQuestion(context, invoice, question, crumbOf(question), { status: 422 })
+        let crumb = crumbOf(question)
+        let from = context.formData.get('from')
+        return drawQuestion(context, invoice, question, { crumb, from }, { status: 422 })
       }
 
       return actOn(context, invoice, 'cancel', async (cancelled) => {
@@ -941,7 +915,6 @@ export default createController(routes.invoices, {
           invoice={invoice}
           isReminder={isReminder}
           message={message}
-          orgName={organisationName(settings)}
           today={today()}
         />,
       )
@@ -969,7 +942,6 @@ export default createController(routes.invoices, {
             missing={[]}
             blockers={[]}
             phase="opened"
-            orgName={organisationName(settings)}
             registry={redraw.registry}
             units={settings.units}
             values={redraw.values}
@@ -1027,7 +999,6 @@ export default createController(routes.invoices, {
             errors={errors}
             missing={[]}
             phase={refusals.length > 0 ? 'refused-issue' : 'refused-save'}
-            orgName={organisationName(settings)}
             units={settings.units}
             values={values}
           />,
@@ -1175,12 +1146,8 @@ export default createController(routes.invoices, {
         correction = await repository.recordDocumentVersion(correction.id, filed, by)
       }
 
-      /*
-       * The document that was just issued, and no `from` to weigh against it. The field was
-       * the card's — the island set it from the address underneath — and a screen has no
-       * island, so there is nothing to come back to: `7j` is drawn as what this screen
-       * produces, and it is where the reader wants to be.
-       */
+      /* The document that was just issued, whatever screen the reader came from: it is what this
+         one produces (`7j`). */
       return toDetail(correction)
     },
 
@@ -1319,7 +1286,6 @@ export default createController(routes.invoices, {
           editor={context.auth.identity}
           invoice={invoice}
           missing={blockingIssue(invoice, customer, settings).map((problem) => problem.message)}
-          orgName={organisationName(settings)}
           personNames={personNames}
           today={today()}
         />,
@@ -1342,15 +1308,18 @@ export default createController(routes.invoices, {
          * No number in the sentence, unlike the design's example: a draft has none. What
          * identifies it to the person who just deleted it is who it was for.
          */
-        flashToast(context, { message: `Koncept pro ${draft.customer.name} smazán` })
+        flashToast(context, {
+          message: `Koncept pro ${draft.customer.name} smazán`,
+          tone: 'neutral',
+        })
 
         /* The one act whose fallback is not the doklad: it has just been deleted, so its
            address would answer 404. The list is where a draft's absence reads, filter and
            all — and with a script it is the one act that navigates, because the screen the
            card stood on has just ceased to exist (`10a`, *Rozhoduje adresa odpovědi*).
            The screen the act was chosen on is honoured for the same reason as everywhere
-           else, **unless it is this doklad**: the browser names where the card stood, and
-           where it stood is what has just gone. */
+           else, **unless it is this doklad**: the form names where the question was asked, and
+           that place is what has just gone. */
         let chosenOn = context.formData.get('from')
         let deleted = routes.invoices.detail.href({ id: draft.id })
 
@@ -1403,7 +1372,6 @@ export default createController(routes.invoices, {
           missing={blockingIssue(invoice, customer, settings)}
           blockers={[]}
           phase="opened"
-          orgName={organisationName(settings)}
           units={settings.units}
           values={values}
         />,
@@ -1487,7 +1455,6 @@ export default createController(routes.invoices, {
             editor={context.auth.identity}
             invoice={invoice}
             missing={missing.map((problem) => problem.message)}
-            orgName={organisationName(settings)}
             personNames={await repository.getPersonNames()}
             today={today()}
           />,
@@ -1581,12 +1548,11 @@ export default createController(routes.invoices, {
     },
 
     /*
-     * From the menu, or as the answer of the card that refuses a storno on a settled invoice —
-     * which is why it lands where the act was chosen, the way the card's other answers do.
+     * From the menu, or as the answer of the question that refuses a storno on a settled invoice,
+     * which is why it lands where the act was chosen.
      *
      * An invoice with nothing left to take back is answered as done rather than refused: that is
-     * a second press whose first answer was lost, and the card tells whoever sees no answer to
-     * press again.
+     * a second press whose first answer was lost.
      */
     async markUnpaid(context) {
       let repository = context.get(Repository)
@@ -1599,8 +1565,6 @@ export default createController(routes.invoices, {
       return backFrom(context.formData.get('from'), invoice, context.request.url)
     },
 
-    matchPayments: () => notImplemented('párování plateb z banky'),
-
     /*
      * One payment's card — `7g` in its edit mode, at the payment's own address. An address naming
      * a payment the invoice does not have is a page that does not exist.
@@ -1612,7 +1576,8 @@ export default createController(routes.invoices, {
       if (payment === null) return notFound()
 
       let question = paymentQuestion(invoice, payment, today())
-      return drawQuestion(context, invoice, question, crumbOf(question))
+      let from = context.url.searchParams.get('from')
+      return drawQuestion(context, invoice, question, { crumb: crumbOf(question), from })
     },
 
     async editPayment(context) {
@@ -1703,7 +1668,6 @@ export default createController(routes.invoices, {
           editor={context.auth.identity}
           errors={noErrors()}
           missing={[]}
-          orgName={organisationName(settings)}
           blockers={[]}
           phase="opened"
           units={settings.units}
@@ -1836,10 +1800,9 @@ export default createController(routes.invoices, {
            taken the invoice away. The file is named from the invoice because `fetched.name`
            exists only on the answer that did not come — `documentFileName` is the name the
            filing used, so it is the one the person would have received. */
-        flashArrivalNotice(context, {
+        flashFailedDownload(context, {
+          fileName: documentFileName(invoice),
           href: context.url.pathname + context.url.search,
-          label: 'Zkusit znovu',
-          message: `Soubor ${documentFileName(invoice)} se nepodařilo stáhnout.`,
         })
 
         return toDetail(invoice)
@@ -1876,20 +1839,6 @@ export default createController(routes.invoices, {
       })
     },
 
-    async remind(context) {
-      let repository = context.get(Repository)
-      let invoice = await repository.getInvoice(context.params.id)
-      if (invoice === null) return notFound()
-
-      await repository.recordReminder(
-        invoice.id,
-        { isByHand: false, on: today(), to: invoice.deliveryEmail, via: 'email' },
-        authorOf(context.auth.identity),
-      )
-
-      return toDetail(invoice)
-    },
-
     /**
      * Sends the invoice, or records that it reached the customer some other way.
      *
@@ -1910,17 +1859,14 @@ export default createController(routes.invoices, {
       let invoice = await repository.getInvoice(context.params.id)
       if (invoice === null) return notFound()
 
-      let [settings, customer] = await Promise.all([
-        repository.getSettings(),
-        invoice.customerId === null ? null : repository.getCustomer(invoice.customerId),
-      ])
+      let customer =
+        invoice.customerId === null ? null : await repository.getCustomer(invoice.customerId)
 
       return context.render(
         <ResendPage
           cardEmail={customer?.email ?? null}
           editor={context.auth.identity}
           invoice={invoice}
-          orgName={organisationName(settings)}
         />,
       )
     },
@@ -1983,7 +1929,6 @@ export default createController(routes.invoices, {
         invoice: addressed,
         isReminder: false,
         mail: context.get(Mail),
-        origin: context.get(AppOrigin),
         pdf: context.get(Documents),
         settings,
       })
@@ -2117,7 +2062,6 @@ export default createController(routes.invoices, {
             invoice,
             isReminder,
             mail: context.get(Mail),
-            origin: context.get(AppOrigin),
             pdf: context.get(Documents),
             settings,
           })
@@ -2139,7 +2083,6 @@ export default createController(routes.invoices, {
               invoice={invoice}
               isReminder={isReminder}
               message={composed}
-              orgName={organisationName(settings)}
               problem={error.message}
               repair={error.repair}
               today={today()}
@@ -2244,7 +2187,6 @@ export default createController(routes.invoices, {
             blockers={[]}
             phase="opened"
             invoice={invoice}
-            orgName={organisationName(settings)}
             registry={redraw.registry}
             units={settings.units}
             values={redraw.values}
@@ -2304,7 +2246,6 @@ export default createController(routes.invoices, {
             missing={[]}
             phase={refusals.length > 0 ? 'refused-issue' : 'refused-save'}
             invoice={invoice}
-            orgName={organisationName(settings)}
             units={settings.units}
             values={values}
           />,

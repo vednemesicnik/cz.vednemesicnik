@@ -185,17 +185,15 @@ export type CustomerDetailPageProps = {
   customer: Customer
   /** The standing orders this customer holds — the tab counts them and the band reads them. */
   plans: RecurrencePlan[]
-  editor?: LayoutEditor
+  editor: LayoutEditor
   invoices: Invoice[]
-  orgName: string
   summary: CustomerSummary
   today: Temporal.PlainDate
 }
 
 export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
   return () => {
-    let { averageDaysToPay, customer, editor, invoices, orgName, plans, summary, today } =
-      handle.props
+    let { averageDaysToPay, customer, editor, invoices, plans, summary, today } = handle.props
 
     // What arrived, not what was invoiced: a part-paid invoice contributes its part.
     let paidTotal = invoices
@@ -207,7 +205,6 @@ export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
         current="overview"
         customer={customer}
         editor={editor}
-        orgName={orgName}
         recurrenceCount={plans.length}
         title={customer.name}
       >

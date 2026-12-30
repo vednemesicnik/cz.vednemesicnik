@@ -6,7 +6,6 @@
   "scripts": {
     "app:dev": "NODE_ENV=development node --env-file-if-exists=.env --watch --import remix/node-tsx server.ts",
     "app:start": "NODE_ENV=production node --env-file-if-exists=.env --import remix/node-tsx server.ts",
-    "app:hmr": "NODE_ENV=development node --env-file-if-exists=.env hmr.ts",
     "app:fake": "NODE_ENV=development node --watch --import remix/node-tsx scripts/fake-app.ts",
     "app:doctor": "remix doctor",
     "test": "remix test --type server",

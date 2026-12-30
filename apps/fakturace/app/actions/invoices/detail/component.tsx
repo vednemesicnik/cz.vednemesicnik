@@ -382,11 +382,10 @@ export type InvoiceDetailPageProps = {
    * reader here — `5d`'s *Vystavit a stáhnout PDF*.
    */
   downloadOnArrival?: boolean
-  editor?: LayoutEditor
+  editor: LayoutEditor
   invoice: Invoice
   /** What still stands between this draft and its number — `9g`, announced before the act. */
   missing: readonly string[]
-  orgName: string
   /** Whom the history names. */
   personNames: PersonNames
   today: Temporal.PlainDate
@@ -418,7 +417,6 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
       editor,
       invoice,
       missing,
-      orgName,
       personNames,
       today,
     } = handle.props
@@ -504,7 +502,6 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
             today={today}
           />
         }
-        orgName={orgName}
         section="invoices"
         subtitle={subtitle}
         title={title}
@@ -610,7 +607,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
                           {href === null ? (
                             label
                           ) : (
-                            <a data-ask href={href} mix={inlineLinkStyle}>
+                            <a href={href} mix={inlineLinkStyle}>
                               {label}
                             </a>
                           )}

@@ -44,13 +44,12 @@ async function startPageWith(picking: boolean): Promise<string> {
     ],
   })
 
-  router.get('/customers/c1/opakovani/nove', (context) =>
+  router.get('/customers/c1/recurrence/new', (context) =>
     context.render(
       <RecurrenceStartPage
         candidates={seed.invoices.filter((invoice) => invoice.number !== null)}
         customer={customer}
         editor={EDITOR}
-        orgName="Vedneměsíčník, z. s."
         picking={picking}
         plans={[]}
         query=""
@@ -59,7 +58,7 @@ async function startPageWith(picking: boolean): Promise<string> {
     ),
   )
 
-  let response = await router.fetch(new Request('http://localhost/customers/c1/opakovani/nove'))
+  let response = await router.fetch(new Request('http://localhost/customers/c1/recurrence/new'))
   assert.equal(response.status, 200)
 
   return await response.text()

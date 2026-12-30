@@ -56,27 +56,14 @@ const ALLOWED = new Map([
     MAIL,
     'an HTML mail. Mail clients strip stylesheets and do not support custom properties at all, so every style is inline and literal — the excuse is for the syntax, and the values are held to the document set by the map below',
   ],
-  [
-    'actions/auth/sign-in-page.tsx',
-    "the Google mark's four brand hexes, fixed by Google's brand guidelines and the same in either theme",
-  ],
-  [
-    'ui/shared-look/component.tsx',
-    "the shared design system's values for the names both token sheets hold, given back to its parts",
-  ],
 ])
 
 /**
  * Files allowed to write a size as a number. Its own list, **not `ALLOWED`** — that one
- * excuses `sign-in-page.tsx` for Google's brand hexes, which says nothing about its
- * sizes, and the sheet below holds sizes without holding a single colour. Two rules, two
- * reasons, two lists.
+ * excuses a file for its colours, which says nothing about its sizes. Two rules, two reasons,
+ * two lists.
  */
 const SIZED = new Map([
-  [
-    'ui/shared-look/component.tsx',
-    "the shared design system's values for the names both token sheets hold, given back to its parts",
-  ],
   ['ui/tokens.ts', 'the token sheet itself — this is where the ladder is defined'],
   [
     'actions/invoices/invoice-sheet.tsx',

@@ -1,34 +1,23 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import { getContext } from 'remix/middleware/async-context'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
+import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
+import { PAGE_COLUMN, WIDE_PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
+import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
-import { routes } from '../../routes.ts'
+import { ToastKey } from '../../middleware/toasts.server.ts'
 import { AccountBanner } from '../account-banner/component.tsx'
-import { ArrivalBanner } from '../arrival-banner/component.tsx'
-import { bannerStyle } from '../public/banner.ts'
 import type { Crumb } from '../breadcrumbs/component.tsx'
 import { Breadcrumbs } from '../breadcrumbs/component.tsx'
 import { Document } from '../document.tsx'
+import { FailedDownload } from '../failed-download/component.tsx'
 import type { LayoutEditor } from '../layout-editor.ts'
+import { OldLook } from '../old-look/component.tsx'
 import type { PanelSection } from '../panel/component.tsx'
 import { Panel } from '../panel/component.tsx'
-import { QuestionDialog } from '../public/question-dialog.tsx'
+import { bannerStyle } from '../public/banner.ts'
 import { MenuDismiss } from '../row-actions.tsx'
-import { ScreenBanner } from '../screen-banner/component.tsx'
-import { ToastStack } from '../toast.tsx'
-import { WaitingLine } from '../waiting-line/component.tsx'
-
-/**
- * The application shell: the left panel and the page beside it.
- *
- * What this file holds is the arrangement — the two columns, the page's own furniture
- * (the `<header>` that carries the trail and the head, the banner slot, `main`) and the two
- * fixed things that belong to arriving on a screen rather than to any screen. The panel itself
- * is `../panel/`.
- *
- * The design settles the head: title left, primary action right, on one line, with nothing
- * between them. The last breadcrumb is not a link and carries the identity of whatever is
- * on screen.
- */
 
 export type LayoutProps = {
   /** The page head's right-hand side — at most one primary button. */
@@ -38,36 +27,21 @@ export type LayoutProps = {
   breadcrumbs?: Crumb[]
   children?: RemixNode
   /**
-   * The one dialog open over this page, for a dialog with an address of its own: the invoice
-   * picker of `1g`, and the removals in Nastavení (`9m`).
-   *
-   * A slot rather than a child because the shell goes `inert` for as long as one is on
-   * screen, and the element that has to stay reachable cannot sit inside the subtree being
-   * switched off. Absent means no dialog: a node that renders nothing would take the page's
-   * keyboard away and leave nothing to hand it to.
-   *
-   * **A card with no address does not come through here.** `10a`: *„karta nepřidává nic, protože není
-   * adresa"* — it is fetched and opened where the reader stands, by `QuestionDialog` below.
+   * The dialog open over this page at an address of its own. A slot rather than a child, because
+   * the page is `inert` while one stands over it, so the dialog cannot stand inside it.
    */
   dialog?: RemixNode
-  /** Signed-in editor, shown at the foot of the panel. */
-  editor?: LayoutEditor
-  /** Set by a page made of `packages/ui`, which draws its own heading and the way back itself. */
-  hasOwnHead?: boolean
+  /** Whoever is signed in, with what they may open. */
+  editor: LayoutEditor
   /**
-   * Set by a screen with tabs, which draws {@link ScreenBanner} itself, under them.
-   *
-   * `9g` keeps the tab strip and the heading one block that does not move — *„na obrazovce se
-   * záložkami pod nimi, ne mezi nadpisem a záložkami"* — so the raisable banner cannot come from
-   * here on such a screen, and there may only ever be one of it per screen.
+   * Set by a page made of `@vednemesicnik/ui`, which draws its own head. Every other page keeps the
+   * app's own look and has its head drawn here.
    */
-  hasTabs?: boolean
-  head?: RemixNode
+  hasOwnHead?: boolean
   /** The page's `<h1>`. Falls back to `title`. */
   heading?: string
   /** Sits on the heading's baseline — the invoice detail puts its status tag here. */
   headingAside?: RemixNode
-  orgName?: string
   section?: PanelSection
   /** One grey line under the heading. */
   subtitle?: string
@@ -79,46 +53,15 @@ export type LayoutProps = {
    * exactly that reason (`7l`): among the cards below it read as a field of the document.
    */
   underSubtitle?: RemixNode
-  title?: string
+  title: string
 }
 
-const shellStyle = css({
-  display: 'grid',
-  gridTemplateColumns: '212px minmax(0, 1fr)',
-  minHeight: '100vh',
+/* Room for the tallest toast: a new administrator with a long address, four lines on a phone
+   320 px wide. The room may be more than the toast, never less. */
+const TALLEST_TOAST = 102
 
-  /* Below the panel's own width plus a usable page, it stacks. */
-  '@media (max-width: 720px)': {
-    gridTemplateColumns: 'minmax(0, 1fr)',
-  },
-})
-
-/*
- * Fills what the page column leaves, and stacks — so a screen can push its footer to the
- * bottom edge with `margin-top: auto` instead of guessing a gap. Nothing else changes:
- * a column flex box lays block-level children out exactly as block flow did.
- *
- * No `minHeight: 0` here, deliberately. A flex item's default `min-height: auto` refuses to
- * shrink below its content, and that is what makes a long page *stretch* the grid row rather
- * than spill out of it — which is in turn the only room the sticky panel beside it has to
- * slide in. Set it to 0 and the row stays one viewport tall, the panel scrolls away with the
- * page, and the surface fill stops a screen down.
- */
-const mainStyle = css({
-  display: 'flex',
-  /* Spelled out: the shorthand `flex: 1` comes back as `flex: 1px` once `css()` has put
-     units on the bare number, which is a different declaration than the one meant. */
-  flexBasis: 0,
-  flexDirection: 'column',
-  flexGrow: 1,
-})
-
-const pageStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  minWidth: 0,
-  padding: '26px 30px 48px',
-})
+const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
+const wideMainStyle = css({ ...WIDE_PAGE_COLUMN, ...TOAST_ROOM })
 
 /* The gap under the trail belongs to the page that lays it out, not to the trail — the
    preview's bar sets its own. */
@@ -180,160 +123,96 @@ const actionsStyle = css({
   minWidth: 0,
 })
 
-/* The box is `../banner.ts`, shared with the card; the space under it belongs to this page's
+/* The box is `../public/banner.ts`, shared with the card; the space under it belongs to this page's
    flow and to nothing else. */
 const bannerRowStyle = css({ marginBottom: '18px' })
 
+type OldHeadProps = Pick<
+  LayoutProps,
+  'actions' | 'breadcrumbs' | 'headingAside' | 'subtitle' | 'underSubtitle'
+> & { heading: string }
+
+/** The trail, the title on one line with the acts, and what the app says about the thing. */
+function OldHead(handle: Handle<OldHeadProps>) {
+  return () => {
+    let { actions, breadcrumbs = [], heading, headingAside, subtitle, underSubtitle } = handle.props
+
+    return (
+      <header>
+        {breadcrumbs.length > 0 ? (
+          <div mix={crumbsRowStyle}>
+            <Breadcrumbs crumbs={breadcrumbs} />
+          </div>
+        ) : null}
+        <div mix={headStyle}>
+          <div>
+            <div mix={headingRowStyle}>
+              <h1>{heading}</h1>
+              {headingAside}
+            </div>
+            {subtitle === undefined ? null : <div mix={subtitleStyle}>{subtitle}</div>}
+            {underSubtitle}
+          </div>
+          {actions === undefined ? null : <div mix={actionsStyle}>{actions}</div>}
+        </div>
+      </header>
+    )
+  }
+}
+
+/**
+ * A page of the signed-in: Fakturace's panel beside the page, on the shared shell, with the banner
+ * of the app's account over it and the report of the previous request under it.
+ */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
     let {
-      actions,
       banner,
-      breadcrumbs = [],
       children,
       dialog,
       editor,
-      hasOwnHead,
-      hasTabs,
-      head,
+      hasOwnHead = false,
       heading,
-      headingAside,
-      orgName,
       section,
-      subtitle,
       title,
-      underSubtitle,
+      ...head
     } = handle.props
-
-    let pageHeading = hasOwnHead === true ? undefined : (heading ?? title)
-    let hasTrail = breadcrumbs.length > 0
+    let context = getContext()
+    let isInert = dialog !== undefined
 
     return (
-      <Document head={head} title={title}>
-        {/*
-          `inert` is what makes `aria-modal` true for the one dialog this slot still carries:
-          the invoice picker of `1g`, which is a screen with an address rather than a card.
-          The attribute promises that everything outside is unavailable, and it only speaks to
-          assistive tech — the tab order is the browser's, so without this the keyboard walks
-          out of the panel and into the page behind it. `1g` (40 Odběratel - opakování) names the mechanism
-          and why it survives only here: *„Dokud dialog stojí, nese zbytek stránky `inert` … je to
-          jediné místo aplikace, kde ten mechanismus zůstává"*.
-
-          A confirmation needs none of it: `showModal()` makes the rest of the document inert
-          from the specification — `10a`, *Kartu nese nativní `<dialog>`*.
-        */}
-        <div inert={dialog === undefined ? undefined : true} mix={shellStyle}>
-          <Panel
-            editor={editor}
-            orgName={orgName}
-            section={section}
-            signOutHref={routes.auth.askSignOut.href()}
-          />
-
-          <div mix={pageStyle}>
+      <Document title={title}>
+        <AppShell
+          isInert={isInert}
+          panel={(isMenu) => <Panel editor={editor} isMenu={isMenu} section={section} />}
+          title={title}
+        >
+          <main mix={hasOwnHead ? mainStyle : wideMainStyle}>
             <AccountBanner />
-
-            {/*
-              The screen's banner, and `<header>` is what says so: the trail, the title, the state
-              beside it, the descriptive line and the acts of the screen. The trail stands inside
-              it — `04 Navigace a hlášky`, spec *Drobečky a hlavička stránky*, draws the two as one
-              block, and the preview's bar carries its own trail for the same reason
-              (`../../actions/invoices/invoice-preview.tsx`).
-
-              The element only maps to `role="banner"` while nothing sectioning stands above it,
-              and nothing does: `pageStyle` and `shellStyle` are plain `<div>`s and `Document`
-              renders the shell straight into `<body>`. The panel is an `<aside>` but a sibling of
-              `pageStyle`, not a parent, so it does not take the role away.
-
-              A wrapper rather than `headStyle` on the element itself: that block is the flex row
-              that keeps *„Titul vlevo, hlavní akce vpravo na stejné lince — mezi nimi nikdy nic
-              dalšího"*, and folding the trail into its first column would line the acts up with
-              the trail instead of the title.
-            */}
-            {hasTrail || pageHeading !== undefined ? (
-              <header>
-                {hasTrail ? (
-                  <div mix={crumbsRowStyle}>
-                    <Breadcrumbs crumbs={breadcrumbs} />
-                  </div>
-                ) : null}
-
-                {pageHeading === undefined ? null : (
-                  <div mix={headStyle}>
-                    <div>
-                      <div mix={headingRowStyle}>
-                        <h1>{pageHeading}</h1>
-                        {headingAside}
-                      </div>
-                      {subtitle === undefined ? null : <div mix={subtitleStyle}>{subtitle}</div>}
-                      {underSubtitle}
-                    </div>
-                    {actions === undefined ? null : <div mix={actionsStyle}>{actions}</div>}
-                  </div>
+            <FailedDownload />
+            {hasOwnHead ? (
+              children
+            ) : (
+              <OldLook>
+                <OldHead {...head} heading={heading ?? title} />
+                {banner === undefined ? null : (
+                  <div mix={[bannerStyle, bannerRowStyle]}>{banner}</div>
                 )}
-              </header>
-            ) : null}
-
-            {banner === undefined ? null : <div mix={[bannerStyle, bannerRowStyle]}>{banner}</div>}
-
-            {/*
-              Here rather than in a page's own markup, for the reason `ToastStack` is on the
-              layout: what it reports happened somewhere else and redirected here, so it belongs
-              to the arrival and no screen has an opinion about it. It draws itself out of the
-              request; see `../arrival-banner.tsx`.
-
-              Above the raisable banner because it was already true when the page was asked for,
-              while that one reports something that happened after it was drawn.
-            */}
-            <ArrivalBanner />
-
-            {/*
-              Under the head and above the content, which is where `9g` puts a banner on a screen
-              without tabs. It stands after the slot above it because that one reports the
-              *record* — a supplier with nothing filled in, a customer in the archive — and this
-              one reports what just happened to the person reading.
-            */}
-            {hasTabs === true ? null : <ScreenBanner />}
-
-            <main mix={mainStyle}>{children}</main>
-          </div>
-          {/*
-            On the layout rather than on any page: the message belongs to the *arrival*,
-            not to a screen — whatever caused it happened somewhere else and redirected
-            here. It reads itself out of the request; see `toast.tsx`.
-          */}
-          <ToastStack />
-          {/*
-            Here for the same reason and once for the whole document: one listener serves
-            every menu on the page, and the invoice table draws one per row. See
-            `../row-actions.tsx`.
-          */}
-          <MenuDismiss />
-        </div>
-        {/*
-          The document's own line, which is the one every wait that repaints the whole page
-          lights. A region with an address of its own draws another beside itself and this one
-          stays out of it — *„linka je horní hrana toho kusu obrazovky, který se mění"*.
-
-          Outside the shell for the same reason as the dialog below, and it matters more
-          here: a confirmation is the longest wait in the app, and a line switched off with
-          the page under the card would be missing exactly when it is owed. See
-          `../waiting-line/component.tsx`.
-        */}
-        <WaitingLine />
-        {/*
-          Outside the shell, which is the whole point: everything above is switched off
-          while one of these is on screen, so the dialog has to stand beside that subtree
-          rather than in it.
-        */}
+                {children}
+                <MenuDismiss />
+              </OldLook>
+            )}
+            <PageToasts
+              isUnderDialog={isInert}
+              /* A refused form is drawn at an address that may take only that form, so no page is
+                 offered there to look at. */
+              pageHref={context.method === 'GET' ? undefined : null}
+              tallest={TALLEST_TOAST}
+              toast={context.get(ToastKey) ?? undefined}
+            />
+          </main>
+        </AppShell>
         {dialog}
-        {/*
-          The shell owns the card because the acts that open one are on three screens and the
-          sign-out link is on every screen — threading it through fifteen controllers would be
-          the same card, fifteen times. It draws nothing until a `[data-ask]` link is clicked,
-          so a signed-out screen has no use for it.
-        */}
-        {editor === undefined ? null : <QuestionDialog />}
       </Document>
     )
   }

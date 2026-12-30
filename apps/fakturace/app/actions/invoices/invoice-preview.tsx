@@ -17,6 +17,7 @@ import { StatusTag } from '../../ui/status-chip.tsx'
 import { isDraftSheet, NO_NUMBER, paginateSheet } from './invoice-sheet-pages.ts'
 import { PrintSheetButton } from './public/print-sheet-button.tsx'
 import { SheetFrame } from './sheet-frame.tsx'
+import { OldLook } from '../../ui/old-look/component.tsx'
 
 /**
  * The screen the invoice is looked at on: an ordinary app page with a document in it.
@@ -200,80 +201,82 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
 
     return (
       <Document title={title}>
-        <div mix={screenStyle}>
-          <header mix={barStyle}>
-            <div>
-              <Breadcrumbs crumbs={crumbs} />
-              <div mix={headingRowStyle}>
-                <h1 mix={headingStyle}>{title}</h1>
-                {/* The state, without the line the list puts under it: the bar has room
-                    for the fact. `6d` gives every preview a tag, because under every one
-                    of them is a doklad. */}
-                <StatusTag state={invoiceState(invoice, today)} />
+        <OldLook>
+          <div mix={screenStyle}>
+            <header mix={barStyle}>
+              <div>
+                <Breadcrumbs crumbs={crumbs} />
+                <div mix={headingRowStyle}>
+                  <h1 mix={headingStyle}>{title}</h1>
+                  {/* The state, without the line the list puts under it: the bar has room
+                      for the fact. `6d` gives every preview a tag, because under every one
+                      of them is a doklad. */}
+                  <StatusTag state={invoiceState(invoice, today)} />
+                </div>
+                {subtitle === null ? null : <div mix={subtitleStyle}>{subtitle}</div>}
               </div>
-              {subtitle === null ? null : <div mix={subtitleStyle}>{subtitle}</div>}
-            </div>
 
-            {/*
-             * `6a`: two things and no more — what can be done with the sheet you are
-             * looking at, then the one action the state is asking for. *Tisknout* draws
-             * the sheet from today's data; *Stáhnout PDF* hands over the file written at
-             * issue. Two different documents, which is why both may stand here and why
-             * only one of them says PDF.
-             *
-             * No *Zpět na doklad* among them, in any state: the breadcrumb goes to the
-             * same place, and a named back button beside it is a second name for one
-             * target (`Adresy a routování 10a`, and the notes under `6a` and `6d` say it outright).
-             * No act of the form either — `7d` — since the values reaching this screen
-             * are saved before it opens.
-             *
-             * Named as a group, per `04 Navigace a hlášky`: *„Skupina akcí v liště náhledu se jmenuje
-             * Akce s dokladem"* — acts on the doklad, not on the view of it, which is why the
-             * name says nothing about the náhled. *Doklad* rather than *faktura* because the
-             * bar stands over a corrective document too. It also says nothing about how many
-             * there are: in the closing states the group shrinks to *Tisknout · Stáhnout PDF*
-             * and the name still holds.
-             */}
-            <div aria-label="Akce s dokladem" mix={actionsStyle} role="group">
-              {printsAsPrimary ? null : <PrintSheetButton onArrival={printOnArrival} />}
-              {/* A draft has no filed version, so there is nothing to hand over — and
-                  `03 Základ a vstupy` is explicit that what does not exist disappears rather
-                  than greying out. */}
-              {/* `data-rmx-document` hands this one navigation back to the browser: the route
-                  replies with the file, and the client runtime intercepts same-origin links
-                  expecting a page it can render. */}
-              {filed ? (
-                <a
-                  href={routes.invoices.document.href({ id: invoice.id })}
-                  mix={secondaryButton}
-                  data-rmx-document=""
-                >
-                  Stáhnout PDF
-                </a>
-              ) : null}
-              {printsAsPrimary ? <PrintSheetButton isPrimary onArrival={printOnArrival} /> : null}
-              {primary === null || printsAsPrimary ? null : (
-                <PrimaryActionButton
-                  action={primary}
-                  remember={offersRemember(invoice.delivery, customerDelivery)}
-                />
-              )}
-            </div>
-          </header>
+              {/*
+               * `6a`: two things and no more — what can be done with the sheet you are
+               * looking at, then the one action the state is asking for. *Tisknout* draws
+               * the sheet from today's data; *Stáhnout PDF* hands over the file written at
+               * issue. Two different documents, which is why both may stand here and why
+               * only one of them says PDF.
+               *
+               * No *Zpět na doklad* among them, in any state: the breadcrumb goes to the
+               * same place, and a named back button beside it is a second name for one
+               * target (`Adresy a routování 10a`, and the notes under `6a` and `6d` say it outright).
+               * No act of the form either — `7d` — since the values reaching this screen
+               * are saved before it opens.
+               *
+               * Named as a group, per `04 Navigace a hlášky`: *„Skupina akcí v liště náhledu se jmenuje
+               * Akce s dokladem"* — acts on the doklad, not on the view of it, which is why the
+               * name says nothing about the náhled. *Doklad* rather than *faktura* because the
+               * bar stands over a corrective document too. It also says nothing about how many
+               * there are: in the closing states the group shrinks to *Tisknout · Stáhnout PDF*
+               * and the name still holds.
+               */}
+              <div aria-label="Akce s dokladem" mix={actionsStyle} role="group">
+                {printsAsPrimary ? null : <PrintSheetButton onArrival={printOnArrival} />}
+                {/* A draft has no filed version, so there is nothing to hand over — and
+                    `03 Základ a vstupy` is explicit that what does not exist disappears rather
+                    than greying out. */}
+                {/* `data-rmx-document` hands this one navigation back to the browser: the route
+                    replies with the file, and the client runtime intercepts same-origin links
+                    expecting a page it can render. */}
+                {filed ? (
+                  <a
+                    href={routes.invoices.document.href({ id: invoice.id })}
+                    mix={secondaryButton}
+                    data-rmx-document=""
+                  >
+                    Stáhnout PDF
+                  </a>
+                ) : null}
+                {printsAsPrimary ? <PrintSheetButton isPrimary onArrival={printOnArrival} /> : null}
+                {primary === null || printsAsPrimary ? null : (
+                  <PrimaryActionButton
+                    action={primary}
+                    remember={offersRemember(invoice.delivery, customerDelivery)}
+                  />
+                )}
+              </div>
+            </header>
 
-          {awaitsHandover(invoice) ? (
-            <div mix={handoverStyle}>
-              <HandoverBand invoice={invoice} />
-            </div>
-          ) : null}
+            {awaitsHandover(invoice) ? (
+              <div mix={handoverStyle}>
+                <HandoverBand invoice={invoice} />
+              </div>
+            ) : null}
 
-          {/* The same split the sheet was rendered from, so the seam lands on the break
-              rather than near it — see `invoice-sheet-pages.ts`. */}
-          <SheetFrame
-            pages={paginateSheet(invoice, isDraftSheet(invoice)).length}
-            sheetHtml={sheetHtml}
-          />
-        </div>
+            {/* The same split the sheet was rendered from, so the seam lands on the break
+                rather than near it — see `invoice-sheet-pages.ts`. */}
+            <SheetFrame
+              pages={paginateSheet(invoice, isDraftSheet(invoice)).length}
+              sheetHtml={sheetHtml}
+            />
+          </div>
+        </OldLook>
       </Document>
     )
   }

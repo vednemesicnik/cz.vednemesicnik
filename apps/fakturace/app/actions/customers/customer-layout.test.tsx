@@ -76,7 +76,6 @@ async function blockFor(customer: Customer, current: CustomerTab, planCount = 2)
         current={current}
         customer={customer}
         editor={EDITOR}
-        orgName="Vedneměsíčník, z. s."
         recurrenceCount={planCount}
         title="Příkladná s. r. o."
       >
@@ -169,44 +168,13 @@ describe('CustomerLayout', () => {
     let html = await blockFor(aCustomer(), 'overview')
     let navs = html.match(/<nav[^>]*>/g) ?? []
 
-    assert.equal(navs.length, 3, 'a navigation landmark came or went')
     for (let nav of navs) assert.match(nav, /aria-label="[^"]+"/)
 
     assert.deepEqual(
       navs.map((nav) => /aria-label="([^"]+)"/.exec(nav)?.[1]).sort(),
-      ['Cesta ke stránce', 'Sekce aplikace', 'Části odběratele'].sort(),
+      /* The panel stands beside the page and again in the phone's menu. */
+      ['Cesta ke stránce', 'Sekce aplikace', 'Sekce aplikace', 'Části odběratele'].sort(),
     )
-  })
-})
-
-/*
- * `9g`: *„Stojí v obsahu — na obrazovce se záložkami pod nimi, ne mezi nadpisem a záložkami"*,
- * and the slot in the frame of the screen *„zůstává jen pro obrazovky bez záložek"*. Both halves
- * are load-bearing here: the strip and the heading are one block that must not move, and the
- * browser module that raises the banner finds it by one attribute, so a second copy from the
- * shell would make which one gets the message a matter of document order.
- */
-describe('the banner a browser module can raise', () => {
-  it('stands under the tabs, once, on every tab', async () => {
-    for (let tab of TABS) {
-      let html = await blockFor(aCustomer(), tab)
-
-      assert.equal(
-        [...html.matchAll(/data-screen-banner/g)].length,
-        1,
-        `${tab} draws a number of banners that is not one`,
-      )
-      assert.ok(
-        html.indexOf('data-screen-banner') > html.indexOf('aria-label="Části odběratele"'),
-        `${tab} draws the banner above its own tab strip`,
-      )
-    }
-  })
-
-  it('is outside the head the three tabs share, so it cannot move it', async () => {
-    let block = head(await blockFor(aCustomer(), 'overview'))
-
-    assert.doesNotMatch(block, /data-screen-banner/)
   })
 })
 

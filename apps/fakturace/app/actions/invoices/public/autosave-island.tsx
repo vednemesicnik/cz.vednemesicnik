@@ -2,7 +2,6 @@ import type { Handle, SerializableProps } from 'remix/component'
 import { clientEntry, css } from 'remix/component'
 
 import { secondaryButton } from '../../../ui/public/button.ts'
-import { beginWaiting } from '../../public/waiting.ts'
 import { msUntilMidnight, savedLabel } from './saved-at.ts'
 
 /**
@@ -159,14 +158,10 @@ export const AutosaveIsland = clientEntry(
       if (payload === lastWritten) return
 
       lastWritten = payload
-      /* Not a submission: `Vystavit` pressed while this is out is a different act, not a second
-         press, so the wait must not swallow it — the register lookup says the same of itself. */
-      let endWaiting = beginWaiting(undefined, { holdsSubmissions: false })
       writing = send(element.action, payload)
 
       let written = await writing
       writing = null
-      endWaiting()
 
       if (written === null) {
         /* Nothing landed, so the next change must not read as a repeat of it. */

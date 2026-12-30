@@ -2,13 +2,13 @@ import { formText, roleLost } from '@vednemesicnik/server-kit/settings-change.se
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { InvoiceRepository } from '../../../data/invoice-repository.ts'
 import type { SignerStanding } from '../../../domain/scheduled-act.ts'
 import { requireAdministrator } from '../../../middleware/administrator.server.ts'
 import { Repository } from '../../../middleware/repository.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.tsx'
 import type { SignaturesDependencies } from './dependencies.ts'
 import { NOBODY, SIGNATORY_FIELD } from './signatory-dialog.tsx'
 
@@ -83,7 +83,7 @@ export function createAppointSignatoryAction({
       if (result === 'not-admin') return roleLost(context, routes.invoices.index.href())
       if (result === 'gone') return refuse(GONE)
 
-      flashToast(context, { message: 'Nastavení uloženo' })
+      flashToast(context, { message: 'Nastavení uloženo', tone: 'neutral' })
       return redirect(routes.settings.index.href(), 303)
     },
   })

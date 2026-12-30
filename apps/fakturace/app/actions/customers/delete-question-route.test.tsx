@@ -19,26 +19,20 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
 /**
  * *Smazat* asked at its own address, driven through the real routes.
  *
  * `10a` (90 Adresy a routování) lists `/customers/:id/delete` beside the invoice acts, and the same
- * two claims hold: the question stands at the address its answer posts to, and on a page it is
- * the content and not the card. What is particular here is that three of the four answers
- * **refuse** — so the page has to be reachable and useful without a confirm on it at all, which
- * is the shape a footer built around one button would quietly get wrong.
+ * claim holds: the question stands at the address its answer posts to. What is particular here is
+ * that three of the four answers **refuse**, so the page has to be reachable and useful without a
+ * confirm on it at all, which is the shape a footer built around one button would quietly get
+ * wrong.
  */
 
 const EDITOR = {
@@ -71,7 +65,6 @@ async function testRouter() {
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 
@@ -133,13 +126,12 @@ describe('Smazat asked at its own address', () => {
     )
   })
 
-  it('draws the question as a page and not as a card', async () => {
+  it('draws the question as a page of its own', async () => {
     let html = await (await askAbout(DELETABLE)).text()
 
     assert.ok(html.includes('<main'), 'the question did not arrive as a page')
     assert.ok(html.includes('Odběratelé'), 'the section is missing from the trail')
-    assert.ok(!html.includes('role="dialog"'), 'the page drew the card instead of its content')
-    assert.ok(!html.includes('<div inert'), 'a page with no card over it went inert')
+    assert.doesNotMatch(html, /<div[^>]* inert/, 'a page with nothing over it went inert')
   })
 
   it('has no question to draw about a customer that does not exist', async () => {

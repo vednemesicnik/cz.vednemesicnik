@@ -8,7 +8,6 @@ import { Session } from 'remix/session'
 import type { AccessGroupStore } from '../../data/access-groups.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import { today } from '../../domain/dates.ts'
-import { organisationName } from '../../domain/invoice.ts'
 import { countIssuingPlans } from '../../domain/recurrence.ts'
 import type { Editor } from '../../middleware/auth.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
@@ -75,7 +74,6 @@ export function createRenderSettings({
         groups={groups}
         latestChange={latestChange}
         groupsCheckLoad={isAsked && groups.length > 0 ? newKey() : null}
-        orgName={organisationName(settings)}
         question={question}
         signatures={{
           checkLoad: isAsked && signer !== null ? newKey() : null,

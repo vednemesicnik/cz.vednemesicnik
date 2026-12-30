@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -7,7 +6,6 @@ import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
-import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
@@ -15,8 +13,11 @@ import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/conse
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
 import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
+import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
+import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
+import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -33,7 +34,7 @@ import createAccountController from './actions/settings/account/controller.ts'
 import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import createSignaturesController from './actions/settings/signatures/controller.ts'
-import createSignatureController from './actions/signature/controller.ts'
+import signatureController from './actions/signature/controller.ts'
 import type { Assets } from './assets.ts'
 import { createAccess } from './auth/access.server.ts'
 import {
@@ -56,6 +57,7 @@ import {
 import type { GasServices } from './gas/services.server.ts'
 import { isAdministrator, loadEditor, refusedForm } from './middleware/auth.server.ts'
 import { loadDocuments } from './middleware/documents.server.ts'
+import { takeFailedDownload } from './middleware/failed-download.server.ts'
 import { loadMail } from './middleware/mail.server.ts'
 import { loadOrigin } from './middleware/origin.server.ts'
 import { catchProblems } from './middleware/problems.server.tsx'
@@ -63,19 +65,16 @@ import { loadRegistry } from './middleware/registry.server.ts'
 import { loadRepository } from './middleware/repository.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { loadSignatures } from './middleware/signatures.server.ts'
-import { createThemeCookie, loadTheme } from './middleware/theme.server.ts'
-import { takeArrival, takeToasts } from './middleware/toasts.server.ts'
+import { takeToasts } from './middleware/toasts.server.ts'
 import type { Registry } from './registry/registry.server.ts'
 import { routes } from './routes.ts'
-
-/* The app's `public/` folder, whichever directory the process was started in. */
-const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
 
 /** The context every controller sees, which a controller's test builds a stack of its own for. */
 export type AppContext = MiddlewareContext<
   [
     ReturnType<typeof logger>,
     ReturnType<typeof render>,
+    ReturnType<typeof provideRunningVersion>,
     ReturnType<typeof readForm>,
     ReturnType<typeof session>,
     ReturnType<typeof loadEditor>,
@@ -88,8 +87,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof loadSignatures>,
     ReturnType<typeof catchProblems>,
     ReturnType<typeof takeToasts>,
-    ReturnType<typeof takeArrival>,
-    ReturnType<typeof loadTheme>,
+    ReturnType<typeof takeFailedDownload>,
   ]
 >
 
@@ -140,22 +138,21 @@ export function createAppRouter(dependencies: AppDependencies) {
   let credentials = googleCredentials(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
-  let themeCookie = createThemeCookie(environment)
   let access = createAccess(dependencies.groupAnswers, accessGroups)
 
   let router = createRouter<AppContext>({
     /*
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the
-     *     browser actually saw, including a static file and including a refusal; the sign-in and
+     *     browser actually saw, including a favicon and including a refusal; the sign-in and
      *     the searches lose their query there,
      *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
-     *   - `compression()` above the static files rather than below, because the
-     *     stylesheet and the fonts are the largest things this app sends; Brotli at quality 4, as the other apps,
+     *   - `compression()` above the assets rather than below, because the
+     *     stylesheet and the modules are the largest things this app sends; Brotli at quality 4, as the other apps,
      *     since Node's default of 11 costs too much per request on one shared CPU,
-     *   - fast exits next, so neither a static file nor a built module touches the
+     *   - fast exits next, so neither a favicon nor a built module touches the
      *     session store — see `serveAssets`, which also leaves the assets in the context for
      *     the page shell,
      *   - `asyncContext()` above everything that draws a page and before `csrf()`, so
@@ -176,10 +173,11 @@ export function createAppRouter(dependencies: AppDependencies) {
       referrerPolicy(),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
-      staticFiles(PUBLIC_DIR, { index: false }),
+      serveFavicons(),
       serveAssets(assets),
       asyncContext(),
       render(assets),
+      provideRunningVersion(runningVersion(environment, 'fakturace')),
       readForm({ maxFileSize: MAX_SIGNATURE_BYTES, maxFiles: 1 }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadEditor({ access, administrators, people: repository }, { origin, signedInUntil }),
@@ -201,11 +199,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       // After `session()`, whose store it reads, and before the controllers, so the
       // message is cleared while the session can still be written back.
       takeToasts(),
-      // Beside it, and for its reason: read while the session can still be written back.
-      takeArrival(),
-      // Reads only the request's own cookie header, so it needs nothing above it — but it
-      // sits below the static-file middleware so an asset request still exits before it.
-      loadTheme(themeCookie),
+      takeFailedDownload(),
     ],
   })
 
@@ -215,7 +209,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     createAuthController({
       chooseAccount,
       domain,
-      isGoogleConfigured: credentials !== null || dependencies.fakeGoogle !== undefined,
       signedInUntil,
     }),
   )
@@ -259,7 +252,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     createAccountController({ account, accountConsent: dependencies.accountConsent }),
   )
   router.map(routes.settings.signatures, createSignaturesController(settingsDependencies))
-  router.map(routes.signature, createSignatureController({ themeCookie }))
+  router.map(routes.signature, signatureController)
 
   return router
 }

@@ -1,15 +1,15 @@
 import type { Handle, SerializableProps } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
+import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
 import { primaryButton, secondaryButton } from '../../../ui/public/button.ts'
+import { createDelayedWait } from '../../../ui/public/delayed-wait.ts'
 import {
   cardBoxStyle,
   cardSurfaceStyle,
   questionBodyStyle,
   questionTitleStyle,
 } from '../../../ui/public/question.ts'
-import { askBeforeLeaving } from '../../public/leaving.ts'
-import { beginWaiting } from '../../public/waiting.ts'
 
 /**
  * *Neuložené změny* — the only question this app asks on the way out (`5f`).
@@ -69,6 +69,7 @@ export const PendingChangesIsland = clientEntry(
     /** Where the person was going when the question interrupted them. */
     let destination: string | null = null
     let card: HTMLDialogElement | null = null
+    let wait = createDelayedWait(handle)
 
     function form(): HTMLFormElement | null {
       let element = document.getElementById(handle.props.formId)
@@ -112,14 +113,14 @@ export const PendingChangesIsland = clientEntry(
       let fields = new FormData(element)
       fields.set('intent', 'save')
 
-      let endWaiting = beginWaiting()
+      wait.begin()
       let response = await fetch(element.action, {
         body: fields,
         headers: { Accept: 'application/json' },
         method: 'POST',
         redirect: 'manual',
       }).catch(() => null)
-      endWaiting()
+      wait.end()
 
       /* A refusal keeps the card open and the changes pending: the screen behind it is still
          the one holding the work, and the save is the thing to try again. */
@@ -158,15 +159,23 @@ export const PendingChangesIsland = clientEntry(
         { capture: true, signal },
       )
 
-      askBeforeLeaving((next) => {
-        if (!isPending || card === null || card.open) return false
+      /*
+       * In the capture phase, so it runs before the runtime's own listener, which would commit the
+       * new address. A navigation that cannot be cancelled is let through: a question about it is
+       * one nobody can answer.
+       */
+      window.navigation.addEventListener(
+        'navigate',
+        (event) => {
+          if (!event.cancelable || !isPending || card === null || card.open) return
 
-        destination = next
-        card.showModal()
-        return true
-      })
-
-      signal.addEventListener('abort', () => askBeforeLeaving(null))
+          destination = event.destination.url
+          card.showModal()
+          event.preventDefault()
+          event.stopImmediatePropagation()
+        },
+        { capture: true, signal },
+      )
     })
 
     return () => (
@@ -187,6 +196,7 @@ export const PendingChangesIsland = clientEntry(
         ]}
       >
         <div mix={cardBoxStyle}>
+          {wait.isShown() ? <WaitLine place="edge" /> : null}
           <h2 id={`${handle.id}-title`} mix={questionTitleStyle}>
             Neuložené změny
           </h2>

@@ -2,14 +2,16 @@ import type { Handle } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../routes.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { SharedLook } from '../../ui/shared-look/component.tsx'
 
-export type MembersOnlyPageProps = { editor: LayoutEditor; orgName: string }
+export type MembersOnlyPageProps = { editor: LayoutEditor }
+
+const TITLE = tied`Sem mají přístup jen členové vybraných skupin`
 
 /**
  * `2b`: an address of the invoices, the customers or the signature, opened by an administrator who
@@ -18,21 +20,16 @@ export type MembersOnlyPageProps = { editor: LayoutEditor; orgName: string }
  */
 export function MembersOnlyPage(handle: Handle<MembersOnlyPageProps>) {
   return () => (
-    <Layout
-      editor={handle.props.editor}
-      orgName={handle.props.orgName}
-      title={tied`Sem mají přístup jen členové vybraných skupin`}
-    >
-      <SharedLook>
-        <EmptyState>
-          <EmptyStateText>
-            {tied`Které to jsou, uvidíte v Nastavení. O přidání do skupiny požádejte správce domény.`}
-          </EmptyStateText>
-          <ButtonLink href={routes.settings.index.href()} size="sm">
-            {tied`Přejít do Nastavení`}
-          </ButtonLink>
-        </EmptyState>
-      </SharedLook>
+    <Layout editor={handle.props.editor} hasOwnHead title={TITLE}>
+      <PageTitle>{TITLE}</PageTitle>
+      <EmptyState>
+        <EmptyStateText>
+          {tied`Které to jsou, uvidíte v Nastavení. O přidání do skupiny požádejte správce domény.`}
+        </EmptyStateText>
+        <ButtonLink href={routes.settings.index.href()} size="sm">
+          {tied`Přejít do Nastavení`}
+        </ButtonLink>
+      </EmptyState>
     </Layout>
   )
 }

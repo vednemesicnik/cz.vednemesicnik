@@ -102,7 +102,6 @@ async function pageFor(
         editor={EDITOR}
         invoice={invoice}
         missing={missing}
-        orgName="Vedneměsíčník, z. s."
         personNames={personNames}
         today={today()}
       />,
@@ -507,9 +506,7 @@ describe('the totals of an invoice', () => {
     for (let id of ['p1', 'p2']) {
       assert.match(
         html,
-        new RegExp(
-          `<a data-ask[^ ]* href="/invoices/issued/i1/payments/${id}/edit"[^>]*>Zaplaceno `,
-        ),
+        new RegExp(`<a href="/invoices/issued/i1/payments/${id}/edit"[^>]*>Zaplaceno `),
       )
     }
     assert.doesNotMatch(html, /<a[^>]*payments[^>]*>[^<]*Kč/)
@@ -881,19 +878,14 @@ describe('where the internal note is edited', () => {
 
   /*
    * The note is a region with an address of its own, which is what lets a save ask for the
-   * sentence again instead of drawing it a second time in the browser. Two things have to
-   * agree for that: the line above the region carries the frame's name — *„linka je horní
-   * hrana toho kusu obrazovky, který se mění"* — and the panel is told the same name, or it
-   * would reload the whole page from a screen that has a cheaper answer.
+   * sentence again instead of drawing it a second time in the browser. The panel is told the
+   * region's name, or it would reload the whole page from a screen that has a cheaper answer.
    */
   it('stands in a region of its own, and the panel knows which one', async () => {
     let invoice = anIssuedInvoice('bank')
     let html = await pageFor(invoice)
     let name = internalNoteFrameName(invoice.id)
-    let head = html.slice(0, html.indexOf(cardTitle('Položky')))
 
-    assert.ok(head.includes(`data-waiting-line="${name}"`), 'the region draws no line of its own')
-    assert.equal(html.match(/data-waiting-line="internal-note-frame-/g)?.length, 1)
     assert.ok(html.includes(`"frame":"${name}"`), 'the panel was not told which region to reload')
   })
 
