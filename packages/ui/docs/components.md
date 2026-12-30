@@ -13,6 +13,7 @@ The page frames are `public/card-page/` (`CardPage`, one card in the middle of t
 of the administrators' screens: `public/app-shell/` (the panel beside the page, the phone's top
 bar and menu), the panel's parts (`public/panel/`, `public/panel-brand/`, `public/panel-nav/`,
 `public/panel-item/`, `public/panel-separator/`, `public/panel-foot/`, `public/panel-user/`,
+`public/panel-foot-link/` (`PanelFootLink`, a page of the person's own, among the foot's rows),
 `public/panel-manual/` with the manual's address in `public/manual-path.ts`,
 `public/panel-version/`), `public/page-column.ts`, the page's padding and width, and the toast's
 place at the page's end: `public/toast-slot/` (`ToastSlot`, with the app's tallest toast) and
