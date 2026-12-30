@@ -28,6 +28,8 @@ dál v Schůzkách a aplikace je přepíše i v události.
 - **Správce** je jmenovaný účet, který spravuje Nastavení: kdo smí zakládat, které skupiny jde
   pozvat, účet aplikace, kalendář spolku, úlohy na pozadí. Zakládat schůzky smí jen přes skupinu,
   jako všichni.
+  Každou změnu správců, obou seznamů skupin, kalendáře spolku i připojení účtu aplikace Schůzky zapíšou
+  se jménem a časem; vidí ji jen správce a smazat ji nejde. Změny schůzek se takhle nezapisují.
 
 Technické účty na doméně (`schuzky.app@`, `schuzky@`, `oznameni@`, `*.app@`) se v nabídce lidí
 k pozvání neobjevují.

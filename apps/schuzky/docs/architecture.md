@@ -106,6 +106,7 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
 erDiagram
   PERSON ||--o{ SESSION : has
   PERSON |o--o| ADMINISTRATOR : "by address"
+  PERSON ||--o{ SETTINGS_CHANGE : made
   INVITED_PERSON ||--o{ MEETING : organises
   MEETING ||--|{ SLOT : proposes
   MEETING ||--|{ INVITEE : invites
@@ -282,6 +283,14 @@ erDiagram
     text place "null when not changed"
     instant sent_at
   }
+  SETTINGS_CHANGE {
+    text id PK
+    instant at
+    text person_id FK "who made it"
+    text field "administrator, organiser-group, invitable-group, calendar, app-account"
+    text old_value "null: there was none"
+    text new_value "null: there is none any more"
+  }
   APP_ACCOUNT {
     int id PK "always 1, so there is one at most"
     text email
@@ -306,14 +315,18 @@ migrations are the schema's one source: `app/data/schema.generated.ts` describes
 rows to the code and is written from them, and a test fails while it differs.
 
 **Who signed in and whom a meeting invites are two tables.** `people` holds the domain accounts that
-signed in, as in every Remix app of the repository, kept while a session or the list of
-administrators names them (§ Background jobs, Session sweep). `invited_people` holds everybody a
+signed in, as in every Remix app of the repository, kept while a session, a change of Settings or the
+list of administrators names them (§ Background jobs, Session sweep). `invited_people` holds everybody a
 meeting invites, its organiser included, by address, with the name the meeting shows; a guest is only
 there. Somebody on the domain is usually in both, and each sign-in writes the name Google gave into
 both, so a meeting keeps its organiser's name once their row of `people` is gone (log 0249).
 `administrators` goes by address too, since an administrator is named before they first sign in; when
 the role was given orders Správci. The people, the administrators and the sweep are the server kit's
-(`sign-in/`). The organiser groups and the groups offered for invitation have a table each, a
+(`sign-in/`). A change of Settings is a row of `settings_changes` (the server kit's
+`settings-changes/`), one for each value, kept for good; `app/domain/settings-fields.ts` names the
+fields. A calendar's value is its ID and its name in JSON, since two calendars may have one name; the
+name is the one it had when it was picked, and a calendar renamed in Google is no change of Settings.
+The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings writes both, and a meeting invites
 no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
 so has the picked calendar (§ The association's calendar). A guest link stores no expiry: it is derived from the meeting
@@ -891,7 +904,7 @@ _ended_ card without a read; the nightly check catches that move for them:
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                                                                                         |
 | Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                                                                                                   |
 | Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                                                                                                      |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the people no session and no administrator names                                                                                                                                                                                                                        |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the people no session, no change of Settings and no administrator names                                                                                                                                                                                                 |
 | Retention          | every day 3:10 | deletes meetings and all that is theirs 12 months after the end, a past one after its event lost its guests from outside the domain and its description, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
 | Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                                                                                         |
 

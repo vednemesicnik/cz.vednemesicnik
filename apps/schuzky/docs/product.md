@@ -375,6 +375,10 @@ Each with the limit it leaves:
   creates a meeting).
 - **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
   people who voted for it are told.
+- **Settings remembers its changes.** Who added or removed an administrator or a group, picked another
+  calendar or connected the account, and when, is on _Změny Nastavení_, a page the last section of
+  Settings leads to. Only an administrator reads it and nothing deletes it. The other Remix apps have
+  the same page. A change of a meeting is not there.
 - **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted
   12 months after it ended or was cancelled. A past meeting's event stays in the association's
   calendar as its record of when it met and whom from the domain it invited: its guests from outside
