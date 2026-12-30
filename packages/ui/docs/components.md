@@ -98,8 +98,8 @@ stands over needs that heading in its `<main>` and nothing else. Its rules are
 
 **A `ParentLink` goes back to where somebody stood.** `public/parent-return/` (`ParentReturn`), an
 island `AppShell` draws too, makes the link a step back in the history when the page before this one
-is the one it leads to, so a long page returns at its place and not at its top. From elsewhere the
-link is a link.
+is the one it leads to, so a long page returns at its place and not at its top (log 0250). From
+elsewhere and after a reload the link is a link. Its rule is `public/step-back.ts`.
 
 ## What only the server draws
 

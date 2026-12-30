@@ -281,3 +281,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0247](0247-fakturace-writes-the-accountants-sheet-as-its-own-account-and-starts-without-it.md) | Fakturace writes the accountant's sheet as its own account, and starts without it | 2026-12-30 |  |
 | [0248](0248-a-question-in-fakturace-has-an-address-of-its-own-and-its-forms-guard-themselves-over-the-shared-entry.md) | A question in Fakturace has an address of its own, and its forms guard themselves over the shared entry | 2026-12-30 |  |
 | [0249](0249-schuzkys-people-are-those-who-signed-in-and-whom-a-meeting-invites-is-a-table-of-its-own.md) | Schůzky's people are those who signed in, and whom a meeting invites is a table of its own | 2026-12-30 |  |
+| [0250](0250-the-link-up-in-the-remix-apps-is-a-step-back-when-the-page-above-is-the-one-before.md) | The link up in the Remix apps is a step back when the page above is the one before | 2026-12-30 |  |
