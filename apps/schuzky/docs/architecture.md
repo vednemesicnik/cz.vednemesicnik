@@ -104,8 +104,9 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
 
 ```mermaid
 erDiagram
-  USER ||--o{ SESSION : has
-  USER ||--o{ MEETING : organises
+  PERSON ||--o{ SESSION : has
+  PERSON |o--o| ADMINISTRATOR : "by address"
+  INVITED_PERSON ||--o{ MEETING : organises
   MEETING ||--|{ SLOT : proposes
   MEETING ||--|{ INVITEE : invites
   INVITEE ||--o{ VOTE : casts
@@ -114,7 +115,7 @@ erDiagram
   MEETING |o--o| CALENDAR_EVENT : "when confirmed"
   CALENDAR_EVENT ||--o{ EVENT_DETAIL_CHANGE : "asked for"
   MEETING ||--o{ OPEN_LINK : "shares, one unrevoked"
-  INVITEE }o--|| PERSON : "is"
+  INVITEE }o--|| INVITED_PERSON : "is"
   MEETING ||--o{ NOTICE : "e-mails"
   INVITEE |o--o{ NOTICE : receives
   OPEN_LINK ||--o{ PENDING_VOTE : "sent through"
@@ -146,13 +147,17 @@ erDiagram
     text key "HMAC-SHA-256 of the address or IP"
     instant at
   }
-  USER {
+  PERSON {
     text id PK
     text email UK
-    text display_name
-    instant admin_since
+    text display_name "as Google gave it at the latest sign-in"
+    instant first_seen_at
+  }
+  ADMINISTRATOR {
+    text id PK
+    text email UK
+    text added_by "null for the first and where it is not known"
     instant added_at
-    instant last_signed_in_at
   }
   ORGANISER_GROUP {
     text id PK
@@ -186,7 +191,7 @@ erDiagram
     text meeting_key FK
     plain_datetime starts_at "Europe/Prague"
   }
-  PERSON {
+  INVITED_PERSON {
     text email PK
     text name "null for a guest until they give it"
     text kind "domain, guest"
@@ -300,10 +305,15 @@ the rows were written in is their `rowid`, never their id; the two tables of one
 migrations are the schema's one source: `app/data/schema.generated.ts` describes the tables and their
 rows to the code and is written from them, and a test fails while it differs.
 
-A user is a domain account that signed in or an administrator named in Settings, kept while they
-have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
-clears `admin_since`, the moment the role was given, which orders Správci; the user stays on the
-other two. The organiser groups and the groups offered for invitation have a table each, a
+**Who signed in and whom a meeting invites are two tables.** `people` holds the domain accounts that
+signed in, as in every Remix app of the repository, kept while a session or the list of
+administrators names them (§ Background jobs, Session sweep). `invited_people` holds everybody a
+meeting invites, its organiser included, by address, with the name the meeting shows; a guest is only
+there. Somebody on the domain is usually in both, and each sign-in writes the name Google gave into
+both, so a meeting keeps its organiser's name once their row of `people` is gone (log 0249).
+`administrators` goes by address too, since an administrator is named before they first sign in; when
+the role was given orders Správci. The people, the administrators and the sweep are the server kit's
+(`sign-in/`). The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings writes both, and a meeting invites
 no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
 so has the picked calendar (§ The association's calendar). A guest link stores no expiry: it is derived from the meeting
@@ -880,7 +890,7 @@ _ended_ card without a read; the nightly check catches that move for them:
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                                                                                         |
 | Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                                                                                                   |
 | Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                                                                                                      |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the users left with no session, meeting or administrator role                                                                                                                                                                                                           |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the people no session and no administrator names                                                                                                                                                                                                                        |
 | Retention          | every day 3:10 | deletes meetings and all that is theirs 12 months after the end, a past one after its event lost its guests from outside the domain and its description, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
 | Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                                                                                         |
 
@@ -976,8 +986,8 @@ A pending vote goes once it is replaced, its link is off or voting is over with 
   with the guests' data, until somebody acts; as for moving and cancelling, nothing in the app gives
   such an event up (log 0151).
 
-**The session sweep leaves a user who signed in within the last hour.** A sign-in writes the user
-before it asks for their groups and writes the session, so for a moment a new user has none.
+**The session sweep leaves somebody first seen within the last hour.** A sign-in writes the person
+before it asks for their groups and writes the session, so for a moment a new one has none.
 
 ## E-mail
 
@@ -1075,7 +1085,7 @@ The answer is one `meetings` card, read from the database alone, never from Goog
 (`app/actions/api/portal/answer-waiting.ts`): the count of the address's meetings tagged _Čeká na
 vás_, the number beside _Schůzky_ in the panel (`portalWaiting()` in `domain/overview.ts`), the
 nearest last day of voting among them as `dueOn`, and a link to `/`. Somebody with nothing waiting
-gets a card of 0; an address Schůzky keeps no user for and finds in no current meeting, an empty
+gets a card of 0; an address Schůzky keeps no sign-in of and finds in no current meeting, an empty
 list. Counts, a day and a link only: never a meeting's title, its dates, its invitees or their
 votes.
 

@@ -1,6 +1,18 @@
 /* Written by `pnpm db:types` from the migrations in db/migrations, never by hand. */
 import { column, table, type TableRow } from 'remix/data-table'
 
+export const administrators = table({
+  name: 'administrators',
+  columns: {
+    id: column.text(),
+    email: column.text(),
+    added_by: column.text().nullable(),
+    added_at: column.text(),
+  },
+})
+
+export type AdministratorsRow = TableRow<typeof administrators>
+
 export const appAccount = table({
   name: 'app_account',
   columns: {
@@ -95,6 +107,18 @@ export const invitableGroups = table({
 })
 
 export type InvitableGroupsRow = TableRow<typeof invitableGroups>
+
+export const invitedPeople = table({
+  name: 'invited_people',
+  columns: {
+    email: column.text(),
+    name: column.text().nullable(),
+    kind: column.enum(['domain', 'guest'] as const),
+  },
+  primaryKey: ['email'],
+})
+
+export type InvitedPeopleRow = TableRow<typeof invitedPeople>
 
 export const invitees = table({
   name: 'invitees',
@@ -249,11 +273,11 @@ export type PendingVotesRow = TableRow<typeof pendingVotes>
 export const people = table({
   name: 'people',
   columns: {
+    id: column.text(),
     email: column.text(),
-    name: column.text().nullable(),
-    kind: column.enum(['domain', 'guest'] as const),
+    display_name: column.text().nullable(),
+    first_seen_at: column.text(),
   },
-  primaryKey: ['email'],
 })
 
 export type PeopleRow = TableRow<typeof people>
@@ -282,20 +306,6 @@ export const slots = table({
 })
 
 export type SlotsRow = TableRow<typeof slots>
-
-export const users = table({
-  name: 'users',
-  columns: {
-    id: column.text(),
-    email: column.text(),
-    display_name: column.text().nullable(),
-    admin_since: column.text().nullable(),
-    added_at: column.text(),
-    last_signed_in_at: column.text().nullable(),
-  },
-})
-
-export type UsersRow = TableRow<typeof users>
 
 export const votes = table({
   name: 'votes',

@@ -1,3 +1,4 @@
+import { seedInitialAdministrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { createConnectedAccount } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
@@ -44,7 +45,6 @@ import {
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
-import { createUserStore } from './data/users.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import { createGoogleDirectory } from './directory/google-directory.server.ts'
 import { now } from './domain/time.ts'
@@ -55,7 +55,6 @@ import {
   checkConfiguration,
   type Environment,
   groupMembershipEndpoint,
-  initialDomainAdminEmail,
   isProduction,
   mailSendEndpoint,
   tokenKey,
@@ -195,7 +194,7 @@ export async function createSchuzky(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
-    await seedAdministrator(database, environment)
+    await seedInitialAdministrator(database.database, environment, now())
     let invitable = createInvitableGroupStore(database.database)
     for (let { email, name } of host.invitableGroups ?? []) {
       await invitable.seed(email, name, now())
@@ -355,20 +354,4 @@ function orUnpicked(
 ): AssociationCalendarStore {
   if (unpicked === undefined) return store
   return { ...store, find: async () => (await store.find()) ?? unpicked() }
-}
-
-/**
- * The first administrator, from `INITIAL_ADMIN_EMAIL` while the app has none. In production an app
- * with neither refuses to start: nobody could ever open Settings to name one.
- */
-async function seedAdministrator(database: OpenDatabase, environment: Environment): Promise<void> {
-  let users = createUserStore(database.database)
-  let email = initialDomainAdminEmail(environment)
-  if (email !== '') {
-    await users.seedInitialAdmin(email, now())
-    return
-  }
-  if (isProduction(environment) && (await users.listAdministrators()).length === 0) {
-    throw new Error('Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL.')
-  }
 }

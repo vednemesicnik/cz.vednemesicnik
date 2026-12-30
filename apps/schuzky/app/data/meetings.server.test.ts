@@ -19,7 +19,7 @@ import {
   guestLinks,
   meetings as meetingsTable,
   notices as noticesTable,
-  people as peopleTable,
+  invitedPeople,
   slots,
   votes,
 } from './schema.generated.ts'
@@ -200,7 +200,7 @@ describe('the meetings', () => {
         ],
       }),
     )
-    let people = await opened!.database.findMany(peopleTable, { orderBy: ['email', 'asc'] })
+    let people = await opened!.database.findMany(invitedPeople, { orderBy: ['email', 'asc'] })
     assert.deepEqual(
       people.map((row) => [row.email, row.name]),
       [

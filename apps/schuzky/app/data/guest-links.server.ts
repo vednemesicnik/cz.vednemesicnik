@@ -26,7 +26,7 @@ import {
   notices,
   openLinks,
   pendingVotes,
-  people,
+  invitedPeople,
   votes,
 } from './schema.generated.ts'
 import { slotsOf } from './slots.server.ts'
@@ -151,7 +151,7 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
               return { ended: { reason: 'full' }, status: 'refused' }
             }
             await transaction
-              .query(people)
+              .query(invitedPeople)
               .upsert({ email, kind, name }, { conflictTarget: ['email'], update: {} })
             inviteeId = newRowId()
             await transaction.create(invitees, {
@@ -164,9 +164,15 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           /* The e-mail never showed the typed name, so a name kept stays; a guest without one, such
              as an invited guest who never voted, takes the typed one. */
           await transaction.updateMany(
-            people,
+            invitedPeople,
             { name },
-            { where: and(eq(people.email, email), eq(people.kind, 'guest'), isNull(people.name)) },
+            {
+              where: and(
+                eq(invitedPeople.email, email),
+                eq(invitedPeople.kind, 'guest'),
+                isNull(invitedPeople.name),
+              ),
+            },
           )
 
           /* The dates removed since the send are skipped; one added since stays without a vote,
@@ -206,7 +212,7 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
           let invitee = await transaction.findOne(invitees, {
             where: { email, meeting_key: meeting.key },
           })
-          let person = await transaction.find(people, { email })
+          let person = await transaction.find(invitedPeople, { email })
           if (invitee === null || person?.kind !== 'guest') return { status: 'not-invited' }
           if (guestLinkEnd(meeting, at).status === 'ended') return { status: 'ended' }
           let inviteeId = invitee.id

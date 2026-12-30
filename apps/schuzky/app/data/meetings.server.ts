@@ -32,20 +32,20 @@ import {
   finishCancellation,
   type FinishResult,
 } from './cancel-meeting.server.ts'
+import { keepInvitedPerson } from './invited-people.server.ts'
 import { inviteesOf } from './invitees.server.ts'
 import { effectiveState, isReadAs, move, stateIn, stateOf } from './meeting-moves.server.ts'
 import { insertNotice, noticesSince } from './notices.server.ts'
 import { holdingLink, insertLink, linkIdsOf, type OpenLink } from './open-links.server.ts'
-import { keepPerson } from './people.server.ts'
 import {
   calendarEvents,
   guestLinks,
+  invitedPeople,
   invitees as inviteesTable,
   meetings,
   type MeetingsRow,
   notices,
   pendingVotes,
-  people,
   slots as slotsTable,
   votes as votesTable,
 } from './schema.generated.ts'
@@ -452,7 +452,7 @@ async function addInvitees(
   let invitations: PendingEmail[] = []
   for (let invitee of invitees) {
     let { email, kind, name, viaGroup } = invitee
-    await keepPerson(transaction, { email, kind, name })
+    await keepInvitedPerson(transaction, { email, kind, name })
     let inviteeId = newRowId()
     await transaction.create(inviteesTable, {
       email,
@@ -594,7 +594,7 @@ function summaries(
   return sql`SELECT meetings.key, meetings.title, ${effectiveState(today)} AS state, meetings.deadline,
       meetings.are_votes_visible, meetings.organiser_email, meetings.created_at,
       meetings.cancelled_at, meetings.is_abandoned, me.voted_at,
-      COALESCE(users.display_name, people.name, meetings.organiser_email) AS organiser_name,
+      COALESCE(people.display_name, invited_people.name, meetings.organiser_email) AS organiser_name,
       confirmed.starts_at AS confirmed_starts_at, confirmed.ends_at AS confirmed_ends_at,
       EXISTS (SELECT 1 FROM calendar_events AS deleted
         WHERE deleted.meeting_key = meetings.key AND deleted.deleted_at IS NOT NULL) AS has_deleted,
@@ -611,8 +611,8 @@ function summaries(
       ) END AS without_vote
     FROM invitees AS me
     JOIN meetings ON meetings.key = me.meeting_key
-    LEFT JOIN users ON users.email = meetings.organiser_email
     LEFT JOIN people ON people.email = meetings.organiser_email
+    LEFT JOIN invited_people ON invited_people.email = meetings.organiser_email
     ${CONFIRMED_EVENT_JOIN}
     WHERE me.email = ${email} AND ${effectiveState(today)} IN ${[...states]}
     ORDER BY ${order}
@@ -956,7 +956,7 @@ export function createMeetingStore(database: Database): MeetingStore {
           await writeVote(transaction, inviteeId, choices, at)
           if (name !== undefined) {
             await transaction.updateMany(
-              people,
+              invitedPeople,
               { name },
               { where: { email: invitee.email, kind: 'guest' } },
             )

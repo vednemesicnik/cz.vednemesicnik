@@ -10,12 +10,16 @@ import {
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { askedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
+import type {
+  AdministratorChange,
+  AdministratorStore,
+} from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { ListedGroupChange } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
-import type { ChangeResult, UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
 import { requireAdministrator } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -23,13 +27,13 @@ import { formText, type PageContext, roleLost, rowIdParam } from './change-steps
 import type { RenderSettings } from './render-settings.tsx'
 
 export type SettingsDependencies = {
+  administrators: AdministratorStore
   /** The membership service, its group names recorded as it answers. */
   checkMembership: MembershipCheck
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
   renderSettings: RenderSettings
-  users: UserStore
 }
 
 function backToSettings(): Response {
@@ -37,7 +41,10 @@ function backToSettings(): Response {
 }
 
 /** The answer to a removal the store refused: the role lost, or the page as it now stands. */
-function afterRemoval(context: PageContext, result: ChangeResult): Response {
+function afterRemoval(
+  context: PageContext,
+  result: AdministratorChange | ListedGroupChange,
+): Response {
   if (!result.ok && result.reason === 'not-admin') return roleLost(context)
   // Only one's own row and the last administrator lack _Odebrat_; their refusal says nothing.
   return backToSettings()
@@ -49,11 +56,11 @@ function afterRemoval(context: PageContext, result: ChangeResult): Response {
  * change, so a role lost meanwhile is seen.
  */
 export default function createSettingsController({
+  administrators,
   checkMembership,
   domain,
   groups,
   renderSettings,
-  users,
 }: SettingsDependencies) {
   return createController(routes.settings, {
     middleware: [requireAdministrator()],
@@ -87,7 +94,7 @@ export default function createSettingsController({
 
         let result =
           kind === 'account'
-            ? await users.addAdministrator(user.email, address.email, now())
+            ? await administrators.add(user.email, address.email, now())
             : await groups.add(user.email, address.email, groupName, now())
 
         if (!result.ok) {
@@ -108,7 +115,7 @@ export default function createSettingsController({
       async askRemoveAdmin(context) {
         let user = context.auth.identity
         let administrator = await askedAdministrator({
-          administrators: { list: () => users.listAdministrators() },
+          administrators,
           id: context.params.id,
           self: user.email,
         })
@@ -122,10 +129,7 @@ export default function createSettingsController({
       async removeAdmin(context) {
         let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
-        return afterRemoval(
-          context,
-          await users.removeAdministrator(context.auth.identity.email, id),
-        )
+        return afterRemoval(context, await administrators.remove(context.auth.identity.email, id))
       },
 
       async askRemoveGroup(context) {

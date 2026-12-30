@@ -7,7 +7,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { stamp } from '../domain/time.ts'
 import { stateIn } from './meeting-moves.server.ts'
-import { keepPerson } from './people.server.ts'
+import { keepInvitedPerson } from './invited-people.server.ts'
 import { invitees, meetings, openLinks } from './schema.generated.ts'
 
 /**
@@ -186,7 +186,7 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
           if (invited.some((invitee) => invitee.email === email)) return 'invited'
           if (invited.length >= MAX_INVITEES) return 'full'
 
-          await keepPerson(transaction, { email, kind: 'domain', name })
+          await keepInvitedPerson(transaction, { email, kind: 'domain', name })
           await transaction.create(invitees, {
             arrived_via: 'open-link',
             email,

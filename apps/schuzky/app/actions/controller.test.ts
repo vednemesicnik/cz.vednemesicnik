@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { DatabaseSync } from 'node:sqlite'
 import { after, before, describe, it } from 'remix/test'
 
 import { createSignedInUntilCookie } from '../auth/session.server.ts'
@@ -112,6 +113,19 @@ describe('the sign-in (10a)', () => {
     assert.equal(response.headers.get('Location'), signInAddress({ error: 'oauth' }))
     let html = await (await browser.get(signInAddress({ error: 'oauth' }))).text()
     assert.match(html, /Zkuste přihlášení přes Google znovu\./)
+  })
+
+  it('takes a session whose person is gone for nobody’s', async () => {
+    let browser = testApp.browser()
+    await browser.signIn(EVA)
+    let connection = new DatabaseSync(testApp.databaseFile)
+    try {
+      connection.prepare('DELETE FROM people WHERE email = ?').run(EVA.email)
+    } finally {
+      connection.close()
+    }
+
+    assert.equal((await browser.get(routes.home.href())).status, 303)
   })
 
   it('says nothing when a session ended before its time, and signs in silently', async () => {

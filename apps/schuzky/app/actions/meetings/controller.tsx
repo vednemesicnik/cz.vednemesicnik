@@ -1,5 +1,6 @@
 import { createController } from 'remix/router'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 
 import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import type { GuestCookie } from '../../auth/guest-cookie.server.ts'
@@ -23,7 +24,6 @@ import type { MeetingStore } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
 import type { OpenLinkStore } from '../../data/open-links.server.ts'
 import type { PendingVoteStore } from '../../data/pending-votes.server.ts'
-import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import { now } from '../../domain/time.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
@@ -91,13 +91,13 @@ export type MeetingsDependencies = {
   notices: NoticeStore
   openLinks: OpenLinkStore
   pendingVotes: PendingVoteStore
+  people: PeopleStore
   /** Where the app is reached, which every link in an e-mail starts with. */
   origin: string
   reportError: ReportError
   sendNotice: SendNotice
   /** Where Žádosti is reached, for the link to ask for an account (`13b`). */
   zadostiOrigin: string
-  users: UserStore
 }
 
 /**
@@ -125,10 +125,10 @@ export default function createMeetingsController({
   openLinks,
   origin,
   pendingVotes,
+  people,
   reportError,
   sendNotice,
   zadostiOrigin,
-  users,
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
     associationCalendar,
@@ -169,8 +169,13 @@ export default function createMeetingsController({
   let formSecrets = sessionSecrets(environment)
   let limitSecret = limitSecretOf(formSecrets)
 
-  let inviteeResolver = createInviteeResolver({ directory, domain, invitableGroups, users })
-  let organiserNameOf = createOrganiserNameOf({ users })
+  let inviteeResolver = createInviteeResolver({
+    directory,
+    domain,
+    invitableGroups,
+    signedIn: people,
+  })
+  let organiserNameOf = createOrganiserNameOf({ people })
   let { endedLink, meetingAt, organisedAt, viewerFor, whoIsAt } = createMeetingAccess({
     guestCookie,
     guestLinks,

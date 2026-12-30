@@ -82,8 +82,8 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.equal(response.status, 303)
     let html = await settingsHtml(browser)
     assert.match(html, /eva\.mala@vednemesicnik\.test je správcem\./)
-    assert.match(html, />Oprávnění uděleno \d+\. \d+\. \d{4}<\//)
-    assert.doesNotMatch(html, /přihlášení dnes|bez přihlášení/)
+    assert.match(html, />Oprávnění uděleno \d+\. \d+\. \d{4} · od účtu Marie Horáková<\//)
+    assert.doesNotMatch(html, /přihlášení dnes|bez přihlášení|První správce/)
     assert.notEqual(removalPath(html, 'admins', 'eva.mala'), '')
 
     // Her own sign-in names her and makes her an administrator who sees Settings.

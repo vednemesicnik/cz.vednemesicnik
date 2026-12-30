@@ -8,8 +8,8 @@ import type { MeetingInvitee } from './meetings.server.ts'
 export async function inviteesOf(database: Database, key: string): Promise<MeetingInvitee[]> {
   /* In SQL, because the builder has no `rowid`, the only order of the invitations. */
   let found = await database.exec(
-    sql`SELECT invitees.*, people.name, people.kind
-      FROM invitees JOIN people ON people.email = invitees.email
+    sql`SELECT invitees.*, invited_people.name, invited_people.kind
+      FROM invitees JOIN invited_people ON invited_people.email = invitees.email
       WHERE invitees.meeting_key = ${key} ORDER BY invitees.rowid`,
   )
   return (found.rows ?? []).map((row) => {

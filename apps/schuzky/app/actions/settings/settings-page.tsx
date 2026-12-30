@@ -41,10 +41,10 @@ import {
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
+import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
-import type { Administrator } from '../../data/users.server.ts'
 import { ACCOUNT_WORDS, MAILBOX_CARD_TEXT } from '../../domain/app-account.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -161,10 +161,11 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       user,
     } = handle.props
     let administratorList = administratorRows(
-      // Who made them an administrator is not stored.
+      /* Nobody stands beside the first one, and also beside whoever administered before the app kept
+         who adds them, so the row leaves that out rather than call them all the first. */
       administrators.map((administrator) => ({
         ...administrator,
-        addedAt: administrator.adminSince,
+        addedBy: administrator.addedBy ?? undefined,
       })),
       { removeHref: (id) => routes.settings.askRemoveAdmin.href({ id }), self: user.email },
     )

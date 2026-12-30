@@ -5,6 +5,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGoogleSignInController } from '@vednemesicnik/server-kit/sign-in/google-controller.server.ts'
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 
 import { askOrganiser, type Organising } from '../../auth/organiser.server.ts'
 import {
@@ -14,7 +15,6 @@ import {
   type StoredUser,
   USER_SESSION_KEY,
 } from '../../auth/session.server.ts'
-import type { UserStore } from '../../data/users.server.ts'
 import type { GoogleCredentials } from '../../environment.server.ts'
 import { SHARED_FORM_PATH } from '../../meetings/links.ts'
 import { routes } from '../../routes.ts'
@@ -27,10 +27,12 @@ export type GoogleSignIn = {
   domain: string
   /** The suite's and the fake app's Google; never set where the app runs for real. */
   fake?: FakeGoogle
+  /** Keeps the name Google gave with whoever the meetings invite under the address. */
+  nameInvited: (email: string, name: string) => Promise<void>
   organising: Organising
   origin: string
+  people: PeopleStore
   signedInUntil: SignedInUntilCookie
-  users: UserStore
 }
 
 /**
@@ -43,10 +45,11 @@ export default function createGoogleController({
   credentials,
   domain,
   fake,
+  nameInvited,
   organising,
   origin,
+  people,
   signedInUntil,
-  users,
 }: GoogleSignIn) {
   return createGoogleSignInController(routes.google, {
     chooseAccount,
@@ -62,7 +65,8 @@ export default function createGoogleController({
     },
     origin,
     async record(_context, { admission, at }) {
-      await users.recordSignIn(admission.email, admission.displayName, at)
+      await people.recordSignIn(admission.email, admission.displayName, at)
+      await nameInvited(admission.email, admission.displayName)
     },
     refuse(_context, { reason }, redirectTo) {
       let error: DomainSignInError = reason
