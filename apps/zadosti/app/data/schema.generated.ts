@@ -100,20 +100,6 @@ export const enrolmentRoles = table({
 
 export type EnrolmentRolesRow = TableRow<typeof enrolmentRoles>
 
-export const groupChanges = table({
-  name: 'group_changes',
-  columns: {
-    id: column.text(),
-    kind: column.text(),
-    old_group: column.text().nullable(),
-    new_group: column.text().nullable(),
-    person_id: column.text(),
-    at: column.text(),
-  },
-})
-
-export type GroupChangesRow = TableRow<typeof groupChanges>
-
 export const kindGroups = table({
   name: 'kind_groups',
   columns: {
