@@ -10,7 +10,6 @@ import { AccessAccountWho } from '@vednemesicnik/ui/public/access-account-who/co
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
-import { BlockFoot } from '@vednemesicnik/ui/public/block-foot/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/component.tsx'
 import { DetailRowText } from '@vednemesicnik/ui/public/detail-row-text/component.tsx'
@@ -20,23 +19,21 @@ import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
-import { History } from '@vednemesicnik/ui/public/history/component.tsx'
-import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsChangesSummary } from '@vednemesicnik/ui/public/settings-changes-summary/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { newsroomMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
+import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 
 import { ACCOUNT_WORDS, MAILBOX_CARD_TEXT } from '../../../domain/app-account.ts'
 import { routes } from '../../../routes.ts'
-import type { GroupChange } from '../../../data/kind-groups.server.ts'
 import { donationsMailbox } from '../../../domain/mailboxes.ts'
 import {
   DONATION_KIND,
   ENROLMENT_KIND,
-  kindById,
   noticeAddressOf,
   type RequestKind,
 } from '../../../domain/request-kinds.ts'
@@ -47,15 +44,18 @@ import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
 import { Document } from '../../document.tsx'
 import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
 import { KindRow } from './kind-row.tsx'
-import { ADMINISTRATOR_LEAD, changeLine, KINDS_LEAD, NOT_CONNECTED_NOTE } from './settings-words.ts'
+import {
+  ADMINISTRATOR_LEAD,
+  KINDS_LEAD,
+  KINDS_TITLE,
+  NOT_CONNECTED_NOTE,
+} from './settings-words.ts'
 
 export type SettingsPageProps = {
   /** The account an admission is filed as. */
   account: AccountView
   /** `ADMIN_EMAIL`: the administrator and the notice address. */
   adminEmail: string
-  /** Every change of a group, newest first. */
-  changes: readonly GroupChange[]
   /** Without the `@`. */
   domain: string
   frame: AdminFrame
@@ -64,6 +64,8 @@ export type SettingsPageProps = {
   /** The deployment names the membership service, so a group can be set. */
   isMembershipConnected: boolean
   kinds: readonly RequestKind[]
+  /** The latest change of Settings; `null` before the first. */
+  latestChange: SettingsChange | null
   /** The group's dialog over the page (`20w`). */
   question?: GroupQuestion
   /** The report the previous request left. */
@@ -124,22 +126,22 @@ function NoticeAddress(
 }
 
 /**
- * `20f`: who decides which kind of request, with the changes of the groups; who administers the
- * app, `ADMIN_EMAIL`, which only a deploy changes and the page never names; where each kind's
- * notices go; and the app's accounts. Only a kind's group changes here (`20w`); the kinds and their
- * order are the code's.
+ * `20f`: who decides which kind of request; who administers the app, `ADMIN_EMAIL`, which only a
+ * deploy changes and the page never names; where each kind's notices go; the app's accounts; and
+ * the latest change with the way to all of them. Only a kind's group changes here (`20w`); the
+ * kinds and their order are the code's.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
     let {
       account,
       adminEmail,
-      changes,
       domain,
       frame,
       groups,
       isMembershipConnected,
       kinds,
+      latestChange,
       question,
       toast,
       unknownGroups,
@@ -161,7 +163,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             ) : null}
 
             <DetailSection>
-              <DetailSectionTitle>{tied`Kdo rozhoduje o žádostech`}</DetailSectionTitle>
+              <DetailSectionTitle>{KINDS_TITLE}</DetailSectionTitle>
               <AccessLead>{KINDS_LEAD}</AccessLead>
               {isMembershipConnected ? null : (
                 <Callout tone="warning">{NOT_CONNECTED_NOTE}</Callout>
@@ -178,21 +180,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 ))}
               </AccessList>
             </DetailSection>
-
-            {/* Drawn from the first change on, as a fact with no value is left out. */}
-            {changes.length === 0 ? null : (
-              <DetailSection>
-                <DetailSectionTitle>{tied`Změny skupin`}</DetailSectionTitle>
-                <History>
-                  {changes.map((change) => (
-                    <HistoryItem key={change.id} time={historyTime(change.at)} who={change.by}>
-                      {changeLine(kindById(kinds, change.kind), change.oldGroup, change.newGroup)}
-                    </HistoryItem>
-                  ))}
-                </History>
-                <BlockFoot>{tied`Historii nelze mazat.`}</BlockFoot>
-              </DetailSection>
-            )}
 
             <DetailSection>
               <DetailSectionTitle>Správce</DetailSectionTitle>
@@ -231,6 +218,14 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 text={MAILBOX_CARD_TEXT}
               />
             </AccountsSection>
+
+            {latestChange === null ? null : (
+              <SettingsChangesSummary
+                href={routes.admin.settings.changes.href()}
+                time={historyTime(latestChange.at)}
+                who={latestChange.by}
+              />
+            )}
           </Settings>
         </Layout>
         {question === undefined ? null : <GroupDialog domain={domain} question={question} />}

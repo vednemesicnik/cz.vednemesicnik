@@ -80,6 +80,10 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`key.server.ts`** and **`row-id.server.ts`** — `newKey()`, the CUID every key an app makes
   is (a form key, a run key, a Drive tag), `isKey()` and `isFormKey()`; `newRowId()`, a new row's
   ID, and `isRowId()`, whether a value from an address, a form or a payload can be one.
+- **`person-names.server.ts`** — `readPersonNames(database)`, everybody in an app's `people` as a
+  history calls them, `PersonName` of `packages/ui`: the name Google gave last, the address beside it
+  where two people share the name, or the address alone. Read the rows that name people first and the
+  names after them.
 - **`migrations/`** — what a migration repeats, generated, and what its tests need; how each is
   used is in [docs/migrations.md](migrations.md) § A new migration, step by step. Only an
   app's `scripts/schema.ts` and its suite import it, never its router:
@@ -132,6 +136,12 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`settings-change.server.ts`** — what every change in an app's Settings reads of its request
   (`formText()`, `rowIdParam()`) and `roleLost(context, home)`, the answer to a sender who no longer
   administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
+- **`settings-changes/settings-changes.server.ts`** — who changed what in an app's Settings, one row
+  of `settings_changes` for each field: `recordSettingsChanges(transaction, …)`, called inside the
+  transaction of the change itself, and `createSettingsChangeStore(database)` with `all()` and
+  `latest()` for `SettingsChanges` and `SettingsChangesSummary` of `packages/ui`. The app's migration
+  creates the table, whose shape is in the module, and the app's sweep of `people` keeps everybody it
+  names. The fields, what they are called and their sections stay in each app.
 
 ## Public forms, limits and uploads
 

@@ -562,7 +562,7 @@ describe('the requests as the administrator reads them', () => {
       (await requests.history(id)).map((event) => ({ ...event, id: '' })),
       [
         {
-          administrator: 'Marie Horáková',
+          administrator: { email: null, name: 'Marie Horáková' },
           at: AT.add({ hours: 1 }),
           id: '',
           kind: 'corrected',
@@ -570,6 +570,25 @@ describe('the requests as the administrator reads them', () => {
         },
       ],
     )
+  })
+
+  it('adds the address of who did it once somebody else has the same name', async () => {
+    let id = await waiting({ contactEmail: 'tereza.kralova@external.test' }, AT)
+    await requests.decide(id, { kind: 'declined', reason: 'Neznáme.' }, deciderId, AT)
+    let decider = await opened.database.find(people, deciderId)
+    let namesake = newRowId()
+    await opened.database.create(people, {
+      display_name: decider!.display_name,
+      email: 'marie.horakova.ml@vednemesicnik.test',
+      first_seen_at: AT.toString(),
+      id: namesake,
+    })
+
+    let named = { email: decider!.email, name: 'Marie Horáková' }
+    let [event] = await requests.history(id)
+    assert.deepEqual(event?.kind === 'declined' && event.administrator, named)
+    assert.deepEqual((await requests.findVerified(id))?.decision?.by, named)
+    await opened.database.delete(people, namesake)
   })
 
   it('tells the history of one moment last first', async () => {
@@ -624,7 +643,7 @@ describe('the requests as the administrator reads them', () => {
     assert.equal(found?.state, 'done')
     assert.deepEqual(found?.decision, {
       at: decidedAt,
-      by: 'Marie Horáková',
+      by: { email: null, name: 'Marie Horáková' },
       kind: 'done',
       mailedAt: null,
     })
@@ -632,7 +651,14 @@ describe('the requests as the administrator reads them', () => {
     assert.equal(stored?.created_address, null)
     assert.deepEqual(
       (await requests.history(id)).map((event) => ({ ...event, id: '' })),
-      [{ administrator: 'Marie Horáková', at: decidedAt, id: '', kind: 'done' }],
+      [
+        {
+          administrator: { email: null, name: 'Marie Horáková' },
+          at: decidedAt,
+          id: '',
+          kind: 'done',
+        },
+      ],
     )
   })
 
@@ -653,7 +679,7 @@ describe('the requests as the administrator reads them', () => {
     assert.equal(found?.state, 'declined')
     assert.deepEqual(found?.decision, {
       at: AT.add({ hours: 1 }),
-      by: 'Marie Horáková',
+      by: { email: null, name: 'Marie Horáková' },
       kind: 'declined',
       mailedAt: null,
       reason,

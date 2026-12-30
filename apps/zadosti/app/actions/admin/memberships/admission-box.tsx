@@ -8,9 +8,10 @@ import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Admission } from '../../../data/admissions.server.ts'
-import { calendarDay, calendarMoment } from '../../../domain/time.ts'
+import { calendarDay } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
+import { MomentBy } from '../../../ui/moment-by/component.tsx'
 import {
   actionsStyle,
   boxStyle,
@@ -63,8 +64,7 @@ export function AdmissionBox(handle: Handle<AdmissionBoxProps>) {
         <dl mix={factsStyle}>
           <Fact label={tied`Datum rozhodnutí`}>{calendarDay(decidedOn)}</Fact>
           <Fact label={tied`Zápis začal`}>
-            {calendarMoment(startedAt)}
-            {person === null ? null : ` · ${person}`}
+            <MomentBy at={startedAt} by={person} />
           </Fact>
           <Fact label="Prohlášení">{fileText(admission)}</Fact>
           <Fact label={tied`Řádek v tabulce členů`}>

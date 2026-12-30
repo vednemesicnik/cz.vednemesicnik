@@ -18,8 +18,9 @@ const KEPT_FOR = Temporal.Duration.from({ months: 6 })
 /**
  * Deletes the requests decided more than six months ago, with their history, the applications for
  * membership nobody admitted by their last day, and then everybody who signed in whom no request,
- * event, group change or session names any more. Months are calendar months; the six are counted in
- * UTC, an application's last day on the association's clock. Answers how many requests went.
+ * event, admission, change of Settings or session names any more. Months are calendar months; the
+ * six are counted in UTC, an application's last day on the association's clock. Answers how many
+ * requests went.
  */
 export async function deleteExpired(
   database: Database,

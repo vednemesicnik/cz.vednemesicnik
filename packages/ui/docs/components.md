@@ -241,7 +241,7 @@ table: `Table` (`data-table`, which its rows and bands select as their container
 `TableActionsHeader`; `MarkedInView`, the island that brings the row of a focused title into sight
 after a page change (`data-marked-block` on a block that is no `TableRow`, with
 `MARKED_BLOCK_ROOM` in its style on a phone); `History` (`data-history`) and `HistoryItem`
-(`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`), with a second
+(`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`, a person through `PersonName` or the source of what nobody did by hand), with a second
 line for whom else the event touched (`data-history-detail`) and a text it carries, in a
 `Disclosure` (`data-history-more`).
 
@@ -366,7 +366,8 @@ Every app's Settings is one page, drawn by the design system's `components/Setti
 1. a `Callout` about the whole page, when there is one, above the title;
 2. the `PageTitle`, without a sentence under it;
 3. a `DetailSection` for each part: who gets in (groups, then people), what only this app has,
-   _Účty ‹aplikace›_ and last _Úlohy na pozadí_, which is `JobsSummary`.
+   _Účty ‹aplikace›_, _Úlohy na pozadí_, which is `JobsSummary`, and last _Změny Nastavení_, which is
+   `SettingsChangesSummary` and is left out before the first change.
 
 A `DetailSection` that stands straight in `Settings` draws the hairline over itself and the 24 px
 under it, so a page or a component around a section passes no `mix` for it. In a section stand its
@@ -402,6 +403,11 @@ under it, so a page or a component around a section passes no `mix` for it. In a
 Its dialogs are of two kinds. `question-dialog/` (`QuestionDialog`, 360 px) asks before something is
 taken away: its `act` (_Odebrat skupinu_) is both the title and the red button, and the name stands in
 its body. `FormDialog` (480 px) sets something, with `GroupAddressField` where that is a group.
+
+The page _Změny Nastavení_ at `/settings/changes` is `SettingsChanges` whole, with the sections and the
+changes from the app; `SettingsChangeLine` words one change from the field's name and gender
+(`SettingsField`). Its words are in `public/settings-changes-labels.ts`, and what it draws comes from the
+server kit's `settings-changes/`.
 
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.

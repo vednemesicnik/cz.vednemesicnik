@@ -277,3 +277,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0243](0243-fakturace-has-administrators-and-its-groups-in-the-database-as-the-other-apps.md) | Fakturace has administrators and its groups in the database, as the other apps | 2026-12-29 |  |
 | [0244](0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md) | A standing order signs only for somebody the groups still name, and waits a day for the answer | 2026-12-29 |  |
 | [0245](0245-all-css-classes-share-one-cascade-layer-and-a-default-stands-in-a-layer-under-them.md) | All `css()` classes share one cascade layer, and a default stands in a layer under them | 2026-12-29 |  |
+| [0246](0246-every-apps-settings-keep-one-record-of-changes-and-a-person-goes-by-the-name-they-have-now.md) | Every app's Settings keep one record of changes, and a person goes by the name they have now | 2026-12-30 |  |

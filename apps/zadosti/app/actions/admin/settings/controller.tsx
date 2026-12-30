@@ -5,6 +5,7 @@ import { Session } from 'remix/session'
 import { redirect } from 'remix/response/redirect'
 import { createController, type RequestContext } from 'remix/router'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
 import type { KindGroupStore } from '../../../data/kind-groups.server.ts'
@@ -15,6 +16,7 @@ import { requireDecider, type SignedInPerson } from '../../../middleware/auth.se
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
 import { adminFrame } from '../admin-frame.ts'
+import { ChangesPage } from './changes-page.tsx'
 import { checkGroup } from './check-group.ts'
 import type { GroupQuestion } from './group-dialog.tsx'
 import { SettingsPage } from './settings-page.tsx'
@@ -33,6 +35,7 @@ export type SettingsControllerDependencies = {
   kindGroups: KindGroupStore
   kinds: readonly RequestKind[]
   requests: RequestStore
+  settingsChanges: SettingsChangeStore
 }
 
 /** What a page of Settings draws with, whatever its route's params. */
@@ -61,12 +64,13 @@ export default function createSettingsController({
   kindGroups,
   kinds,
   requests,
+  settingsChanges,
 }: SettingsControllerDependencies) {
   /** Settings, with the group's dialog over it when one stands at its address. */
   async function settingsPage(context: PageContext, question?: GroupQuestion) {
-    let [groups, changes, frame] = await Promise.all([
+    let [groups, latestChange, frame] = await Promise.all([
       kindGroups.all(),
-      kindGroups.changes(),
+      settingsChanges.latest(),
       adminFrame(context, { kinds, requests }),
     ])
     /* Asked with the administrator's address: only whether the service knows the group matters,
@@ -92,12 +96,12 @@ export default function createSettingsController({
       <SettingsPage
         account={accountView}
         adminEmail={adminEmail}
-        changes={changes}
         domain={domain}
         frame={frame}
         groups={groups}
         isMembershipConnected={isMembershipConnected}
         kinds={kinds}
+        latestChange={latestChange}
         question={question}
         toast={question === undefined ? takeToast(context) : undefined}
         unknownGroups={unknownGroups}
@@ -122,6 +126,16 @@ export default function createSettingsController({
         middleware: [requireDecider()],
         handler(context) {
           return context.auth.identity.access.isAdministrator ? settingsPage(context) : NOT_FOUND()
+        },
+      },
+
+      changes: {
+        middleware: [requireDecider()],
+        async handler(context) {
+          if (!context.auth.identity.access.isAdministrator) return NOT_FOUND()
+          let changes = await settingsChanges.all()
+          let frame = await adminFrame(context, { kinds, requests })
+          return context.render(<ChangesPage changes={changes} frame={frame} kinds={kinds} />)
         },
       },
 

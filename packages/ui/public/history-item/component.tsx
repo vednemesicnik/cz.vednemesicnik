@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Disclosure } from '../disclosure/component.tsx'
+import { PersonName, type PersonNameProps } from '../person-name/component.tsx'
 
 export type HistoryItemProps = {
   /** The event, a change written as old → new. */
@@ -12,8 +13,8 @@ export type HistoryItemProps = {
   more?: { summary: string; text: RemixNode }
   /** When, as the page words it: _2. 12. 2026, 18:05_. */
   time: string
-  /** Who did it, after a middle dot; none for what nobody did by hand. */
-  who?: string
+  /** Who did it, after a middle dot: a person, or the source of what nobody did by hand. */
+  who?: PersonNameProps | string
 }
 
 /* The design system's `.vdm-history__item`: the time in a fixed 170 px column, above the event
@@ -62,7 +63,12 @@ export function HistoryItem(handle: Handle<HistoryItemProps>) {
     let event = (
       <>
         {children}
-        {who === undefined ? null : <span data-history-who="" mix={whoStyle}>{` · ${who}`}</span>}
+        {who === undefined ? null : (
+          <span data-history-who="" mix={whoStyle}>
+            {' · '}
+            {typeof who === 'string' ? who : <PersonName {...who} />}
+          </span>
+        )}
         {detail === undefined ? null : (
           <span data-history-detail="" mix={detailStyle}>
             {detail}

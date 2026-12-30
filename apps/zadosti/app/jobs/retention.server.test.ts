@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { migrateDatabase, openDatabase } from '../data/database.server.ts'
-import { groupChanges, people, requests, sessions } from '../data/schema.generated.ts'
+import { people, requests, sessions, settingsChanges } from '../data/schema.generated.ts'
 import { deleteExpired } from './retention.server.ts'
 
 describe('the nightly retention', () => {
@@ -101,12 +101,12 @@ describe('the nightly retention', () => {
           verified_at: at,
         })
       }
-      await database.create(groupChanges, {
+      await database.create(settingsChanges, {
         at,
+        field: 'account-group',
         id: newRowId(),
-        kind: 'account',
-        new_group: 'spravci@vednemesicnik.test',
-        old_group: null,
+        new_value: 'spravci@vednemesicnik.test',
+        old_value: null,
         person_id: 'cpersongroup000000000000',
       })
       let session = { created_at: at, data: '{}', expires_at: at, last_seen_at: at }
