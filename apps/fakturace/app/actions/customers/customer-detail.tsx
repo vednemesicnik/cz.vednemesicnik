@@ -72,7 +72,12 @@ export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
         {invoices.length === 0 ? (
           <NoInvoices customer={customer} hasPlans={plans.length > 0} />
         ) : (
-          <CustomerInvoices averageDaysToPay={averageDaysToPay} invoices={invoices} today={today} />
+          <CustomerInvoices
+            averageDaysToPay={averageDaysToPay}
+            customer={customer}
+            invoices={invoices}
+            today={today}
+          />
         )}
       </CustomerLayout>
     )

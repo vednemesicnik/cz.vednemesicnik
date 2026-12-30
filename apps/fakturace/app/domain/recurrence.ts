@@ -1,8 +1,9 @@
 import type { CustomerId } from './customer.ts'
-import { fillTemplate } from './invoice-email.ts'
 import type { InvoiceItem } from './invoice.ts'
-import type { Hellers } from './public/money.ts'
-import { lineTotal } from './public/money.ts'
+import type { Hellers, Rounding } from './public/money.ts'
+import { lineTotal, roundTotal } from './public/money.ts'
+import { hasMark, type MarkValues } from './public/recurrence-marks.ts'
+import { fillTemplate } from './public/template.ts'
 import { type Author, namedAuthor, type PersonAuthor } from './person.ts'
 
 /**
@@ -10,8 +11,8 @@ import { type Author, namedAuthor, type PersonAuthor } from './person.ts'
  *
  * ## Why this hangs off the customer rather than off an invoice
  *
- * The design puts it on the customer's page — `1p` (40 Odběratel - opakování), `?section=recurring` —
- * beside the delivery method, and the reason it gives is the one that decides the model:
+ * The design puts it on the customer's page, `1z` (40 Odběratel - opakování), and the reason it
+ * gives is the one that decides the model:
  * *"Opakování patří k odběrateli, ne k faktuře. Faktura je výsledek pravidla, ne jeho
  * nositel — kopie loňské faktury by se s pravidlem rozešla při první změně ceny, a nikdo
  * by nevěděl, která z nich platí."* So the prices live here and the invoice is what comes
@@ -336,6 +337,26 @@ export function finalIssueOn(
   return null
 }
 
+/* A monthly plan of a hundred years, past any end somebody would set. */
+const FURTHEST_ISSUES = 1200
+
+/** How many dates are still to come before the plan ends, or null when only somebody ends it. */
+export function remainingDates(plan: RecurrencePlan, from: Temporal.PlainDate): number | null {
+  if (plan.end.kind === 'when-switched-off') return null
+  return upcomingIssueDates(plan, from, FURTHEST_ISSUES).length
+}
+
+/** What one invoice of the plan comes to for a customer whose invoices round off so. */
+export function planTotal(plan: Pick<RecurrencePlan, 'items'>, rounding: Rounding): Hellers {
+  let sum = plan.items.reduce((total, item) => total + lineTotal(item.quantity, item.unitPrice), 0)
+  return roundTotal(sum, rounding)
+}
+
+/** Whether any description carries a mark, which every invoice fills in from its own date. */
+export function hasMarks(items: readonly Pick<RecurrenceItem, 'description'>[]): boolean {
+  return items.some((item) => hasMark(item.description))
+}
+
 type Schedule = Pick<RecurrencePlan, 'end' | 'period' | 'startsOn'>
 
 /** Whether both fire on the same days and end the same way. */
@@ -458,6 +479,16 @@ export function periodLabel(on: Temporal.PlainDate, period: RecurrencePeriod): s
   return `${on.day}.–${until.day}. ${until.month}. ${until.year}`
 }
 
+/** What each mark becomes on an invoice issued on the day `on`. */
+export function markValues(on: Temporal.PlainDate, period: RecurrencePeriod): MarkValues {
+  return {
+    ctvrtleti: quarterLabel(on),
+    mesic: monthLabel(on),
+    obdobi: periodLabel(on, period),
+    rok: String(on.year),
+  }
+}
+
 /**
  * Fills the marks in from the issue date and the plan's rhythm.
  *
@@ -474,12 +505,7 @@ export function expandRecurringDescription(
   on: Temporal.PlainDate,
   period: RecurrencePeriod,
 ): string {
-  return fillTemplate(description, {
-    ctvrtleti: quarterLabel(on),
-    mesic: monthLabel(on),
-    obdobi: periodLabel(on, period),
-    rok: String(on.year),
-  })
+  return fillTemplate(description, markValues(on, period))
 }
 
 /**

@@ -43,8 +43,6 @@
     },
     {
       "files": [
-        "app/actions/customers/recurrence/public/recurrence-items-island.tsx",
-        "app/actions/customers/recurrence/recurrence-page.tsx",
         "app/actions/invoices/controller.tsx",
         "app/actions/invoices/detail/component.test.e2e.ts",
         "app/actions/invoices/detail/component.test.tsx",

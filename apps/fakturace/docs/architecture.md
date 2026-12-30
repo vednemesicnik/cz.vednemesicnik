@@ -297,7 +297,7 @@ sheet in an `iframe`.
 
 The frame of every page is drawn from `packages/ui`: the panel, the top bar, the messages, the sign-in
 and the error pages. So are Nastavení with every page under it, _Váš podpis_, the pages that refuse
-invoices, and the customers without their _Opakování_. **A screen not redrawn yet stands in
+invoices, and the customers with their _Opakování_. **A screen not redrawn yet stands in
 `app/ui/old-look/`**, whose `[data-old-look]` alone carries the app's own tokens (`app/ui/tokens.ts`),
 since their names are the shared ones with other values.
 

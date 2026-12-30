@@ -32,8 +32,8 @@ Two files in `_most/` belong to the drawings and never to the code. `zaklad.css`
 page: `box-sizing: border-box`, the page's base type and the rule that a number never breaks inside
 itself. `broadsheet-tridy.css` keeps the class names of an older design system working on this one's
 tokens for the screens not yet redrawn. A redrawn page draws with the system's components and drops
-its link to the bridge, and the file goes with the last page that links it. `Main`, the invoice,
-sending and standing order pages (`20` to `31`, `40-Odberatel-opakovani`) and `90` to `92` still
+its link to the bridge, and the file goes with the last page that links it. `Main`, the invoice
+and sending pages (`20` to `31`) and `90` to `92` still
 link it.
 
 **A question that touches a page still on the bridge orders its redraw too**, in the brief's _Daná

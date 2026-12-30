@@ -84,13 +84,14 @@ const ANCHORS: Record<string, string[]> = {
   '30 Odeslání faktury - e-mail u odběratele': ['8a'],
   '31 Upomínka': ['8c'],
   '40 Odběratel': ['1a', '1b', '1c', '1d', '1e', '1t', '4a'],
-  '40 Odběratel - opakování': ['1f', '1g', '1h', '1i', '1j', '1k', '1p', '1v'],
+  '40 Odběratel - opakování': ['1j', '1k', '1p', '1v', '1z', '4e'],
+  '40 Odběratel - opakování, formulář': ['1f', '1g', '1h', '1i', '4f'],
   /* `1n` is missing on purpose and the gap is never closed: it drew the foreign customer, the
      app invoices in the Czech Republic only, and a retired letter is not recycled — so a link
      to `1n` in an old answer can never point at a screen it was not written about
      (`92 Rejstřík kotev` 10d). */
-  '40 Odběratel - telefon': ['1w', '1x'],
-  '40 Odběratel - údaje': ['1l', '1m', '1o', '1q', '1r', '1s', '1u'],
+  '40 Odběratel - telefon': ['1w', '1x', '4g', '4h'],
+  '40 Odběratel - údaje': ['1l', '1m', '1o', '1q', '1r', '1s', '1u', '1y'],
   '90 Adresy a routování': ['10a'],
   '91 Zpětná vazba': ['9g'],
   '92 Rejstřík kotev': ['10d'],

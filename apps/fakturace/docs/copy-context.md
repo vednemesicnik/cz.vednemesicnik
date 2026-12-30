@@ -76,6 +76,14 @@ jedna obrazovka mluví o něčem jiném než druhá.
 - **položka** — jeden řádek faktury.
 - **upomínka** — připomenutí nezaplacené faktury.
 - **storno** — zrušení vystaveného dokladu.
+- **pravidlo opakování**, dál jen **pravidlo** — podle něj aplikace sama v pravidelných termínech
+  vystaví fakturu, nebo připraví koncept. Nikdy nic neodešle. Patří odběrateli, ne faktuře.
+- **termín** (pravidla) — den, kdy pravidlo něco vytvoří. Konec po počtu se počítá v termínech, ne ve
+  fakturách, protože v některém může vzniknout jen koncept.
+- **pozastavit** / **zapnout** — jde vzít zpět. **Ukončit** pravidlo je napořád. **Vyčerpané** je to,
+  kterému termíny došly samy.
+- **značka** — slovo ve složených závorkách v popisu položky (`{mesic}`), za které se na faktuře
+  doplní údaj podle data vystavení.
 
 Když ti některý z těch termínů přijde špatný, **řekni to a pojmenuj ho**. Nevyměňuj ho potichu
 za lepší slovo — přejmenování termínu je změna aplikace, kterou musí někdo provést na všech

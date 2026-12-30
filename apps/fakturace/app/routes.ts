@@ -174,17 +174,14 @@ export const routes = route({
     delete: post('/customers/:id/delete'),
 
     /*
-     * The recurrence tab. A path rather than the design's `?tab=recurring`, because this
-     * file is a typed URL contract and a query string is not part of one — the tab strip
-     * is the affordance, the path is the address.
+     * The standing orders of a customer: the tab with the list, a page for each and the form.
      */
     recurrence: {
       index: get('/customers/:id/recurrence'),
 
       /*
        * "new" before ":planId", and it wins on specificity the same way /invoices/issued/new
-       * does — a rule being written has no id to be addressed by, because ids are minted at
-       * save and the design's `1h` is explicit that nothing exists until then.
+       * does: a rule being written has no id until it is saved.
        *
        * Four addresses rather than one, because starting a rule is a question before it is a
        * form: `new` asks it (`1f`), `new/pick` is the picker over the top of it (`1g`),
@@ -197,18 +194,19 @@ export const routes = route({
       fromInvoice: get('/customers/:id/recurrence/new/from-invoice/:invoiceId'),
       create: post('/customers/:id/recurrence/new'),
 
-      /*
-       * One address for a rule, and the design draws it as the editor — `1i` carries the same
-       * URL as the panel it sits in. There is no separate read-only view of a running rule,
-       * because every number it would show has a control above it that decides that number.
-       * A rule that is over is the exception, and `1k` is the screen for it: *"neaktivní
-       * pravidlo je historie, ne formulář"*.
-       */
+      /** When a rule not saved yet would issue, for the form while it is being filled in. */
+      schedule: get('/customers/:id/recurrence/schedule'),
+
+      /** The page of one rule, read only (`4e`); its form stands at `edit`. */
       rule: get('/customers/:id/recurrence/:planId'),
-      update: post('/customers/:id/recurrence/:planId'),
+      edit: get('/customers/:id/recurrence/:planId/edit'),
+      update: post('/customers/:id/recurrence/:planId/edit'),
       pause: post('/customers/:id/recurrence/:planId/pause'),
       resume: post('/customers/:id/recurrence/:planId/resume'),
+      /* Neither can be taken back, so each asks first, in a dialog over the rule's page (`4f`). */
+      askEnd: get('/customers/:id/recurrence/:planId/end'),
       end: post('/customers/:id/recurrence/:planId/end'),
+      askDelete: get('/customers/:id/recurrence/:planId/delete'),
       delete: post('/customers/:id/recurrence/:planId/delete'),
     },
   },

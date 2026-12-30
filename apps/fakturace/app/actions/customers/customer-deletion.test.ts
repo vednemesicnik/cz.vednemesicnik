@@ -91,6 +91,13 @@ describe('the standing orders that hold a customer', () => {
     )
   })
 
+  it('say of one that leaves drafts when the draft comes', () => {
+    assert.match(
+      plain(plansHeld([aPlan({ outcome: 'draft' })], TODAY)),
+      / · první koncept vznikne 1\. 9\. 2026$/,
+    )
+  })
+
   it('count several, with the nearest day of those that still run', () => {
     assert.equal(
       plain(plansHeld([aPlan(), aPlan({ ended, id: 'r2' })], TODAY)),

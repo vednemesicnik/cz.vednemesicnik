@@ -55,6 +55,20 @@ export function recurrencePlansGenitive(count: number): string {
   return `${count} ${count === 1 ? 'pravidla' : 'pravidel'} opakování`
 }
 
+/** "1 vystavená faktura", "2 vystavené faktury", "5 vystavených faktur". */
+export function issuedInvoices(count: number): string {
+  if (count === 1) return '1 vystavená faktura'
+  if (count >= 2 && count <= 4) return `${count} vystavené faktury`
+  return `${count} vystavených faktur`
+}
+
+/** "1 koncept", "2 koncepty", "5 konceptů". */
+export function drafts(count: number): string {
+  if (count === 1) return '1 koncept'
+  if (count >= 2 && count <= 4) return `${count} koncepty`
+  return `${count} konceptů`
+}
+
 /** "1 upomínka", "2 upomínky", "5 upomínek". */
 export function reminders(count: number): string {
   if (count === 1) return '1 upomínka'
