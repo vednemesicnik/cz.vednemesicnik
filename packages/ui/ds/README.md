@@ -148,7 +148,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   rules in forced colours into `public/upload-status/`,
   `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
   `--over`, `--error` and the locked zone into `public/drop-zone/`, `__drop` into
-  `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
+  `public/drop-zone-drop/`, `__thumb` into `public/drop-zone-thumb/`, which shrinks in a narrow zone
+  where the block does not; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
   button into `public/file-row/`; `.vdm-imagetile__failtext` into
   `public/image-tile-fail-text/`; `.vdm-detail-rows` into `public/detail-rows/`, its row's `align-items` into
   `public/detail-row/`, its value's `overflow-wrap` into `public/detail-row-value/`; `.vdm-detail-row__text` into
