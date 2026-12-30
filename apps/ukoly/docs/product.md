@@ -65,6 +65,11 @@ stops knowing later is told in the board's row (`20d`). Closing a board is final
 with its tasks, for administrators too, and is deleted 3 years later. Its key stays taken until
 then, so an old link never opens another board.
 
+**Settings remembers its changes.** Who added, renamed or closed a board, gave it another group, or added
+or removed an administrator, and when, is on _Změny Nastavení_, a page the last section of Settings leads
+to. Only an administrator reads it, nothing deletes it, and it keeps the name and the group of a board
+that is long gone. Žádosti and Fakturace have the same page.
+
 **The group decides who is a member** (decision 1). Nobody is added to a board in the app; a new
 member of the association is in `vsichni@` and sees _Spolek_ at the next sign-in, a person who
 leaves it stops seeing it within 10 minutes.
@@ -224,7 +229,8 @@ the panel links to it (`10e`).
 Tasks are the association's record of what it did. A done or cancelled task, its links and its
 history are deleted **3 years** after it was done or cancelled; open tasks are kept while their
 board is open, and a closed board goes with every task, an open one too, and every line of a deleted
-task 3 years after it was closed. A person is forgotten once nothing kept names them and they have no
+task 3 years after it was closed. **The changes of Settings are kept for good**, and
+so is whoever made one. Any other person is forgotten once nothing kept names them and they have no
 session. The tasks carry the names of members of the association and of the editors-in-chief, who work
 with it, and what members write into them; nothing about people outside it should go in, and the add
 form says so.

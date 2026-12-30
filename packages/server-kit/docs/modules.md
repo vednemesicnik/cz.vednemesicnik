@@ -309,7 +309,7 @@ mechanism of your own; paths are relative to the package. The rules are in
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly, Fakturace). With a `changeField` it records who was added and removed among the
-    changes of Settings (Fakturace);
+    changes of Settings (Úkoly, Fakturace);
   - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
     administrators keep, in a table of the app's own (its shape is in the module): add, remove,
     the name last given, all checked against the app's own administrators, and recorded among the changes of Settings with a

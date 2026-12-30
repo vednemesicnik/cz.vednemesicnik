@@ -1,4 +1,5 @@
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
@@ -34,6 +35,7 @@ export function createRenderSettings({
   boards,
   domain,
   host,
+  settingsChanges,
   tasks,
 }: {
   administrators: AdministratorStore
@@ -42,14 +44,16 @@ export function createRenderSettings({
   domain: string
   /** The app's own host, which a board's address is shown on. */
   host: string
+  settingsChanges: SettingsChangeStore
   tasks: TaskStore
 }): RenderSettings {
   return async (context, person, state = {}, init) => {
-    let [admins, listed, groups, taskCounts] = await Promise.all([
+    let [admins, listed, groups, taskCounts, latestChange] = await Promise.all([
       administrators.list(),
       boards.list(),
       membership(context as Parameters<typeof membership>[0], person),
       tasks.countByBoard(),
+      settingsChanges.latest(),
     ])
 
     return context.render(
@@ -58,6 +62,7 @@ export function createRenderSettings({
         boards={listed}
         domain={domain}
         host={host}
+        latestChange={latestChange}
         membership={groups}
         person={person}
         question={state.question}
