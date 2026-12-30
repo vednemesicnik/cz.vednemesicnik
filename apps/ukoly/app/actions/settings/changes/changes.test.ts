@@ -66,6 +66,11 @@ describe('the changes of Settings of Úkoly', () => {
     let settings = await textOf(marie.get(SETTINGS))
     assert.deepEqual(readSectionHeadings(settings), ['Nástěnky', 'Správci', 'Změny Nastavení'])
     assert.ok(settings.includes(`href="${CHANGES}"`))
+    assert.ok(
+      (await changesText()).includes(
+        'Nastavena skupina nástěnky Redakce: redakce@vednemesicnik.test',
+      ),
+    )
     assert.match(settings, /Poslední změna [\d. ]+, \d+:\d\d · Marie Horáková/)
   })
 

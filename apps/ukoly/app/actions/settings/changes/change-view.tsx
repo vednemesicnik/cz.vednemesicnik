@@ -5,34 +5,11 @@ import { SettingsMemberLine } from '@vednemesicnik/ui/public/settings-member-lin
 import type { RemixNode } from 'remix/component'
 
 import type { Board } from '../../../data/boards.server.ts'
-import {
-  boardNameField,
-  type RecordedField,
-  recordedField,
-} from '../../../domain/settings-fields.ts'
+import { type RecordedField, recordedField } from '../../../domain/settings-fields.ts'
 import { historyTime } from '../../../domain/time.ts'
+import { boardNameAfter } from './board-name-after.ts'
 
 type Values = Pick<SettingsChange, 'newValue' | 'oldValue'>
-
-/**
- * What a board was called once the save made at `at` was done, so that the two rows of its adding
- * still go together after it is renamed. A later change of its name says what it was before that
- * change, and so does its closing, without which no board is ever deleted.
- *
- * @param changes Newest first.
- */
-function boardNameAfter(
-  boardId: string,
-  at: Temporal.Instant,
-  changes: readonly SettingsChange[],
-  boards: readonly Board[],
-): string {
-  let field = boardNameField(boardId)
-  let next = changes.findLast(
-    (change) => change.field === field && Temporal.Instant.compare(change.at, at) > 0,
-  )
-  return next?.oldValue ?? boards.find(({ id }) => id === boardId)?.name ?? ''
-}
 
 /** A board's name stands under it from its adding to its closing, so the ends of it are the board's. */
 function boardNameLine({ newValue, oldValue }: Values): RemixNode {
