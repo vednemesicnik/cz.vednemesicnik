@@ -117,6 +117,15 @@ describe('a tick under the signer', () => {
     assert.equal((await tick('member', AT.add({ hours: 12 }))).length, 1)
   })
 
+  it('owes nothing for an earlier day the waiting rule is moved to', async () => {
+    let { repository, rule, tick } = await signed()
+    await tick('unverified')
+    let startsOn = Temporal.PlainDate.from('2026-02-15')
+    await repository.updateRecurrencePlan(rule.id, plan({ startsOn }), AUTHOR)
+
+    assert.deepEqual(await tick('member', AT.add({ hours: 12 })), [])
+  })
+
   it('issues without a name once nobody is appointed', async () => {
     let { repository } = await signed()
     await repository.appointSigner(TEST_ADMINISTRATOR, null)

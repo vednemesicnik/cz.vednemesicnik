@@ -49,7 +49,7 @@ import type {
   RecurrencePlan,
   RecurrencePlanDraft,
 } from '../domain/recurrence.ts'
-import { isSameSchedule, recurringItems } from '../domain/recurrence.ts'
+import { dueIssueDate, isSameSchedule, recurringItems } from '../domain/recurrence.ts'
 import { repositoryError } from './invoice-repository.ts'
 
 /**
@@ -893,7 +893,8 @@ export function buildRecurrencePlan(
  * deliberately switched off to start sending invoices again.
  *
  * Another schedule counts from `on`, so moving the start or the end back issues nothing for the days
- * gone by. An invoice that is due and waits for the signer's check stays owed.
+ * gone by. An invoice already due, which waits for the signer's check or for the next run, stays owed
+ * while its day is one of the new schedule's.
  */
 export function applyRecurrencePlanEdit(
   plan: RecurrencePlan,
@@ -902,14 +903,13 @@ export function applyRecurrencePlanEdit(
   on: Temporal.PlainDate,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
-  let isRescheduled = !isSameSchedule(plan, draft) && plan.waitingSince === null
 
   return {
     ...plan,
     ...draft,
     end: copiedEnd(draft.end),
     items: positionedPlanItems(draft),
-    owesFrom: isRescheduled ? on : plan.owesFrom,
+    owesFrom: isSameSchedule(plan, draft) ? plan.owesFrom : (dueIssueDate(plan, on) ?? on),
     updated: { at: now(), by },
   }
 }
