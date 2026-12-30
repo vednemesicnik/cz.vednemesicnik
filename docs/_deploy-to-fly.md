@@ -977,25 +977,30 @@ that cannot start answers 503 on its hosts, and the others keep serving.
 and no job runs, so no standing order issues an invoice beside the old script. The deploy has no smoke
 test of it yet, since one would fail every release until the secrets are set; #1956 adds it.
 
-**Not secret, in the image** (`docker/fly/Dockerfile`): `FAKTURACE_APP_ORIGIN`,
-`FAKTURACE_AUTHORIZED_DOMAIN` and `FAKTURACE_DATABASE_PATH` (`/data/fakturace.sqlite`).
+**Not secret, in the image** (`docker/fly/Dockerfile`), nothing to set: `FAKTURACE_APP_ORIGIN`,
+`FAKTURACE_AUTHORIZED_DOMAIN`, `FAKTURACE_DATABASE_PATH` (`/data/fakturace.sqlite`) and
+`FAKTURACE_APP_ACCOUNT_EMAIL` (`fakturace.app@vednemesicnik.cz`).
 
-**Set with `fly secrets`**, all required:
+**Set with `fly secrets`**:
 
-- `FAKTURACE_INITIAL_ADMIN_EMAIL`, the first administrator. It is no secret, but it names a person, so it
-  stays out of a public repository. Only a start without an administrator in the database needs it.
-  That person signs in and adds the Google groups whose members get in;
-- `FAKTURACE_GOOGLE_CLIENT_ID`, `FAKTURACE_GOOGLE_CLIENT_SECRET` and `FAKTURACE_SESSION_SECRET`;
-- a `_URL` and a `_SECRET` for each of the five scripts: `FAKTURACE_GAS_GROUP_MEMBERSHIP`,
-  `FAKTURACE_GAS_INVOICE_PDF`, `FAKTURACE_GAS_MAIL_SEND`, `FAKTURACE_GAS_MAIL_BOUNCES` and
-  `FAKTURACE_GAS_ACCOUNTING_EXPORT`.
+| Variable | What it is | Where the value comes from |
+| --- | --- | --- |
+| `FAKTURACE_INITIAL_ADMIN_EMAIL` | the first administrator, who adds the groups whose members get in; needed only by a start without an administrator in the database. No secret, but it names a person and the repository is public | that person's address on the domain |
+| `FAKTURACE_GOOGLE_CLIENT_ID`, `FAKTURACE_GOOGLE_CLIENT_SECRET` | the OAuth client of the sign-in and of the app's account | the client in Google Cloud (step 1 below) |
+| `FAKTURACE_SESSION_SECRET` | signs the session cookie | `pnpm -s secret:generate` |
+| `FAKTURACE_TOKEN_KEY` | encrypts the account's token in the database; a changed one disconnects the account | `pnpm -s token:generate` |
+| `FAKTURACE_GAS_GROUP_MEMBERSHIP_URL`, `…_SECRET` | whether an account is in a group | the `/exec` address and the shared secret of `SCRIPT__Auth__Group_Membership`, the same two as in the other apps |
+| `FAKTURACE_GAS_INVOICE_PDF_URL`, `…_SECRET` | turns an invoice into a PDF and files it | the `/exec` address and the property `OWN_SECRET` of `SCRIPT__Drive__Invoice_Pdf` |
+| `FAKTURACE_GAS_MAIL_SEND_URL`, `…_SECRET` | sends an invoice | the same of `SCRIPT__Mail__Send` deployed under `fakturace@` |
+| `FAKTURACE_GAS_MAIL_BOUNCES_URL`, `…_SECRET` | finds the invoices that came back. **Optional**: without both only the job _Nedoručené e‑maily_ fails | the same of `SCRIPT__Mail__Bounces` deployed under `fakturace@` |
+| `FAKTURACE_ACCOUNTING_SPREADSHEET_ID` | the accountant's sheet. **Optional**: without it only the job _Tabulka pro účetní_ fails | the sheet's address, between `/d/` and `/edit`; it is also in the `config.gs` of `SCRIPT__Sheets__Accounting_Export`, `CONFIG.spreadsheetId` |
 
-**Until all of them are set, `fakturace.vednemesicnik.cz` answers 503.** The start is refused before
+**Until the required ones are set, `fakturace.vednemesicnik.cz` answers 503.** The start is refused before
 anything is opened, so there is no database, no migration runs and both backups skip Fakturace with a
 line. Each machine start leaves one `[fakturace]` line in the log, which names the first one missing, and one
 Sentry event (`app: fakturace`, `area: startup`).
 
-**The database is created by the first start with all of them.** It starts empty at
+**The database is created by the first start with them.** It starts empty at
 `/data/fakturace.sqlite`, and every migration in the running image is applied then. From that moment it
 is in every backup and in a nightly one of its own
 ([\_manual-database-backup.md](_manual-database-backup.md#the-nightly-backup-of-fakturace)), and a release
@@ -1008,21 +1013,40 @@ since it looks for the database by a variable that image does not have.
 Hand steps, once, all three before the release merges into `main`. The first two can be done at any time:
 
 1. **The OAuth client** in Google Cloud: a new **Internal** web client for Fakturace alone, with the
-   redirect address `https://fakturace.vednemesicnik.cz/sign-in/google/callback`.
+   redirect address `https://fakturace.vednemesicnik.cz/sign-in/google/callback`. For the app's account
+   the same client needs a second redirect address,
+   `https://fakturace.vednemesicnik.cz/settings/account/callback`, the scope
+   `https://www.googleapis.com/auth/spreadsheets` on its Internal consent screen, and the **Google
+   Sheets API** enabled in its project.
 2. **DNS** in Cloudflare: `CNAME fakturace → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied, so
    that Fly issues the certificate itself. Then the certificate, until it says _Issued_:
    ```shell
    fly certs add fakturace.vednemesicnik.cz --app cz-vednemesicnik
    fly certs show fakturace.vednemesicnik.cz --app cz-vednemesicnik
    ```
-3. **The 14 values above**, staged, so that nothing restarts and the release's own deploy applies them.
-   `FAKTURACE_SESSION_SECRET` comes from `pnpm -s secret:generate`; each script's secret is the one in
-   that script's own properties.
+3. **The 14 values above**, staged, so that nothing restarts and the release's own deploy applies them:
    ```shell
    fly secrets set --stage FAKTURACE_<name>=… --app cz-vednemesicnik
    fly secrets list --app cz-vednemesicnik
    ```
    Any deploy applies staged secrets, a hotfix's too. Over an image from before #1953 they do nothing.
+
+### The app's account, the mailbox and the shared drive
+
+Two accounts of the domain, both without an administrator's role and with 2-step verification.
+Steps 1 to 3 can be done at any time, the rest once an administrator can sign in, so with the go-live (#1956):
+
+1. **`fakturace.app@`, the app's account.** It already runs `SCRIPT__Drive__Invoice_Pdf`, so it can write
+   and read the folder of issued invoices on the **shared drive**: check that it still does. The app asks it
+   for spreadsheets only.
+2. **The accountant's sheet**: make `fakturace.app@` its **Editor**. The accountant stays a **Viewer**, since
+   whatever anybody writes into a year's tab is written over.
+3. **`fakturace@`, the mailbox** the invoices go from and come back to. It holds `SCRIPT__Mail__Send` and
+   `SCRIPT__Mail__Bounces`, each deployed under it, and is never the app's account.
+4. **Connect the account**: Nastavení › _Účty Fakturace_, _Připojit účet_, and choose `fakturace.app@` in
+   Google.
+5. **Look at the first write**: within an hour every year with a document has its tab. The first run writes each tab once more, over what the script left.
+6. **Retire `SCRIPT__Sheets__Accounting_Export`** once the sheet is right: nothing calls it any more.
 
 ### The test release
 

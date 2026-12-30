@@ -278,3 +278,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0244](0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md) | A standing order signs only for somebody the groups still name, and waits a day for the answer | 2026-12-29 |  |
 | [0245](0245-all-css-classes-share-one-cascade-layer-and-a-default-stands-in-a-layer-under-them.md) | All `css()` classes share one cascade layer, and a default stands in a layer under them | 2026-12-29 |  |
 | [0246](0246-every-apps-settings-keep-one-record-of-changes-and-a-person-goes-by-the-name-they-have-now.md) | Every app's Settings keep one record of changes, and a person goes by the name they have now | 2026-12-30 |  |
+| [0247](0247-fakturace-writes-the-accountants-sheet-as-its-own-account-and-starts-without-it.md) | Fakturace writes the accountant's sheet as its own account, and starts without it | 2026-12-30 |  |
