@@ -3,7 +3,11 @@ import { describe, it } from 'remix/test'
 import * as assert from '../assert.ts'
 import { type OpenDatabase } from '../database.server.ts'
 import { addPerson, settingsChangesDatabase } from '../fixtures/settings-changes-database.ts'
-import { createSettingsChangeStore, recordSettingsChanges } from './settings-changes.server.ts'
+import {
+  createSettingsChangeStore,
+  recordSettingsChanges,
+  recordSettingsChangesOf,
+} from './settings-changes.server.ts'
 
 const MORNING = Temporal.Instant.from('2026-12-30T08:00:00Z')
 const EVENING = Temporal.Instant.from('2026-12-30T18:00:00Z')
@@ -72,6 +76,19 @@ describe('the changes of Settings', () => {
         personId: 'marie',
       })
       assert.deepEqual(await createSettingsChangeStore(database).all(), [])
+    })
+  })
+
+  it('are recorded under whoever signed in with the address, and under nobody else', async () => {
+    await withChanges(async ({ database }) => {
+      let changes = createSettingsChangeStore(database)
+      let change = { field: 'web', newValue: 'nový', oldValue: null }
+      let of = (actor: string) =>
+        recordSettingsChangesOf(database, { actor, at: MORNING, changes: [change] })
+
+      await of('jan.novak@vednemesicnik.test')
+      assert.equal((await changes.latest())?.by.email, 'jan.novak@vednemesicnik.test')
+      await assert.rejects(of('nikdo@vednemesicnik.test'))
     })
   })
 
