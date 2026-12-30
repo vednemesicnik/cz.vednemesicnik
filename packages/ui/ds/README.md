@@ -130,7 +130,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/repeated-row/` and its rule for an input into `public/field-control-style.ts`, `__fact` into
   `public/repeated-row-fact/`, `__more` into `public/repeated-row-more/`, `__wide` into `public/repeated-row-wide/`, `__name` into
   `public/repeated-row-name/`, `--named` into the part each of its rules names, and `__remove`, which
-  `public/repeated-row-remove/` draws, into `public/button-style.ts`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
+  `public/repeated-row-remove/` draws, into `public/button-style.ts`; `.vdm-radiogroup` into `public/radio-group/`, `.vdm-radio` as it stands
+  alone into `public/radio/`, with the dial `__input` in `public/radio-dial-look.ts`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
   `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into

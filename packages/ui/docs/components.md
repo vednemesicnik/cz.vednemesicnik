@@ -343,7 +343,8 @@ not, and gives an `id` of its own to each of two inputs that a message can appea
 
 ## Choices, votes, chips and search
 
-`RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
+`RadioGroup` (`data-radio-group`) of `Radio`s (`data-radio`), a dial and a word or two each, for a
+few short choices side by side; `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup` (`data-radio-row-group`)
 of `RadioRow`s (`data-radio-row`) with `RadioRowTag` (`data-radio-row-tag`) and `RadioRowDetail`
 (`data-radio-row-detail`), for a choice made by what stands under its name, the overview's
@@ -461,7 +462,8 @@ nothing more is left, is an `UnlinkedRecordRow` (`data-unlinked`) of the same pa
 A `Table` whose rows carry actions is on a phone a `PhoneList` (`data-phone-list`) of `PhoneRow`s
 (`data-phone-row`, `data-muted`), drawn beside the table and shown below 768 px in its place
 (`ByWidth` with `isBlock`): a
-`PhoneRowHead` of `PhoneRowTitle`, whose link covers the whole row, and `PhoneRowValue`, then a
+`PhoneRowHead` of `PhoneRowTitle`, whose link covers the whole row, or plain text where the row has
+nothing to open, and `PhoneRowValue`, then a
 `PhoneRowFoot` of `PhoneRowAbout` (`data-phone-row-about`; a `StatusTag` or a `PhoneRowLate`, then the
 facts, a label with its value in a `PhoneRowFact`) and `PhoneRowActions` (`data-phone-row-actions`), the
 same actions as the table's.
