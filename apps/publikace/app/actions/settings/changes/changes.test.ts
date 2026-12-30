@@ -89,8 +89,8 @@ describe('the changes of Settings', () => {
     await assertChanges([
       `Odebrána skupina ${BOARD}`,
       `Odebrán účet ${JAKUB}`,
-      `Odebrán správce ${JAKUB}`,
-      `Přidán správce ${JAKUB}`,
+      `Odebráno oprávnění správce: ${JAKUB}`,
+      `Nastaveno oprávnění správce: ${JAKUB}`,
       `Přidána skupina ${BOARD}`,
       `Přidán účet ${JAKUB}`,
     ])
@@ -104,8 +104,8 @@ describe('the changes of Settings', () => {
 
     await assertChanges([
       `Odebrán účet ${JAKUB}`,
-      `Odebrán správce ${JAKUB}`,
-      `Přidán správce ${JAKUB}`,
+      `Odebráno oprávnění správce: ${JAKUB}`,
+      `Nastaveno oprávnění správce: ${JAKUB}`,
       `Přidán účet ${JAKUB}`,
     ])
   })
