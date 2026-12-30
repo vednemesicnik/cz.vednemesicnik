@@ -932,7 +932,7 @@ starts each job whose last time is later than its last scheduled run.
 
 **Every run is recorded** (`job_runs`) with its start, end and outcome and shown on _Úlohy na pozadí_
 (`16d`), with the same tags as Publikace; a job's page shows its runs of the last 30 days, and older
-ones are deleted after each run. A job that throws is _S chybou_, a line in the log and an event in
+ones are deleted after each run, but for the job's last one without an error. A job that throws is _S chybou_, a line in the log and an event in
 the host's Sentry. A job may also go through and say that it failed, with a summary its words on the
 page are made of (`job_runs.summary`). Settings sums the jobs up in one sentence (`16a`). Two failures in a row, or a job
 that stopped running, put a banner over the administrators' screens, as in Publikace.
