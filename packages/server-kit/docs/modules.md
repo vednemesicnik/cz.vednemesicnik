@@ -315,7 +315,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `people.server.ts` — `createPeopleStore()`, everybody who signed in, one row of the app's `people`
     for each address (its shape is in the module), and `sweepPeople()`, the nightly deletion of whoever
     no row, session or administrator names, which reads from the schema what refers to a person
-    (Portál, Úkoly, Schůzky);
+    (Portál, Úkoly, Schůzky; Publikace takes the store and sweeps by a query of its own, since its
+    administrators are marked accounts);
   - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
     administrators keep, in a table of the app's own (its shape is in the module): add, remove,
     the name last given, all checked against the app's own administrators, and recorded among the changes of Settings with a
@@ -378,7 +379,7 @@ mechanism of your own; paths are relative to the package. The rules are in
     the account and its encrypted refresh token as the one row of the app's table (its shape is in
     the module): never connected, connected or disconnected. `area` is the prefix of its log lines
     and the area of its reports. With a `changeField` a connection is a row of `settings_changes` under
-    that field, in the same transaction (Žádosti, Fakturace); a disconnection is never one, since
+    that field, in the same transaction (Publikace, Žádosti, Fakturace); a disconnection is never one, since
     nobody did it;
   - `connection.ts` — `decideConnection()`, whether a return from Google may become the account:
     the expected address, every scope the app needs, a refresh token;
