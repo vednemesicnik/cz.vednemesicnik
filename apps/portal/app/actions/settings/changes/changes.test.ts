@@ -102,7 +102,7 @@ describe('the changes of Settings of Portál', () => {
       'Nastavena skupina sekce Redakce: sefredaktorstvo@vednemesicnik.test',
       'Přidána sekce Spolek',
       'Nastavena skupina sekce Spolek: vsichni@vednemesicnik.test',
-      'Nastavena sekce, podle jejíž skupiny Portál pozná členy spolku: Spolek',
+      'Vybrána sekce, podle jejíž skupiny Portál pozná členy spolku: Spolek',
     ])
     let page = await changesText()
     assert.match(page, /\d{4}, \d+:\d\dOdebrána sekce/)
@@ -116,7 +116,7 @@ describe('the changes of Settings of Portál', () => {
     await send(routes.settings.sections.update.href({ id }), { ...REDAKCE, keepsContent: 'on' })
 
     await assertChanges([
-      'Změněna sekce, podle jejíž skupiny Portál pozná členy spolku: Spolek → Redakce',
+      'Vybrána jiná sekce, podle jejíž skupiny Portál pozná členy spolku: Spolek → Redakce',
       'Přidána sekce Redakce',
     ])
   })
@@ -132,13 +132,13 @@ describe('the changes of Settings of Portál', () => {
 
     await assertChanges([
       'Změněno pořadí sekce Spolek: 1. místo → 3. místo',
-      'Změněno pořadí sekcí: Výbor, Spolek → Spolek, Výbor',
+      'Změněno pořadí sekcí: „Výbor“, „Spolek“ → „Spolek“, „Výbor“',
       'Změněno pořadí sekce Výbor: 3. místo → 1. místo',
     ])
 
     await move(spolek, { direction: 'up' })
     await assertChanges([
-      'Změněno pořadí sekcí: Besedy, výstavy; Spolek → Spolek; Besedy, výstavy',
+      'Změněno pořadí sekcí: „Besedy, výstavy“, „Spolek“ → „Spolek“, „Besedy, výstavy“',
       'Změněno pořadí sekce Spolek: 1. místo → 3. místo',
     ])
   })

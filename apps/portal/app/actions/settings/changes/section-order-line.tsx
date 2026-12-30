@@ -28,12 +28,12 @@ export function SectionOrderLine(handle: Handle<SectionOrderLineProps>) {
         />
       )
     }
-    let separator = move.names.some((name) => name.includes(',')) ? '; ' : ', '
+    let names = move.names.map((name) => `„${name}“`)
     return (
       <SettingsChangeLine
         field={{ gender: 'neuter', noun: 'pořadí sekcí' }}
-        newValue={move.names.toReversed().join(separator)}
-        oldValue={move.names.join(separator)}
+        newValue={names.toReversed().join(', ')}
+        oldValue={names.join(', ')}
       />
     )
   }

@@ -30,6 +30,13 @@ function sectionNameLine({ newValue, oldValue }: Values): RemixNode {
   )
 }
 
+/** Two names around an arrow read as a section renamed, so the sentence says that one was picked. */
+function keeperSectionLine({ newValue, oldValue }: Values): string {
+  let picked = 'podle jejíž skupiny Portál pozná členy spolku'
+  if (oldValue === null) return `Vybrána sekce, ${picked}: ${newValue}`
+  return `Vybrána jiná sekce, ${picked}: ${oldValue} → ${newValue}`
+}
+
 function lineOf(
   recorded: RecordedField,
   { at, newValue, oldValue }: SettingsChange,
@@ -41,15 +48,7 @@ function lineOf(
     case 'administrator':
       return <SettingsMemberLine member={{ gender: 'masculine', noun: 'správce' }} {...values} />
     case 'keeper-section':
-      return (
-        <SettingsChangeLine
-          field={{
-            gender: 'feminine',
-            noun: 'sekce, podle jejíž skupiny Portál pozná členy spolku',
-          }}
-          {...values}
-        />
-      )
+      return keeperSectionLine(values)
     case 'section-group': {
       let { sectionId } = recorded
       let name = sections.find(({ id }) => id === sectionId)?.name
