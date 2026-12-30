@@ -36,13 +36,39 @@ describe('a value of the settings', () => {
     }
   })
 
+  it('stores what its fields hold, and nothing else', () => {
+    for (let [setting, fields] of [
+      [ORGANIZATION['name'], { name: 'Jiný spolek' }],
+      [ORGANIZATION['address'], { city: 'Olomouc', street: 'Vymyšlená 9999', zip: '000 20' }],
+      [ORGANIZATION['company-number'], { ico: '87654321' }],
+      [ORGANIZATION['contact'], { email: 'jiny@vednemesicnik.test', web: 'jiny.test' }],
+      [ORGANIZATION['registration'], { registration: 'L 1 vedená jinde' }],
+      [ORGANIZATION['vat-note'], { vatNote: 'Jiná poznámka.' }],
+      [
+        INVOICING['bank-account'],
+        { accountNumber: '222/0000', iban: 'CZ33 0300 0000 0001 2345 6789' },
+      ],
+      [INVOICING['due-days'], { dueDays: '31' }],
+      [INVOICING['footer'], { footer: 'Jiná patička.' }],
+      [INVOICING['payment-qr'], { paymentQr: 'no' }],
+      [EMAIL_TEXTS, { emailTemplate: 'Jiný e‑mail', reminderTemplate: 'Jiná upomínka' }],
+    ] as [Setting, SettingFields][]) {
+      let changed = setting.change(fields, STORED)
+
+      assert.deepEqual(setting.read(changed), fields, setting.title)
+      assert.deepEqual(setting.change(setting.read(STORED), changed), STORED, setting.title)
+    }
+  })
+
   it('takes of a form its own fields only, trimmed and with the line ends as they are kept', () => {
     let form = new FormData()
-    form.set('footer', ' Děkujeme.\r\nVedneměsíčník ')
+    form.set('emailTemplate', ' Děkujeme.\r\nVedneměsíčník ')
+    form.set('reminderTemplate', 'Zaplaťte prosím.')
     form.set('dueDays', '30')
 
-    assert.deepEqual(submittedFields(INVOICING['footer']!, form), {
-      footer: 'Děkujeme.\nVedneměsíčník',
+    assert.deepEqual(submittedFields(EMAIL_TEXTS, form), {
+      emailTemplate: 'Děkujeme.\nVedneměsíčník',
+      reminderTemplate: 'Zaplaťte prosím.',
     })
   })
 })

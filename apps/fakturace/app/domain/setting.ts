@@ -20,11 +20,11 @@ export type SettingField = FieldBase &
     | {
         isRequired?: boolean
         kind: 'text'
-        /** The keyboard of a phone: only digits. */
+        /** The keyboard of a phone has only digits, so not for a value with any other mark. */
         isNumeric?: boolean
         type?: 'email' | 'number'
       }
-    | { kind: 'long-text'; rows?: number }
+    | { kind: 'long-text'; rows: number }
     | { kind: 'choice'; options: readonly { detail: string; label: string; value: string }[] }
   )
 
@@ -54,14 +54,14 @@ function supplierText(name: 'name' | 'registration', field: SettingField, title:
   } satisfies Setting
 }
 
-/** A text of the document that may take more lines than one. */
+/** A text of the document of one line, since the document breaks none. */
 function documentText(name: 'footer' | 'vatNote', words: { label: string; title: string }) {
   return {
     change: (fields, stored) => ({
       ...stored,
       invoice: { ...stored.invoice, [name]: fields[name] ?? '' },
     }),
-    fields: [{ kind: 'long-text', label: words.label, name }],
+    fields: [{ kind: 'text', label: words.label, name }],
     read: ({ invoice }) => ({ [name]: invoice[name] }),
     title: words.title,
   } satisfies Setting
@@ -141,7 +141,7 @@ export const INVOICING: Readonly<Record<string, Setting>> = {
         : { iban: tied`Český IBAN začíná písmeny CZ, po kterých následuje 22 číslic.` }
     },
     fields: [
-      { isNumeric: true, kind: 'text', label: tied`Číslo účtu`, name: 'accountNumber' },
+      { kind: 'text', label: tied`Číslo účtu`, name: 'accountNumber' },
       {
         hint: tied`IBAN se tiskne na dokladu. Při zapnuté QR platbě se z něj vytváří i QR kód.`,
         isRequired: true,

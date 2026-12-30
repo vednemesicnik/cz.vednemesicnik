@@ -47,6 +47,8 @@ export const SignatureUploadIsland = clientEntry(
     let candidate: { name: string; url: string } | null = null
     let isOver = false
     let refusal: string | undefined
+    /** The server's refusal is about the file sent before, so the next one chosen leaves it behind. */
+    let isAnswered = handle.props.serverError !== undefined
     let input: HTMLInputElement | null = null
     let isRedrawn = watchRedraw(handle.props.stored)
 
@@ -70,6 +72,7 @@ export const SignatureUploadIsland = clientEntry(
      */
     function take(file: File | undefined): void {
       isOver = false
+      isAnswered = false
       refusal = undefined
       if (file === undefined) {
         letGo()
@@ -114,9 +117,10 @@ export const SignatureUploadIsland = clientEntry(
          whatever was chosen and said before it. */
       if (isRedrawn(stored)) {
         letGo()
+        isAnswered = serverError !== undefined
         refusal = undefined
       }
-      let error = refusal ?? serverError
+      let error = refusal ?? (isAnswered ? serverError : undefined)
 
       return (
         <>

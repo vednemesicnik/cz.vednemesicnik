@@ -107,7 +107,7 @@ reminder is written the same way, always by a person: none goes by itself. How m
 ## Nastavení
 
 Open to administrators alone. One page with a section for each topic, as in the other Remix apps:
-access (the Google groups whose members get in, and the administrators); signatures; the organisation; invoicing
+access (the Google groups whose members get in, and the administrators); the organisation; signatures; invoicing
 (the account, the term, the footer, the QR code); the texts of the e-mails; the units; the accountant's
 spreadsheet; the app's Google account with the mailbox the e-mails leave from; and the background jobs.
 A value has a row and is changed in a dialog over the page. A long topic is a section with a sentence
@@ -137,7 +137,7 @@ dark as the person's device is, until the apps share one switch (#1976).
 The units are what an item of an invoice may be counted in, a row each. The one taken off the list stays
 on the invoices that have it. A list of what is invoiced, with its prices, is not there (#2076).
 
-_Tabulka pro účetní_ leads to the spreadsheet and says when it was last written without a fault.
+_Tabulka pro účetní_ leads to the spreadsheet and says as of when it agreed with the books.
 
 _Úlohy na pozadí_ show when each job runs, how its runs of the last 30 days ended and who started one by
 hand. **Only an administrator starts one**, since _Opakované faktury_ issues real invoices. When a job

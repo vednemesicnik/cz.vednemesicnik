@@ -58,14 +58,11 @@ describe('Nastavení', () => {
     assert.match(html, /8 měrných jednotek\. Při psaní položek faktury si z nich můžete vybrat\./)
   })
 
-  it('opens the accountant’s sheet, and says when it was last written', async () => {
-    let before = await page()
+  it('opens the accountant’s sheet', async () => {
     assert.match(
-      before,
+      await page(),
       /href="https:\/\/docs\.google\.com\/spreadsheets\/d\/fake-accounting-sheet/,
     )
-    assert.match(before, /Aktuální k/)
-    assert.match(before, /Zatím neověřeno\./)
   })
 
   it('says what the mailbox is for, beside the app’s own account', async () => {

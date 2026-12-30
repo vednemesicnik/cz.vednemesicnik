@@ -64,6 +64,23 @@ describe('uploading a signature', () => {
     assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 1)
   })
 
+  it('leaves the server’s refusal behind once another file is chosen', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.goto(routes.signature.index.href())
+    await page.waitForLoadState('networkidle')
+
+    let refusal = page.getByText('Vyberte soubor PNG o velikosti')
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ ...CHOSEN, buffer: Buffer.from('no picture'), name: 'podpis.png' })
+    await page.getByRole('button', { name: 'Nahrát' }).click()
+    await refusal.first().waitFor({ timeout: 5000 })
+
+    await page.locator('input[type=file]').setInputFiles(CHOSEN)
+    await page.getByAltText('Vybraný podpis').waitFor({ timeout: 5000 })
+    assert.equal(await refusal.count(), 0)
+  })
+
   it('takes back what it said about a wrong file once another form is answered', async (testContext) => {
     let page = await app.openPage(testContext)
     await page.goto(routes.signature.index.href())

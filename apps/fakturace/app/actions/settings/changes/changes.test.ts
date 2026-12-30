@@ -90,16 +90,18 @@ describe('the changes of Settings', () => {
   /* A browser posts line ends as CRLF, and both e-mail texts go with one save. */
   it('hold nothing after a text was saved as it stands', async () => {
     await asAdministrator(async ({ repository, see, send }) => {
-      let { invoice } = await repository.getSettings()
+      let before = await repository.getSettings()
+      let { invoice } = before
       assert.ok(invoice.emailTemplate.includes('\n'), 'the text no longer has several lines')
 
       let saved = await send(routes.settings.saveEmail.href(), {
-        'invoice.emailTemplate': invoice.emailTemplate.replaceAll('\n', '\r\n'),
-        'invoice.reminderTemplate': invoice.reminderTemplate.replaceAll('\n', '\r\n'),
+        emailTemplate: invoice.emailTemplate.replaceAll('\n', '\r\n'),
+        reminderTemplate: invoice.reminderTemplate.replaceAll('\n', '\r\n'),
       })
 
       assert.equal(saved.status, 303)
-      assert.doesNotMatch(await see(CHANGES), /Změněn text/)
+      assert.deepEqual(await repository.getSettings(), before)
+      assert.doesNotMatch(await see(CHANGES), /text (?:e.mailu|upomínky)/)
     })
   })
 

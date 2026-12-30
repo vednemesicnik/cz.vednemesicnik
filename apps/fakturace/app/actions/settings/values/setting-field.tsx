@@ -53,7 +53,7 @@ export function SettingField(handle: Handle<SettingFieldProps>) {
       >
         <FieldLabel>{field.label}</FieldLabel>
         {field.kind === 'long-text' ? (
-          <FieldTextarea {...control} rows={field.rows ?? 3} value={value} />
+          <FieldTextarea {...control} rows={field.rows} value={value} />
         ) : (
           <FieldInput
             {...control}
