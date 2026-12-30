@@ -11,15 +11,20 @@ import { createRouter } from 'remix/router'
 import { createSeedSettings, createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
 import { createEmptyFormValues, noErrors } from '../../domain/invoice-form.ts'
-import { render } from '../../middleware/render.tsx'
 import { InvoiceFormPage } from './invoice-form.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function blankForm(): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

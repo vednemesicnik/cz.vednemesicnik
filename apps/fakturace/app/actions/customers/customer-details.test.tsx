@@ -9,8 +9,8 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { render } from '../../middleware/render.tsx'
 import { CustomerDetailsPage } from './customer-details.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * *Smazat* on Údaje, which is a link to a question and not a card this screen draws.
@@ -20,7 +20,12 @@ import { CustomerDetailsPage } from './customer-details.tsx'
  * where the counting is checked.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function detailsHtml(): Promise<string> {
   let customer = createSeedState().customers[0]
@@ -28,7 +33,7 @@ async function detailsHtml(): Promise<string> {
 
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
@@ -42,6 +47,7 @@ async function detailsHtml(): Promise<string> {
         customer={customer}
         editor={EDITOR}
         orgName="Vedneměsíčník, z. s."
+        personNames={new Map()}
         plans={[]}
       />,
     ),

@@ -1,7 +1,10 @@
-import type { Handle } from 'remix/component'
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import type { Customer } from '../../../domain/customer.ts'
+import { isReadyToInvoice } from '../../../domain/customer.ts'
 import { formatDate, formatDateTime } from '../../../domain/dates.ts'
 import { documentHeading } from '../../../domain/document-name.ts'
 import type {
@@ -20,6 +23,7 @@ import {
   sendChannelLabel,
   settlementOf,
 } from '../../../domain/invoice.ts'
+import { type Author, isSameAuthor } from '../../../domain/person.ts'
 import {
   formatAmount,
   formatAmountWithCurrency,
@@ -30,6 +34,7 @@ import {
 import { SCHEDULER } from '../../../domain/recurrence.ts'
 import { INVOICE_SPREADSHEET } from '../../../domain/spreadsheet-source.ts'
 import { routes } from '../../../routes.ts'
+import { authorName } from '../../../ui/author-name.ts'
 import { DetailCardTitle } from '../../../ui/detail-card-title/component.tsx'
 import { DetailCard } from '../../../ui/detail-card/component.tsx'
 import { InternalNotePanel } from '../../../ui/internal-note.tsx'
@@ -45,6 +50,7 @@ import { Band } from './band.tsx'
 import { DocumentData } from './document-data.tsx'
 import { DocumentVersions } from './document-versions.tsx'
 import { InternalNoteFrame } from './internal-note-frame.tsx'
+import { signerInHistory } from './signer-words.ts'
 import {
   inlineLinkStyle,
   itemsTableStyle,
@@ -208,9 +214,15 @@ const HISTORY_ENTRIES: Record<InvoiceEvent['kind'], HistoryEntry> = {
  * A name for the machine itself would name nothing: no screen, tab or label carries one, so
  * a reader of the line would have nowhere to go and find out what it was.
  */
-const ACTOR_NAMES: Record<string, string> = {
-  [INVOICE_SPREADSHEET]: 'z původní tabulky faktur',
-  [SCHEDULER]: 'podle pravidla opakování',
+const SOURCE_NAMES: Record<string, string> = {
+  [INVOICE_SPREADSHEET.name]: 'z původní tabulky faktur',
+  [SCHEDULER.name]: 'podle pravidla opakování',
+}
+
+/** Whoever did it, or the source of what nobody did by hand. */
+function actorOf(by: Author, personNames: PersonNames): RemixNode {
+  let source = by.name === null ? undefined : SOURCE_NAMES[by.name]
+  return source ?? <PersonName {...authorName(by, personNames)} />
 }
 
 /**
@@ -256,9 +268,9 @@ function trailOf(
 }
 
 /** *Vystaven opravný doklad ODD20260003 — 45 000 Kč*, the number a way to the document. */
-function correctionLine(correction: Invoice, issued: InvoiceEvent) {
+function correctionLine(correction: Invoice, issued: InvoiceEvent, personNames: PersonNames) {
   return {
-    actor: ACTOR_NAMES[issued.by] ?? issued.by,
+    actor: actorOf(issued.by, personNames),
     sentence: (
       <>
         Vystaven opravný doklad{' '}
@@ -296,7 +308,7 @@ function byHandSentence(kind: InvoiceEventKind, channel: SendChannel): string {
   return kind === 'reminded' ? `Upomenuto ${way}` : `Odesláno ${way}`
 }
 
-function historyLine(event: InvoiceEvent) {
+function historyLine(event: InvoiceEvent, personNames: PersonNames) {
   let entry = HISTORY_ENTRIES[event.kind]
   /*
    * The channel is folded into the sentence for a send and not for a reminder, which is the
@@ -324,7 +336,7 @@ function historyLine(event: InvoiceEvent) {
    * A line of the old spreadsheet has a day and no such suffix: nobody wrote it down here, and its
    * actor says where it comes from.
    */
-  if (event.occurredOn !== null && event.by !== INVOICE_SPREADSHEET) {
+  if (event.occurredOn !== null && !isSameAuthor(event.by, INVOICE_SPREADSHEET)) {
     let wroteItDown = event.at.toPlainDate()
     sentence = event.occurredOn.equals(wroteItDown)
       ? `${sentence} — zaznamenáno ručně`
@@ -332,7 +344,7 @@ function historyLine(event: InvoiceEvent) {
   }
 
   /* Its day is the one the money came on, while *Zapsána* speaks of the day somebody wrote it down. */
-  if (event.kind === 'paid' && event.by === INVOICE_SPREADSHEET) sentence = 'Platba'
+  if (event.kind === 'paid' && isSameAuthor(event.by, INVOICE_SPREADSHEET)) sentence = 'Platba'
 
   if (event.amount !== null && entry.where === 'sentence') {
     sentence = `${sentence} ${formatAmountWithCurrency(event.amount)}`
@@ -350,9 +362,10 @@ function historyLine(event: InvoiceEvent) {
     )
   }
   if (event.detail !== '') data.push(event.detail)
+  if (event.signer !== null) data.push(signerInHistory(event.signer))
 
   return {
-    actor: entry.actor === 'hidden' ? null : (ACTOR_NAMES[event.by] ?? event.by),
+    actor: entry.actor === 'hidden' ? null : actorOf(event.by, personNames),
     sentence:
       data.length === 0 ? sentence : `${sentence} — ${data.join(entry.afterVersion ?? ', ')}`,
   }
@@ -373,6 +386,8 @@ export type InvoiceDetailPageProps = {
   /** What still stands between this draft and its number — `9g`, announced before the act. */
   missing: readonly string[]
   orgName: string
+  /** Whom the history names. */
+  personNames: PersonNames
   today: Temporal.PlainDate
 }
 
@@ -403,6 +418,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
       invoice,
       missing,
       orgName,
+      personNames,
       today,
     } = handle.props
 
@@ -511,7 +527,15 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
           />
         ) : null}
 
-        <Band invoice={invoice} missing={missing} state={state} today={today} />
+        <Band
+          isAddressMissing={customer !== null && !isReadyToInvoice(customer)}
+          invoice={invoice}
+          isAdministrator={editor?.isAdministrator === true}
+          missing={missing}
+          personNames={personNames}
+          state={state}
+          today={today}
+        />
 
         <div mix={stackStyle}>
           <DetailCard>
@@ -637,8 +661,8 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
               {trailOf(invoice, corrections).map((entry, index) => {
                 let line =
                   entry.correction === null
-                    ? historyLine(entry.event)
-                    : correctionLine(entry.correction, entry.event)
+                    ? historyLine(entry.event, personNames)
+                    : correctionLine(entry.correction, entry.event, personNames)
 
                 return (
                   <>
@@ -681,7 +705,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
               the payments and leaves both events standing — which is why the sentence is
               about the history and never about the payments.
             */}
-            <footer mix={[footRule, historyFootStyle]}>Historii nelze mazat.</footer>
+            <footer mix={[footRule, historyFootStyle]}>Záznamy nejde smazat.</footer>
           </DetailCard>
 
           <DocumentVersions invoice={invoice} />

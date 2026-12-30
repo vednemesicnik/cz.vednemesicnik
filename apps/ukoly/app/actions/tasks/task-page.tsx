@@ -4,6 +4,9 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
+import { DetailHeaderActions } from '@vednemesicnik/ui/public/detail-header-actions/component.tsx'
 import { DetailLayout } from '@vednemesicnik/ui/public/detail-layout/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
@@ -72,17 +75,6 @@ const columnStyle = css({
   [PHONE]: { gap: '16px' },
 })
 
-/* `.thead`: the state under a long title, and on a phone always there (`13f`). */
-const headStyle = css({
-  alignItems: 'flex-start',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px 16px',
-  [PHONE]: { flexDirection: 'column' },
-})
-
-const titleStyle = css({ flex: '1 1 320px', minWidth: 0, [PHONE]: { flex: 'none' } })
-
 /**
  * The page of one task (`13a`–`13f`): its texts and its history beside its facts, which a phone
  * shows first.
@@ -136,33 +128,35 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
                 unsaved={refusal.unsaved}
               />
             ) : null}
-            <div mix={headStyle}>
-              <PageTitle mix={titleStyle}>{task.title}</PageTitle>
-              <ByWidth
-                narrow={<StatusTag {...tag} detail={short} isInline />}
-                wide={<StatusTag {...tag} detail={full} />}
-              />
-            </div>
-            {canAct ? (
-              <TaskActions
-                boardKey={board.key}
-                canDelete={person.isAdmin}
-                personId={person.id}
-                task={task}
-              />
-            ) : person.isAdmin && board.closedAt === null ? (
-              /* `13e`: all an administrator can do on a board whose group they are not in. */
-              <div>
-                <ButtonLink
-                  data-rmx-document
-                  href={routes.tasks.askDelete.href(address)}
-                  tone="danger"
-                  variant="ghost"
-                >
-                  Smazat úkol…
-                </ButtonLink>
-              </div>
-            ) : null}
+            <DetailHeader>
+              <DetailHeaderAbout>
+                <PageTitle>{task.title}</PageTitle>
+                <ByWidth
+                  narrow={<StatusTag {...tag} detail={short} />}
+                  wide={<StatusTag {...tag} detail={full} />}
+                />
+              </DetailHeaderAbout>
+              {canAct ? (
+                <TaskActions
+                  boardKey={board.key}
+                  canDelete={person.isAdmin}
+                  personId={person.id}
+                  task={task}
+                />
+              ) : person.isAdmin && board.closedAt === null ? (
+                /* `13e`: all an administrator can do on a board whose group they are not in. */
+                <DetailHeaderActions>
+                  <ButtonLink
+                    data-rmx-document
+                    href={routes.tasks.askDelete.href(address)}
+                    tone="danger"
+                    variant="ghost"
+                  >
+                    Smazat úkol…
+                  </ButtonLink>
+                </DetailHeaderActions>
+              ) : null}
+            </DetailHeader>
             <DetailLayout>
               <TaskFacts
                 at={at}

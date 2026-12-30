@@ -3,7 +3,7 @@ import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { invoiceEvents, invoiceItems, invoices } from './schema.generated.ts'
-import { draft, EDITOR, emptyState, ISSUED_BY, REFERENCE } from './test-data.server.ts'
+import { AUTHOR, draft, EDITOR, emptyState, REFERENCE } from './test-data.server.ts'
 import { openTestStore } from './test-repository.server.ts'
 
 /* What holds between two acts at once, and after one that failed. */
@@ -11,8 +11,8 @@ import { openTestStore } from './test-repository.server.ts'
 describe('two acts at once', () => {
   it('issue two invoices under two numbers in a row', async () => {
     let { repository } = await openTestStore(emptyState())
-    let first = await repository.createDraft(draft(), ISSUED_BY)
-    let second = await repository.createDraft(draft(), ISSUED_BY)
+    let first = await repository.createDraft(draft(), EDITOR)
+    let second = await repository.createDraft(draft(), EDITOR)
 
     let issued = await Promise.all([
       repository.issueInvoice(first.id, EDITOR),
@@ -27,7 +27,7 @@ describe('two acts at once', () => {
 
   it('keep the corrective series apart from the invoices', async () => {
     let { repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
     let invoice = await repository.issueInvoice(id, EDITOR)
     let correct = (change: number, reason: string) =>
       repository.issueCorrection(
@@ -51,14 +51,14 @@ describe('two acts at once', () => {
    */
   it('never show an invoice half written', async () => {
     let { repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
     let [line] = draft().items
     assert.ok(line)
     let longer = draft({
       items: Array.from({ length: 40 }, (_, index) => ({ ...line, position: index + 1 })),
     })
 
-    let saving = repository.updateInvoice(id, longer, ISSUED_BY)
+    let saving = repository.updateInvoice(id, longer, AUTHOR)
     let read = await Promise.all(Array.from({ length: 20 }, () => repository.getInvoice(id)))
     await saving
 
@@ -73,7 +73,7 @@ describe('an act that fails', () => {
   /* The trigger stops the act where the number is already allocated and the invoice not stored. */
   it('gives its number back, so the series has no gap', async () => {
     let { database, repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
     await database.exec(
       sql`CREATE TRIGGER refuse_issue BEFORE UPDATE ON invoices WHEN NEW.number IS NOT NULL
           BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
@@ -88,7 +88,7 @@ describe('an act that fails', () => {
 
   it('leaves the invoice as it was', async () => {
     let { repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
     await repository.issueInvoice(id, EDITOR)
     await repository.recordSent(
       id,
@@ -99,13 +99,33 @@ describe('an act that fails', () => {
         versionNumber: null,
         via: 'email',
       },
-      ISSUED_BY,
+      AUTHOR,
     )
     let before = await repository.getInvoice(id)
 
-    await assert.rejects(() => repository.updateInvoice(id, draft(), ISSUED_BY))
+    await assert.rejects(() => repository.updateInvoice(id, draft(), AUTHOR))
 
     assert.deepEqual(await repository.getInvoice(id), before)
+  })
+
+  /* The trigger stops the save where the settings are written and the drafts not stamped. */
+  it('keeps the old settings when a draft cannot take the new ones', async () => {
+    let { database, repository } = await openTestStore(emptyState())
+    await repository.createDraft(draft(), EDITOR)
+    let before = await repository.getSettings()
+    await database.exec(
+      sql`CREATE TRIGGER refuse_stamp BEFORE UPDATE ON invoices
+          BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
+    )
+
+    await assert.rejects(() =>
+      repository.saveSettings({
+        ...before,
+        supplier: { ...before.supplier, accountNumber: '987654321/0300' },
+      }),
+    )
+
+    assert.deepEqual(await repository.getSettings(), before)
   })
 
   it('lets the next one through', async () => {
@@ -113,7 +133,7 @@ describe('an act that fails', () => {
 
     let [failed, stored] = await Promise.allSettled([
       repository.issueInvoice('i00000000000000000000999', EDITOR),
-      repository.createDraft(draft(), ISSUED_BY),
+      repository.createDraft(draft(), EDITOR),
     ])
 
     assert.equal(failed.status, 'rejected')
@@ -125,9 +145,9 @@ describe('what the database holds by itself', () => {
   /* It has to hold even when what writes the row is not the code that allocates numbers. */
   it('refuses a second document with the same number', async () => {
     let { database, repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
     let { number } = await repository.issueInvoice(id, EDITOR)
-    let other = await repository.createDraft(draft(), ISSUED_BY)
+    let other = await repository.createDraft(draft(), EDITOR)
 
     await assert.rejects(
       () => database.exec(sql`UPDATE invoices SET number = ${number} WHERE id = ${other.id}`),
@@ -138,7 +158,7 @@ describe('what the database holds by itself', () => {
   /* The panel says the history cannot be rewritten, which is a claim about the rows too. */
   it('never rewrites a line of the history', async () => {
     let { database, repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
     let created = await database.findOne(invoiceEvents, { where: { invoice_id: id } })
     assert.ok(created)
 
@@ -146,9 +166,9 @@ describe('what the database holds by itself', () => {
     await repository.recordSent(
       id,
       { isByHand: true, on: REFERENCE, to: '', versionNumber: null, via: 'post' },
-      ISSUED_BY,
+      AUTHOR,
     )
-    await repository.setInternalNote(id, 'Poznámka', ISSUED_BY)
+    await repository.setInternalNote(id, 'Poznámka', AUTHOR)
 
     assert.deepEqual(await database.find(invoiceEvents, created.id), created)
     assert.deepEqual(
@@ -159,7 +179,7 @@ describe('what the database holds by itself', () => {
 
   it('takes the lines and the history with a deleted draft', async () => {
     let { database, repository } = await openTestStore(emptyState())
-    let { id } = await repository.createDraft(draft(), ISSUED_BY)
+    let { id } = await repository.createDraft(draft(), EDITOR)
 
     await repository.deleteDraft(id)
 

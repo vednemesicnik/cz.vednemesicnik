@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url'
 import { constants } from 'node:zlib'
 import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
-import { Auth } from 'remix/middleware/auth'
 import { compression } from 'remix/middleware/compression'
 import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
@@ -76,6 +75,7 @@ import {
 } from './auth/session.server.ts'
 import { createDonationStore } from './data/donations.server.ts'
 import { createEnrolmentStore } from './data/enrolments.server.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createMembershipStore } from './data/memberships.server.ts'
@@ -107,7 +107,7 @@ import {
 } from './environment.server.ts'
 import { outsideOwnBodies } from './middleware/outside-api.server.ts'
 import { withSession } from './middleware/sessionless.server.ts'
-import { isAdministrator, loadPerson, signInRedirect } from './middleware/auth.server.ts'
+import { isAdministrator, loadPerson, refuseForm } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { createRoster, type Roster, rosterUnavailable } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
@@ -175,6 +175,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let kinds = dependencies.kinds ?? requestKinds({ hasRoster: source !== null })
   let people = createPersonStore(database)
   let kindGroups = createKindGroupStore(database)
+  let settingsChanges = createSettingsChangeStore(database)
   let script = membershipEndpoint(environment)
   /* Whether a group can be asked about at all: without the script Settings sets none (`20f`). */
   let isMembershipConnected = dependencies.membership !== undefined || script !== null
@@ -246,12 +247,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.
           origin,
-          /* A form sent after the sign-in ended has lost its token with it: somebody no longer
-             signed in is sent to sign in again rather than shown a bare 403. */
-          onError: (_reason, context) =>
-            context.get(Auth)?.ok === true
-              ? new Response('Forbidden', { status: 403 })
-              : signInRedirect(context as RequestContext),
+          onError: (_reason, context) => refuseForm(context as RequestContext),
         }),
       ),
       withSession(loadAccountStatus(appAccount, isToldOfAccount)),
@@ -331,6 +327,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       kindGroups,
       kinds,
       requests,
+      settingsChanges,
     }),
   )
   router.map(routes.admin.settings.account, createAccountController(appAccount, consent))

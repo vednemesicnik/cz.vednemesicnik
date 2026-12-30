@@ -14,6 +14,10 @@ const columnsStyle = css({
   gridColumn: '1 / -1',
   gridTemplateColumns: 'subgrid',
   paddingBottom: '6px',
+  /* Each field carries its name instead (`RepeatedRowName`). */
+  '@container repeated-rows (width < 635px)': {
+    '[data-repeated-rows][data-named] &': { display: 'none' },
+  },
 })
 
 /**

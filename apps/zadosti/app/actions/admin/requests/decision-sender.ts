@@ -2,7 +2,11 @@ import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { newsroomMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 
 import type { EnrolmentStore } from '../../../data/enrolments.server.ts'
-import type { Decision, RequestStore, VerifiedRequest } from '../../../data/requests.server.ts'
+import type {
+  DecisionOutcome,
+  RequestStore,
+  VerifiedRequest,
+} from '../../../data/requests.server.ts'
 import { ENROLMENT_KIND } from '../../../domain/request-kinds.ts'
 import { now } from '../../../domain/time.ts'
 import { decisionEmail } from '../../../mail/decision-email.server.ts'
@@ -14,7 +18,7 @@ import { enrolmentDecisionEmail } from '../../../mail/enrolment-decision-email.s
  */
 export type SendDecision = (
   request: Pick<VerifiedRequest, 'contactEmail' | 'id' | 'kind' | 'rowid'>,
-  decision: Decision,
+  decision: DecisionOutcome,
 ) => Promise<boolean>
 
 export function createDecisionSender(dependencies: {

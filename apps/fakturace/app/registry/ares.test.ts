@@ -2,7 +2,6 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createAresRegistry } from './ares.server.ts'
-import { createLocalRegistry } from './registry.server.ts'
 
 /*
  * Every body here is invented in the shape ARES answers with — `obchodniJmeno`, `dic`, `sidlo` —
@@ -127,19 +126,5 @@ describe('the ARES register', () => {
     })
 
     assert.deepEqual(await registry.lookup('10101013'), { status: 'unreachable' })
-  })
-})
-
-describe('the local register', () => {
-  it('reaches every state the form draws from an IČO alone', async () => {
-    let registry = createLocalRegistry()
-
-    let withTaxNumber = await registry.lookup('1010 1013')
-    let withoutTaxNumber = await registry.lookup('20202020')
-
-    assert.equal(withTaxNumber.status === 'found' && withTaxNumber.party.taxNumber, 'CZ10101013')
-    assert.equal(withoutTaxNumber.status === 'found' && withoutTaxNumber.party.taxNumber, '')
-    assert.deepEqual(await registry.lookup('30303030'), { status: 'unreachable' })
-    assert.deepEqual(await registry.lookup('40404040'), { status: 'not-found' })
   })
 })

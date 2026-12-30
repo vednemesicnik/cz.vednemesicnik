@@ -308,11 +308,14 @@ request is in. The queues are read whole and the code picks the page
 (`packages/server-kit/list-pages.ts`), as Publikace's roster does.
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
-change is a row of `group_changes`, kept for good: who could see a queue when is its record.
+change is a row of `settings_changes` (`packages/server-kit/settings-changes/`), kept for good: who could
+see a queue when is its record. The administrator reads it at `/settings/changes`. `group_changes` is
+what the app wrote before that table and is no longer read (#2029).
 
 **`people` is everybody who signed in**, by address, with the name Google last gave. A decision,
-an event, an admission not yet finished, a group change and a session name a person; the nightly retention deletes a person
-nothing names any more. `administrators` stays only as the history of `ADMIN_EMAIL` below; who
+an event, an admission not yet finished, a change of Settings and a session name a person; the nightly retention deletes a person
+nothing names any more. A page calls a person by that name, with the address beside it where two
+people share the name (`packages/server-kit/person-names.server.ts`). `administrators` stays only as the history of `ADMIN_EMAIL` below; who
 may sign in is never read from it.
 
 **Who sees what is decided in one place**, `app/auth/access.server.ts`: for an address, whether it

@@ -1,4 +1,4 @@
-import { type MixValue, css } from 'remix/component'
+import { type MixInput, css } from 'remix/component'
 
 /** How a button is drawn: a filled shape, a 2px line, or neither. */
 export type ButtonVariant = 'ghost' | 'outline' | 'solid'
@@ -39,13 +39,13 @@ export function buttonAttributes(look: ButtonLook) {
 /**
  * `buttonStyle` beside the caller's own `mix`: an island's `on()` and `ref()`, or a `css()` that
  * sets only what `buttonStyle` leaves alone (a margin, a placement). Two `css()` on one element
- * rank by which the page inserted first, so a text size or a padding goes through `size`.
+ * rank by the weight of their selectors and then by which the page inserted first, so a text size
+ * or a padding goes through `size`.
  */
 export function withButtonStyle<node extends Element>(
-  mix: MixValue<node> | undefined,
-): MixValue<node> {
-  if (mix === undefined) return [buttonStyle]
-  return [buttonStyle, ...(Array.isArray(mix) ? mix : [mix])]
+  mix: MixInput<node> | undefined,
+): MixInput<node> {
+  return [buttonStyle, mix]
 }
 
 /* The tone sets the colours and the variant reads them. */
@@ -149,14 +149,16 @@ export const buttonStyle = css({
     borderColor: 'var(--vdm-btn-line)',
     color: 'var(--vdm-btn-ink)',
   },
-  /* On the tint of a Callout or of what just changed an outline stands on the page's colour; a
-     neutral one takes the line drawn for a tint. Hover wins both, an open menu the background only. */
-  ':is([data-callout], [data-changed]) &[data-variant="outline"]': {
+  /* On the tint of a Callout, of a SelectionBar or of what just changed an outline stands on the
+     page's colour; a neutral one takes the line drawn for a tint. Hover wins both, an open menu the
+     background only. */
+  ':is([data-callout], [data-changed], [data-selection-bar]) &[data-variant="outline"]': {
     backgroundColor: 'var(--bg-primary)',
   },
-  ':is([data-callout], [data-changed]) &[data-variant="outline"][data-tone="neutral"]': {
-    borderColor: 'var(--border-on-tint)',
-  },
+  ':is([data-callout], [data-changed], [data-selection-bar]) &[data-variant="outline"][data-tone="neutral"]':
+    {
+      borderColor: 'var(--border-on-tint)',
+    },
   [OUTLINE_ACTIVE]: {
     backgroundColor: 'var(--vdm-btn-tint)',
     borderColor: 'var(--vdm-btn-line-hover)',
@@ -244,6 +246,11 @@ export const buttonStyle = css({
     paddingBlock: 0,
     paddingInline: 0,
     width: '44px',
+  },
+  /* Level with the row's first field, not with the field's name over it: 16 px of the name and the
+     6 px under it. */
+  '@container repeated-rows (width < 635px)': {
+    '[data-repeated-rows][data-named] &[data-repeated-row-remove]': { marginBlockStart: '22px' },
   },
   /* The buttons of a `ListHeader` that wraps, narrower so that two share a row on a phone of 360 px
      (`.vdm-list-header--wrap`), after the sizes so it outranks their padding. */

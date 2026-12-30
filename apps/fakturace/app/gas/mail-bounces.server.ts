@@ -4,12 +4,9 @@ import { postSigned } from './signed-request.server.ts'
 /**
  * Finding out that an invoice never arrived.
  *
- * Two implementations behind one type:
- *
- * - **apps-script** — `SCRIPT__Mail__Bounces`, which reads the mailbox of the account it
- *   is deployed under. Reading another mailbox's failures means another deployment, not
- *   another parameter, so the endpoint this points at *is* the mailbox being swept.
- * - **local** — answers none. See below.
+ * `SCRIPT__Mail__Bounces` reads the mailbox of the account it is deployed under. Reading another
+ * mailbox's failures means another deployment, not another parameter, so the endpoint this points
+ * at *is* the mailbox being swept.
  *
  * ## Bounces are polled, not pushed
  *
@@ -48,7 +45,7 @@ export type MailBounces = {
   bounces(sinceDays?: number): Promise<GasResult<{ bounces: Bounce[] }>>
 }
 
-export function createAppsScriptMailBounces(endpoint: SignedEndpoint): MailBounces {
+export function createAppsScriptMailBounces(endpoint: SignedEndpoint | null): MailBounces {
   return {
     async bounces(sinceDays) {
       return postSigned<{ bounces: Bounce[] }>(endpoint, {
@@ -58,20 +55,6 @@ export function createAppsScriptMailBounces(endpoint: SignedEndpoint): MailBounc
         op: 'bounces',
         ...(sinceDays === undefined ? {} : { sinceDays }),
       })
-    },
-  }
-}
-
-/**
- * The development stand-in: always no bounces.
- *
- * Producing fake ones would mean inventing failures the app then reacts to, and a
- * `Nedoručeno` nobody can explain is worse than no data at all.
- */
-export function createLocalMailBounces(): MailBounces {
-  return {
-    async bounces() {
-      return { bounces: [], ok: true }
     },
   }
 }

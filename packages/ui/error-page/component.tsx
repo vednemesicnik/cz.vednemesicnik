@@ -15,15 +15,21 @@ import {
   NOT_ALLOWED,
   NOT_FOUND,
   NOT_LOADED,
+  RULE_REFUSED,
 } from '../public/error-words.ts'
 
-/** 405 is an address only a form is sent to, opened as a page. */
-export type ErrorPageStatus = 403 | 404 | 405 | 500
+/**
+ * 405 is an address only a form is sent to, opened as a page. 422 is a rule of the app that refused
+ * a sent form, never the answer to opening an address.
+ */
+export type ErrorPageStatus = 403 | 404 | 405 | 422 | 500
 
 /** What the page is told of the failure: nothing about the record or the person. */
 export type PageFailure = {
   /** Whether a form was sent, not a page opened. */
   isWrite: boolean
+  /** The whole sentence of the rule that refused the form, with a 422. */
+  refusal?: string
   status: ErrorPageStatus
   url: URL
 }
@@ -50,26 +56,27 @@ export type ErrorPageProps = {
   wayOn: WayOn
 }
 
-function wordsFor({ isWrite, status }: PageFailure, isResendable: boolean): ErrorWords {
+function wordsFor({ isWrite, refusal, status }: PageFailure, isResendable: boolean): ErrorWords {
   if (status === 500) {
     if (!isWrite) return NOT_LOADED
     return isResendable ? FORM_UNCERTAIN_RESENDABLE : FORM_UNCERTAIN
   }
+  if (refusal !== undefined) return RULE_REFUSED
   if (isWrite) return FORM_REFUSED
   return status === 403 ? NOT_ALLOWED : NOT_FOUND
 }
 
 /**
  * The page an app answers a person with when it has nothing else to show (Portál's `31a`–`31f`): an address
- * or a record not found, a page they may not open, an error of the app's own, and a form that
- * ended in any of them. It stands on no session and no database, either of which may be what
+ * or a record not found, a page they may not open, an error of the app's own, a form that
+ * ended in any of them, and one that a rule of the app refused. It stands on no session and no database, either of which may be what
  * failed, and holds no island. Each link loads a whole new page (`data-rmx-document`), so nothing
  * of the failed one stays.
  */
 export function ErrorPage(handle: Handle<ErrorPageProps>) {
   return () => {
     let { appName, assets, failure, wayOn } = handle.props
-    let { isWrite, status, url } = failure
+    let { isWrite, refusal, status, url } = failure
     let { isResendable = false, link, note, step } = wayOn
     let { text, title } = wordsFor(failure, isResendable)
 
@@ -86,6 +93,7 @@ export function ErrorPage(handle: Handle<ErrorPageProps>) {
         <CardPage>
           <SoloCardColumn>
             <SoloCard appName={appName} title={title}>
+              {refusal === undefined ? null : <SoloCardText>{refusal}</SoloCardText>}
               {sentence === undefined ? null : <SoloCardText>{sentence}</SoloCardText>}
               {/* An empty address is the one in the address bar, its query included. */}
               {isRetried ? (

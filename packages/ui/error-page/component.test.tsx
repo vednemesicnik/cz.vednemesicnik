@@ -12,13 +12,18 @@ const ASSETS: DocumentAssets = {
 }
 const OVERVIEW: WayOn = { link: { href: '/', label: 'Na přehled' } }
 
-type Asked = { isWrite?: boolean; path?: string; wayOn?: WayOn }
+type Asked = { isWrite?: boolean; path?: string; refusal?: string; wayOn?: WayOn }
 
 function drawn(status: ErrorPageStatus, asked: Asked = {}): Promise<string> {
-  let { isWrite = false, path = '/links/1', wayOn = OVERVIEW } = asked
+  let { isWrite = false, path = '/links/1', refusal, wayOn = OVERVIEW } = asked
   let url = new URL(path, 'https://portal.vednemesicnik.test')
   return renderToString(
-    <ErrorPage appName="Portál" assets={ASSETS} failure={{ isWrite, status, url }} wayOn={wayOn} />,
+    <ErrorPage
+      appName="Portál"
+      assets={ASSETS}
+      failure={{ isWrite, refusal, status, url }}
+      wayOn={wayOn}
+    />,
   )
 }
 
@@ -72,6 +77,26 @@ describe('ErrorPage', () => {
       assert.equal(titleOf(html), 'Akce se neprovedla')
       assert.deepEqual(buttonsOf(html), ['Na přehled (outline) → /'])
     }
+  })
+
+  it("says a refused rule's own sentence first, and never to reload the form", async () => {
+    let refusal = 'Fakturu nejde stornovat. Je už zaplacená.'
+    let html = await drawn(422, { isWrite: true, refusal })
+    assert.equal(titleOf(html), 'Akce se neprovedla')
+    let texts = [...html.matchAll(/<p data-solo-card-text=""[^>]*>([^<]*)</g)].map(
+      ([, text = '']) => text.replaceAll(NBSP, ' '),
+    )
+    assert.equal(texts.length, 2)
+    assert.equal(texts[0], refusal)
+    assert.match(texts[1] ?? '', /^V prohlížeči se vraťte o krok zpět\./)
+    assert.doesNotMatch(html, /obnovte/)
+    assert.deepEqual(buttonsOf(html), ['Na přehled (outline) → /'])
+  })
+
+  it('says of a refusal without a sentence what it says of every refused form', async () => {
+    let html = await drawn(422, { isWrite: true })
+    assert.equal(html.match(/data-solo-card-text/g)?.length, 1)
+    assert.match(html, /obnovte/)
   })
 
   it('does not claim to know whether a form that failed was saved', async () => {

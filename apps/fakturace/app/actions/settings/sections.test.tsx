@@ -11,18 +11,17 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { noSettingsErrors, toSettingsFormValues } from '../../domain/public/settings-form.ts'
-import { render } from '../../middleware/render.tsx'
 import { loadTheme } from '../../middleware/theme.server.ts'
-import { BackupPage } from './backup.tsx'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
-import { HubPage } from './hub.tsx'
 import { InvoicingPage } from './invoicing.tsx'
 import { OrganizationPage } from './organization.tsx'
+import { SettingsPage, type SettingsPageProps } from './settings-page.tsx'
+import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 import type { RemixNode } from 'remix/component'
 
 /**
- * Nastavení as six screens: what each one is allowed to carry, and what none of them may.
+ * Nastavení as five screens: what each one is allowed to carry, and what none of them may.
  *
  * The shapes pinned here are the ones `9a` argues for rather than the ones that happen to be
  * easy to assert. A section that quietly grew a second button, or a rozcestník that grew
@@ -30,17 +29,22 @@ import type { RemixNode } from 'remix/component'
  * thing the split was for.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 const ORG = 'Vedneměsíčník, z. s.'
 
 async function pageHtml(node: RemixNode): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
       csrf(),
     ],
   })
@@ -57,18 +61,25 @@ async function seedSettings(): Promise<Settings> {
   return await (await createTestRepository()).getSettings()
 }
 
-async function hubHtml(nobodySigns = false): Promise<string> {
+async function settingsHtml(
+  signatures: Partial<SettingsPageProps['signatures']> = {},
+): Promise<string> {
   let settings = await seedSettings()
 
   return await pageHtml(
-    <HubPage
-      appearance="Světlý"
-      backup={{ kind: 'none' }}
-      dueDays={settings.invoice.dueDays}
+    <SettingsPage
+      administrators={[]}
+      domain="vednemesicnik.test"
       editor={EDITOR}
+      groups={[]}
+      groupsCheckLoad={null}
+      latestChange={null}
       orgName={ORG}
-      nobodySigns={nobodySigns}
-      unitCount={settings.units.length}
+      signatures={{ checkLoad: null, issuingPlans: 0, signed: [], signer: null, ...signatures }}
+      signpost={{
+        dueDays: settings.invoice.dueDays,
+        unitCount: settings.units.length,
+      }}
     />,
   )
 }
@@ -79,26 +90,16 @@ async function sectionHtml(): Promise<Record<string, string>> {
   let values = toSettingsFormValues(settings)
   let errors = noSettingsErrors()
 
-  let [organization, invoicing, email, codeLists, backup] = await Promise.all([
-    pageHtml(
-      <OrganizationPage
-        people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
-        editor={EDITOR}
-        errors={errors}
-        orgName={ORG}
-        unsignedPlans={0}
-        values={values}
-      />,
-    ),
+  let [organization, invoicing, email, codeLists] = await Promise.all([
+    pageHtml(<OrganizationPage editor={EDITOR} errors={errors} orgName={ORG} values={values} />),
     pageHtml(<InvoicingPage editor={EDITOR} errors={errors} orgName={ORG} values={values} />),
     pageHtml(<EmailPage editor={EDITOR} orgName={ORG} values={values} />),
     pageHtml(
       <CodeListsPage editor={EDITOR} errors={{}} orgName={ORG} values={{ units: 'ks\nhod' }} />,
     ),
-    pageHtml(<BackupPage backup={{ kind: 'none' }} editor={EDITOR} orgName={ORG} />),
   ])
 
-  return { backup, codeLists, email, invoicing, organization }
+  return { codeLists, email, invoicing, organization }
 }
 
 describe('the rozcestník', () => {
@@ -108,7 +109,7 @@ describe('the rozcestník', () => {
    * `Nastavení` is the shape the rule exists to prevent.
    */
   it('draws no breadcrumb, because it is the panel item itself', async () => {
-    let html = await hubHtml()
+    let html = await settingsHtml()
 
     assert.match(html, /<h1[^>]*>Nastavení<\/h1>/)
     /*
@@ -119,39 +120,34 @@ describe('the rozcestník', () => {
     assert.equal([...html.matchAll(/href="\/settings"/g)].length, 1)
   })
 
-  it('opens all six sections', async () => {
-    let html = await hubHtml()
+  it('opens all four sections', async () => {
+    let html = await settingsHtml()
 
     for (let path of [
       '/settings/organization',
       '/settings/invoicing',
       '/settings/email',
       '/settings/code-lists',
-      '/settings/backup',
-      '/settings/account',
     ]) {
       assert.match(html, new RegExp(`href="${path}"`))
     }
   })
 
   /*
-   * The tags are the argument for the extra click, not decoration: this is the only screen
-   * where the state of all six is visible at once, and the backup's is the one somebody who
-   * came for something else has to be able to notice.
+   * What the rows report is the argument for the extra click: this is the only screen where the
+   * state of all four is visible at once.
    */
   it('carries live state and not just names', async () => {
-    let html = await hubHtml()
+    let html = await settingsHtml()
 
-    assert.match(html, /Zatím žádná záloha/)
     assert.match(html, /splatnost \d+ (den|dny|dní)/)
     assert.match(html, /\d+ (jednotka|jednotky|jednotek)/)
-    assert.match(html, />Světlý</)
   })
 
   /* No tabs and no column of sections: `9a` counts what a second navigation would cost —
      panel, breadcrumb and tabs stacked over one another. */
   it('adds no second navigation', async () => {
-    assert.doesNotMatch(await hubHtml(), /role="tablist"/)
+    assert.doesNotMatch(await settingsHtml(), /role="tablist"/)
   })
 })
 
@@ -164,7 +160,6 @@ describe('a settings section', () => {
       ['invoicing', 'Fakturace'],
       ['email', 'E‑maily'],
       ['codeLists', 'Číselníky'],
-      ['backup', 'Sdílení a záloha'],
     ] as const) {
       /* Two links to `/settings`: the panel's item, and the crumb this screen opens with.
          The panel's alone would satisfy a match, which is why this counts. */
@@ -178,14 +173,12 @@ describe('a settings section', () => {
    * belongs to, and four sections naming the same act four ways is four things to keep in
    * step. Counting rather than matching is the point: a second button is the failure.
    */
-  it('has exactly one Uložit where it has one at all', async () => {
+  it('has exactly one Uložit', async () => {
     let sections = await sectionHtml()
 
     for (let name of ['organization', 'invoicing', 'email', 'codeLists'] as const) {
       assert.equal([...sections[name]!.matchAll(/>Uložit</g)].length, 1, name)
     }
-
-    assert.doesNotMatch(sections.backup!, />Uložit</)
   })
 
   /*
@@ -231,38 +224,20 @@ describe('QR platba on Fakturace', () => {
   })
 })
 
-/*
- * The state the app has to say out loud, because it is how every association starts: until
- * somebody is appointed, the scheduler issues invoices with no signature strip.
- */
+/* The scheduler issues invoices without a name while nobody is appointed, which is worth a word once a
+   rule does. */
 describe('when nobody signs for the association', () => {
-  it('tags the row that leads to the field', async () => {
-    assert.match(await hubHtml(true), />Za spolek nikdo nepodepisuje</)
+  it('says how many rules issue without a name', async () => {
+    let html = await settingsHtml({ issuingPlans: 2 })
+
+    assert.match(html, /Zatím nikdo\./)
+    assert.match(html, /2 pravidla opakování vystavují faktury bez\u00a0?\s?jména a\u00a0podpisu/)
   })
 
-  /* Silent until it has a consequence: before the first standing order, whoever presses the
-     button signs, so there is nothing to warn about. */
-  it('says nothing while no rule is issuing', async () => {
-    assert.doesNotMatch(await hubHtml(), />Za spolek nikdo nepodepisuje</)
-  })
+  it('says nothing more while no rule issues', async () => {
+    let html = await settingsHtml()
 
-  it('counts the rules in the banner over the section', async () => {
-    let settings = await seedSettings()
-    let html = await pageHtml(
-      <OrganizationPage
-        people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
-        editor={EDITOR}
-        errors={noSettingsErrors()}
-        orgName={ORG}
-        unsignedPlans={2}
-        values={toSettingsFormValues(settings)}
-      />,
-    )
-
-    assert.match(html, /2 pravidla opakování vystavují faktury bez podpisového pruhu/)
-  })
-
-  it('leaves the section without a banner when somebody signs', async () => {
-    assert.doesNotMatch((await sectionHtml()).organization!, /nikdo nepodepisuje/)
+    assert.match(html, /Zatím nikdo\./)
+    assert.doesNotMatch(html, /bez jména/)
   })
 })

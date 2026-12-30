@@ -40,7 +40,6 @@ export function createDecideRequest(dependencies: {
     let isSent = await sendDecision(request, {
       ...input,
       at,
-      by: person.displayName,
       mailedAt: null,
     })
     let words = decisionWords(request.kind, input.kind)

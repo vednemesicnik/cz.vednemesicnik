@@ -1,16 +1,10 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { DIALOG_TITLE_LOOK } from '../dialog-look.ts'
 import { Dialog } from '../dialog/component.tsx'
 
-/* The design system's `.vdm-dialog__title`. */
-const titleStyle = css({
-  fontSize: '18px',
-  fontWeight: 'var(--font-weight-semibold)',
-  lineHeight: 1.35,
-  margin: 0,
-  textWrap: 'pretty',
-})
+const titleStyle = css(DIALOG_TITLE_LOOK)
 
 /** The heading of a `Dialog`, which the dialog is named by. */
 export function DialogTitle(handle: Handle<{ children?: RemixNode }>) {

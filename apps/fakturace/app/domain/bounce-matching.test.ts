@@ -4,7 +4,24 @@ import { describe, it } from 'remix/test'
 import { createSeedState } from '../data/fixtures.server.ts'
 import type { Bounce } from '../gas/mail-bounces.server.ts'
 import { describeBounce, invoiceNumberFrom, matchBounces } from './bounce-matching.ts'
-import type { Invoice } from './invoice.ts'
+import type { Invoice, InvoiceEvent } from './invoice.ts'
+import { namedAuthor } from './person.ts'
+
+/** An e-mail about the invoice as its history keeps it, at Prague's time to the minute. */
+function emailedAt(at: string, overrides: Partial<InvoiceEvent> = {}): InvoiceEvent {
+  return {
+    amount: null,
+    at: Temporal.PlainDateTime.from(at),
+    by: namedAuthor('Petr Vzorový'),
+    channel: 'email',
+    detail: 'ucetni@skolka9.external.test',
+    kind: 'sent',
+    occurredOn: null,
+    signer: null,
+    versionNumber: 1,
+    ...overrides,
+  }
+}
 
 function anInvoice(overrides: Partial<Invoice> = {}): Invoice {
   let issued = createSeedState().invoices.find((invoice) => invoice.number !== null)
@@ -13,6 +30,7 @@ function anInvoice(overrides: Partial<Invoice> = {}): Invoice {
   return {
     ...issued,
     deliveryEmail: 'ucetni@skolka9.external.test',
+    history: [emailedAt('2026-07-12T09:12')],
     id: 'i1',
     number: '20260014',
     sentVia: 'email',
@@ -23,7 +41,7 @@ function anInvoice(overrides: Partial<Invoice> = {}): Invoice {
 
 function aBounce(overrides: Partial<Bounce> = {}): Bounce {
   return {
-    at: '2026-07-12T09:14',
+    at: '2026-07-12T07:14:00.000Z',
     failedRecipient: 'ucetni@skolka9.external.test',
     messageId: 'm1',
     snippet: '550 5.1.1 The email account that you tried to reach does not exist.',
@@ -106,12 +124,6 @@ describe('matching bounces to invoices', () => {
     assert.equal(matches.length, 1)
   })
 
-  it('leaves a failure it cannot pin down alone', () => {
-    let matches = matchBounces([aBounce({ subject: 'Undelivered mail' })], [anInvoice()])
-
-    assert.deepEqual(matches, [])
-  })
-
   /* An invoice handed over in person has no send that could have failed. */
   it('ignores an invoice that never went out by e-mail', () => {
     let matches = matchBounces([aBounce()], [anInvoice({ sentVia: 'post' })])
@@ -146,5 +158,84 @@ describe('a failure to a copy address', () => {
     let matches = matchBounces([aBounce()], [anInvoice()])
 
     assert.equal(matches.length, 1)
+  })
+})
+
+/* What Gmail itself returns: a subject of its own, without a word of the message that failed. */
+describe('a failure whose subject names no invoice', () => {
+  let gmail = aBounce({ subject: 'Delivery Status Notification (Failure)' })
+
+  function matched(invoices: Invoice[], bounce = gmail): string[] {
+    return matchBounces([bounce], invoices).map(({ invoiceId }) => invoiceId)
+  }
+
+  it('is about the invoice e-mailed to that address just before it', () => {
+    let earlier = anInvoice({
+      history: [emailedAt('2026-04-12T09:12')],
+      id: 'spring',
+      number: '20260007',
+    })
+    let elsewhere = anInvoice({
+      deliveryEmail: 'ucetni@skola11.external.test',
+      id: 'elsewhere',
+      number: '20260013',
+    })
+
+    assert.deepEqual(matched([earlier, elsewhere, anInvoice()]), ['i1'])
+  })
+
+  it('is about none when two went to the address in those days', () => {
+    let other = anInvoice({
+      history: [emailedAt('2026-07-10T15:00')],
+      id: 'i2',
+      number: '20260013',
+    })
+
+    assert.deepEqual(matched([anInvoice(), other]), [])
+  })
+
+  it('is about none when nobody can say which address failed', () => {
+    assert.deepEqual(matched([anInvoice()], { ...gmail, failedRecipient: null }), [])
+  })
+
+  /* A reminder goes to the same address, so its failure says the same of it. */
+  it('counts a reminder, and leaves out a send somebody wrote down by hand', () => {
+    let reminded = anInvoice({
+      history: [emailedAt('2026-06-01T09:00'), emailedAt('2026-07-12T09:10', { kind: 'reminded' })],
+    })
+    let byHand = anInvoice({
+      history: [
+        emailedAt('2026-07-12T09:10', { occurredOn: Temporal.PlainDate.from('2026-07-12') }),
+      ],
+      id: 'by-hand',
+    })
+
+    assert.deepEqual(matched([reminded, byHand]), ['i1'])
+  })
+
+  /* The send is recorded once the mail service answers, on a clock rounded to the minute. */
+  it('may come a moment before the send is recorded, not longer', () => {
+    assert.deepEqual(matched([anInvoice({ history: [emailedAt('2026-07-12T09:15')] })]), ['i1'])
+    assert.deepEqual(matched([anInvoice({ history: [emailedAt('2026-07-12T09:20')] })]), [])
+  })
+})
+
+describe('a failure Gmail still works on', () => {
+  it('is not one yet', () => {
+    let delayed = aBounce({ subject: 'Delivery Status Notification (Delay)' })
+
+    assert.deepEqual(matchBounces([delayed], [anInvoice()]), [])
+  })
+})
+
+/* The mailbox keeps a failure for days, and every sweep of those days reads it again. */
+describe('a failure older than the latest e-mail', () => {
+  it('says nothing about it, whatever its subject', () => {
+    let resent = anInvoice({
+      history: [emailedAt('2026-07-12T09:12'), emailedAt('2026-07-13T08:00')],
+    })
+    let gmail = aBounce({ subject: 'Delivery Status Notification (Failure)' })
+
+    assert.deepEqual(matchBounces([aBounce(), gmail], [resent]), [])
   })
 })

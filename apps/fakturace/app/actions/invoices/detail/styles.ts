@@ -26,9 +26,8 @@ export const itemsTableStyle = css({
 
   /*
    * No `text-align` here, and that is the point: the three columns of figures carry
-   * `numericStyle`, and each `css()` block is its own cascade layer — a rule on `& th` would
-   * fight that one across layers, where the winner is whichever layer was inserted last rather
-   * than whatever the code appears to say. Only the description column needs a declaration at
+   * `numericStyle`, and a rule on `& th` would outrank it, since the selector weighs more than
+   * one class. Only the description column needs a declaration at
    * all, because `th` alone would centre it.
    */
   '& th': {
@@ -91,8 +90,8 @@ export const mutedStyle = css({ color: 'var(--color-ink-soft)' })
 /* `Základ a vstupy → 01 · Odkaz a akční slovo` at the hit area a line of text allows — 2/7 px rather
    than `actionWord`'s 4/8, because the word sits in a row of fields, totals or history and a taller
    target would push the lines apart. It wraps, too: a name is a name, not a figure. Its own block
-   rather than `actionWord` with an override, since each `css()` is a cascade layer and the later
-   one wins whatever the specificity says. */
+   rather than `actionWord` with an override, since two blocks setting one property rank by which
+   the page inserted first. */
 export const inlineLinkStyle = css({
   borderRadius: 'var(--radius-sm)',
   color: 'var(--color-accent-700)',

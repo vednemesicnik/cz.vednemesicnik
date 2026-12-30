@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 
-import type { IssuingParty } from '../domain/invoice.ts'
+import type { IssuingParty, Settings } from '../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL, toIssuingParty } from '../domain/invoice.ts'
-import type { Actor } from '../domain/person.ts'
+import { type Actor, authorOf } from '../domain/person.ts'
 import type { Issuing } from './invoice-transitions.ts'
 import { findPerson, signatureColumns, signatureFrom } from './people.server.ts'
-import { type IssuingPartiesRow, issuingParties } from './schema.generated.ts'
-import { readSettings } from './settings.server.ts'
+import { invoices, type IssuingPartiesRow, issuingParties } from './schema.generated.ts'
 import { supplierColumns, supplierFrom } from './supplier-columns.ts'
 
 /*
  * The association as documents print it. Every different version is one row under the hash of its
- * content, which an invoice points at, so changing the settings reaches no document issued before.
+ * content, which an invoice points at, so changing the settings reaches the drafts and no document
+ * issued before.
  */
 
 /**
@@ -83,7 +83,7 @@ export async function issuingBy(database: Database, by: Actor): Promise<Issuing>
   let person = await findPerson(database, by.id)
 
   return {
-    actor: by.displayName,
+    actor: authorOf(by),
     label: person?.issuerLabel ?? DEFAULT_ISSUER_LABEL,
     name: by.displayName,
     signature: person?.signature ?? null,
@@ -91,6 +91,15 @@ export async function issuingBy(database: Database, by: Actor): Promise<Issuing>
 }
 
 /** The party of a draft: the association's data and no signature, since nobody has issued it. */
-export async function draftIssuer(database: Database): Promise<IssuingParty> {
-  return toIssuingParty(await readSettings(database), null)
+export function draftIssuer(settings: Settings): IssuingParty {
+  return toIssuingParty(settings, null)
+}
+
+/**
+ * Has every open draft print these settings. One party for them all, since a draft has no
+ * signature of its own. An issued document is beyond reach, one returned for correction included.
+ */
+export async function stampOpenDrafts(transaction: Database, settings: Settings): Promise<void> {
+  let hash = await storeIssuer(transaction, draftIssuer(settings))
+  await transaction.updateMany(invoices, { issuer_hash: hash }, { where: { status: 'draft' } })
 }

@@ -1,48 +1,81 @@
+import { fileURLToPath } from 'node:url'
+import { constants } from 'node:zlib'
+import type { Database } from 'remix/data-table'
 import { asyncContext } from 'remix/middleware/async-context'
 import { compression } from 'remix/middleware/compression'
+import { cop } from 'remix/middleware/cop'
 import { csrf } from 'remix/middleware/csrf'
-import { formData } from 'remix/middleware/form-data'
-import { logger } from 'remix/middleware/logger'
+import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { staticFiles } from 'remix/middleware/static'
-import { createRouter, type MiddlewareContext } from 'remix/router'
+import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
+import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
+import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
+import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
-import authController from './actions/auth/controller.tsx'
-import googleAuthController from './actions/auth/google/controller.tsx'
+import createAuthController from './actions/auth/controller.tsx'
+import createGoogleController from './actions/auth/google/controller.tsx'
 import controller from './actions/controller.tsx'
 import customersController from './actions/customers/controller.tsx'
 import invoicesController from './actions/invoices/controller.tsx'
 import registryController from './actions/registry/controller.ts'
-import settingsController from './actions/settings/controller.tsx'
-import { sessionCookie } from './auth/session.server.ts'
+import createAccessController from './actions/settings/access/controller.ts'
+import createSettingsController from './actions/settings/controller.tsx'
+import { createRenderSettings } from './actions/settings/render-settings.tsx'
+import createSignaturesController from './actions/settings/signatures/controller.ts'
+import createSignatureController from './actions/signature/controller.ts'
+import type { Assets } from './assets.ts'
+import { createAccess } from './auth/access.server.ts'
+import {
+  createChooseAccountCookie,
+  createSessionCookie,
+  createSessionStorage,
+  createSignedInUntilCookie,
+} from './auth/session.server.ts'
+import type { AskSignerStanding } from './auth/signer-standing.server.ts'
+import type { AccessGroupStore } from './data/access-groups.server.ts'
+import type { InvoiceRepository } from './data/invoice-repository.ts'
+import type { SignatureStore } from './data/signatures.server.ts'
 import { MAX_SIGNATURE_BYTES } from './domain/public/settings-form.ts'
-import { serveAssets } from './middleware/assets.server.ts'
-import { loadAuth } from './middleware/auth.server.ts'
+import {
+  appOrigin,
+  authorizedDomain,
+  type Environment,
+  googleCredentials,
+} from './environment.server.ts'
+import type { GasServices } from './gas/services.server.ts'
+import { loadEditor, refusedForm } from './middleware/auth.server.ts'
 import { loadDocuments } from './middleware/documents.server.ts'
 import { loadMail } from './middleware/mail.server.ts'
+import { loadOrigin } from './middleware/origin.server.ts'
 import { catchProblems } from './middleware/problems.server.tsx'
 import { loadRegistry } from './middleware/registry.server.ts'
-import { render } from './middleware/render.tsx'
 import { loadRepository } from './middleware/repository.server.ts'
-import { defaultSessionStorage, loadSignIns } from './middleware/sessions.server.ts'
+import { logRequests } from './middleware/request-log.server.ts'
 import { loadSignatures } from './middleware/signatures.server.ts'
-import { loadTheme } from './middleware/theme.server.ts'
+import { createThemeCookie, loadTheme } from './middleware/theme.server.ts'
 import { takeArrival, takeToasts } from './middleware/toasts.server.ts'
+import type { Registry } from './registry/registry.server.ts'
 import { routes } from './routes.ts'
 
-/**
- * Exported for the type alone — `import type` never runs this module, and running it
- * would open the database and read the session secrets as a side effect. A controller
- * test builds its own stack, and this is what says which entries that stack owes.
- */
+/* The app's `public/` folder, whichever directory the process was started in. */
+const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
+
+/** The context every controller sees, which a controller's test builds a stack of its own for. */
 export type AppContext = MiddlewareContext<
   [
     ReturnType<typeof logger>,
     ReturnType<typeof render>,
-    ReturnType<typeof formData>,
+    ReturnType<typeof readForm>,
     ReturnType<typeof session>,
-    ReturnType<typeof loadSignIns>,
-    ReturnType<typeof loadAuth>,
+    ReturnType<typeof loadEditor>,
+    ReturnType<typeof loadOrigin>,
     ReturnType<typeof loadRepository>,
     ReturnType<typeof loadDocuments>,
     ReturnType<typeof loadMail>,
@@ -61,66 +94,149 @@ declare module 'remix/router' {
   }
 }
 
-const sessionStore = defaultSessionStorage()
+export type AppDependencies = {
+  /** The groups whose members work with invoices, kept by an administrator in Settings. */
+  accessGroups: AccessGroupStore
+  administrators: AdministratorStore
+  /** Whether the person who signs for the association is in one of those groups, asked anew. */
+  askSignerStanding: AskSignerStanding
+  assets: Assets
+  /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake, group names recorded. */
+  checkMembership: MembershipCheck
+  database: Database
+  environment: Environment
+  /** The suite's and the fake app's Google, in place of Google itself. */
+  fakeGoogle?: FakeGoogle
+  /** What the membership service answered lately, asked on every request. */
+  groupAnswers: GroupAnswers
+  registry: Registry
+  repository: InvoiceRepository
+  services: GasServices
+  signatures: SignatureStore
+}
 
-export const router = createRouter<AppContext>({
-  /*
-   * Ordering matters:
-   *   - `logger()` outermost, so what it reports is the status and duration the
-   *     browser actually saw, including a static file and including a refusal,
-   *   - `compression()` above the static files rather than below, because the
-   *     stylesheet and the fonts are the largest things this app sends,
-   *   - fast exits next, so neither a static file nor a built module touches the
-   *     session store — see `serveAssets`, where being downstream of `session()`
-   *     cost the islands their hydration,
-   *   - `formData()` before anything that reads a submitted body,
-   *   - `session()` before `loadAuth()`, which resolves identity out of it, and before
-   *     `loadSignIns()`, which is the same store read a second way,
-   *   - `csrf()` after `session()`, whose store holds the token it compares against,
-   *   - `asyncContext()` before `csrf()`, so `<CsrfField />` can reach the token
-   *     without every page being handed it as a prop.
-   *
-   * The signature upload is the only file this app accepts, so its 500 kB cap is
-   * enforced at the parser rather than after the bytes are already in memory. The
-   * domain check re-applies it, because a domain rule should not depend on
-   * middleware configuration to hold.
-   */
-  middleware: [
-    logger(),
-    compression(),
-    staticFiles('./public', { index: false }),
-    serveAssets(),
-    render(),
-    formData({ maxFileSize: MAX_SIGNATURE_BYTES, maxFiles: 1 }),
-    session(sessionCookie, sessionStore),
-    // The same object `session()` writes through, because they are two views of one table.
-    loadSignIns(sessionStore),
-    asyncContext(),
-    csrf(),
-    loadAuth(),
-    loadRepository(),
-    loadDocuments(),
-    loadMail(),
-    loadRegistry(),
-    loadSignatures(),
-    // Last, so it wraps every controller — and inside `render()`, whose
-    // `context.render` it needs to draw the refusal as a page.
-    catchProblems(),
-    // After `session()`, whose store it reads, and before the controllers, so the
-    // message is cleared while the session can still be written back.
-    takeToasts(),
-    // Beside it, and for its reason: read while the session can still be written back.
-    takeArrival(),
-    // Reads only the request's own cookie header, so it needs nothing above it — but it
-    // sits below the static-file middleware so an asset request still exits before it.
-    loadTheme(),
-  ],
-})
+/** The app's router, on what `createFakturace` hands it. */
+export function createAppRouter(dependencies: AppDependencies) {
+  let { accessGroups, administrators, assets, database, environment, repository, services } =
+    dependencies
+  let origin = appOrigin(environment)
+  let domain = authorizedDomain(environment)
+  let credentials = googleCredentials(environment)
+  let signedInUntil = createSignedInUntilCookie(environment)
+  let chooseAccount = createChooseAccountCookie(environment)
+  let themeCookie = createThemeCookie(environment)
+  let access = createAccess(dependencies.groupAnswers, accessGroups)
 
-router.map(routes, controller)
-router.map(routes.auth, authController)
-router.map(routes.auth.google, googleAuthController)
-router.map(routes.invoices, invoicesController)
-router.map(routes.customers, customersController)
-router.map(routes.registry, registryController)
-router.map(routes.settings, settingsController)
+  let router = createRouter<AppContext>({
+    /*
+     * Ordering matters:
+     *   - `logRequests()` outermost, so what it reports is the status and duration the
+     *     browser actually saw, including a static file and including a refusal; the sign-in and
+     *     the searches lose their query there,
+     *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
+     *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
+     *     by its `Sec-Fetch-Site`, else its `Origin`,
+     *   - `compression()` above the static files rather than below, because the
+     *     stylesheet and the fonts are the largest things this app sends; Brotli at quality 4, as the other apps,
+     *     since Node's default of 11 costs too much per request on one shared CPU,
+     *   - fast exits next, so neither a static file nor a built module touches the
+     *     session store — see `serveAssets`, which also leaves the assets in the context for
+     *     the page shell,
+     *   - `asyncContext()` above everything that draws a page and before `csrf()`, so
+     *     `<CsrfField />` can reach the token without every page being handed it as a prop,
+     *   - `readForm()` before anything that reads a submitted body,
+     *   - `session()` before `loadEditor()`, which resolves identity out of it, and before
+     *     `csrf()`, whose token lives in it,
+     *   - `loadEditor()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *
+     * The signature upload is the only file this app accepts, so its 500 kB cap is
+     * enforced at the parser rather than after the bytes are already in memory. The
+     * domain check re-applies it, because a domain rule should not depend on
+     * middleware configuration to hold.
+     */
+    middleware: [
+      logRequests(),
+      referrerPolicy(),
+      cop(),
+      compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
+      staticFiles(PUBLIC_DIR, { index: false }),
+      serveAssets(assets),
+      asyncContext(),
+      render(assets),
+      readForm({ maxFileSize: MAX_SIGNATURE_BYTES, maxFiles: 1 }),
+      session(createSessionCookie(environment), createSessionStorage(database)),
+      loadEditor({ access, administrators, people: repository }, { origin, signedInUntil }),
+      csrf({
+        // Behind a TLS-terminating proxy the request's own URL says `http:`.
+        origin,
+        onError: (_reason, context) => refusedForm(context as RequestContext),
+      }),
+      loadOrigin(origin),
+      loadRepository(repository),
+      loadDocuments(services.pdf),
+      loadMail(services.mail),
+      loadRegistry(dependencies.registry),
+      loadSignatures(dependencies.signatures),
+      // Last of the loaders, so it wraps every controller — and inside `render()`, whose
+      // `context.render` it needs to draw the refusal as a page.
+      catchProblems(),
+      // After `session()`, whose store it reads, and before the controllers, so the
+      // message is cleared while the session can still be written back.
+      takeToasts(),
+      // Beside it, and for its reason: read while the session can still be written back.
+      takeArrival(),
+      // Reads only the request's own cookie header, so it needs nothing above it — but it
+      // sits below the static-file middleware so an asset request still exits before it.
+      loadTheme(themeCookie),
+    ],
+  })
+
+  router.map(routes, controller)
+  router.map(
+    routes.auth,
+    createAuthController({
+      chooseAccount,
+      domain,
+      isGoogleConfigured: credentials !== null || dependencies.fakeGoogle !== undefined,
+      signedInUntil,
+    }),
+  )
+  router.map(
+    routes.auth.google,
+    createGoogleController({
+      access,
+      administrators,
+      chooseAccount,
+      credentials,
+      domain,
+      fake: dependencies.fakeGoogle,
+      origin,
+      people: repository,
+      signedInUntil,
+    }),
+  )
+  router.map(routes.invoices, invoicesController)
+  router.map(routes.customers, customersController)
+  router.map(routes.registry, registryController)
+  let settingsChanges = createSettingsChangeStore(database)
+  let settingsDependencies = {
+    accessGroups,
+    administrators,
+    askSignerStanding: dependencies.askSignerStanding,
+    checkMembership: dependencies.checkMembership,
+    domain,
+    renderSettings: createRenderSettings({
+      accessGroups,
+      administrators,
+      domain,
+      settingsChanges,
+    }),
+    settingsChanges,
+  }
+  router.map(routes.settings, createSettingsController(settingsDependencies))
+  router.map(routes.settings.access, createAccessController(settingsDependencies))
+  router.map(routes.settings.signatures, createSignaturesController(settingsDependencies))
+  router.map(routes.signature, createSignatureController({ themeCookie }))
+
+  return router
+}

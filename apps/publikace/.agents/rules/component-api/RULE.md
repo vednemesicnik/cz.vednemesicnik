@@ -66,9 +66,9 @@ place, so a change to how it looks is one change.
 
 A component in `packages/ui` carries its look in Remix's `css()`, ported from the design
 system's block in `packages/ui/ds/components/bundle.css`, which stays as the reference copy (epic
-#1274). Every `css()` class sits in a cascade layer of its own, and two of them on one element
-rank by which the page inserted first, never by their order in `mix` (Remix's component README,
-§ Combining Styles). So:
+#1274). All `css()` classes share one cascade layer, `rmx`: between two of them on one element the
+heavier selector wins, `:hover` over a plain colour, and at the same weight the one the page
+inserted later, never the later in `mix`. So:
 
 ```tsx
 // bad — a tone as a second class, which wins or loses by insertion order
@@ -95,7 +95,10 @@ const ribbonStyle = css({
   container marks itself with a data attribute named after it (`data-shelf=""`), and the child's
   style reads it, `'[data-shelf] > &': { flex: 'none' }`, nested under the container's
   `@container` query where the design system has one. A container's `css()` that set the same
-  property on the child would rank against it by insertion order.
+  property on the child would outrank it, since `& th` weighs more than the child's one class.
+- **A default another block takes over goes into `@layer defaults`** inside its own `css()`, where
+  one app keeps two blocks on an element on purpose, as Fakturace's buttons do with their tones:
+  the layer stands under every other block, whatever the selectors weigh.
 - **A component writes no `vdm-*` class.** `ds/components/bundle.css` is not linked
   (`packages/ui/public/styles.css` carries only the tokens, `vdm-sr-only`, the rule for the wrapper
   of a focused message and the forced-colours focus ring), so the class would style nothing, and

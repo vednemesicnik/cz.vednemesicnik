@@ -1,12 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { isSettled } from '../../domain/invoice.ts'
-import { startApp, type AppHarness } from '../../e2e-harness.server.ts'
+import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { routes } from '../../routes.ts'
 import { invoiceActions } from '../../ui/invoice-actions.ts'
 
@@ -25,7 +23,7 @@ import { invoiceActions } from '../../ui/invoice-actions.ts'
 
 const CANCEL = 'Stornovat…'
 
-let app: AppHarness
+let app: TestPages
 /** A customer holding two invoices whose rows offer the cancellation dialog. */
 let customerId: string
 /** One per check: the second is decided, and a decided one stops offering the act. */
@@ -45,7 +43,7 @@ function offersCancelling(invoice: Invoice): boolean {
 }
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 
   for (let customer of await app.repository.listCustomers()) {
     let mine: string[] = []
@@ -68,12 +66,7 @@ beforeAll(async () => {
   }
 })
 
-async function openApp(testContext: TestContext): Promise<Page> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
-  return page
-}
+afterAll(() => app.close())
 
 /**
  * The card over the customer's own screen, which is the third place the row menu is drawn.
@@ -85,7 +78,7 @@ async function openApp(testContext: TestContext): Promise<Page> {
  */
 describe('a confirmation opened from a row on the customer’s card', () => {
   it('stands over the card rather than carrying the reader to the doklad', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let card = routes.customers.detail.href({ id: customerId })
     let id = cancellableIds[0] ?? ''
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id })}"])`
@@ -104,7 +97,7 @@ describe('a confirmation opened from a row on the customer’s card', () => {
   })
 
   it('comes back to the card once the act is decided', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let card = routes.customers.detail.href({ id: customerId })
     let id = cancellableIds[1] ?? ''
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id })}"])`

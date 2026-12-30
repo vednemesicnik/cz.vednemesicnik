@@ -7,6 +7,7 @@ import {
   invoicesMarkedPaid,
   invoicesSkipped,
   records,
+  recurrencePlansGenitive,
   recurrencePlansIssuing,
   reminders,
 } from './plurals.ts'
@@ -43,6 +44,14 @@ describe('the sentence about rules that issue', () => {
       '4 pravidla opakování vystavují',
       '5 pravidel opakování vystavuje',
       '0 pravidel opakování vystavuje',
+    ])
+  })
+
+  it('puts the rules into the genitive after z', () => {
+    assert.deepEqual([1, 2, 5].map(recurrencePlansGenitive), [
+      '1 pravidla opakování',
+      '2 pravidel opakování',
+      '5 pravidel opakování',
     ])
   })
 })

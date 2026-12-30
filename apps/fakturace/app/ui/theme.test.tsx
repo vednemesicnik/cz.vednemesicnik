@@ -3,11 +3,11 @@ import { describe, it } from 'remix/test'
 import { asyncContext } from 'remix/middleware/async-context'
 import { createRouter } from 'remix/router'
 
-import { loadTheme, serializeTheme, themeCookie } from '../middleware/theme.server.ts'
-import { render } from '../middleware/render.tsx'
+import { loadTheme, serializeTheme } from '../middleware/theme.server.ts'
 import { Document } from './document.tsx'
 import type { ThemeChoice } from './theme.ts'
 import { parseTheme } from './theme.ts'
+import { renderPages, testThemeCookie } from '../test-middleware.server.ts'
 
 /**
  * The theme reaches `<html>`, or it does not reach anything.
@@ -22,7 +22,7 @@ import { parseTheme } from './theme.ts'
 
 function testRouter() {
   let router = createRouter({
-    middleware: [render(), asyncContext(), loadTheme()],
+    middleware: [renderPages(), asyncContext(), loadTheme(testThemeCookie)],
   })
 
   router.get('/page', (context) => context.render(<Document title="Zkouška" />))
@@ -50,7 +50,7 @@ async function htmlTagWith(cookie: string | undefined): Promise<string> {
 
 /** The `Cookie` header a browser would send back after the switch stored `choice`. */
 async function cookieHeaderFor(choice: ThemeChoice): Promise<string> {
-  let setCookie = await serializeTheme(choice)
+  let setCookie = await serializeTheme(testThemeCookie, choice)
 
   return setCookie.slice(0, setCookie.indexOf(';'))
 }
@@ -66,7 +66,7 @@ describe('the theme on the document', () => {
   /*
    * The cookie header is built from what the switch actually sends rather than written by
    * hand, so this is the real round trip: the value is base64 on the wire, and a test that
-   * spelled `billing_theme=dark` would be asserting against a cookie the app never sets.
+   * spelled `fakturace_theme=dark` would be asserting against a cookie the app never sets.
    */
   it('stamps the choice that was stored', async () => {
     assert.match(await htmlTagWith(await cookieHeaderFor('dark')), /data-theme="dark"/)
@@ -79,17 +79,17 @@ describe('the theme on the document', () => {
    * choice" rather than reach the attribute.
    */
   it('ignores a value it did not store', async () => {
-    assert.doesNotMatch(await htmlTagWith('billing_theme=purple'), /data-theme/)
-    assert.doesNotMatch(await htmlTagWith('billing_theme='), /data-theme/)
+    assert.doesNotMatch(await htmlTagWith('fakturace_theme=purple'), /data-theme/)
+    assert.doesNotMatch(await htmlTagWith('fakturace_theme='), /data-theme/)
   })
 })
 
 describe('what the switch sends back', () => {
   it('stores a choice for a year, on every path', async () => {
-    let header = await serializeTheme('dark')
+    let header = await serializeTheme(testThemeCookie, 'dark')
 
-    assert.match(header, /^billing_theme=/)
-    assert.equal(await themeCookie.parse(await cookieHeaderFor('dark')), 'dark')
+    assert.match(header, /^fakturace_theme=/)
+    assert.equal(await testThemeCookie.parse(await cookieHeaderFor('dark')), 'dark')
     assert.match(header, /Path=\//)
     assert.match(header, /Max-Age=31536000/)
     assert.match(header, /HttpOnly/)
@@ -102,7 +102,7 @@ describe('what the switch sends back', () => {
    * needing to translate it back into "write no attribute".
    */
   it('forgets the choice rather than storing a third one', async () => {
-    let header = await serializeTheme(undefined)
+    let header = await serializeTheme(testThemeCookie, undefined)
 
     assert.match(header, /Max-Age=0/)
     assert.doesNotMatch(header, /system/)

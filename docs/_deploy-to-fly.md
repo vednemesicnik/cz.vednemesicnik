@@ -90,13 +90,13 @@ The manual path still works if you ever need it (token expired, CI down):
 fly deploy --app cz-vednemesicnik
 ```
 
-It ships without Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's versions: their panels then
+It ships without Publikace's, Žádosti's, Schůzky's, Portál's, Úkoly's and Fakturace's versions: their panels then
 show no version line, and their Sentry reports carry none. To keep them, pass the tags and the short
 commit the CI deploy would
 (`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
 and `ZADOSTI_VERSION=zadosti-vX.Y.Z`, `ZADOSTI_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
-`SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z`, `PORTAL_COMMIT`, `UKOLY_VERSION=ukoly-vX.Y.Z` and
-`UKOLY_COMMIT` the same way).
+`SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z`, `PORTAL_COMMIT`, `UKOLY_VERSION=ukoly-vX.Y.Z`,
+`UKOLY_COMMIT`, `FAKTURACE_VERSION=fakturace-vX.Y.Z`, once it has a first version, and `FAKTURACE_COMMIT` the same way).
 
 ## Rolling back
 
@@ -105,8 +105,8 @@ newer release left them, and what that means differs:
 
 - **The web's** previous image starts as it is, over migrations that applied: `prisma migrate deploy`
   passes over one the image does not have. A web migration that **failed** stops every image, and
-  all six apps with it (§ When the machine does not start).
-- **A Remix app's** previous image (Publikace, Žádosti, Schůzky, Portál, Úkoly) refuses a database that
+  all seven apps with it (§ When the machine does not start).
+- **A Remix app's** previous image (Publikace, Žádosti, Schůzky, Portál, Úkoly, Fakturace) refuses a database that
   holds a migration it does not know, and answers 503 on its hosts while the others run
   ([why](work-log/0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md)).
   The release's migrations are reverted first, which deletes what was written into what they added.
@@ -154,7 +154,7 @@ them, and the web's have to be read too: an older image fails on a column a late
    When it lists the release's migrations and nothing else, run it without `--dry-run`. For the
    others the folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
    `$SCHUZKY_DATABASE_PATH`, `portal` and `$PORTAL_DATABASE_PATH`, `ukoly` and
-   `$UKOLY_DATABASE_PATH`.
+   `$UKOLY_DATABASE_PATH`, `fakturace` and `$FAKTURACE_DATABASE_PATH`.
 
    Reverting `20261226120000_membership_applications` deletes the applications for membership, but not
    their signed declarations in `/data/zadosti-scans`, which the older image does not sweep. Delete the
@@ -188,7 +188,8 @@ them, and the web's have to be read too: an older image fails on a column a late
    that was retired, any value that is not empty starts it.
 7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of Publikace, Žádosti, Schůzky,
    Portál and Úkoly, where a refused start answers 503; `fly logs` names the reason. On an image from
-   before `ukoly-v1.0.0` Úkoly answers 404.
+   before `ukoly-v1.0.0` Úkoly answers 404. Fakturace answers 404 behind its release gate, and 503
+   when its start was refused.
 8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`
    right before its merge: its deploy applies the reverted migrations it still carries, and takes a
    backup itself only when the hotfix changes a migration's file. The tables they add start empty.
@@ -276,7 +277,7 @@ migrations added, and Žádosti's backup holds no donation request, no enrolment
 Žádosti take the daily volume snapshot of before the deploy instead, when there is one:
 
 1. Make a volume of it, named apart from the app's `data`, and mount it on a temporary machine. The
-   app's image has `sqlite3`, but its own entrypoint would start a second copy of all six apps, whose
+   app's image has `sqlite3`, but its own entrypoint would start a second copy of all seven apps, whose
    jobs send e-mails, so replace it and never mount the volume at `/data`:
    ```shell
    fly volumes create zadosti_rescue --app cz-vednemesicnik --region fra \
@@ -963,6 +964,86 @@ What the gate hid until `ukoly-v1.0.0`, once, in production:
 The nightly deletion starts with the app and needs no step. It writes to the log, and to Sentry, only
 when it fails: `[jobs] Tasks, people or sessions past their time may still be in the database`.
 
+## Fakturace
+
+The host serves Fakturace (`apps/fakturace`) on `fakturace.vednemesicnik.cz` from the same machine and
+the same process, as it serves Úkoly
+([apps/fakturace/docs/architecture.md](../apps/fakturace/docs/architecture.md#the-stack-and-where-it-runs)).
+Every variable of [apps/fakturace/.env.example](../apps/fakturace/.env.example) is set as
+`FAKTURACE_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Fakturace
+that cannot start answers 503 on its hosts, and the others keep serving.
+
+**It stands behind its release gate until `fakturace-v1.0.0`** (#1956): every path answers a bare 404
+and no job runs, so no standing order issues an invoice beside the old script. The deploy has no smoke
+test of it yet, since one would fail every release until the secrets are set; #1956 adds it.
+
+**Not secret, in the image** (`docker/fly/Dockerfile`): `FAKTURACE_APP_ORIGIN`,
+`FAKTURACE_AUTHORIZED_DOMAIN` and `FAKTURACE_DATABASE_PATH` (`/data/fakturace.sqlite`).
+
+**Set with `fly secrets`**, all required:
+
+- `FAKTURACE_INITIAL_ADMIN_EMAIL`, the first administrator. It is no secret, but it names a person, so it
+  stays out of a public repository. Only a start without an administrator in the database needs it.
+  That person signs in and adds the Google groups whose members get in;
+- `FAKTURACE_GOOGLE_CLIENT_ID`, `FAKTURACE_GOOGLE_CLIENT_SECRET` and `FAKTURACE_SESSION_SECRET`;
+- a `_URL` and a `_SECRET` for each of the five scripts: `FAKTURACE_GAS_GROUP_MEMBERSHIP`,
+  `FAKTURACE_GAS_INVOICE_PDF`, `FAKTURACE_GAS_MAIL_SEND`, `FAKTURACE_GAS_MAIL_BOUNCES` and
+  `FAKTURACE_GAS_ACCOUNTING_EXPORT`.
+
+**Until all of them are set, `fakturace.vednemesicnik.cz` answers 503.** The start is refused before
+anything is opened, so there is no database, no migration runs and both backups skip Fakturace with a
+line. Each machine start leaves one `[fakturace]` line in the log, which names the first one missing, and one
+Sentry event (`app: fakturace`, `area: startup`).
+
+**The database is created by the first start with all of them.** It starts empty at
+`/data/fakturace.sqlite`, and every migration in the running image is applied then. From that moment it
+is in every backup and in a nightly one of its own
+([\_manual-database-backup.md](_manual-database-backup.md#the-nightly-backup-of-fakturace)), and a release
+that adds a migration of Fakturace is rolled back like any other app's. An image from before #1953 does
+not know Fakturace: it answers 404 on its host and leaves the file alone. The nightly backup then fails,
+since it looks for the database by a variable that image does not have.
+
+### Before the test release
+
+Hand steps, once, all three before the release merges into `main`. The first two can be done at any time:
+
+1. **The OAuth client** in Google Cloud: a new **Internal** web client for Fakturace alone, with the
+   redirect address `https://fakturace.vednemesicnik.cz/sign-in/google/callback`.
+2. **DNS** in Cloudflare: `CNAME fakturace → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied, so
+   that Fly issues the certificate itself. Then the certificate, until it says _Issued_:
+   ```shell
+   fly certs add fakturace.vednemesicnik.cz --app cz-vednemesicnik
+   fly certs show fakturace.vednemesicnik.cz --app cz-vednemesicnik
+   ```
+3. **The 14 values above**, staged, so that nothing restarts and the release's own deploy applies them.
+   `FAKTURACE_SESSION_SECRET` comes from `pnpm -s secret:generate`; each script's secret is the one in
+   that script's own properties.
+   ```shell
+   fly secrets set --stage FAKTURACE_<name>=… --app cz-vednemesicnik
+   fly secrets list --app cz-vednemesicnik
+   ```
+   Any deploy applies staged secrets, a hotfix's too. Over an image from before #1953 they do nothing.
+
+### The test release
+
+The first release with Fakturace in the image is a **test release**, and its PR says so at the top. The
+secrets, the address, the certificate, the nightly backup and the way back can be tried nowhere but in
+production, and they have to be right before #1956 brings the invoices in. Nobody can use the app yet.
+Once it is deployed:
+
+1. `https://fakturace.vednemesicnik.cz` answers **404**, and `fly logs --app cz-vednemesicnik` has no
+   `[fakturace]` line. A 503 means that something is missing, and the line names it.
+2. Look at the machine's memory, now that seven apps run in it: the production image tried with 1 GB
+   used 440 to 475 MB, with Fakturace and without it alike.
+3. Run the nightly backup by hand, **Actions → "Nightly backup of Fakturace" → Run workflow**, or
+   `gh workflow run backup-nightly.yml --ref dev`. The run is green and its log says
+   `Uploaded db/fakturace-nightly-…`.
+4. Restore that copy into a temporary file
+   ([\_manual-database-restore.md](_manual-database-restore.md#trying-a-nightly-copy-of-fakturace)).
+5. When it opens, switch `SCRIPT__Drive__Database_Backup` off: nothing calls it any more.
+
+The sign-in, the group, the e-mails and the PDFs stay untried behind the gate. #1956 is the go-live.
+
 ## Image store
 
 Pre-generated image variants are served as static files from `/data/images` on the
@@ -1034,6 +1115,7 @@ object-store ls images/             # list only the images namespace
 object-store ls pdfs/               # list only the issue-PDF namespace
 object-store stat images/ab/<id>/v1/960.avif   # metadata for one object
 object-store put ./cover.avif images/ab/<id>/v1/960.avif   # upload a file
+object-store get images/ab/<id>/v1/960.avif /tmp/960.avif  # download to a file that is not there yet
 object-store rm images/ab/<id>/v1/960.avif      # delete one object
 object-store rm images/ab/<id>/                 # delete a whole "directory" (recursive!)
 object-store --help

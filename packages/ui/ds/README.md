@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798541593-9123`** on 29 December 2026.
+**Copied from version `1798569792-4510`** on 29 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -55,9 +55,10 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   and `public/list-header-action/`; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
   `.vdm-page-lead` into `public/page-lead/`; `.vdm-detail-header` into `public/detail-header/`,
-  its rules on `.vdm-status` into `public/status-tag/`, these two and the rule in
-  `public/page-title/` still in the shape before 29 December 2026, since the port moves the state on
-  Žádosti's pages and comes with them (#1972); `.vdm-detail-section` into
+  `__about` into `public/detail-header-about/`, `__facts` and `--error` into
+  `public/detail-header-facts/`, `__actions` into `public/detail-header-actions/`, `__note` into
+  `public/detail-header-note/`, its rules on `.vdm-status` into `public/status-tag/` and its rule on
+  the menu of a group into `public/action-menu/`; `.vdm-detail-section` into
   `public/detail-section/`, `__head` into `public/detail-section-head/`, `__title` into
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
   `.vdm-settings` into `public/settings/`, its rule on a section into `public/detail-section/` and
@@ -93,11 +94,17 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
   `public/toast-stack.ts`, which `public/toast-stack/`, `public/toast-alerts/` and `public/toast-statuses/` draw
   with; `.vdm-dialog-backdrop` and `.vdm-dialog` into `public/dialog/`, `__title` into
-  `public/dialog-title/`, `__body` into `public/dialog-body/`, `__text` into `public/dialog-text/`,
+  `public/dialog-title/`, `__body` into `public/dialog-body/`, all three through `public/dialog-look.ts`, which
+  `public/copy-by-hand-dialog/` draws with too, `__copy` into `public/copy-by-hand-dialog/`, `__aside` into
+  `public/dialog-actions-aside/`, `__pair` into `public/dialog-actions-pair/`, `__text` into `public/dialog-text/`,
   `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
   `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `--start`, `__item`, `__item--danger` and `__sep` into
-  `public/action-menu/`, `.vdm-actionmenu__group` into `public/action-menu-group/` and its rules on the menu into
-  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`
+  `public/action-menu/`, `__copy`, `__copied` and `__off` into `public/action-menu-copy-face/`, `.vdm-actionmenu__group` into `public/action-menu-group/` and its rules on the menu into
+  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-selectionbar` into `public/selection-bar/`, its rule on an outline button
+  into `public/button-style.ts`, `__count`, `__sum`, `__sep` and `__end` into `public/selection-bar-count/`,
+  `selection-bar-sum/`, `selection-bar-separator/` and `selection-bar-clear/`; `.vdm-metrics` into
+  `public/metrics/`, `.vdm-metric` into `public/metric/`, `__label`, `__value` and `__meta` into
+  `public/metric-label/`, `metric-value/` and `metric-meta/`; `.vdm-copybutton`, `__value`
   and `__failed` into `public/copy-button/`, `__content`, `__cell` and `__off` into `public/copy-button-face/`; `.vdm-sendlink` and its
   `__row` into `public/copy-link-header/`, `__row` around a `CopyButton` into `public/send-link-row/` and its
   rules on that button into `public/copy-button/`, all but the value's `line-height`, which would make the
@@ -107,7 +114,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
   with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`,
   `__input`, its `--error` and `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
-  `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, its `--counted` and `__count` into `public/character-count/`, `__error` and
+  `public/field-textarea/` draw with, `__select` with its rules on the control into the same file, which
+  `public/field-select/` draws with, and `__select-icon` into `public/field-select/`, `__hint` into `public/field-note-style.ts`, its `--counted` and `__count` into `public/character-count/`, `__error` and
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
@@ -117,7 +125,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/repeated-fields-card/`; `.vdm-repeat--rows` into `public/repeated-rows/`, `__rows` into
   `public/repeated-rows-grid/`, `__columns` into `public/repeated-rows-columns/`, `__row` into
   `public/repeated-row/` and its rule for an input into `public/field-control-style.ts`, `__fact` into
-  `public/repeated-row-fact/`, `__more` into `public/repeated-row-more/` and `__remove`, which
+  `public/repeated-row-fact/`, `__more` into `public/repeated-row-more/`, `__wide` into `public/repeated-row-wide/`, `__name` into
+  `public/repeated-row-name/`, `--named` into the part each of its rules names, and `__remove`, which
   `public/repeated-row-remove/` draws, into `public/button-style.ts`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,

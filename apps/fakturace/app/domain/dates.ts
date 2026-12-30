@@ -62,72 +62,9 @@ export function formatDateTime(value: Temporal.PlainDateTime): string {
   return `${formatDate(value.toPlainDate())}, ${clock(value)}`
 }
 
-/**
- * "dnes, 13:20" today, "15. 8. 2026, 19:05" before that.
- *
- * The list of sign-ins, where the question is *which of these rows is not mine* and the
- * answer is usually a few hours old. A date on every row would put the same eight
- * characters in front of every one of them and make the one thing that differs — the
- * clock — the part the eye reaches last.
- *
- * The comma stays when the date becomes a word: the rule is a comma after the date part,
- * not a comma after a digit, and "včera, 22:14" reads as ordinary Czech.
- */
-export function formatLastSeen(value: Temporal.PlainDateTime): string {
-  return value.toPlainDate().equals(today()) ? `dnes, ${clock(value)}` : formatDateTime(value)
-}
-
-/**
- * "14:38" — the clock alone, from what `now().toString()` wrote.
- *
- * A string in rather than a `PlainDateTime` because the only caller reads it back out of
- * a session, where it travelled as text and where anything could be; `null` out for the
- * same reason, as `formatInstant` does.
- *
- * cs-CZ writes "9:05", not "09:05" — `hour: '2-digit'` asks, and the Czech pattern
- * declines. That is how the time is written here, not a bug to pad around.
- */
-export function formatTime(value: string): string | null {
-  try {
-    return Temporal.PlainDateTime.from(value).toLocaleString('cs-CZ', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return null
-  }
-}
-
-/**
- * "3. 8. 2026, 3:00" from an RFC 3339 instant, or null when it is not one.
- *
- * The one place this app is handed a moment rather than a calendar day: Drive reports
- * when a backup landed, in UTC, and the person reading it is in Prague. Everything else
- * here is deliberately timezone-free — see the note at the top.
- */
-export function formatInstant(value: string): string | null {
-  try {
-    return formatDateTime(
-      Temporal.Instant.from(value).toZonedDateTimeISO(TIMEZONE).toPlainDateTime(),
-    )
-  } catch {
-    return null
-  }
-}
-
-/**
- * Whole hours from an RFC 3339 instant until now, or null when it cannot be read.
- *
- * Negative when the instant is in the future, which is a real possibility with a clock
- * that is not ours: the caller decides whether that means "just now" or "not to be
- * trusted".
- */
-export function hoursSinceInstant(value: string): number | null {
-  try {
-    return Temporal.Instant.from(value).until(Temporal.Now.instant(), { largestUnit: 'hour' }).hours
-  } catch {
-    return null
-  }
+/** What Prague's clock showed at an RFC 3339 instant. Throws for a text that is not one. */
+export function pragueTimeOf(instant: string): Temporal.PlainDateTime {
+  return Temporal.Instant.from(instant).toZonedDateTimeISO(TIMEZONE).toPlainDateTime()
 }
 
 /**

@@ -142,7 +142,7 @@ beforeAll(async () => {
   await prisma().author.create({
     data: { id: 'author-1', name: 'Jakub Novák', roleId: role.id },
   })
-}, 30_000)
+})
 
 afterAll(async () => {
   await cleanup?.()

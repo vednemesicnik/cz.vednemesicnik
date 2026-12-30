@@ -151,6 +151,12 @@ const tableStyle = css({
   lineHeight: 'var(--line-height-sm)',
   width: '100%',
 
+  /* What a cell's or a row's own block takes over, though these selectors weigh more. */
+  '@layer defaults': {
+    '& th': { textAlign: 'start' },
+    '& tbody tr:hover': { background: 'var(--color-row-hover)' },
+  },
+
   '& th': {
     borderBottom: '1px solid var(--color-line-control)',
     color: 'var(--color-ink-faint)',
@@ -158,17 +164,12 @@ const tableStyle = css({
     fontWeight: 500,
     lineHeight: 'var(--line-height-xs)',
     padding: '10px',
-    textAlign: 'start',
   },
 
   '& td': {
     borderBottom: '1px solid var(--color-divider)',
     padding: '11px 10px',
     verticalAlign: 'middle',
-  },
-
-  '& tbody tr:hover': {
-    background: 'var(--color-row-hover)',
   },
 })
 
@@ -435,7 +436,7 @@ export function InvoiceListPage(handle: Handle<InvoiceListPageProps>) {
         {invoices.length === 0 ? (
           <EmptyState
             filter={filter}
-            isSupplierReady={isSupplierReady}
+            canFixSupplier={!isSupplierReady && editor?.isAdministrator === true}
             query={query}
             totalForYear={totalForYear}
             year={year}
@@ -527,8 +528,9 @@ function Metric(handle: Handle<MetricProps>) {
 }
 
 type EmptyStateProps = {
+  /** Something issuing needs is missing in Nastavení, and the person may fill it in. */
+  canFixSupplier: boolean
   filter: InvoiceListFilter
-  isSupplierReady: boolean
   query: string
   totalForYear: number
   year: number
@@ -537,7 +539,7 @@ type EmptyStateProps = {
 
 function EmptyState(handle: Handle<EmptyStateProps>) {
   return () => {
-    let { filter, isSupplierReady, query, totalForYear, year, years } = handle.props
+    let { canFixSupplier, filter, query, totalForYear, year, years } = handle.props
 
     /*
      * A year with nothing in it is one of two cases, and `2a` / `10c` (20 Seznam faktur - prázdno, mezní obsah a rok), case 3,
@@ -546,7 +548,8 @@ function EmptyState(handle: Handle<EmptyStateProps>) {
      *
      * The first run offers the invoice, even with *Nová faktura* already in the head: it is the
      * only step there is. An empty year offers the nearest year that has invoices instead, and
-     * Nastavení joins either only while issuing would still be refused.
+     * Nastavení joins either only while issuing would still be refused, and only for somebody who may
+     * open them.
      */
     if (totalForYear === 0) {
       let nearest = nearestOtherYear(years, year)
@@ -568,11 +571,11 @@ function EmptyState(handle: Handle<EmptyStateProps>) {
                 Přejít na {nearest}
               </a>
             )}
-            {isSupplierReady ? null : (
+            {canFixSupplier ? (
               <a href={routes.settings.index.href()} mix={secondaryButton}>
                 Doplnit údaje dodavatele
               </a>
-            )}
+            ) : null}
           </div>
         </div>
       )

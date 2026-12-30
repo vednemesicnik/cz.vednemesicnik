@@ -18,7 +18,8 @@ describe('people', () => {
     assert.notEqual(first.id, '')
     assert.equal(second.id, first.id)
     assert.equal(second.email, MAREK)
-    assert.equal((await repository.listPeople()).length, 1)
+    let people = await repository.listPeople()
+    assert.equal(people.filter(({ email }) => email === MAREK).length, 1)
   })
 
   /* The address is who somebody is here, and Google may write it in any case. */
@@ -30,6 +31,19 @@ describe('people', () => {
 
     assert.equal(second.id, first.id)
     assert.equal(second.email, MAREK)
+  })
+
+  it('take the name of the latest sign-in, unless it is to be kept', async () => {
+    let { repository } = await openTestStore(emptyState())
+    let keepsKnownName = true
+
+    let first = await repository.recordSignIn(MAREK, 'Marek z Googlu', MORNING, { keepsKnownName })
+    let named = await repository.recordSignIn(MAREK, 'Marek Vzorový', MORNING)
+    let kept = await repository.recordSignIn(MAREK, 'Marek z Googlu', MORNING, { keepsKnownName })
+
+    assert.equal(first.displayName, 'Marek z Googlu')
+    assert.equal(named.displayName, 'Marek Vzorový')
+    assert.equal(kept.displayName, 'Marek Vzorový')
   })
 
   it('are two for two addresses', async () => {
@@ -72,6 +86,17 @@ describe('people', () => {
     await assert.rejects(() =>
       repository.savePersonSignature(id, { fileName: 'podpis.png', key: 'a'.repeat(64) }),
     )
+  })
+
+  it('keep their signature from somebody who administers no more', async () => {
+    let { repository, signatures } = await openTestStore(emptyState())
+    let { id } = await repository.recordSignIn(MAREK, 'Marek Vzorový', MORNING)
+    let key = await signatures.store(new Uint8Array([1, 2, 3]))
+    await repository.savePersonSignature(id, { fileName: 'podpis.png', key })
+
+    assert.equal(await repository.removeSignature('jana@vednemesicnik.test', id), false)
+
+    assert.equal((await repository.getPerson(id))?.signature?.key, key)
   })
 
   it('issue under Vystavil until they say otherwise', async () => {

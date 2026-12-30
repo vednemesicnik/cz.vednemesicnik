@@ -10,7 +10,7 @@ export type StatusTone = 'done' | 'done-outline' | 'neutral' | 'problem' | 'runn
 
 export type StatusTagProps = Omit<Props<'span'>, 'children' | 'class'> & {
   children?: RemixNode
-  /** The line under the tag: _založen 10. 11._ (`12a`). */
+  /** The line under the tag, and beside it in a `DetailHeader`: _založen 10. 11._ (`12a`). */
   detail?: string
   /** The line beside the tag rather than under it: an author's clause in the open row (`12b`). */
   isInline?: boolean
@@ -49,11 +49,16 @@ const statusTagStyle = css({
 
   '&[data-inline]': { alignItems: 'center', flexDirection: 'row', gap: '8px' },
 
-  /* The containers the design system styles around the tag: a detail page's header beside its
-     title (`DetailHeader`) and a queue card's head, which from 438 px puts the tag at its end,
-     flush to the end, in what 280 px of text leave. */
-  '[data-detail-header] > &': { flex: 'none' },
-  '[data-detail-header] > &:not([data-inline])': { alignItems: 'flex-end', textAlign: 'end' },
+  /* The containers the design system styles around the tag. Beside a record's title the tag and its
+     detail stand on one line, also where a page wraps the tag, as in `ByWidth`. A queue card's head
+     puts the tag at its end from 438 px, flush to the end, in what 280 px of text leave. */
+  '[data-detail-header-about] &': {
+    alignItems: 'center',
+    flex: '0 1 auto',
+    flexDirection: 'row',
+    gap: '8px',
+    minWidth: 0,
+  },
   '@container (width >= 438px)': {
     '[data-queue-item-head] > &': { flex: '0 1 auto', maxWidth: 'calc(100% - 296px)' },
     '[data-queue-item-head] > &:not([data-inline])': { alignItems: 'flex-end', textAlign: 'end' },

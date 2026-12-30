@@ -1,3 +1,5 @@
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
@@ -10,6 +12,7 @@ import {
   offersPaidHandover,
 } from '../../../domain/invoice.ts'
 import { routes } from '../../../routes.ts'
+import { authorName } from '../../../ui/author-name.ts'
 import { CsrfField } from '../../../ui/csrf-field.tsx'
 import {
   alarmBandStyle,
@@ -20,6 +23,7 @@ import {
 import { secondaryButton } from '../../../ui/public/button.ts'
 import { days, errors as errorCount } from '../../../ui/public/plurals.ts'
 import { SplitAction } from '../../../ui/public/split-action-island.tsx'
+import { signerInBand, signerWithoutAddress } from './signer-words.ts'
 
 const warningBandStyle = css({
   background: 'var(--color-warn-fill)',
@@ -65,8 +69,8 @@ const quietBandStyle = css({
   color: 'var(--color-text)',
 })
 
-/* Its own block rather than `bandBodyStyle` plus a colour: that one dims by opacity, and two
-   blocks cannot settle a property between them — each `css()` is a cascade layer of its own. */
+/* Its own block rather than `bandBodyStyle` plus a colour: that one dims by opacity, and
+   two blocks setting one property rank by which the page inserted first. */
 const quietBodyStyle = css({
   color: 'var(--color-ink-soft)',
   fontSize: 'var(--font-size-xs)',
@@ -76,8 +80,13 @@ const quietBodyStyle = css({
 
 type BandProps = {
   invoice: Invoice
+  /** Whether the customer's record lacks what a document has to print. */
+  isAddressMissing: boolean
+  /** Whether the reader may choose who signs for the association. */
+  isAdministrator: boolean
   /** What still stands between this draft and its number. Empty for anything else. */
   missing: readonly string[]
+  personNames: PersonNames
   state: InvoiceState
   today: Temporal.PlainDate
 }
@@ -85,7 +94,7 @@ type BandProps = {
 /**
  * The one thing the state is asking for, or nothing at all.
  *
- * Three bands, in the order `Odběratel 1t` fixes for the stack: a **blocking** state first,
+ * The bands stand in the order `Odběratel 1t` fixes for the stack: a **blocking** state first,
  * then money, then the plan. Amber means it is waiting on us; red means either something we
  * tried did not work or something has to be filled in before the act can succeed. "Paid" and
  * "cancelled" get no band — the design is firm that an informational band is noise, and the
@@ -97,7 +106,8 @@ type BandProps = {
  */
 export function Band(handle: Handle<BandProps>) {
   return () => {
-    let { invoice, missing, state, today } = handle.props
+    let { invoice, isAddressMissing, isAdministrator, missing, personNames, state, today } =
+      handle.props
 
     /*
      * `Zpětná vazba 9g`: the screen *"ohlásí předem vše, co ví z dat (chybějící adresa, prázdná
@@ -107,17 +117,25 @@ export function Band(handle: Handle<BandProps>) {
      * record: what is missing, what it blocks, and the way to go and fix it.
      */
     if (missing.length > 0) {
+      /* A rule that met the missing address and could not sign either: both reasons in one band. */
+      let [created] = invoice.history
+      let refused = created !== undefined && created.detail !== '' ? created.signer : null
+      let isAddressAlone = isAddressMissing && missing.length === 1
       return (
         <div mix={[bandStyle, alarmBandStyle]}>
           <div>
             <div
               mix={bandTitleStyle}
             >{`Fakturu nelze vystavit — ${errorCount(missing.length)}`}</div>
-            <ul mix={bandListStyle}>
-              {missing.map((message) => (
-                <li key={message}>{message}</li>
-              ))}
-            </ul>
+            {refused !== null && isAddressAlone ? (
+              <div mix={bandBodyStyle}>{signerWithoutAddress(refused)}</div>
+            ) : (
+              <ul mix={bandListStyle}>
+                {missing.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            )}
           </div>
           <a
             href={routes.invoices.edit.href({ id: invoice.id })}
@@ -125,6 +143,31 @@ export function Band(handle: Handle<BandProps>) {
           >
             Upravit
           </a>
+        </div>
+      )
+    }
+
+    if (state === 'draft') {
+      let [created] = invoice.history
+      let reason = created === undefined ? null : signerInBand(created)
+      if (reason === null) return null
+
+      return (
+        <div mix={[bandStyle, warningBandStyle]}>
+          <div>
+            <div mix={bandTitleStyle}>Pravidlo opakování fakturu nevystavilo</div>
+            <div mix={bandBodyStyle}>{reason}</div>
+          </div>
+          {/* A member has no button here: what they can do is the head's own _Vystavit_. */}
+          {isAdministrator ? (
+            <a
+              href={routes.settings.signatures.askSignatory.href()}
+              mix={[secondaryButton, bandActionStyle]}
+              data-rmx-document
+            >
+              Vybrat podepisujícího
+            </a>
+          ) : null}
         </div>
       )
     }
@@ -189,14 +232,20 @@ export function Band(handle: Handle<BandProps>) {
       /* The actor is a bare name, as in history: `07 Vystavení a historie` → *Historie*, *„konatel je údaj,
          nikdy podmět"* — a verb beside it would have to agree with the person. */
       let by = invoice.history.findLast((event) => event.kind === 'written-off')?.by
-      let why = by === undefined ? invoice.writeOff.reason : `${invoice.writeOff.reason} · ${by}`
 
       return (
         <div mix={[bandStyle, quietBandStyle]}>
           <div>
             <div mix={bandTitleStyle}>Pohledávka je odepsaná jako nedobytná</div>
             <div mix={quietBodyStyle}>
-              {why}. Doklad platí dál — nepočítá se do nezaplacených ani do upomínek. Pokud peníze
+              {invoice.writeOff.reason}
+              {by === undefined ? null : (
+                <>
+                  {' · '}
+                  <PersonName {...authorName(by, personNames)} />
+                </>
+              )}
+              . Doklad platí dál — nepočítá se do nezaplacených ani do upomínek. Pokud peníze
               přijdou, zapište platbu a odpis se sám vrátí.
             </div>
           </div>

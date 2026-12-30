@@ -1,10 +1,14 @@
 import type { Customer, CustomerId } from '../domain/customer.ts'
-import { isReadyToInvoice, toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
+import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
 import { now, today } from '../domain/dates.ts'
 import { documentHeading } from '../domain/document-name.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import { currentVersion } from '../domain/document-version.ts'
-import { describeChanges, describePaymentChange } from '../domain/invoice-diff.ts'
+import {
+  describeChanges,
+  describePaymentChange,
+  hasEditSinceFiled,
+} from '../domain/invoice-diff.ts'
 import { missingBeforeIssue } from '../domain/invoice-form.ts'
 import type {
   ActKey,
@@ -18,6 +22,7 @@ import type {
   Payment,
   PaymentDraft,
   PaymentId,
+  RefusedSigner,
   SendChannel,
   Settings,
   SignatureImage,
@@ -34,13 +39,13 @@ import {
   sumItems,
   wasPressed,
 } from '../domain/invoice.ts'
+import type { Author, PersonAuthor } from '../domain/person.ts'
 import type { Hellers } from '../domain/public/money.ts'
 import { roundTotal } from '../domain/public/money.ts'
 import type {
   RecurrenceEnd,
   RecurrenceId,
   RecurrenceItem,
-  RecurrenceOutcome,
   RecurrencePlan,
   RecurrencePlanDraft,
 } from '../domain/recurrence.ts'
@@ -85,7 +90,7 @@ import { repositoryError } from './invoice-repository.ts'
 function withEvent(
   invoice: Invoice,
   kind: InvoiceEventKind,
-  by: string,
+  by: Author,
   detail = '',
   carries: {
     amount?: Hellers | null
@@ -104,10 +109,14 @@ function withEvent(
       detail,
       kind,
       occurredOn: carries.occurredOn ?? null,
+      signer: null,
       versionNumber: carries.versionNumber ?? null,
     },
   ]
 }
+
+/** Who writes a document: whom its history records, and the name the document itself carries. */
+export type Drafting = { actor: Author; name: string }
 
 /** How the invoice is referred to in an error: its number, or "koncept". */
 export function invoiceLabel(invoice: Invoice): string {
@@ -122,13 +131,12 @@ function positioned(draft: InvoiceDraft) {
 /**
  * A new draft, with the settings read onto it.
  *
- * `issuer` comes from the caller because this is the one moment the settings are
- * copied onto a document — see `IssuingParty`. The form does not supply it, which
- * is why it is not on `InvoiceDraft`.
+ * `issuer` comes from the caller because it is read from the settings — see
+ * `IssuingParty`. The form does not supply it, which is why it is not on `InvoiceDraft`.
  */
 export function buildDraft(
   draft: InvoiceDraft,
-  by: string,
+  by: Drafting,
   id: InvoiceId,
   issuer: IssuingParty,
 ): Invoice {
@@ -147,18 +155,19 @@ export function buildDraft(
       {
         amount: null,
         at: now(),
-        by,
+        by: by.actor,
         channel: null,
         detail: '',
         kind: 'created',
         occurredOn: null,
+        signer: null,
         versionNumber: null,
       },
     ],
     id,
     internalNote: '',
     issueDate: draft.issueDate,
-    issuedBy: by,
+    issuedBy: by.name,
     issuer,
     /* The default until `applyIssue` stamps the word of whoever issues, the same shape
        `issuer.signature` has: a draft prints no strip, so it has nothing to agree with. */
@@ -172,7 +181,6 @@ export function buildDraft(
     payments: [],
     recurrenceId: null,
     reminders: 0,
-    replacesNumber: null,
     returnedForCorrection: null,
     undelivered: null,
     sentOn: null,
@@ -197,7 +205,7 @@ export function buildDraft(
  */
 export function buildDuplicate(
   invoice: Invoice,
-  by: string,
+  by: Drafting,
   id: InvoiceId,
   issuer: IssuingParty,
 ): Invoice {
@@ -230,18 +238,19 @@ export function buildDuplicate(
       {
         amount: null,
         at: now(),
-        by,
+        by: by.actor,
         channel: null,
         detail: invoice.number === null ? '' : `z faktury ${invoice.number}`,
         kind: 'created',
         occurredOn: null,
+        signer: null,
         versionNumber: null,
       },
     ],
     id,
     internalNote: '',
     issueDate: today(),
-    issuedBy: by,
+    issuedBy: by.name,
     issuer,
     // Not copied from the original: the word agrees with whoever issues this document,
     // and nobody has yet.
@@ -252,9 +261,6 @@ export function buildDuplicate(
     payments: [],
     recurrenceId: null,
     reminders: 0,
-    // A cancelled invoice's replacement says so on the document; a duplicate of
-    // anything else is just new work.
-    replacesNumber: invoice.status === 'cancelled' ? invoice.number : null,
     returnedForCorrection: null,
     undelivered: null,
     sentOn: null,
@@ -281,9 +287,9 @@ export function buildDuplicate(
  * The draft goes back through `toFormValues` rather than growing a second rule set, so
  * the sentence the form would have shown beside the field is the sentence read here.
  *
- * The supplier's details are checked against live settings, not against the copy frozen
- * onto the document: a blank IBAN is fixed in Nastavení, and the draft that has been
- * waiting for it must become issuable the moment it is.
+ * The supplier's details are checked in the settings, which every open draft carries: a blank
+ * IBAN is fixed in Nastavení, and the draft that has been waiting for it is issuable the
+ * moment it is.
  */
 export function assertIssuable(invoice: Invoice, settings: Settings): void {
   if (invoice.status !== 'draft') {
@@ -305,13 +311,9 @@ export function assertIssuable(invoice: Invoice, settings: Settings): void {
  * history records the machine that did it. Both are true and neither belongs in the other's
  * place.
  */
-export type Issuing = {
-  /** What the history entry records. */
-  actor: string
+export type Issuing = Drafting & {
   /** The word the document prints in front of `name`, so that it agrees with it. */
   label: IssuerLabel
-  /** What the document prints above the signature. */
-  name: string
   signature: SignatureImage | null
 }
 
@@ -321,7 +323,7 @@ export type Issuing = {
  * And stamps the signature, which is the one part of the issuing party not settled until
  * here: the person who prepared the draft and the person who issues it need not be the
  * same, and it is the second one who signs. Until then the draft carries none. The rest of
- * the party stays as it was frozen at creation.
+ * the party is frozen as the draft carries it.
  *
  * The label is settled here for the same reason and in the same movement as the name it
  * modifies — one datum in two fields, so the sheet can never print a word that disagrees
@@ -449,6 +451,7 @@ export function buildCorrection(
         detail: '',
         kind: 'issued',
         occurredOn: null,
+        signer: null,
         versionNumber: null,
       },
     ],
@@ -464,7 +467,6 @@ export function buildCorrection(
     payments: [],
     recurrenceId: null,
     reminders: 0,
-    replacesNumber: null,
     returnedForCorrection: null,
     undelivered: null,
     sentOn: null,
@@ -479,7 +481,7 @@ export function buildCorrection(
   }
 }
 
-export function applyCancel(invoice: Invoice, by: string): Invoice {
+export function applyCancel(invoice: Invoice, by: Author): Invoice {
   if (invoice.status === 'cancelled') {
     throw repositoryError(`${invoiceLabel(invoice)} už je stornovaná.`)
   }
@@ -530,7 +532,7 @@ export function assertDeletable(invoice: Invoice): void {
 export function applyPayment(
   invoice: Invoice,
   payment: PaymentDraft,
-  by: string,
+  by: Author,
   id: PaymentId,
 ): Invoice {
   if (wasPressed(invoice, payment.actKey)) return invoice
@@ -569,7 +571,7 @@ export function applyPayment(
   }
 }
 
-export function applyPaymentReversal(invoice: Invoice, by: string): Invoice {
+export function applyPaymentReversal(invoice: Invoice, by: Author): Invoice {
   if (invoice.payments.length === 0) {
     throw repositoryError(`U ${invoiceLabel(invoice).toLowerCase()} není zapsaná žádná platba.`)
   }
@@ -600,7 +602,7 @@ export function applyPaymentUpdate(
   invoice: Invoice,
   paymentId: PaymentId,
   draft: PaymentDraft,
-  by: string,
+  by: Author,
 ): Invoice {
   if (wasPressed(invoice, draft.actKey)) return invoice
 
@@ -643,7 +645,7 @@ export function applyPaymentUpdate(
  * to go by is that the state the press asked for already holds. `removePayments` is the other act,
  * the one that drops all of them.
  */
-export function applyPaymentRemoval(invoice: Invoice, paymentId: PaymentId, by: string): Invoice {
+export function applyPaymentRemoval(invoice: Invoice, paymentId: PaymentId, by: Author): Invoice {
   let payment = invoice.payments.find((candidate) => candidate.id === paymentId)
   if (payment === undefined) return invoice
 
@@ -667,12 +669,10 @@ export function applyPaymentRemoval(invoice: Invoice, paymentId: PaymentId, by: 
  *
  * ## Idempotent on the draft's id, deliberately
  *
- * That id was the render's idempotency key, so a caller that rendered, lost the response
- * and tried again arrives holding the same id and the same file. Appending it a second
- * time would invent a version 2 that nobody was ever sent — and since `5c` shows version
- * numbers to the customer ("version 1 went out on 9 Jul"), an invented one is not a
- * cosmetic problem. Recognising the id and returning the invoice unchanged is what makes
- * the retry safe.
+ * A draft is one render. Appending it a second time would invent a version 2 that nobody was
+ * ever sent — and since `5c` shows version numbers to the customer ("version 1 went out on
+ * 9 Jul"), an invented one is not a cosmetic problem. A repeated call of the render itself is
+ * settled before this, by its own key (`document-filing.ts`).
  *
  * ## Why a draft is refused
  *
@@ -689,7 +689,7 @@ export function applyPaymentRemoval(invoice: Invoice, paymentId: PaymentId, by: 
 export function applyDocumentVersion(
   invoice: Invoice,
   draft: DocumentVersionDraft,
-  by: string,
+  by: Author,
 ): Invoice {
   if (invoice.status === 'draft') {
     throw repositoryError('Koncept nemá PDF — nejdřív ho vystavte.')
@@ -723,6 +723,25 @@ export function applyDocumentVersion(
 }
 
 /**
+ * Files the document an issued invoice was left without, unless the invoice moved on while it was
+ * rendered.
+ *
+ * A render takes seconds, and somebody may edit the invoice meanwhile. Their own document is filed
+ * by the edit, so this one would become the newer version with the older content.
+ */
+export function applyMissingDocument(
+  invoice: Invoice,
+  draft: DocumentVersionDraft,
+  by: Author,
+): Invoice {
+  let isMoved =
+    invoice.status === 'cancelled' ||
+    invoice.versions.length > 0 ||
+    hasEditSinceFiled(invoice, draft.snapshot)
+  return isMoved ? invoice : applyDocumentVersion(invoice, draft, by)
+}
+
+/**
  * The repair for a filed document that stopped being ours: the same data, rendered again,
  * as a **new** version.
  *
@@ -746,16 +765,14 @@ export function applyDocumentVersion(
 export function applyRefiledDocument(
   invoice: Invoice,
   draft: DocumentVersionDraft,
-  by: string,
+  by: Author,
 ): Invoice {
   if (currentVersion(invoice.versions) === null) {
     throw repositoryError('Faktura zatím nemá uložený dokument, který by šlo vystavit znovu.')
   }
 
   let filed = applyDocumentVersion(invoice, draft, by)
-  /* Unchanged means the draft was already stored — `applyDocumentVersion` is idempotent on
-     its id, and a retry after a lost response must not write a second history entry for one
-     render. */
+  /* Unchanged means the draft was already stored, and one render has one history entry. */
   if (filed === invoice) return invoice
 
   return {
@@ -818,6 +835,17 @@ function copiedEnd(end: RecurrenceEnd): RecurrenceEnd {
   return { ...end }
 }
 
+/** What stands on the first line of a draft the scheduler leaves: why it did not issue it. */
+export function applyDraftReason(
+  invoice: Invoice,
+  { detail, signer }: { detail: string; signer: RefusedSigner | null },
+): Invoice {
+  let [created, ...rest] = invoice.history
+  return created === undefined
+    ? invoice
+    : { ...invoice, history: [{ ...created, detail, signer }, ...rest] }
+}
+
 /**
  * Marks an invoice as the output of a plan.
  *
@@ -834,11 +862,14 @@ export function buildRecurrencePlan(
   customerId: CustomerId,
   id: RecurrenceId,
   draft: RecurrencePlanDraft,
+  by: PersonAuthor,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
+  let stamp = { at: now(), by }
 
   return {
     ...draft,
+    created: stamp,
     customerId,
     end: copiedEnd(draft.end),
     ended: null,
@@ -847,6 +878,8 @@ export function buildRecurrencePlan(
     items: positionedPlanItems(draft),
     lastIssuedOn: null,
     paused: null,
+    updated: stamp,
+    waitingSince: null,
   }
 }
 
@@ -860,6 +893,7 @@ export function buildRecurrencePlan(
 export function applyRecurrencePlanEdit(
   plan: RecurrencePlan,
   draft: RecurrencePlanDraft,
+  by: PersonAuthor,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
 
@@ -868,6 +902,7 @@ export function applyRecurrencePlanEdit(
     ...draft,
     end: copiedEnd(draft.end),
     items: positionedPlanItems(draft),
+    updated: { at: now(), by },
   }
 }
 
@@ -878,7 +913,7 @@ export function applyRecurrencePlanEdit(
  * already paused plan changes nothing rather than failing — a second click must not
  * rewrite the record of who stopped it first, which is the one thing this exists to keep.
  */
-export function applyRecurrencePause(plan: RecurrencePlan, by: string): RecurrencePlan {
+export function applyRecurrencePause(plan: RecurrencePlan, by: Author): RecurrencePlan {
   if (plan.ended !== null) {
     throw repositoryError('Opakování je ukončené — pozastavit už nejde.')
   }
@@ -898,7 +933,7 @@ export function applyRecurrencePause(plan: RecurrencePlan, by: string): Recurren
  * later decides it is over — and the pause is left where it is rather than cleared, so
  * the history keeps both steps.
  */
-export function applyRecurrenceEnd(plan: RecurrencePlan, by: string): RecurrencePlan {
+export function applyRecurrenceEnd(plan: RecurrencePlan, by: Author): RecurrencePlan {
   if (plan.ended !== null) return plan
 
   return { ...plan, ended: { at: now(), by } }
@@ -908,33 +943,22 @@ export function applyRecurrenceEnd(plan: RecurrencePlan, by: string): Recurrence
  * Puts the plan back to work.
  *
  * Nothing is caught up: `dueIssueDate` reads the months of the pause as gone, not as a
- * backlog, so the next invoice is the next scheduled one.
+ * backlog, so the next invoice is the next scheduled one. The pause goes with whoever made it, so
+ * whoever ended it stands as the one who last changed the plan.
  */
-export function applyRecurrenceResume(plan: RecurrencePlan): RecurrencePlan {
+export function applyRecurrenceResume(plan: RecurrencePlan, by: PersonAuthor): RecurrencePlan {
   // The whole point of the distinction the design draws: a pause is the reversible one.
   if (plan.ended !== null) {
     throw repositoryError('Ukončené opakování už nejde zapnout — založte nové.')
   }
   if (plan.paused === null) return plan
 
-  return { ...plan, paused: null }
+  return { ...plan, paused: null, updated: { at: now(), by } }
 }
 
 /** The plan after the scheduler has written the invoice for `on`. */
 export function applyRecurrenceRun(plan: RecurrencePlan, on: Temporal.PlainDate): RecurrencePlan {
-  return { ...plan, issued: plan.issued + 1, lastIssuedOn: on }
-}
-
-/**
- * What the day actually produces for this customer — the design's safety catch.
- *
- * *"Když odběrateli chybí povinné údaje, plánovač místo vystavení nechá koncept a řádek
- * dostane Chybí údaje."* The condition is `missingBillingDetails` and nothing else: a
- * second opinion about what a complete customer is would drift from the one the invoice
- * form already refuses on, and then the two screens would disagree in public.
- */
-export function recurrenceOutcome(plan: RecurrencePlan, customer: Customer): RecurrenceOutcome {
-  return plan.outcome === 'issued' && isReadyToInvoice(customer) ? 'issued' : 'draft'
+  return { ...plan, issued: plan.issued + 1, lastIssuedOn: on, waitingSince: null }
 }
 
 /**
@@ -975,7 +999,7 @@ export function applyReminder(
     to: string
     via: SendChannel
   },
-  by: string,
+  by: Author,
 ): Invoice {
   if (invoice.status !== 'sent' && invoice.status !== 'issued') {
     throw repositoryError('Upomínku lze poslat jen k vystavené nezaplacené faktuře.')
@@ -1052,7 +1076,7 @@ export function applySend(
      */
     versionNumber: number | null
   },
-  by: string,
+  by: Author,
 ): Invoice {
   if (invoice.status === 'draft') {
     throw repositoryError('Koncept nelze odeslat — nejdřív ho vystavte.')
@@ -1112,7 +1136,7 @@ export function applySend(
  * A draft is refused for the ordinary reason: it has an editable form of its own, and
  * this narrow door exists only because the wide one is shut.
  */
-export function applyDeliveryAddress(invoice: Invoice, address: string, by: string): Invoice {
+export function applyDeliveryAddress(invoice: Invoice, address: string, by: Author): Invoice {
   if (invoice.status === 'draft') {
     throw repositoryError('Koncept má adresu ve formuláři — tady se neopravuje.')
   }
@@ -1148,7 +1172,7 @@ export function applyUndelivered(
 export function applyWriteOff(
   invoice: Invoice,
   writeOff: { actKey: ActKey; on: Temporal.PlainDate; reason: string },
-  by: string,
+  by: Author,
 ): Invoice {
   if (wasPressed(invoice, writeOff.actKey)) return invoice
 
@@ -1198,7 +1222,7 @@ export function applyWriteOff(
 export function applyRefund(
   invoice: Invoice,
   refund: { actKey: ActKey; on: Temporal.PlainDate },
-  by: string,
+  by: Author,
 ): Invoice {
   if (wasPressed(invoice, refund.actKey)) return invoice
 
@@ -1225,7 +1249,7 @@ export function applyRefund(
   }
 }
 
-export function applyWriteOffReversal(invoice: Invoice, by: string): Invoice {
+export function applyWriteOffReversal(invoice: Invoice, by: Author): Invoice {
   if (invoice.writeOff === null) {
     throw repositoryError(`${invoiceLabel(invoice)} není odepsaná.`)
   }
@@ -1241,7 +1265,7 @@ export function applyWriteOffReversal(invoice: Invoice, by: string): Invoice {
 export function applyReturnForCorrection(
   invoice: Invoice,
   returned: { actKey: ActKey; on: Temporal.PlainDate; reason: string },
-  by: string,
+  by: Author,
 ): Invoice {
   if (wasPressed(invoice, returned.actKey)) return invoice
 
@@ -1281,7 +1305,7 @@ export function applyReturnForCorrection(
  * Returns the invoice untouched when nothing changed, so that opening and saving a
  * form does not litter the history with entries saying nothing happened.
  */
-export function applyInternalNote(invoice: Invoice, note: string, by: string): Invoice {
+export function applyInternalNote(invoice: Invoice, note: string, by: Author): Invoice {
   if (invoice.internalNote === note) return invoice
 
   return {
@@ -1301,7 +1325,7 @@ export function applyInternalNote(invoice: Invoice, note: string, by: string): I
  * have refused the save, which is exactly the case `returnForCorrection` exists to
  * allow.
  */
-export function applyEdit(invoice: Invoice, draft: InvoiceDraft, by: string): Invoice {
+export function applyEdit(invoice: Invoice, draft: InvoiceDraft, by: Author): Invoice {
   if (invoice.status === 'cancelled') {
     throw repositoryError(`${invoiceLabel(invoice)} je stornovaná a nelze ji upravovat.`)
   }

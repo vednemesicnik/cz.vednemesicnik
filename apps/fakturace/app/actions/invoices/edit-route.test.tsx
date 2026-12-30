@@ -10,7 +10,7 @@ import { Session } from 'remix/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
+import { EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
@@ -20,26 +20,36 @@ import type { Invoice } from '../../domain/invoice.ts'
 import { editMode } from '../../domain/invoice.ts'
 import type { InvoiceFormValues } from '../../domain/invoice-form.ts'
 import { toFormData, toFormValues } from '../../domain/invoice-form.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
-import { loadAuth } from '../../middleware/auth.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
-import { render } from '../../middleware/render.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
+import {
+  loadTestEditor,
+  onlyPerson,
+  renderPages,
+  testThemeCookie,
+} from '../../test-middleware.server.ts'
 
 /**
  * Editing an invoice that already has a number, through the real routes: what the band above
  * the form says in each of the two states that reach it, and when a save files a version.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 
@@ -70,27 +80,25 @@ async function testRouter(repository: InvoiceRepository) {
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
       csrf(),
-      loadAuth(async () => ({ allowed: true, editor: EDITOR })),
+      loadTestEditor(onlyPerson(EDITOR)),
       loadRepository(repository),
       loadDocuments(pdf),
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
     ],
   })
 
   router.get(SIGN_IN_PROBE, (context) => {
     context.get(Session)?.set(EDITOR_SESSION_KEY, {
-      authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
       displayName: EDITOR.displayName,
       email: EDITOR.email,
-      id: 'a1',
     } satisfies StoredEditor)
 
     return new Response(null, { status: 204 })
@@ -155,7 +163,7 @@ async function seeded(
   let picked = pick(state)
   let filed: DocumentVersion = {
     createdAt: Temporal.PlainDateTime.from('2026-08-01T09:00:00'),
-    createdBy: EDITOR.displayName,
+    createdBy: namedAuthor(EDITOR.displayName),
     fileId: 'drive-1',
     fileName: `faktura-${picked.number ?? ''}.pdf`,
     fileUrl: 'https://drive.example/1',

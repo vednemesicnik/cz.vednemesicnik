@@ -9,7 +9,7 @@ import { Session } from 'remix/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
+import { EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
 import { createTestRepository } from '../../data/test-repository.server.ts'
@@ -20,19 +20,24 @@ import type { Invoice } from '../../domain/invoice.ts'
 import { formatDate } from '../../domain/dates.ts'
 import { isOutstanding, isSettled, WRITE_OFF_REASONS } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
-import { loadAuth } from '../../middleware/auth.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
-import { render } from '../../middleware/render.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import controller from './controller.tsx'
+import {
+  loadTestEditor,
+  onlyPerson,
+  renderPages,
+  testThemeCookie,
+} from '../../test-middleware.server.ts'
 
 /**
  * The six questions at the six act addresses, driven through the real routes.
@@ -48,7 +53,12 @@ import controller from './controller.tsx'
  * typecheck.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 
@@ -78,27 +88,25 @@ async function testRouter(given?: InvoiceRepository) {
   let repository = given ?? (await createTestRepository())
   let router = createRouter<AppContext>({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
       csrf(),
-      loadAuth(async () => ({ allowed: true, editor: EDITOR })),
+      loadTestEditor(onlyPerson(EDITOR)),
       loadRepository(repository),
       loadDocuments(PDF),
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
     ],
   })
 
   router.get(SIGN_IN_PROBE, (context) => {
     context.get(Session)?.set(EDITOR_SESSION_KEY, {
-      authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
       displayName: EDITOR.displayName,
       email: EDITOR.email,
-      id: 'a1',
     } satisfies StoredEditor)
 
     return new Response(null, { status: 204 })
@@ -724,12 +732,12 @@ describe('one payment’s card', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: 50000, method: 'bank', on: Temporal.PlainDate.from('2026-07-20') },
-      'Marek Vzorový',
+      namedAuthor('Marek Vzorový'),
     )
     let paid = await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: 20000, method: 'cash', on: Temporal.PlainDate.from('2026-07-28') },
-      'Marek Vzorový',
+      namedAuthor('Marek Vzorový'),
     )
     let [first, second] = paid.payments
     assert.ok(first !== undefined && second !== undefined)
@@ -852,7 +860,7 @@ describe('a storno the payments stand in the way of', () => {
           method: 'bank',
           on: Temporal.PlainDate.from('2026-07-24'),
         },
-        'Marek Vzorový',
+        namedAuthor('Marek Vzorový'),
       )
     }
     assert.ok(isSettled(paid), 'the payments did not settle the invoice')
@@ -984,7 +992,7 @@ describe('a storno the payments stand in the way of', () => {
     let paid = await repository.recordPayment(
       increase.id,
       { actKey: null, amount: 50000, method: 'bank', on: Temporal.PlainDate.from('2026-07-28') },
-      'Marek Vzorový',
+      namedAuthor('Marek Vzorový'),
     )
     assert.ok(isSettled(paid), 'the payment did not settle the corrective document')
     let html = await (await askWith(repository, `${addressOf(paid, 'cancel')}?card`)).text()

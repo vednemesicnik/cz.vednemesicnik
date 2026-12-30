@@ -89,10 +89,10 @@ jobs:
       url: https://vednemesicnik.cz
     steps:
       # The whole history and its tags: the version step reads them.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # The tag of each Remix app for this commit, worked out as release.yml tags it.
@@ -117,24 +117,24 @@ jobs:
           head_repo=$(jq -r .head.repo.full_name <<<"$pr")
           body=$(jq -r '.body // ""' <<<"$pr")
           merged_at=$(jq -r .merged_at <<<"$pr")
-          for app in publikace zadosti schuzky portal ukoly; do
+          for app in publikace zadosti schuzky portal ukoly fakturace; do
             BASE_REF=main HEAD_REF=$head_ref HEAD_REPO=$head_repo BODY=$body \
               MERGED_AT=$merged_at MODE=version APP=$app node scripts/release-version.ts \
               || echo "No version for $app; its image carries the commit alone."
           done
-      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       # Migrations run at machine startup (the web's in docker-entry-point-fly.sh,
       # Publikace's in createPublikace, Žádosti's in createZadosti, Schůzky's in createSchuzky,
-      # Portál's in createPortal, Úkoly's in createUkoly), so back up the still-running old
-      # machine BEFORE deploying when this push ships new migrations of any; the backup covers
-      # every database. base:
+      # Portál's in createPortal, Úkoly's in createUkoly, Fakturace's in createFakturace), so back
+      # up the still-running old machine BEFORE deploying when this push ships new migrations of
+      # any; the backup covers every database. base:
       # main is required — paths-filter's default base is the repo default branch (dev), so
       # without it the release diffs against merge-base(dev, main), which is empty at a
       # dev→main merge and skips the backup every release. When base names the branch that was
       # pushed to, paths-filter diffs against the commit before the push (github.event.before,
       # i.e. the previous main tip) — not a self-comparison — and auto-fetches that
       # base commit, so the default shallow checkout is fine.
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: changes
         with:
           base: main
@@ -146,6 +146,7 @@ jobs:
               - 'apps/schuzky/db/migrations/**'
               - 'apps/portal/db/migrations/**'
               - 'apps/ukoly/db/migrations/**'
+              - 'apps/fakturace/db/migrations/**'
       - name: Pre-migration database backup
         if: steps.changes.outputs.migrations == 'true'
         # No continue-on-error: a failed backup must block the deploy.
@@ -156,8 +157,8 @@ jobs:
       # a Fly runtime secret); org/project are non-secret build args. The build then
       # uploads source maps to Sentry and deletes them from the deployed assets. When
       # the secret/vars are unset the build simply skips Sentry (see docker/fly).
-      # Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's versions and commits are build args
-      # too, set as ENV in the image.
+      # Publikace's, Žádosti's, Schůzky's, Portál's, Úkoly's and Fakturace's versions and commits
+      # are build args too, set as ENV in the image.
       - run: >
           flyctl deploy --remote-only --wait-timeout 5m
           --build-secret sentry_auth_token="$SENTRY_AUTH_TOKEN"
@@ -173,6 +174,8 @@ jobs:
           --build-arg PORTAL_COMMIT="${GITHUB_SHA::7}"
           --build-arg UKOLY_VERSION="$UKOLY_VERSION"
           --build-arg UKOLY_COMMIT="${GITHUB_SHA::7}"
+          --build-arg FAKTURACE_VERSION="$FAKTURACE_VERSION"
+          --build-arg FAKTURACE_COMMIT="${GITHUB_SHA::7}"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           PUBLIKACE_VERSION: ${{ steps.version.outputs.publikace }}
@@ -180,6 +183,7 @@ jobs:
           SCHUZKY_VERSION: ${{ steps.version.outputs.schuzky }}
           PORTAL_VERSION: ${{ steps.version.outputs.portal }}
           UKOLY_VERSION: ${{ steps.version.outputs.ukoly }}
+          FAKTURACE_VERSION: ${{ steps.version.outputs.fakturace }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}

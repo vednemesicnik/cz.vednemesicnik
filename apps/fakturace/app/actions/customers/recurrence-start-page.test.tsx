@@ -10,8 +10,8 @@ import { createRouter } from 'remix/router'
 
 import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
-import { render } from '../../middleware/render.tsx'
 import { RecurrenceStartPage } from './recurrence-start-page.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The invoice picker over the question about a new rule — `1g`.
@@ -22,7 +22,12 @@ import { RecurrenceStartPage } from './recurrence-start-page.tsx'
  * and opened where the reader stands, while this one is a screen and has a route of its own.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function startPageWith(picking: boolean): Promise<string> {
   let seed = createSeedState()
@@ -31,7 +36,7 @@ async function startPageWith(picking: boolean): Promise<string> {
 
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

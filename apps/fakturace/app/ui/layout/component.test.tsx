@@ -9,8 +9,8 @@ import { session } from 'remix/middleware/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { render } from '../../middleware/render.tsx'
 import { Layout } from './component.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The two things the shell draws that no page does: the way out of the app, and the card any
@@ -27,12 +27,17 @@ import { Layout } from './component.tsx'
  * `undefined`, so `ToastStack` renders nothing and this stays about the shell.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 function testRouter(editor: typeof EDITOR | undefined, dialog?: RemixNode) {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

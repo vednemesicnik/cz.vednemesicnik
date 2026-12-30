@@ -25,8 +25,10 @@ const ZADOSTI_MIGRATIONS = join(REPOSITORY, 'apps/zadosti/db/migrations')
 const AT = '2026-12-21T10:00:00.000Z'
 
 const directories: string[] = []
+const openDatabases: DatabaseSync[] = []
 
 afterEach(() => {
+  for (const database of openDatabases.splice(0)) database.close()
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true })
   }
@@ -37,6 +39,13 @@ const executable = (path: string, body: string) => {
   chmodSync(path, 0o755)
 }
 
+type BackUpOptions = {
+  /** What the script is called with, `--nightly`. */
+  arguments?: string[]
+  /** The command of `object-store` that fails. */
+  failing?: 'ls' | 'put' | 'rm'
+}
+
 /**
  * Runs the script over `databases` with the keys in `stored` already in the bucket, and returns
  * what it uploaded by the app's name and which keys it removed.
@@ -45,6 +54,7 @@ const backUp = (
   directory: string,
   databases: Record<string, string>,
   stored: string[] = [],
+  options: BackUpOptions = {},
 ) => {
   const commands = join(directory, 'bin')
   const bucket = join(directory, 'bucket')
@@ -60,19 +70,27 @@ const backUp = (
   )
   executable(
     join(commands, 'object-store'),
-    `case "$1" in
+    `if [ "$1" = "${options.failing ?? 'none'}" ]; then echo "$1 refused" >&2; exit 1; fi
+case "$1" in
   put) cp "$2" "${bucket}/$(basename "$3")" ;;
-  ls) cat "${listing}" ;;
+  ls) grep -F " $2" "${listing}" || true ;;
   rm) echo "$2" >> "${removals}" ;;
 esac`,
   )
   executable(
     join(commands, 'date'),
-    'case "$1" in -d) echo 20241221 ;; *) echo 2026-12-21-100000 ;; esac',
+    `case "$*" in
+  "-d -2 years "*) echo 20241221 ;;
+  "-d -35 days "*) echo 20261116 ;;
+  *) echo 2026-12-21-100000 ;;
+esac`,
   )
   const run = spawnSync(
     'sh',
-    [join(REPOSITORY, 'scripts/backup-database.sh')],
+    [
+      join(REPOSITORY, 'scripts/backup-database.sh'),
+      ...(options.arguments ?? []),
+    ],
     {
       encoding: 'utf8',
       env: { ...databases, PATH: `${commands}:${process.env.PATH}` },
@@ -88,6 +106,7 @@ esac`,
         ? null
         : gunzipSync(readFileSync(join(bucket, name)))
     },
+    uploadedFiles: readdirSync(bucket),
   }
 }
 
@@ -113,6 +132,17 @@ const zadostiDatabase = (path: string, last = '9') => {
     VALUES ('account', 'account', 'Petr', 'Malý', 'petr.maly@external.test', 'member', '${AT}',
       '${AT}')`)
   return database
+}
+
+/** A database of Fakturace with one invoice, still written to by the app as in production. */
+const fakturaceDatabase = (directory: string) => {
+  const path = join(directory, 'fakturace.sqlite')
+  const database = new DatabaseSync(path)
+  database.exec(`PRAGMA journal_mode = WAL;
+    CREATE TABLE invoices (text TEXT);
+    INSERT INTO invoices (text) VALUES ('Pronájem sálu');`)
+  openDatabases.push(database)
+  return path
 }
 
 describe('backup-database.sh', () => {
@@ -273,6 +303,7 @@ describe('backup-database.sh', () => {
     'schuzky-backup',
     'portal-backup',
     'ukoly-backup',
+    'fakturace-backup',
   ])('removes a %s older than two years and keeps a newer one', (name) => {
     const directory = temporaryDirectory()
     const web = join(directory, 'web.db')
@@ -288,5 +319,144 @@ describe('backup-database.sh', () => {
 
     expect(status, output).toBe(0)
     expect(removed).toEqual([old])
+  })
+
+  it('backs up Fakturace beside the web and leaves its nightly copies to their own run', () => {
+    const directory = temporaryDirectory()
+    const web = join(directory, 'web.db')
+    new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
+
+    const { output, removed, status, uploaded } = backUp(
+      directory,
+      {
+        DATABASE_URL: web,
+        FAKTURACE_DATABASE_PATH: fakturaceDatabase(directory),
+      },
+      ['db/fakturace-nightly-2020-01-01-012300.db.gz'],
+    )
+
+    expect(status, output).toBe(0)
+    expect(uploaded('fakturace-backup')?.includes('Pronájem sálu')).toBe(true)
+    expect(uploaded('backup')).not.toBeNull()
+    expect(removed).toEqual([])
+  })
+})
+
+describe('backup-database.sh --nightly', () => {
+  const nightly = { arguments: ['--nightly'] }
+
+  it('backs up Fakturace alone, in a copy that opens', () => {
+    const directory = temporaryDirectory()
+    const web = join(directory, 'web.db')
+    new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
+
+    const { output, status, uploaded, uploadedFiles } = backUp(
+      directory,
+      {
+        DATABASE_URL: web,
+        FAKTURACE_DATABASE_PATH: fakturaceDatabase(directory),
+      },
+      [],
+      nightly,
+    )
+
+    expect(status, output).toBe(0)
+    expect(uploadedFiles).toEqual(['fakturace-nightly-2026-12-21-100000.db.gz'])
+    const restored = join(directory, 'restored.sqlite')
+    writeFileSync(restored, uploaded('fakturace-nightly') ?? '')
+    const read = new DatabaseSync(restored)
+    expect(read.prepare('SELECT text FROM invoices').all()).toEqual([
+      { text: 'Pronájem sálu' },
+    ])
+    read.close()
+  })
+
+  it('removes its own copies older than 35 days and nothing else', () => {
+    const directory = temporaryDirectory()
+    const old = [
+      'db/fakturace-nightly-2026-11-15-235959.db.gz',
+      'db/fakturace-nightly-2025-01-01-012300.db.gz',
+    ]
+    const kept = [
+      'db/fakturace-nightly-2026-11-16-012300.db.gz',
+      'db/fakturace-nightly-2026-12-20-012300.db.gz',
+      'db/fakturace-nightly-2020-01-01-012300-keep.db.gz',
+      'db/fakturace-nightly-2020-01-01.db.gz',
+      'db/fakturace-nightly-2020-01-01-012300.db.gz/',
+      'db/fakturace-backup-2020-01-01-030000.db.gz',
+      'db/backup-2020-01-01-030000.db.gz',
+      'db/ukoly-backup-2020-01-01-030000.db.gz',
+      'images/db/fakturace-nightly-2020-01-01-012300.db.gz',
+    ]
+
+    const { output, removed, status } = backUp(
+      directory,
+      { FAKTURACE_DATABASE_PATH: fakturaceDatabase(directory) },
+      [...kept.slice(0, 4), ...old, ...kept.slice(4)],
+      nightly,
+    )
+
+    expect(status, output).toBe(0)
+    expect(removed).toEqual(old)
+  })
+
+  it.each([
+    { databases: () => ({}), when: 'the image does not know Fakturace' },
+    {
+      databases: (directory: string) => ({
+        FAKTURACE_DATABASE_PATH: join(directory, 'fakturace.sqlite'),
+      }),
+      when: 'Fakturace has never started',
+    },
+  ])(
+    'has nothing to back up while $when and no copy exists, and fails once one does',
+    ({ databases }) => {
+      const fresh = temporaryDirectory()
+      const before = backUp(fresh, databases(fresh), [], nightly)
+      expect(before.status, before.output).toBe(0)
+      expect(before.output).toContain('nothing to back up yet')
+      expect(before.uploadedFiles).toEqual([])
+
+      const lost = temporaryDirectory()
+      const after = backUp(
+        lost,
+        databases(lost),
+        ['db/fakturace-nightly-2020-01-01-012300.db.gz'],
+        nightly,
+      )
+      expect(after.status).toBe(1)
+      expect(after.output).toContain('The database of Fakturace is missing')
+      expect(after.removed).toEqual([])
+    },
+  )
+
+  it.each(['ls', 'put', 'rm'] as const)(
+    'fails when the bucket refuses %s',
+    (failing) => {
+      const directory = temporaryDirectory()
+
+      const { output, removed, status } = backUp(
+        directory,
+        { FAKTURACE_DATABASE_PATH: fakturaceDatabase(directory) },
+        [
+          'db/fakturace-nightly-2020-01-01-012300.db.gz',
+          'db/fakturace-nightly-2026-12-20-012300.db.gz',
+        ],
+        { ...nightly, failing },
+      )
+
+      expect(status, output).toBe(1)
+      expect(output).not.toContain('BACKUP_OK')
+      expect(removed).toEqual([])
+    },
+  )
+
+  it('takes no key suffix beside it', () => {
+    const { status, uploadedFiles } = backUp(temporaryDirectory(), {}, [], {
+      arguments: ['--nightly', '-pre-migration'],
+    })
+
+    expect(status).toBe(1)
+    expect(uploadedFiles).toEqual([])
   })
 })

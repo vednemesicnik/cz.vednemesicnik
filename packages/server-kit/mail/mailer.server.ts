@@ -22,10 +22,13 @@ type MailReply =
        * `subject` goes unused.
        */
       replyToMessageId?: string
+      cc?: never
       replyTo?: never
     }
   | {
       replyToMessageId?: never
+      /** Who else gets it: one address, or more with commas between them. */
+      cc?: string
       /** Where an answer goes, when not to the sender. */
       replyTo?: string
     }

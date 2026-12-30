@@ -10,27 +10,32 @@ import { Session } from 'remix/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
+import { EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { DocumentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { FetchedPdf, InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { gasFailure } from '../../gas/signed-request.server.ts'
-import { loadAuth } from '../../middleware/auth.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
-import { render } from '../../middleware/render.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeArrival, takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
+import {
+  loadTestEditor,
+  onlyPerson,
+  renderPages,
+  testThemeCookie,
+} from '../../test-middleware.server.ts'
 
 /**
  * The download, driven through the real route.
@@ -43,7 +48,12 @@ import controller from './controller.tsx'
  * HTML.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 
@@ -60,7 +70,7 @@ function seedWithFiledDocument({ filed = true } = {}) {
 
   let version: DocumentVersion = {
     createdAt: Temporal.PlainDateTime.from('2026-07-28T09:04'),
-    createdBy: EDITOR.displayName,
+    createdBy: namedAuthor(EDITOR.displayName),
     fileId: 'drive-1',
     fileName: 'faktura-20260001.pdf',
     fileUrl: 'https://drive.example/1',
@@ -83,7 +93,11 @@ function seedWithFiledDocument({ filed = true } = {}) {
   }
 }
 
-function aPdf(name: string, answer?: ReturnType<typeof gasFailure>) {
+function aPdf(
+  name: string,
+  answer?: ReturnType<typeof gasFailure>,
+  contentType: FetchedPdf['contentType'] = 'application/pdf',
+) {
   let pdf: InvoicePdf = {
     async fetchPdf(fileId) {
       return (
@@ -91,6 +105,7 @@ function aPdf(name: string, answer?: ReturnType<typeof gasFailure>) {
         ({
           // "Ahoj" — short enough to assert on, and proof the base64 was decoded.
           bytes: 'QWhvag==',
+          contentType,
           fileId,
           fileUrl: 'https://drive.example/1',
           name,
@@ -123,28 +138,26 @@ async function testRouter(
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
       csrf(),
-      loadAuth(async () => ({ allowed: true, editor: EDITOR })),
+      loadTestEditor(onlyPerson(EDITOR)),
       loadRepository(repository),
       loadDocuments(pdf),
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
       takeArrival(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
     ],
   })
 
   router.get(SIGN_IN_PROBE, (context) => {
     context.get(Session)?.set(EDITOR_SESSION_KEY, {
-      authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
       displayName: EDITOR.displayName,
       email: EDITOR.email,
-      id: 'a1',
     } satisfies StoredEditor)
 
     return new Response(null, { status: 204 })
@@ -210,13 +223,25 @@ describe('downloading the filed document', () => {
     assert.equal(await response.text(), 'Ahoj')
   })
 
-  /* The local converter writes HTML and says so in the name; the route must not label
-     it a PDF on the way out. */
-  it('describes the local converter’s HTML as HTML', async () => {
+  it('describes the fake converter’s HTML as HTML', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let response = await download(await testRouter(state, aPdf('20260014.html')), invoice)
+    let pdf = aPdf('20260014.html', undefined, 'text/html; charset=utf-8')
+    let response = await download(await testRouter(state, pdf), invoice)
 
     assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8')
+  })
+
+  /* The name is whatever the file on Drive is called today; a page of HTML served from this
+     origin would run with the editor's sign-in. */
+  it('serves a file renamed to .html as the PDF the service filed, and lets no browser guess', async () => {
+    let { invoice, state } = seedWithFiledDocument()
+    for (let query of ['', '?mode=inline']) {
+      let router = await testRouter(state, aPdf('20260014.html'))
+      let response = await download(router, invoice, query)
+
+      assert.equal(response.headers.get('Content-Type'), 'application/pdf', query)
+      assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff', query)
+    }
   })
 
   /* Nothing is cached: the URL names the invoice, and a correction files a new version

@@ -2,20 +2,26 @@ import type { CustomerDraft } from '../domain/customer.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import type { Invoice, InvoiceDraft } from '../domain/invoice.ts'
 import { createNumberLedger } from '../domain/invoice-number.ts'
-import type { Actor } from '../domain/person.ts'
+import { type Actor, authorOf } from '../domain/person.ts'
 import type { RecurrencePlanDraft } from '../domain/recurrence.ts'
 import { createSeedSettings, type RepositoryState } from './fixtures.server.ts'
-import type { InvoiceRepository } from './invoice-repository.ts'
-import { createTestRepository, openTestStore } from './test-repository.server.ts'
+import {
+  createTestRepository,
+  openTestStore,
+  TEST_PERSON_ID,
+  TEST_PERSON_NAME,
+  type TestRepository,
+} from './test-repository.server.ts'
 
 /* What the tests of the store start from: an empty association and the drafts they write into it. */
 
 export const REFERENCE = Temporal.PlainDate.from('2026-07-28')
 export const AUGUST = Temporal.PlainDate.from('2026-08-01')
-export const ISSUED_BY = 'Testovací editor'
+export const ISSUED_BY = TEST_PERSON_NAME
 
-/** Nobody the store holds, so what they issue carries no signature. */
-export const EDITOR: Actor = { displayName: ISSUED_BY, id: 'a1' }
+/** The person every test database holds, with no signature of their own. */
+export const EDITOR: Actor = { displayName: ISSUED_BY, id: TEST_PERSON_ID }
+export const AUTHOR = authorOf(EDITOR)
 
 /** The seed's settings and nothing else. */
 export function emptyState(): RepositoryState {
@@ -28,7 +34,7 @@ export function emptyState(): RepositoryState {
   }
 }
 
-export function emptyRepository(): Promise<InvoiceRepository> {
+export function emptyRepository(): Promise<TestRepository> {
   return createTestRepository(emptyState())
 }
 
@@ -66,24 +72,23 @@ export function draft(overrides: Partial<InvoiceDraft> = {}): InvoiceDraft {
 }
 
 /** The common setup: a draft that has been issued and therefore has a number. */
-export async function issued(given?: InvoiceRepository, overrides: Partial<InvoiceDraft> = {}) {
+export async function issued(given?: TestRepository, overrides: Partial<InvoiceDraft> = {}) {
   let repository = given ?? (await emptyRepository())
-  let created = await repository.createDraft(draft(overrides), ISSUED_BY)
+  let created = await repository.createDraft(draft(overrides), EDITOR)
   return { invoice: await repository.issueInvoice(created.id, EDITOR), repository }
 }
 
 /**
  * One rendered PDF, as the caller hands it over after the render came back.
  *
- * `id` is the caller's, minted before the render and used as its idempotency key,
- * so the tests below can hand the same one over twice on purpose.
+ * `id` is the caller's, so a test can hand the same one over twice on purpose.
  */
 export function rendered(
   invoice: Invoice,
   overrides: Partial<DocumentVersionDraft> = {},
 ): DocumentVersionDraft {
   return {
-    createdBy: ISSUED_BY,
+    createdBy: AUTHOR,
     fileId: 'drive-file-1',
     fileName: 'faktura-20260001.pdf',
     fileUrl: 'https://drive.example/drive-file-1',
@@ -147,8 +152,8 @@ export async function planned(
   planOverrides: Partial<RecurrencePlanDraft> = {},
 ) {
   let { repository, signatures } = await openTestStore(emptyState())
-  let saved = await repository.createCustomer(customer(customerOverrides), ISSUED_BY)
-  let stored = await repository.createRecurrencePlan(saved.id, plan(planOverrides))
+  let saved = await repository.createCustomer(customer(customerOverrides), AUTHOR)
+  let stored = await repository.createRecurrencePlan(saved.id, plan(planOverrides), AUTHOR)
 
   return { customer: saved, plan: stored, repository, signatures }
 }

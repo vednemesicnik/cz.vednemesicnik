@@ -1,9 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it, type TestContext } from 'remix/test'
 
-import { startApp, type AppHarness } from '../../e2e-harness.server.ts'
+import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { routes } from '../../routes.ts'
 
 /**
@@ -17,11 +16,13 @@ import { routes } from '../../routes.ts'
 
 const MARKER = 'the same document'
 
-let app: AppHarness
+let app: TestPages
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 })
+
+afterAll(() => app.close())
 
 /**
  * `beforeLoad` runs against the page that is about to be navigated, for the one thing that has
@@ -32,9 +33,7 @@ async function openNewInvoice(
   testContext: TestContext,
   beforeLoad?: (page: Page) => Promise<void>,
 ): Promise<Page> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
+  let page = await app.openPage(testContext)
   await beforeLoad?.(page)
 
   await page.goto(routes.invoices.new.href())
@@ -305,9 +304,7 @@ describe('leaving the editing of an issued invoice', () => {
     let issued = invoices.find((invoice) => invoice.status === 'issued')
     assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
-    let server = await createTestServer(app.handler)
-    let page = await testContext.serve(server)
-    await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.edit.href({ id: issued.id }))
     await page.waitForLoadState('networkidle')
@@ -359,6 +356,42 @@ describe('leaving the editing of an issued invoice', () => {
 
     await page.getByRole('button', { name: 'Zahodit změny' }).click()
     await page.waitForURL((url) => url.pathname === routes.invoices.index.href())
+  })
+
+  it('saves on the way out, and then lets the exit through', async (testContext) => {
+    let page = await openIssuedEdit(testContext)
+    let form = page.url()
+
+    await page.locator('#field-note').fill('Uloženo při odchodu')
+    await page.getByLabel('Cesta ke stránce').getByRole('link', { name: 'Faktury vydané' }).click()
+    await card(page).getByRole('button', { name: 'Uložit změny' }).click()
+    await page.waitForURL((url) => url.pathname === routes.invoices.index.href())
+
+    await page.goto(form)
+    assert.equal(await page.locator('#field-note').inputValue(), 'Uloženo při odchodu')
+  })
+
+  /* The refusal is a redirect too, so it must not pass for the save. */
+  it('stays with the changes when the sign-in is gone and nothing was saved', async (testContext) => {
+    let page = await openIssuedEdit(testContext)
+    let here = page.url()
+
+    await page.locator('#field-note').fill('Tohle se neuložilo')
+    await page.getByLabel('Cesta ke stránce').getByRole('link', { name: 'Faktury vydané' }).click()
+    await card(page).waitFor()
+    await page.context().clearCookies()
+    let refused = page.waitForResponse((response) => response.request().method() === 'POST')
+    await card(page).getByRole('button', { name: 'Uložit změny' }).click()
+    assert.equal((await refused).status(), 303)
+
+    /* The question still stands, which a save taken for done would have closed on its way out. */
+    await card(page).getByRole('button', { name: 'Zpět' }).click()
+    await card(page).waitFor({ state: 'detached' })
+    assert.equal(page.url(), here)
+    assert.equal(await page.locator('#field-note').inputValue(), 'Tohle se neuložilo')
+
+    let invoices = await app.repository.listInvoices(new Date().getFullYear())
+    assert.ok(!invoices.some((invoice) => invoice.note === 'Tohle se neuložilo'), 'it was saved')
   })
 
   /* The head's own act, which the question has to recognise as an answer rather than ask about:

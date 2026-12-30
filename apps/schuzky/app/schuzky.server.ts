@@ -3,6 +3,7 @@ import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import { failingWork } from '@vednemesicnik/server-kit/jobs/failing-work.ts'
 import { createJobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
@@ -64,7 +65,7 @@ import {
   zadostiOrigin,
   zadostiStatusSecret,
 } from './environment.server.ts'
-import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
+import { createJobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createNoticeLine } from './mail/notice-line.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
@@ -372,19 +373,6 @@ function orUnpicked(
 ): AssociationCalendarStore {
   if (unpicked === undefined) return store
   return { ...store, find: async () => (await store.find()) ?? unpicked() }
-}
-
-/** The jobs' work with the jobs `fails` names throwing in its place. */
-function failingWork(work: JobWork, fails: ((job: JobKey) => boolean) | undefined): JobWork {
-  if (fails === undefined) return work
-  let entries = JOBS.map(({ key }) => [
-    key,
-    async (at: Temporal.Instant) => {
-      if (fails(key)) throw new Error('The job failed on purpose')
-      return work[key](at)
-    },
-  ])
-  return Object.fromEntries(entries) as JobWork
 }
 
 /**

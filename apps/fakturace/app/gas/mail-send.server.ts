@@ -1,37 +1,26 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { ASSOCIATION_NAME } from '@vednemesicnik/server-kit/mail/house-ending.server.ts'
+import {
+  createMailer,
+  isPermanentRefusal,
+  type MailMessage,
+  type MailResult,
+} from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
-import type { GasResult, SignedEndpoint } from './signed-request.server.ts'
-import { postSigned } from './signed-request.server.ts'
+import {
+  DEFAULT_RETRY_DELAY_MS,
+  delay,
+  gasFailure,
+  type GasFailure,
+  MAX_ATTEMPTS,
+  type SignedEndpoint,
+} from './signed-request.server.ts'
 
 /**
- * Sending an invoice e-mail.
+ * Sending an invoice e-mail through the kit's Mailer (`SCRIPT__Mail__Send`), deployed under the
+ * account the invoices come from. The suite and the fake app send through `fake-services.server.ts`.
  *
- * Two implementations behind one type, the same shape `AuthorizationCheck` uses:
- *
- * - **apps-script** — `SCRIPT__Mail__Send`, deployed under the Workspace account that
- *   invoices should come from. A web app sends as the account that executes it, so that
- *   deployment *is* the From address. The same source ships under several accounts as
- *   separate projects; `GAS_MAIL_SEND_URL` picks which one this app talks to.
- * - **local** — writes each message to disk instead of sending it. For development, where
- *   a bug that mails a real customer is not a recoverable mistake.
- *
- * ## Why this is not the same service as the bounce reader
- *
- * It used to be: one deployment did both, justified as "an invoice that bounced is not
- * sent, so they are one subject". That relationship is real but belongs to **this app's
- * domain model** — it says nothing about where code is deployed. Deployments split by
- * **privilege**: sending needs `https://mail.google.com/`, reading delivery failures needs
- * `gmail.readonly`, and one leaked `/exec` secret should not buy both. See
- * `mail-bounces.server.ts`, and `SCRIPT__Mail__Bounces#4` for the whole argument.
- *
- * ## Why the attachment travels as base64
- *
- * The mail deployment holds **no Drive scope**, on purpose: every `/exec` is publicly
- * reachable, so a leaked secret there must not also grant read access to every invoice
- * ever filed. The app fetches the PDF bytes from `SCRIPT__Drive__Invoice_Pdf` — which does
- * hold that scope — and passes them in. One extra round trip, two separate blast radii,
- * and the two can run under different Google accounts without sharing anything.
+ * The bytes of the attachment travel in the message: that deployment holds no Drive scope, so a
+ * leaked secret of it reads no invoice ever filed.
  */
 
 export type InvoiceAttachment = {
@@ -47,9 +36,7 @@ export type InvoiceMessage = {
   cc?: string
   htmlBody: string
   /**
-   * The same value on every attempt at one logical send. **Required by the service**, not
-   * merely accepted: a caller without one is a caller whose retry after a timeout mails
-   * the customer twice.
+   * The same value on every attempt at one logical send, so that a repeat mails nobody.
    *
    * Deliberately not derived from the message. Sending an invoice, then sending it again
    * after a bounced address is repaired, is two different sends with byte-identical
@@ -57,123 +44,69 @@ export type InvoiceMessage = {
    * the caller knows which is which.
    */
   idempotencyKey: string
-  /**
-   * How the sender is shown — `8a`'s *"Vedneměsíčník, z. s. <fakturace@…>"*.
-   *
-   * The address is whichever account the deployment runs under and cannot be changed
-   * from here; the name in front of it can, and without it an invoice arrives from a
-   * bare mailbox nobody recognises. The service falls back to its own default when this
-   * is absent.
-   */
+  /** The name before the address, `8a`'s *"Vedneměsíčník, z. s. <fakturace@…>"*. */
   name?: string
   replyTo?: string
   subject: string
   to: string
 }
 
-export type SendReceipt = {
-  /**
-   * True when this answer is a repeat: an earlier call with the same key sent the message
-   * and nothing was sent now.
-   *
-   * There is no `remainingQuota` here, unlike the bespoke sender this replaces. The Mailer
-   * answers `{ ok: true }` and nothing else — it is a general service and does not report
-   * the caller's daily allowance. Workspace allows 1,500 external recipients a day and
-   * this app is nowhere near it; the way to hit it is a retry loop on the wrong error,
-   * which the idempotency key is a better answer to than a number on screen would be.
-   */
-  idempotent?: boolean
-}
-
 export type MailSend = {
-  send(message: InvoiceMessage): Promise<GasResult<SendReceipt>>
+  send(message: InvoiceMessage): Promise<{ ok: true } | GasFailure>
 }
 
-export function createAppsScriptMailSend(endpoint: SignedEndpoint): MailSend {
+/** A PDF attached goes up slowly, and a cold start of the script alone takes 2–4 s. */
+const SEND_TIMEOUT_MS = 30_000
+
+function mailMessage({ attachment, name, ...message }: InvoiceMessage): MailMessage {
   return {
-    async send(message) {
-      return postSigned<SendReceipt>(endpoint, {
-        htmlBody: message.htmlBody,
-        idempotencyKey: message.idempotencyKey,
-        subject: message.subject,
-        to: message.to,
-        // The Mailer takes a LIST of { filename, mimeType, data }, not the single
-        // { bytes, name } this app carries — it accepts up to ten of them and knows
-        // nothing about invoices. The mapping lives here rather than at the call sites,
-        // which have one PDF and should not have to know that.
-        ...(message.attachment === undefined
-          ? {}
-          : {
-              attachments: [
-                {
-                  data: message.attachment.bytes,
-                  filename: message.attachment.name,
-                  mimeType: 'application/pdf',
-                },
-              ],
-            }),
-        ...(message.cc === undefined ? {} : { cc: message.cc }),
-        ...(message.name === undefined ? {} : { name: message.name }),
-        ...(message.replyTo === undefined ? {} : { replyTo: message.replyTo }),
-      })
-    },
+    ...message,
+    name: name ?? ASSOCIATION_NAME,
+    ...(attachment === undefined
+      ? {}
+      : {
+          attachments: [
+            {
+              data: attachment.bytes,
+              filename: attachment.name,
+              mimeType: 'application/pdf',
+            },
+          ],
+        }),
   }
 }
 
 /**
- * The development stand-in: every message lands in a file instead of an inbox.
- *
- * Written as `.eml`-ish text rather than JSON so it opens in a mail client and renders
- * like what the customer would have received — which is the point of looking at it. The
- * attachment is recorded by name and size only; its base64 would bury the message it is
- * attached to.
+ * A refusal of the Mailer is a word of its own (`invalid_recipient`); anything else is the reason
+ * why its answer never came, such as `HTTP 404` or a timeout.
  */
-export function createLocalMailSend(options: { directory?: string } = {}): MailSend {
-  let directory = resolve(options.directory ?? './tmp/mail')
-  let sequence = 0
-  // Honoured locally too, so development behaves the way production does — a stand-in
-  // that mails twice where the real one would not teaches the wrong thing.
-  let remembered = new Set<string>()
+function failureFrom(result: MailResult & { ok: false }): GasFailure {
+  let failure = gasFailure(/^[a-z_]+$/.test(result.error) ? result.error : 'unreachable')
+  return isPermanentRefusal(result) ? { ...failure, retryable: false } : failure
+}
+
+/**
+ * @param endpoint `null` for a service without an address, which only a development app has: it
+ *   answers as one that cannot be reached.
+ */
+export function createAppsScriptMailSend(endpoint: SignedEndpoint | null): MailSend {
+  if (endpoint === null) return { send: async () => gasFailure('unreachable') }
+  let mailer = createMailer(endpoint, { timeoutMs: endpoint.timeoutMs ?? SEND_TIMEOUT_MS })
 
   return {
-    async send(message) {
-      if (remembered.has(message.idempotencyKey)) {
-        return { idempotent: true, ok: true }
+    async send(invoiceMessage) {
+      let message = mailMessage(invoiceMessage)
+      let failure = gasFailure('unreachable')
+
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+        if (attempt > 1) await delay(endpoint.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS)
+
+        let result = await mailer(message)
+        if (result.ok) return result
+        failure = failureFrom(result)
+        if (!failure.retryable) return failure
       }
-      remembered.add(message.idempotencyKey)
-
-      sequence += 1
-
-      let attachment = message.attachment
-      let lines = [
-        // Only the display name. The address is whichever account the deployment runs
-        // under, which this side never learns — inventing one here would be a fake in a
-        // file whose whole job is to show what really went out.
-        ...(message.name === undefined ? [] : [`From: ${message.name}`]),
-        `To: ${message.to}`,
-        ...(message.cc === undefined ? [] : [`Cc: ${message.cc}`]),
-        ...(message.replyTo === undefined ? [] : [`Reply-To: ${message.replyTo}`]),
-        `Subject: ${message.subject}`,
-        'Content-Type: text/html; charset=utf-8',
-        ...(attachment === undefined
-          ? []
-          : [
-              `Attachment: ${attachment.name} (${Buffer.from(attachment.bytes, 'base64').length} B)`,
-            ]),
-        '',
-        message.htmlBody,
-        '',
-      ]
-
-      mkdirSync(directory, { recursive: true })
-      // Zero-padded so the folder reads in the order things were sent rather than
-      // 1, 10, 2 — the same trap the payment ids hit in the repository.
-      let name = `${String(sequence).padStart(4, '0')}-${message.to.replace(/[^\w.@-]/g, '_')}.eml`
-      writeFileSync(join(directory, name), lines.join('\n'), 'utf8')
-
-      console.log(`[mail] ${message.to} — "${message.subject}" → tmp/mail/${name}`)
-
-      return { ok: true }
+      return failure
     },
   }
 }

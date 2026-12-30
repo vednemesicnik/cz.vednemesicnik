@@ -10,6 +10,7 @@ import { type DecidedState, requestStateOf, type RequestState } from '../domain/
 import type { Acceptance } from '../domain/roster.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { type PersonName, readPersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { createDonation } from './donations.server.ts'
@@ -142,14 +143,16 @@ export type DecisionInput =
   | { kind: 'declined'; reason: string }
 
 /**
- * How a request ended (`20n`, `20o`): what the applicant was told, by whom and when, and when
+ * How a request ended (`20n`, `20o`): what the applicant was told and when, and when
  * the mail service took the e-mail saying so (`null` until it did, `20p`).
  */
-export type Decision = ({ kind: 'done' } | { kind: 'declined'; reason: string }) & {
+export type DecisionOutcome = ({ kind: 'done' } | { kind: 'declined'; reason: string }) & {
   at: Temporal.Instant
-  by: string | null
   mailedAt: Temporal.Instant | null
 }
+
+/** How a request ended and who decided it, which the pages say and the e-mail does not. */
+export type Decision = DecisionOutcome & { by: PersonName | null }
 
 /** A request whose code was entered, as the administrators' pages read it (`20b`, `20c`). */
 export type VerifiedRequest = {
@@ -193,13 +196,13 @@ export type FailedMail = 'declined' | 'done' | 'ended' | 'notice' | 'received'
 /** One line of a request's history, newest first (`20l`). */
 export type RequestEvent =
   | {
-      administrator: string | null
+      administrator: PersonName | null
       at: Temporal.Instant
       id: string
       kind: 'refused' | 'unconfirmed' | DecidedState
     }
   | {
-      administrator: string | null
+      administrator: PersonName | null
       at: Temporal.Instant
       id: string
       kind: 'corrected'
@@ -363,7 +366,7 @@ function unverifiedOf(row: RequestsRow): UnverifiedRequest {
   }
 }
 
-function decisionOf(row: RequestsRow, by: string | null): Decision | null {
+function decisionOf(row: RequestsRow, by: PersonName | null): Decision | null {
   let decided = { by, mailedAt: optionalInstant(row.decision_mailed_at) }
   if (row.done_at !== null) {
     return { ...decided, at: Temporal.Instant.from(row.done_at), kind: 'done' }
@@ -375,7 +378,7 @@ function decisionOf(row: RequestsRow, by: string | null): Decision | null {
   return null
 }
 
-function eventOf(row: RequestEventsRow, administrator: string | null): RequestEvent {
+function eventOf(row: RequestEventsRow, administrator: PersonName | null): RequestEvent {
   let { id, kind } = row
   let at = Temporal.Instant.from(row.at)
   /* The table's `CHECK` gives every `mail_failed`, and nothing else, its `mail`. */
@@ -535,16 +538,14 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     async findVerified(id) {
-      /* In SQL, because the builder has neither `rowid` nor the name out of two columns. */
+      /* In SQL, because the builder has no `rowid`. */
       let result = await database.exec(
-        sql`SELECT requests.*, requests.rowid AS rowid,
-              coalesce(people.display_name, people.email) AS person_name
-            FROM requests LEFT JOIN people ON people.id = requests.decided_by
-            WHERE requests.id = ${id} AND requests.verified_at IS NOT NULL`,
+        sql`SELECT *, rowid FROM requests WHERE id = ${id} AND verified_at IS NOT NULL`,
       )
       let [row] = readTableRows(requests, result)
       if (row === undefined) return null
-      let joined = readRow('requests', result.rows![0]!)
+      let decidedBy =
+        row.decided_by === null ? null : (await readPersonNames(database)).get(row.decided_by)!
       let verifiedAt = Temporal.Instant.from(row.verified_at!)
       let state = requestStateOf({
         declinedAt: optionalInstant(row.declined_at),
@@ -553,7 +554,7 @@ export function createRequestStore(database: Database): RequestStore {
       })
       return {
         contactEmail: row.contact_email,
-        decision: decisionOf(row, joined.optionalText('person_name') || null),
+        decision: decisionOf(row, decidedBy),
         firstName: row.first_name ?? '',
         id: row.id,
         kind: row.kind,
@@ -561,7 +562,7 @@ export function createRequestStore(database: Database): RequestStore {
         message: row.message ?? '',
         proposedAddress: row.proposed_address,
         role: row.account_role,
-        rowid: joined.integer('rowid'),
+        rowid: readRow('requests', result.rows![0]!).integer('rowid'),
         source: row.source,
         state: state === 'unverified' ? 'waiting' : state,
         verifiedAt,
@@ -625,16 +626,12 @@ export function createRequestStore(database: Database): RequestStore {
     async history(id) {
       /* In SQL, because the builder has no `rowid`, which tells two events of one moment apart. */
       let result = await database.exec(
-        sql`SELECT request_events.*, coalesce(people.display_name, people.email) AS person_name
-            FROM request_events LEFT JOIN people ON people.id = request_events.person_id
-            WHERE request_events.request_id = ${id}
-            ORDER BY request_events.at DESC, request_events.rowid DESC`,
+        sql`SELECT * FROM request_events WHERE request_id = ${id} ORDER BY at DESC, rowid DESC`,
       )
-      let names = (result.rows ?? []).map((row) =>
-        readRow('people', row).optionalText('person_name'),
-      )
-      return readTableRows(requestEvents, result).map((row, index) =>
-        eventOf(row, names[index] || null),
+      let events = readTableRows(requestEvents, result)
+      let names = await readPersonNames(database)
+      return events.map((row) =>
+        eventOf(row, row.person_id === null ? null : names.get(row.person_id)!),
       )
     },
 

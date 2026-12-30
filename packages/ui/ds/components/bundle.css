@@ -352,6 +352,17 @@
   .vdm-field__clear { right: 0; width: 44px; height: 44px; }
 }
 
+/* One option from a list: a native <select> with the input's look in __select, which carries the chevron, so the arrow is
+   the same in every browser and follows the theme. The list itself is drawn by the browser. A chosen option longer than
+   the field ends in "…"; the open list shows it whole. A required field with nothing chosen yet (the option with an empty
+   value, Vyberte…) is in the placeholder's ink. Error, focus and --locked are the input's own. Rozhodnuto 29. 12. 2026, z Fakturace a Portálu. */
+.vdm-field__select { position: relative; display: flex; min-width: 0; }
+.vdm-field__select > select.vdm-field__input { flex: 1; box-sizing: border-box; width: 100%; min-width: 0; padding-inline-end: 40px; appearance: none; -webkit-appearance: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.vdm-field__select > select.vdm-field__input:required:invalid { color: var(--text-tertiary); }
+.vdm-field__select > select.vdm-field__input--locked, .vdm-field__select > select.vdm-field__input:disabled { cursor: not-allowed; }
+.vdm-field__select option { background: var(--bg-primary); color: var(--text-primary); }
+.vdm-field__select-icon { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-secondary); pointer-events: none; }
+
 /* ---------- PostContentLink (article row) ---------- */
 .vdm-postcontentlink {
   display: grid;
@@ -557,6 +568,14 @@
 .vdm-menu__item:focus-visible { position: relative; z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
 .vdm-menu__item--danger:focus-visible { box-shadow: var(--focus-shadow-danger); }
 .vdm-menu__sep { height: 1px; background: var(--border); margin: 4px 6px; }
+/* An item that copies says so where it was pressed: for 2 s its words give way to a check and Zkopírováno, then the menu
+   closes. Both stand in one cell as in CopyButton, so neither the item nor the menu changes its width. When the
+   clipboard refuses, the menu closes and a Dialog shows the value in .vdm-dialog__copy. Rozhodnuto 29. 12. 2026. */
+.vdm-menu__copy { display: grid; justify-items: start; }
+.vdm-menu__copy > * { grid-area: 1 / 1; }
+.vdm-menu__copied { display: inline-flex; align-items: center; gap: 8px; }
+.vdm-menu__copied > svg { flex: none; width: 16px; height: 16px; }
+.vdm-menu__off { opacity: 0; }
 
 /* ---------- Dialog ---------- */
 .vdm-dialog { box-sizing: border-box; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); font-family: var(--font-family); color: var(--text-primary); overflow-wrap: anywhere; }
@@ -565,7 +584,15 @@
 .vdm-dialog__body { display: flex; flex-direction: column; gap: 12px; font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); }
 .vdm-dialog__text { margin: 0; text-wrap: pretty; }
 /* 12 px between paragraphs in every dialog body. */
-.vdm-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.vdm-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+/* A third button stands alone at the start (__aside, ghost, its words level with the title), the way out and the main
+   action stay together at the end (__pair) as in every other dialog. Where the three do not fit, the third keeps the
+   first row and the pair goes under it, so the main action is the last thing in every dialog at every width.
+   When a dialog may have three: guidelines/ukladani-a-potvrzeni.md. Rozhodnuto 29. 12. 2026, z Fakturace. */
+.vdm-dialog__aside { margin-inline: -16px auto; }
+.vdm-dialog__pair { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+/* A value to copy by hand, whole and selected, once the clipboard refused the item of a menu. */
+.vdm-dialog__copy { margin: 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; user-select: text; }
 /* A dialog taller than the window scrolls on the backdrop: a shorter one stays centred, a taller one starts at the top
    and scrolls to its buttons; the page under it does not move (Rozhodnuto 24. 11. 2026).
    16 px from the window's side edges, as a toast on a phone, and 24 px above and below, at every width: a 390 px phone
@@ -1262,7 +1289,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-detail-header__about { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .vdm-detail-header__about > .vdm-page-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .vdm-detail-header__about .vdm-status { flex: 0 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: 8px; }
-.vdm-detail-header__facts { flex: 1 0 100%; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+/* The line stands empty where its first fact comes while the page is open (Uloženo 14:22): it keeps its height, so the
+   form under it does not move under the person's hands. */
+.vdm-detail-header__facts { flex: 1 0 100%; min-width: 0; min-height: 1lh; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+/* The save failed: the same line says so, nothing under it moves. */
+.vdm-detail-header__facts--error { color: var(--error-text); }
 .vdm-detail-header__actions { --vdm-detail-header-level: calc((var(--page-title-font-size) * var(--page-title-line-height) - 40px) / 2); flex: 0 1 auto; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vdm-detail-header__note { min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
 /* Beside the name the 40 px buttons are centred on its first line. */
@@ -1344,7 +1375,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    What the invoicing administration needed and the system lacked,
    shaped so the magazine's administration can use it too. Plain classes
    on plain HTML; the React components for the ones that have behaviour
-   (Popover, SplitButton, SelectionBar, History) come with the next bundle
+   (SelectionBar, History) come with the next bundle
    build. Where Fakturace and the system drew the same thing differently,
    the system's look stayed and these classes only add what was missing.
    ============================================================ */
@@ -1464,28 +1495,6 @@ img.vdm-paper__sheet { width: auto; height: auto; }
 .vdm-paper--fixed .vdm-paper__sheet { max-height: 100%; }
 @media (max-width: 767.98px) { .vdm-paper--fixed > a, .vdm-paper--fixed > .vdm-paper__room { padding: 12px; } }
 
-/* ---------- Layer ----------
-   The one surface for what stands above the page: popover (shadow-md), menu
-   and dialog (shadow-lg). A hairline, because a layer lies over any content
-   where a shadow alone loses its edge. Same surface as .vdm-menu. */
-.vdm-layer { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
-.vdm-layer--low { box-shadow: var(--shadow-md); }
-
-/* ---------- Popover ----------
-   Edits one thing that already has its place on the screen, reversibly; the
-   page behind stays valid and readable. A decision is a Dialog. Anchored to
-   the control that opened it, under it and aligned to its start edge, flips
-   above when there is no room, never covers its trigger. At most 300 px, one
-   field or a short choice. Below 640 px a sheet along the bottom edge. */
-.vdm-popover { box-sizing: border-box; width: 300px; max-width: calc(100vw - 32px); padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); font-family: var(--font-family); font-size: var(--font-size-sm); color: var(--text-primary); }
-.vdm-popover__title { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.vdm-popover textarea { height: calc(4lh + 22px); resize: none; overflow: auto; }
-.vdm-popover__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.vdm-popover[popover] { position: fixed; inset: auto; margin: 6px 0 0; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline; }
-@media (max-width: 639.98px) {
-  .vdm-popover[popover] { position-area: none; inset: auto 0 0 0; width: auto; max-width: none; margin: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-}
-
 /* ---------- Divider ----------
    One line, 1 px --border, the air in its own margin (the column around it
    sets no gap): tight 5 between groups of actions in a layer, row 11 between
@@ -1585,18 +1594,8 @@ img.vdm-paper__sheet { width: auto; height: auto; }
 .vdm-callout__close:hover { background: var(--bg-hover); color: var(--text-primary); }
 .vdm-callout__close:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 
-/* ---------- Split button ----------
-   An act with one-off variants: the left half acts, the right half opens
-   the variants (a menu whose highlighted row is the selected one). Each half
-   lights up on its own; the arrow half stays one step darker while its panel
-   is open. */
-.vdm-split { display: inline-flex; align-items: stretch; }
-.vdm-split > .vdm-btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
-.vdm-split > .vdm-btn + .vdm-btn { margin-left: 1px; padding-inline: 10px; border-start-start-radius: 0; border-end-start-radius: 0; }
-.vdm-split > :is(.vdm-btn--neutral, .vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger):not(:where(.vdm-btn--outline, .vdm-btn--ghost))[aria-expanded="true"] { background-color: var(--vdm-btn-fill-active); }
-
 /* ---------- Open trigger ----------
-   A button that opens a menu or a popover holds its hover look while its
+   A button that opens a menu holds its hover look while its
    panel stands; hover does not add a third, darker step. In every tone. */
 .vdm-btn--outline[aria-expanded="true"] { background-color: var(--vdm-btn-tint); border-color: var(--vdm-btn-line-hover); }
 .vdm-btn--ghost[aria-expanded="true"] { background-color: var(--bg-tertiary); color: var(--vdm-btn-ink); }
@@ -2246,6 +2245,17 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
   .vdm-repeat__row { padding-block: 14px; }
   .vdm-repeat__row > .vdm-repeat__fact { grid-column: 1 / -1; min-height: 32px; }
   .vdm-repeat__columns > .vdm-repeat__fact { display: none; }
+}
+/* --named: rows with a text that needs the whole width when the list is narrow (a description beside a unit and a price).
+   There __wide takes the row up to the cross, the other fields stand under it, and the columns' names move to the fields:
+   every field carries its name in __name, hidden from the eye while the names stand above the first row. The cross stays
+   level with the first field, not with its name. Rozhodnuto 29. 12. 2026, z Fakturace. */
+.vdm-repeat__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container vdm-repeat (width < 635px) {
+  .vdm-repeat--named .vdm-repeat__columns { display: none; }
+  .vdm-repeat--named .vdm-repeat__wide { grid-column: 1 / -2; }
+  .vdm-repeat--named .vdm-repeat__name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-family: var(--font-family); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); line-height: 16px; color: var(--text-secondary); }
+  .vdm-repeat--named .vdm-btn.vdm-repeat__remove { margin-block-start: 22px; }
 }
 
 /* ---------- Order list (z Publikace) ----------

@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
@@ -34,7 +35,7 @@ import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { calendarDate, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
-import { decidedText } from '../../../ui/decided-text.ts'
+import { MomentBy } from '../../../ui/moment-by/component.tsx'
 import { FAILED_MAIL_TEXT } from '../../../ui/failed-mail-text.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -278,7 +279,9 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
               <span mix={reasonStyle}>{decision.reason}</span>
             </Fact>
           ) : null}
-          <Fact label="Vyřízeno">{decidedText(decision)}</Fact>
+          <Fact label="Vyřízeno">
+            <MomentBy at={decision.at} by={decision.by} />
+          </Fact>
         </dl>
       </div>
     )
@@ -314,10 +317,11 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             <ParentLink href={wayBackHref(opened, { kind: kind.id, state: request.state })}>
               {kind.queueLabel}
             </ParentLink>
-            {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <DetailHeader>
-              <PageTitle>{name}</PageTitle>
-              <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
+              <DetailHeaderAbout>
+                <PageTitle>{name}</PageTitle>
+                <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
+              </DetailHeaderAbout>
             </DetailHeader>
             {frame.isUnsure ? (
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />

@@ -6,12 +6,28 @@ import { tied } from './typography.ts'
 export type CopyStatus = 'copied' | 'fine' | 'idle' | 'touch'
 
 export const COPIED_LABEL = 'Zkopírováno'
-const COPIED_MS = 2000
+/** How long a control says so where it was pressed. */
+export const COPIED_MS = 2000
 
 /* When the clipboard refuses, by pointer, as the design system words it for the administration. */
 const FAILED_FINE =
   'Zkopírujte označený text pomocí Ctrl+C, na Macu ⌘C — kopírování tlačítkem se nepodařilo.'
 const FAILED_TOUCH = tied`Označte celý text a zkopírujte ho — kopírování tlačítkem se nepodařilo.`
+
+/** What a refused copy is, by the pointer the person has. */
+export function refusedStatus(): CopyStatus {
+  return window.matchMedia('(any-pointer: fine)').matches ? 'fine' : 'touch'
+}
+
+/** Selects what the element shows, for the person to copy it by hand. */
+export function selectText(shown: HTMLElement): void {
+  let selection = window.getSelection()
+  if (selection === null) return
+  let range = document.createRange()
+  range.selectNodeContents(shown)
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
 
 /** How to copy by hand, once the clipboard refused; empty otherwise. */
 export function failedSentence(status: CopyStatus): string {
@@ -55,14 +71,10 @@ export function createCopying(
   }
 
   function selectShown(): void {
-    let selection = window.getSelection()
     let shown = parts.shown()
-    if (shown === null || selection === null) return
+    if (shown === null) return
     parts.button()?.focus({ preventScroll: true })
-    let range = document.createRange()
-    range.selectNodeContents(shown)
-    selection.removeAllRanges()
-    selection.addRange(range)
+    selectText(shown)
   }
 
   return {
@@ -76,7 +88,7 @@ export function createCopying(
       } catch {
         /* After the update, since the value may be shown only now. */
         if (parts.value() === value) handle.queueTask(selectShown)
-        change(window.matchMedia('(any-pointer: fine)').matches ? 'fine' : 'touch')
+        change(refusedStatus())
         document.addEventListener('copy', () => change('idle'), {
           once: true,
           signal: handle.signal,

@@ -9,9 +9,9 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
 import type { Customer } from '../../domain/customer.ts'
-import { render } from '../../middleware/render.tsx'
 import type { CustomerTab } from './customer-layout.tsx'
 import { CustomerLayout } from './customer-layout.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The promise this block makes is that it does not move when you switch tabs, and that
@@ -24,7 +24,12 @@ import { CustomerLayout } from './customer-layout.tsx'
  * an archived customer's head is a POST form, so it renders a token.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const TABS: CustomerTab[] = ['overview', 'recurrence', 'details']
 
@@ -57,7 +62,7 @@ function aCustomer(overrides: Partial<Customer> = {}): Customer {
 async function blockFor(customer: Customer, current: CustomerTab, planCount = 2) {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

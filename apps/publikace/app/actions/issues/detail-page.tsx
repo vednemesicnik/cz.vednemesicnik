@@ -77,6 +77,10 @@ import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { ChangeTint } from '@vednemesicnik/ui/public/change-tint/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
+import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
+import { DetailHeaderActions } from '@vednemesicnik/ui/public/detail-header-actions/component.tsx'
+import { DetailHeaderFacts } from '@vednemesicnik/ui/public/detail-header-facts/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
@@ -97,6 +101,7 @@ import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { ActionMenuGroup } from '@vednemesicnik/ui/public/action-menu-group/component.tsx'
 import {
   EDIT_AUTHORS_LABEL,
   REMOVE_ARTICLE_LABEL,
@@ -473,30 +478,11 @@ const pageStyle = css({ display: 'flex', flexDirection: 'column', gap: '28px' })
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
 
-const titleBarStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  justifyContent: 'space-between',
-})
-
-/* The folder's button and the issue's „⋯“ side by side, as `12a` draws them. */
-const headActionsStyle = css({ alignItems: 'center', display: 'flex', gap: '8px' })
-
 /* `12h`: the link is shown, not hidden, so the editors see what the newsroom holds. */
 const closedLinkStyle = css({
   color: 'var(--text-tertiary)',
   overflowWrap: 'anywhere',
   textDecoration: 'line-through',
-})
-
-const titleStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  minWidth: 0,
 })
 
 const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
@@ -1561,6 +1547,8 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
   }
 }
 
+const ISSUE_MENU_LABEL = 'Další akce vydání'
+
 /**
  * The issue's „⋯“ in the header. Active (`12a`): the Evidence and the print folder, then after a
  * line _Uzavřít vydání…_. Closed (`12h`): the Evidence and the issue folder, then _Znovu otevřít
@@ -1595,6 +1583,37 @@ function issueMenuItems(issue: Issue, contents: IssueContents): ActionMenuItem[]
     label: isClosed ? REOPEN_ISSUE_LABEL : CLOSE_ISSUE_LABEL,
   }
   return withSeparators([opens, [step], fixes])
+}
+
+/**
+ * What the header offers: the issue's folder and „⋯“ (`12a`), or „⋯“ alone where the folder is in
+ * it (`12h`) or there is none, and nothing where there is neither.
+ */
+function IssueActions(handle: Handle<{ issue: Issue; items: ActionMenuItem[] }>) {
+  return () => {
+    let { issue, items } = handle.props
+    let folderId = issueState(issue) === 'closed' ? null : issue.folderIds.issue
+    if (folderId === null) {
+      return items.length === 0 ? null : (
+        <DetailHeaderActions>
+          <ActionMenu items={items} label={ISSUE_MENU_LABEL} size="md" />
+        </DetailHeaderActions>
+      )
+    }
+    return (
+      <DetailHeaderActions>
+        <ActionMenuGroup>
+          <ButtonLink href={folderUrl(folderId)} rel="noopener" target="_blank" variant="outline">
+            Složka na Disku
+            <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
+          </ButtonLink>
+          {items.length === 0 ? null : (
+            <ActionMenu items={items} label={ISSUE_MENU_LABEL} opensFrom="group" size="md" />
+          )}
+        </ActionMenuGroup>
+      </DetailHeaderActions>
+    )
+  }
 }
 
 /** `02d`: renewing takes the link from everybody who has it, so it is asked first. */
@@ -1662,7 +1681,6 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
       toasts,
     } = handle.props
     let state = issueState(issue)
-    let folderId = issue.folderIds.issue
     let issueItems = issueMenuItems(issue, {
       articles: articles.length,
       groups: groups?.rows.length ?? 0,
@@ -1689,31 +1707,14 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
           <div mix={pageStyle}>
             <div mix={headStyle}>
               <ParentLink href={routes.home.href()}>Vydání</ParentLink>
-              <div mix={titleBarStyle}>
-                <div mix={titleStyle}>
+              <DetailHeader>
+                <DetailHeaderAbout>
                   <PageTitle isFocused={isTitleFocused}>{issue.name}</PageTitle>
                   <IssueStateTag state={state} />
-                </div>
-                <div mix={headActionsStyle}>
-                  {/* A closed issue has the folder in „⋯“, as `12h` draws it. */}
-                  {folderId === null || state === 'closed' ? null : (
-                    <ButtonLink
-                      href={folderUrl(folderId)}
-                      rel="noopener"
-                      size="sm"
-                      target="_blank"
-                      variant="outline"
-                    >
-                      Složka na Disku
-                      <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
-                    </ButtonLink>
-                  )}
-                  {issueItems.length === 0 ? null : (
-                    <ActionMenu items={issueItems} label="Další akce vydání" />
-                  )}
-                </div>
-              </div>
-              <p mix={metaStyle}>{detailStartedLine(issue)}</p>
+                  <DetailHeaderFacts>{detailStartedLine(issue)}</DetailHeaderFacts>
+                </DetailHeaderAbout>
+                <IssueActions issue={issue} items={issueItems} />
+              </DetailHeader>
             </div>
 
             {state === 'closed' && issue.closedAt !== null ? (

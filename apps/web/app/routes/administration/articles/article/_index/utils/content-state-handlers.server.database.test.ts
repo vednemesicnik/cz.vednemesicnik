@@ -93,7 +93,7 @@ beforeAll(async () => {
       { id: 'author-2', name: 'Marie Horáková', roleId: role.id },
     ],
   })
-}, 30_000)
+})
 
 afterAll(async () => {
   await cleanup?.()

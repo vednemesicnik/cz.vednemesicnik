@@ -40,6 +40,11 @@ function refusingRouter(returnTo?: string) {
   })
   router.get('/settings', (context) => refusal.signInRedirect(context, returnTo))
   router.post('/settings/save', (context) => refusal.signInRedirect(context, returnTo))
+  router.get('/refused', (context) =>
+    refusal.refusedRedirect(context, 'unavailable', {
+      isSignInKept: context.url.searchParams.has('kept'),
+    }),
+  )
   router.get('/expired', async (context) => Response.json(await refusal.hasSignInExpired(context)))
   return router
 }
@@ -96,5 +101,20 @@ describe('the refusal of a request without a sign-in', () => {
     let refused = await router.fetch(`${ORIGIN}/settings`, { headers })
     assert.equal(refused.headers.get('Location'), `${SILENT}%2Fsettings`)
     assert.ok(refused.headers.getSetCookie().some((line) => line.includes('Max-Age=0')))
+  })
+
+  it('says why the app lets a signed-in person no further, and forgets a sign-in it ends', async () => {
+    let headers = { Cookie: await marker(NOW.add({ hours: 1 })) }
+    let router = refusingRouter()
+
+    let kept = await router.fetch(`${ORIGIN}/refused?kept`, { headers })
+    assert.equal(
+      kept.headers.get('Location'),
+      '/sign-in?redirectTo=%2Frefused%3Fkept&error=unavailable',
+    )
+    assert.deepEqual(kept.headers.getSetCookie(), [])
+
+    let ended = await router.fetch(`${ORIGIN}/refused`, { headers })
+    assert.ok(ended.headers.getSetCookie().some((line) => line.includes('Max-Age=0')))
   })
 })

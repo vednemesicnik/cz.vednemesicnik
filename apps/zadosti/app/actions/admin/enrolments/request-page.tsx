@@ -4,6 +4,7 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
 import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
@@ -200,11 +201,13 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
           <div mix={columnStyle}>
             <ParentLink href={wayBackHref(opened, { kind, state })}>{queueLabel}</ParentLink>
             <DetailHeader>
-              <PageTitle>{name}</PageTitle>
-              <EnrolmentStatus
-                detail={`od ${calendarDate(decision?.at ?? verifiedAt)}`}
-                state={state}
-              />
+              <DetailHeaderAbout>
+                <PageTitle>{name}</PageTitle>
+                <EnrolmentStatus
+                  detail={`od ${calendarDate(decision?.at ?? verifiedAt)}`}
+                  state={state}
+                />
+              </DetailHeaderAbout>
             </DetailHeader>
             {frame.isUnsure ? (
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />

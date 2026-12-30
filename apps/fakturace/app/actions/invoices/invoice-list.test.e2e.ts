@@ -1,11 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { now, today } from '../../domain/dates.ts'
 import { invoiceState } from '../../domain/invoice.ts'
-import { startApp, type AppHarness } from '../../e2e-harness.server.ts'
+import { namedAuthor } from '../../domain/person.ts'
+import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { routes } from '../../routes.ts'
 import { invoiceActions } from '../../ui/invoice-actions.ts'
 
@@ -26,7 +25,7 @@ const MARKER = 'the same document'
 
 const CANCEL = 'Stornovat…'
 
-let app: AppHarness
+let app: TestPages
 /** An invoice whose row offers the note — issued, so it has a number cell to mark. */
 let notableInvoiceId: string
 /** A settled one, so the status filter can be made to hide it without changing anything. */
@@ -35,7 +34,7 @@ let paidInvoiceId: string
 let cancellableInvoiceId: string
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 
   for (let summary of await app.repository.listInvoices(now().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
@@ -59,19 +58,14 @@ beforeAll(async () => {
     throw new Error('the fixtures carry no cancellable invoice')
 })
 
-async function openApp(testContext: TestContext): Promise<Page> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
-  return page
-}
+afterAll(() => app.close())
 
 describe('an internal note written in the invoice table', () => {
   it('marks the row without taking anybody to the doklad', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let list = routes.invoices.index.href()
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: notableInvoiceId })}"])`
-    await app.repository.setInternalNote(notableInvoiceId, '', 'Marek Vzorový')
+    await app.repository.setInternalNote(notableInvoiceId, '', namedAuthor('Marek Vzorový'))
 
     await page.goto(list)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
@@ -114,7 +108,7 @@ describe('an internal note written in the invoice table', () => {
  */
 describe('a confirmation opened from a row in the invoice table', () => {
   it('stands over the table, which nobody can tab back into', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let list = `${routes.invoices.index.href()}?year=${now().year}`
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: cancellableInvoiceId })}"])`
 
@@ -138,7 +132,7 @@ describe('a confirmation opened from a row in the invoice table', () => {
   /* The row menu folds as the card opens — *„panel nikdy nestojí nad svým vlastním menu, dvě
      vrstvy téhož ovládání vypadají jako chyba vykreslení"*. */
   it('folds the menu the act was chosen in', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: cancellableInvoiceId })}"])`
 
     await page.goto(routes.invoices.index.href())

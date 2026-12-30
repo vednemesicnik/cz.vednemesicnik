@@ -4,6 +4,7 @@ import { sql } from 'remix/data-table'
 
 import type { ActKey, Invoice, InvoiceId, PaymentDraft, PaymentId } from '../domain/invoice.ts'
 import { compareByNewest } from '../domain/invoice.ts'
+import type { Author } from '../domain/person.ts'
 import { readInvoices } from './invoice-rows.server.ts'
 import {
   applyPayment,
@@ -32,7 +33,7 @@ export type PaymentStore = {
    * press whose answer was lost can be made again without writing the money twice. See
    * {@link ActKey}.
    */
-  recordPayment(id: InvoiceId, payment: PaymentDraft, by: string): Promise<Invoice>
+  recordPayment(id: InvoiceId, payment: PaymentDraft, by: Author): Promise<Invoice>
   /**
    * Records that the money went back, which is the one thing a corrective document waits for.
    *
@@ -42,21 +43,21 @@ export type PaymentStore = {
   recordRefund(
     id: InvoiceId,
     refund: { actKey: ActKey; on: Temporal.PlainDate },
-    by: string,
+    by: Author,
   ): Promise<Invoice>
   /**
    * Takes one payment back and leaves the others. Removing one that is already gone returns the
    * invoice unchanged, which is what makes a repeated press safe: its key would have had to live on
    * the payment it removed.
    */
-  removePayment(id: InvoiceId, paymentId: PaymentId, by: string): Promise<Invoice>
+  removePayment(id: InvoiceId, paymentId: PaymentId, by: Author): Promise<Invoice>
   /**
    * Drops every payment of the invoice, the design's "Vrátit mezi nezaplacené". All of them, since
    * it is for a payment that turns out to be somebody else's; one alone is `removePayment`.
    */
-  removePayments(id: InvoiceId, by: string): Promise<Invoice>
+  removePayments(id: InvoiceId, by: Author): Promise<Invoice>
   /** Puts a written-off invoice back among the ones being chased. */
-  reverseWriteOff(id: InvoiceId, by: string): Promise<Invoice>
+  reverseWriteOff(id: InvoiceId, by: Author): Promise<Invoice>
   /**
    * Rewrites one payment's day, amount and method, and leaves every other payment as it was, its id
    * and its place among them included. The state follows from the new sum.
@@ -68,7 +69,7 @@ export type PaymentStore = {
     id: InvoiceId,
     paymentId: PaymentId,
     payment: PaymentDraft,
-    by: string,
+    by: Author,
   ): Promise<Invoice>
   /**
    * Gives up on collecting, without touching the document: `cancelInvoice` voids it, this only
@@ -77,7 +78,7 @@ export type PaymentStore = {
   writeOff(
     id: InvoiceId,
     writeOff: { actKey: ActKey; on: Temporal.PlainDate; reason: string },
-    by: string,
+    by: Author,
   ): Promise<Invoice>
 }
 

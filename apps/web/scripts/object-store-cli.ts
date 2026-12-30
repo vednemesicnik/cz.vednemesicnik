@@ -10,14 +10,17 @@
 // path-aliased source, which the minimal prod image doesn't ship. It mirrors the
 // command/config patterns of app/utils/object-store/create-tigris-object-store.ts.
 
-import { createReadStream } from 'node:fs'
+import { createReadStream, createWriteStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import type { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
   type ObjectIdentifier,
@@ -46,6 +49,7 @@ Usage:
   object-store ls [prefix]        List objects (optionally under a key prefix)
   object-store stat <key>         Show metadata for a single object
   object-store put <file> <key>   Upload a local file to a key
+  object-store get <key> <file>   Download an object to a new local file
   object-store rm <key>           Delete an object; a trailing "/" deletes recursively
   object-store --help             Show this help
 
@@ -176,6 +180,35 @@ async function putObject(
   console.error(`put ${key} (${size} bytes, ${contentType})`)
 }
 
+// Download an object to a file only its owner can read, since a database backup holds
+// people's data. An existing file is refused rather than overwritten: next to the live
+// databases a mistyped path must not cost one.
+async function getObject(
+  client: S3Client,
+  bucket: string,
+  key: string,
+  file: string,
+) {
+  try {
+    const object = await client.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+    )
+    await pipeline(
+      object.Body as Readable,
+      createWriteStream(file, { flags: 'wx', mode: 0o600 }),
+    )
+  } catch (error) {
+    if (isNotFound(error)) {
+      console.error(`not found: ${key}`)
+      process.exitCode = 1
+      return
+    }
+    throw error
+  }
+
+  console.error(`got ${key} as ${file}`)
+}
+
 // Remove every object under a prefix, page by page (mirrors the Tigris store's
 // deletePrefix): list one page capped at the DeleteObjects limit, delete it, then
 // continue — so memory stays bounded. Returns the number of objects deleted.
@@ -273,6 +306,14 @@ async function main() {
         config.bucket,
         requireArg(rest[0], 'put <file> <key>'),
         requireArg(rest[1], 'put <file> <key>'),
+      )
+      break
+    case 'get':
+      await getObject(
+        client,
+        config.bucket,
+        requireArg(rest[0], 'get <key> <file>'),
+        requireArg(rest[1], 'get <key> <file>'),
       )
       break
     case 'rm':

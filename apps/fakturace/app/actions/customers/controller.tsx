@@ -1,3 +1,4 @@
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
@@ -14,6 +15,7 @@ import { averageDaysToPay, hasIco, summariseCustomer } from '../../domain/custom
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { isOverdue, organisationName } from '../../domain/invoice.ts'
+import { authorOf } from '../../domain/person.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import type { RecurrenceFormValues } from '../../domain/recurrence-form.ts'
 import {
@@ -27,7 +29,7 @@ import {
   validateRecurrenceForm,
 } from '../../domain/recurrence-form.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
 import { QuestionSurface } from '../../ui/question-surface/component.tsx'
@@ -99,6 +101,7 @@ function applyRowIntent(intent: string, values: RecurrenceFormValues): Recurrenc
 type RecurrenceContext = {
   customer: Customer
   orgName: string
+  personNames: PersonNames
   plans: RecurrencePlan[]
   /** The MJ column's offer, the same list the invoice form gets. */
   units: string[]
@@ -116,8 +119,15 @@ async function loadRecurrence(
     repository.getSettings(),
     repository.listCustomerRecurrencePlans(customer.id),
   ])
+  let personNames = await repository.getPersonNames()
 
-  return { customer, orgName: organisationName(settings), plans, units: settings.units }
+  return {
+    customer,
+    orgName: organisationName(settings),
+    personNames,
+    plans,
+    units: settings.units,
+  }
 }
 
 /**
@@ -211,7 +221,7 @@ function matchesFilter(summary: CustomerSummary, filter: CustomerFilter): boolea
 }
 
 export default createController(routes.customers, {
-  middleware: [requireEditor()],
+  middleware: [requireMember()],
   actions: {
     async archive(context) {
       let repository = context.get(Repository)
@@ -223,7 +233,7 @@ export default createController(routes.customers, {
       await repository.setCustomerArchived(
         customer.id,
         context.formData.get('archived') === 'true',
-        context.auth.identity.displayName,
+        authorOf(context.auth.identity),
       )
 
       // Archiving is offered from the edit page and from Údaje, and both are about the
@@ -251,10 +261,7 @@ export default createController(routes.customers, {
         )
       }
 
-      let customer = await repository.createCustomer(
-        result.draft,
-        context.auth.identity.displayName,
-      )
+      let customer = await repository.createCustomer(result.draft, authorOf(context.auth.identity))
       return redirect(routes.customers.detail.href({ id: customer.id }), 303)
     },
 
@@ -321,6 +328,7 @@ export default createController(routes.customers, {
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
           orgName={page.orgName}
+          personNames={page.personNames}
           units={page.units}
           plans={page.plans}
           selected={selected}
@@ -347,6 +355,7 @@ export default createController(routes.customers, {
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
           orgName={page.orgName}
+          personNames={page.personNames}
           units={page.units}
           plans={page.plans}
           selected={selected}
@@ -425,6 +434,7 @@ export default createController(routes.customers, {
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
           orgName={page.orgName}
+          personNames={page.personNames}
           units={page.units}
           plans={page.plans}
           selected={null}
@@ -461,6 +471,7 @@ export default createController(routes.customers, {
           editor={context.auth.identity}
           errors={noRecurrenceErrors()}
           orgName={page.orgName}
+          personNames={page.personNames}
           units={page.units}
           plans={page.plans}
           selected={null}
@@ -498,6 +509,7 @@ export default createController(routes.customers, {
             editor={context.auth.identity}
             errors={noRecurrenceErrors()}
             orgName={page.orgName}
+            personNames={page.personNames}
             units={page.units}
             plans={page.plans}
             selected={null}
@@ -516,6 +528,7 @@ export default createController(routes.customers, {
             editor={context.auth.identity}
             errors={result.errors}
             orgName={page.orgName}
+            personNames={page.personNames}
             units={page.units}
             plans={page.plans}
             selected={null}
@@ -527,7 +540,11 @@ export default createController(routes.customers, {
         )
       }
 
-      let plan = await repository.createRecurrencePlan(page.customer.id, result.draft)
+      let plan = await repository.createRecurrencePlan(
+        page.customer.id,
+        result.draft,
+        authorOf(context.auth.identity),
+      )
       return toRule(page.customer.id, plan.id)
     },
 
@@ -557,6 +574,7 @@ export default createController(routes.customers, {
             editor={context.auth.identity}
             errors={noRecurrenceErrors()}
             orgName={page.orgName}
+            personNames={page.personNames}
             units={page.units}
             plans={page.plans}
             selected={selected}
@@ -575,6 +593,7 @@ export default createController(routes.customers, {
             editor={context.auth.identity}
             errors={result.errors}
             orgName={page.orgName}
+            personNames={page.personNames}
             units={page.units}
             plans={page.plans}
             selected={selected}
@@ -586,7 +605,11 @@ export default createController(routes.customers, {
         )
       }
 
-      await repository.updateRecurrencePlan(selected.id, result.draft)
+      await repository.updateRecurrencePlan(
+        selected.id,
+        result.draft,
+        authorOf(context.auth.identity),
+      )
       return toRule(page.customer.id, selected.id)
     },
 
@@ -604,21 +627,21 @@ export default createController(routes.customers, {
 
     async recurrencePause(context) {
       let repository = context.get(Repository)
-      await repository.pauseRecurrence(context.params.planId, context.auth.identity.displayName)
+      await repository.pauseRecurrence(context.params.planId, authorOf(context.auth.identity))
 
       return toRule(context.params.id, context.params.planId)
     },
 
     async recurrenceResume(context) {
       let repository = context.get(Repository)
-      await repository.resumeRecurrence(context.params.planId)
+      await repository.resumeRecurrence(context.params.planId, authorOf(context.auth.identity))
 
       return toRule(context.params.id, context.params.planId)
     },
 
     async recurrenceEnd(context) {
       let repository = context.get(Repository)
-      await repository.endRecurrence(context.params.planId, context.auth.identity.displayName)
+      await repository.endRecurrence(context.params.planId, authorOf(context.auth.identity))
 
       return toRule(context.params.id, context.params.planId)
     },
@@ -634,6 +657,7 @@ export default createController(routes.customers, {
           customer={page.customer}
           editor={context.auth.identity}
           orgName={page.orgName}
+          personNames={page.personNames}
           plans={page.plans}
         />,
       )
@@ -800,7 +824,7 @@ export default createController(routes.customers, {
         )
       }
 
-      await repository.updateCustomer(customer.id, result.draft, context.auth.identity.displayName)
+      await repository.updateCustomer(customer.id, result.draft, authorOf(context.auth.identity))
       // Back to the reading, not to the overview: `1m` is reached from `1l` and returns
       // there, so the change lands in front of the person who made it.
       return redirect(routes.customers.details.href({ id: customer.id }), 303)

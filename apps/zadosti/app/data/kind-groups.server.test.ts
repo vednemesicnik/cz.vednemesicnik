@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { describe, it } from 'remix/test'
 
 import { migrateDatabase, openDatabase } from './database.server.ts'
@@ -10,7 +11,7 @@ const FIRST = 'spravci@vednemesicnik.test'
 const SECOND = 'ucty-spravci@vednemesicnik.test'
 
 describe('the kinds’ groups', () => {
-  it('sets, replaces and takes away a group, and lists the changes of one moment last first', async () => {
+  it('sets, replaces and takes away a group, and records each change once', async () => {
     let { close, database } = openDatabase(':memory:')
     try {
       await migrateDatabase(database)
@@ -27,15 +28,29 @@ describe('the kinds’ groups', () => {
       assert.equal(await groups.setGroup('account', null, marie.id, AT), false)
       assert.deepEqual([...(await groups.all())], [])
 
-      let change = { at: AT, id: '', kind: 'account' }
+      let change = { at: AT, by: { email: null, name: 'Marie Horáková' }, field: 'account-group' }
+      let by = { email: 'jana.novakova@vednemesicnik.test', name: null }
       assert.deepEqual(
-        (await groups.changes()).map((each) => ({ ...each, id: '' })),
+        (await createSettingsChangeStore(database).all()).map(({ id: _id, ...each }) => each),
         [
-          { ...change, by: 'Marie Horáková', newGroup: null, oldGroup: SECOND },
-          { ...change, by: 'jana.novakova@vednemesicnik.test', newGroup: SECOND, oldGroup: FIRST },
-          { ...change, by: 'Marie Horáková', newGroup: FIRST, oldGroup: null },
+          { ...change, newValue: null, oldValue: SECOND },
+          { ...change, by, newValue: SECOND, oldValue: FIRST },
+          { ...change, newValue: FIRST, oldValue: null },
         ],
       )
+    } finally {
+      await close()
+    }
+  })
+
+  it('leaves the group as it was when the change cannot be recorded', async () => {
+    let { close, database } = openDatabase(':memory:')
+    try {
+      await migrateDatabase(database)
+      let groups = createKindGroupStore(database)
+
+      await assert.rejects(groups.setGroup('account', FIRST, 'nobody', AT))
+      assert.deepEqual([...(await groups.all())], [])
     } finally {
       await close()
     }

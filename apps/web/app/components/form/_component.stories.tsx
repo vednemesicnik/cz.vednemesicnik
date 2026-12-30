@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Button } from '~/components/button'
 import { TextField } from '~/components/text-field'
 import { TextFieldControl } from '~/components/text-field-control'
@@ -20,6 +21,17 @@ const meta: Meta<typeof Form> = {
     },
   },
   component: Form,
+  // `Form` needs a data router, so `MemoryRouter` is not enough here, and the
+  // submit buttons a route that takes the post.
+  decorators: [
+    (Story) => (
+      <RouterProvider
+        router={createMemoryRouter([
+          { action: () => null, element: <Story />, path: '/' },
+        ])}
+      />
+    ),
+  ],
   parameters: {
     docs: {
       description: {
@@ -46,7 +58,7 @@ export const Playground: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
@@ -115,7 +127,7 @@ export const WithFormErrors: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
@@ -149,7 +161,7 @@ export const RegistrationForm: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>
@@ -195,7 +207,7 @@ export const FormWithMultipleActions: Story = {
         <TextFieldLabel>Email</TextFieldLabel>
         <TextFieldControl
           name="email"
-          placeholder="your.email@example.com"
+          placeholder="your.email@external.test"
           type="email"
         />
       </TextField>

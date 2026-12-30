@@ -76,6 +76,21 @@ describe('the Mailer', () => {
     assert.equal(payload['replyTo'], 'petr.maly@external.test')
   })
 
+  it('sends a copy to the addresses the message names', async () => {
+    let sent: unknown
+    let mailer = createMailer(ENDPOINT, {
+      fetch: async (_url, init) => {
+        sent = JSON.parse(String(init?.body))
+        return Response.json({ ok: true })
+      },
+    })
+    let cc = 'reditel@external.test, ucetni@external.test'
+    let result = await mailer({ ...MESSAGE, cc })
+    assert.equal(result.ok, true)
+    let payload = JSON.parse((sent as { payload: string }).payload) as Record<string, unknown>
+    assert.equal(payload['cc'], cc)
+  })
+
   it('turns a network failure into a refusal instead of throwing', async () => {
     let mailer = createMailer(ENDPOINT, {
       fetch: async () => {

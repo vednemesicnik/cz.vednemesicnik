@@ -37,16 +37,27 @@ export function logRequests(
  * what was matched, so an address with those characters would put its secret back into the line.
  */
 
+/** The redaction that drops the whole query, for the app that decides itself where. */
+export const withoutQuery: LogRedaction = ({ pathname, search }) =>
+  search === '' ? null : (message) => message.replaceAll(pathname + search, () => pathname)
+
 /**
  * A redaction that drops the whole query of the paths given, Google's callbacks among them. The
  * path is compared decoded, as the router reads it.
+ *
+ * @param paths A segment such as `:id` stands for any one segment, as in a route's pattern.
  */
 export function withoutQueryOf(paths: Iterable<string>): LogRedaction {
-  let leftOut = new Set(paths)
-  return ({ pathname, search }) =>
-    search !== '' && leftOut.has(segmentsOf(pathname).join('/'))
-      ? (message) => message.replaceAll(pathname + search, () => pathname)
-      : null
+  let leftOut = [...paths].map((path) => path.split('/'))
+  function isLeftOut(pathname: string): boolean {
+    let segments = segmentsOf(pathname)
+    return leftOut.some(
+      (path) =>
+        path.length === segments.length &&
+        path.every((segment, index) => segment.startsWith(':') || segment === segments[index]),
+    )
+  }
+  return (url) => (isLeftOut(url.pathname) ? withoutQuery(url) : null)
 }
 
 /**

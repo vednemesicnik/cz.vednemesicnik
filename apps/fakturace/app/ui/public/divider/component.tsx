@@ -11,8 +11,8 @@ const dividerStyle = css({
 })
 
 /* The **těsný** of the three measures. Its own block rather than a value on the one above:
-   `css` gives every block a cascade layer, so a second block can only win by being written
-   after the first — which it is. */
+   both blocks weigh one class, so the second wins by being inserted after the first — which it
+   is, since the two are only ever mixed together. */
 const tightDividerStyle = css({ margin: '5px 0' })
 
 /**

@@ -2,7 +2,7 @@ import {
   GROUP_CHANGE_SHOWS,
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
-import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import {
   canHaveNoGroup,
@@ -10,6 +10,9 @@ import {
   MEMBERSHIP_KIND,
   type RequestKind,
 } from '../../../domain/request-kinds.ts'
+
+/** `20f`: the section of the kinds and their groups, and the heading of its changes. */
+export const KINDS_TITLE = tied`Kdo rozhoduje o žádostech`
 
 /** `20f`: who decides what, said before the list of kinds. */
 export const KINDS_LEAD = tied`Přístup ke každému druhu žádostí mají jen členové příslušné skupiny Google. Výjimkou jsou žádosti o účet, ke kterým má vždy přístup i správce.`
@@ -87,18 +90,4 @@ export function saveGroupLabel(isOpening: boolean): string {
 export function savedToast(group: string | null, isOpening: boolean): string {
   if (isOpening) return tied`Skupina je uložená a formulář je otevřený.`
   return group === null ? tied`Skupina je odebraná.` : tied`Skupina je uložená.`
-}
-
-/** `20f`: one line of _Změny skupin_: what happened to which kind's group. */
-export function changeLine(
-  kind: RequestKind | null,
-  oldGroup: string | null,
-  newGroup: string | null,
-): string {
-  let object = kind === null ? 'žádosti' : `žádosti o ${kind.queueObject}`
-  /* The kind's words come in as a value, which `tied` leaves as they are. */
-  if (oldGroup === null)
-    return keepOneLetterWords(`Nastavena skupina pro ${object}: ${newGroup ?? ''}`)
-  if (newGroup === null) return keepOneLetterWords(`Odebrána skupina pro ${object}: ${oldGroup}`)
-  return keepOneLetterWords(`Změněna skupina pro ${object}: ${oldGroup} → ${newGroup}`)
 }

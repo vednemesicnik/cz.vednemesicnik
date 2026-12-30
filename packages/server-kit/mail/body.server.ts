@@ -21,8 +21,6 @@ const PARAGRAPH_STYLES = {
 
 export type ParagraphKind = keyof typeof PARAGRAPH_STYLES
 
-export const PARAGRAPH_STYLE = PARAGRAPH_STYLES.text
-
 /** A paragraph of HTML: whatever a person typed is escaped before it comes here. */
 export function emailParagraph(html: string, kind: ParagraphKind = 'text'): string {
   return `<p style="${PARAGRAPH_STYLES[kind]}">${html}</p>`

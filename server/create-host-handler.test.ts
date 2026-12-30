@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import {
+  FAKTURACE_HOSTS,
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
@@ -20,6 +21,7 @@ const ZADOSTI_ORIGIN = 'https://zadosti.vednemesicnik.cz'
 const SCHUZKY_ORIGIN = 'https://schuzky.vednemesicnik.cz'
 const PORTAL_ORIGIN = 'https://portal.vednemesicnik.cz'
 const UKOLY_ORIGIN = 'https://ukoly.vednemesicnik.cz'
+const FAKTURACE_ORIGIN = 'https://fakturace.vednemesicnik.cz'
 const LARGE_SCRIPT = `export const text = '${'a'.repeat(4096)}'\n`
 
 let clientDirectory: string
@@ -48,6 +50,7 @@ const setUp = () => {
   const schuzkyHandler = vi.fn(async () => new Response('schuzky'))
   const portalHandler = vi.fn(async () => new Response('portal'))
   const ukolyHandler = vi.fn(async () => new Response('ukoly'))
+  const fakturaceHandler = vi.fn(async () => new Response('fakturace'))
   const log = vi.fn()
   const handler = createHostHandler({
     apps: [
@@ -56,6 +59,7 @@ const setUp = () => {
       { fetch: schuzkyHandler, hosts: SCHUZKY_HOSTS },
       { fetch: portalHandler, hosts: PORTAL_HOSTS },
       { fetch: ukolyHandler, hosts: UKOLY_HOSTS },
+      { fetch: fakturaceHandler, hosts: FAKTURACE_HOSTS },
     ],
     clientDirectory,
     log,
@@ -63,6 +67,7 @@ const setUp = () => {
   })
 
   return {
+    fakturaceHandler,
     handler,
     log,
     portalHandler,
@@ -281,8 +286,34 @@ describe('createHostHandler', () => {
     expect(webHandler).not.toHaveBeenCalled()
   })
 
+  test('hands a request for Fakturace to Fakturace alone', async () => {
+    const {
+      fakturaceHandler,
+      handler,
+      portalHandler,
+      publikaceHandler,
+      schuzkyHandler,
+      ukolyHandler,
+      zadostiHandler,
+      webHandler,
+    } = setUp()
+    const request = new Request(`${FAKTURACE_ORIGIN}/`)
+
+    const response = await handler(request)
+
+    expect(await response.text()).toBe('fakturace')
+    expect(fakturaceHandler).toHaveBeenCalledWith(request)
+    expect(publikaceHandler).not.toHaveBeenCalled()
+    expect(zadostiHandler).not.toHaveBeenCalled()
+    expect(schuzkyHandler).not.toHaveBeenCalled()
+    expect(portalHandler).not.toHaveBeenCalled()
+    expect(ukolyHandler).not.toHaveBeenCalled()
+    expect(webHandler).not.toHaveBeenCalled()
+  })
+
   test('keeps a request for the web away from every app', async () => {
     const {
+      fakturaceHandler,
       handler,
       portalHandler,
       publikaceHandler,
@@ -299,11 +330,13 @@ describe('createHostHandler', () => {
     expect(schuzkyHandler).not.toHaveBeenCalled()
     expect(portalHandler).not.toHaveBeenCalled()
     expect(ukolyHandler).not.toHaveBeenCalled()
+    expect(fakturaceHandler).not.toHaveBeenCalled()
   })
 
   test.each([
     { app: 'Portál', hosts: PORTAL_HOSTS, origin: PORTAL_ORIGIN },
     { app: 'Úkoly', hosts: UKOLY_HOSTS, origin: UKOLY_ORIGIN },
+    { app: 'Fakturace', hosts: FAKTURACE_HOSTS, origin: FAKTURACE_ORIGIN },
   ])(
     'answers 503 on the hosts of $app alone while the others keep serving',
     async ({ hosts, origin }) => {

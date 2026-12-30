@@ -37,8 +37,7 @@ export type ProjectItem = {
 
 /** What happens to one item: the option it moves to on that field, or why it stays. */
 export type ItemMove =
-  | { fieldId: string; option: StatusOption }
-  | { reason: string }
+  { fieldId: string; option: StatusOption } | { reason: string }
 
 /**
  * The move of `item` to the `target` column. An item with no Status moves; one that already

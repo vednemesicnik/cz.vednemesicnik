@@ -1,11 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, it, type TestContext } from 'remix/test'
 
 import type { InvoiceMessage } from './mail-send.server.ts'
-import { createAppsScriptMailSend, createLocalMailSend } from './mail-send.server.ts'
+import { createAppsScriptMailSend } from './mail-send.server.ts'
 
 const ENDPOINT = {
   retryDelayMs: 0,
@@ -18,9 +15,9 @@ let keys = 0
 /**
  * A message with a key of its own.
  *
- * A shared constant would not do: every send here would carry the same key, and both the
- * real client and the local stand-in would correctly treat the second one as a repeat —
- * so the tests would be exercising the deduplication rather than what they claim to.
+ * A shared constant would not do: every send here would carry the same key, and the
+ * service would correctly treat the second one as a repeat — so the tests would be exercising
+ * the deduplication rather than what they claim to.
  */
 function message(overrides: Partial<InvoiceMessage> = {}): InvoiceMessage {
   keys += 1
@@ -33,26 +30,7 @@ function message(overrides: Partial<InvoiceMessage> = {}): InvoiceMessage {
   }
 }
 
-function temporaryDirectory() {
-  let directory = mkdtempSync(join(tmpdir(), 'billing-mail-'))
-  return {
-    [Symbol.dispose]() {
-      rmSync(directory, { force: true, recursive: true })
-    },
-    path: directory,
-  }
-}
-
 describe('apps-script mail send', () => {
-  function withResponse(testContext: TestContext, body: unknown, init: ResponseInit = {}) {
-    testContext.mock.method(
-      globalThis,
-      'fetch',
-      async () => new Response(JSON.stringify(body), init),
-    )
-    return createAppsScriptMailSend(ENDPOINT)
-  }
-
   function capturing(testContext: TestContext, body: unknown = { ok: true }) {
     let sent: Record<string, unknown>[] = []
 
@@ -65,16 +43,6 @@ describe('apps-script mail send', () => {
     return { delivery: createAppsScriptMailSend(ENDPOINT), sent }
   }
 
-  it('reports success without inventing a daily allowance', async (testContext) => {
-    // The bespoke sender this replaces answered with `remainingQuota`. The Mailer is a
-    // general service and answers `{ ok: true }`; there is no number to surface, and
-    // making one up would be the one figure on screen that means nothing.
-    let result = await withResponse(testContext, { ok: true }).send(message())
-
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && 'remainingQuota' in result, false)
-  })
-
   it('leaves out the optional fields it was not given', async (testContext) => {
     let { delivery, sent } = capturing(testContext)
     await delivery.send(message())
@@ -83,6 +51,7 @@ describe('apps-script mail send', () => {
     assert.deepEqual(Object.keys(sent[0]!).toSorted(), [
       'htmlBody',
       'idempotencyKey',
+      'name',
       'subject',
       'to',
     ])
@@ -145,16 +114,49 @@ describe('apps-script mail send', () => {
   })
 
   /*
-   * The reason the key exists. A retry after a timeout must not mail the customer a second
-   * copy, so the script answers with the first result and sends nothing.
+   * About one call in seven to `/exec` was measured to answer 404 while the script worked. The key
+   * is what makes the second try safe: the script mails nobody twice under one.
    */
-  it('passes a repeat through with the idempotent flag and mails nobody', async (testContext) => {
-    let result = await withResponse(testContext, { idempotent: true, ok: true }).send(
-      message({ idempotencyKey: 'send-fixed' }),
+  it('tries once more under the same key when no answer came', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let keys: unknown[] = []
+    testContext.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+      let { payload } = JSON.parse(String(init.body)) as { payload: string }
+      keys.push((JSON.parse(payload) as InvoiceMessage).idempotencyKey)
+      return keys.length === 1 ? new Response('', { status: 404 }) : Response.json({ ok: true })
+    })
+
+    let result = await createAppsScriptMailSend(ENDPOINT).send(message({ idempotencyKey: 'once' }))
+
+    assert.deepEqual(result, { ok: true })
+    assert.deepEqual(keys, ['once', 'once'])
+  })
+
+  it('gives up after the second try, in words for the person at the screen', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let asked = testContext.mock.method(globalThis, 'fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
+
+    let result = await createAppsScriptMailSend(ENDPOINT).send(message())
+
+    assert.equal(asked.mock.calls.length, 2)
+    assert.equal(
+      result.ok ? null : result.message,
+      'Služba Google teď není dostupná. Zkuste to prosím za chvíli znovu.',
+    )
+  })
+
+  it('does not repeat what the Mailer refused for good', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let asked = testContext.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ error: 'invalid_recipient', ok: false }),
     )
 
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && result.idempotent, true)
+    let result = await createAppsScriptMailSend(ENDPOINT).send(message())
+
+    assert.equal(asked.mock.calls.length, 1)
+    assert.match(result.ok ? '' : result.message, /adresa příjemce není platná/)
   })
 
   it('sends the key the caller gave, unchanged', async (testContext) => {
@@ -164,61 +166,5 @@ describe('apps-script mail send', () => {
     // Not derived from the content: re-sending after a bounce repair has identical bytes
     // and is a different send, which only the caller can know.
     assert.equal(sent[0]!['idempotencyKey'], 'faktura-20260014-odeslani-1')
-  })
-})
-
-describe('local mail send', () => {
-  it('writes the message to disk instead of sending it', async (testContext) => {
-    using directory = temporaryDirectory()
-    testContext.mock.method(console, 'log', () => {})
-
-    let delivery = createLocalMailSend({ directory: directory.path })
-    let result = await delivery.send(
-      message({
-        attachment: { bytes: Buffer.from('pdf-bytes').toString('base64'), name: 'F.pdf' },
-        cc: 'reditel@external.test',
-      }),
-    )
-
-    assert.equal(result.ok, true)
-
-    let [file] = readdirSync(directory.path)
-    let written = readFileSync(join(directory.path, file!), 'utf8')
-
-    assert.match(written, /^To: ucetni@external\.test$/m)
-    assert.match(written, /^Cc: reditel@external\.test$/m)
-    assert.match(written, /^Subject: Faktura 20260014$/m)
-    // Recorded by name and size; the base64 would bury the message it is attached to.
-    assert.match(written, /^Attachment: F\.pdf \(9 B\)$/m)
-    assert.match(written, /v příloze posíláme fakturu/)
-  })
-
-  it('names files so the folder reads in the order things were sent', async (testContext) => {
-    using directory = temporaryDirectory()
-    testContext.mock.method(console, 'log', () => {})
-
-    let delivery = createLocalMailSend({ directory: directory.path })
-    for (let index = 0; index < 11; index += 1) await delivery.send(message())
-
-    let files = readdirSync(directory.path)
-    // Zero-padded, so 10 does not sort between 1 and 2.
-    assert.deepEqual(
-      files.toSorted(),
-      files.toSorted((one, other) => one.localeCompare(other)),
-    )
-    assert.ok(files.every((name) => /^\d{4}-/.test(name)))
-  })
-
-  /* The stand-in honours the key too, so development behaves the way production does. */
-  it('does not write a repeat twice', async (testContext) => {
-    using directory = temporaryDirectory()
-    testContext.mock.method(console, 'log', () => {})
-
-    let delivery = createLocalMailSend({ directory: directory.path })
-    await delivery.send(message({ idempotencyKey: 'stejný-klíč' }))
-    let repeat = await delivery.send(message({ idempotencyKey: 'stejný-klíč' }))
-
-    assert.equal(repeat.ok && repeat.idempotent, true)
-    assert.equal(readdirSync(directory.path).length, 1)
   })
 })

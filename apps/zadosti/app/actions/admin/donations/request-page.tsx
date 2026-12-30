@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
@@ -180,8 +181,10 @@ export function DonationRequestPage(handle: Handle<DonationRequestPageProps>) {
               {queueLabel}
             </ParentLink>
             <DetailHeader>
-              <PageTitle>{name}</PageTitle>
-              <RequestStatus detail={`od ${calendarDate(verifiedAt)}`} state="waiting" />
+              <DetailHeaderAbout>
+                <PageTitle>{name}</PageTitle>
+                <RequestStatus detail={`od ${calendarDate(verifiedAt)}`} state="waiting" />
+              </DetailHeaderAbout>
             </DetailHeader>
             {frame.isUnsure ? (
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />

@@ -34,13 +34,11 @@ import { css, unsafeHTML } from 'remix/component'
 const TOAST_KEY = 'toast'
 
 /**
- * Only completions, for now.
+ * A completion, or with `tone: 'error'` a failure the person could not see happen: a change in
+ * Settings refused because its sender no longer administers, reported on the page they are sent to.
  *
- * `9g` also draws a failure toast with a red left edge, and it is deliberately not built:
- * while sending is synchronous every failure happens with the person watching, and that
- * is a banner, which exists. A failure only becomes a toast once something can fail after
- * they have moved on — which needs a queue, and the queue is its own epic. Building the
- * tone now would leave a branch nobody could reach and nobody would later dare delete.
+ * The server kit's Settings steps leave the same shape under the same key
+ * (`@vednemesicnik/server-kit/page-toast.server.ts`), so their reports are drawn here too.
  */
 export type Toast = {
   /** Where the one optional action leads. Absent when the page is already the place. */
@@ -48,10 +46,11 @@ export type Toast = {
   /** The action's words. Only meaningful beside `href`. */
   label?: string
   message: string
+  tone?: 'error' | 'neutral'
 }
 
 type FlashSession = {
-  flash?: (key: string, value: string) => void
+  flash?: (key: string, value: unknown) => void
   get?: (key: string) => unknown
   unset?: (key: string) => void
 }
@@ -65,7 +64,7 @@ type FlashSession = {
  */
 export function flashToast(context: { get: RequestContext['get'] }, toast: Toast): void {
   let session = context.get(Session) as FlashSession | undefined
-  session?.flash?.(TOAST_KEY, JSON.stringify(toast))
+  session?.flash?.(TOAST_KEY, toast)
 }
 
 /**
@@ -78,20 +77,21 @@ export function flashToast(context: { get: RequestContext['get'] }, toast: Toast
  */
 export const Toasts = createContextKey<readonly Toast[]>()
 
+function isToast(value: unknown): value is Toast {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { message?: unknown }).message === 'string'
+  )
+}
+
 /** Reads the waiting message and clears it, so a reload does not repeat it. */
 export function takeToast(context: { get: RequestContext['get'] }): Toast | undefined {
   let session = context.get(Session) as FlashSession | undefined
-  let raw = session?.get?.(TOAST_KEY)
+  let stored = session?.get?.(TOAST_KEY)
   session?.unset?.(TOAST_KEY)
 
-  if (typeof raw !== 'string') return undefined
-
-  try {
-    return JSON.parse(raw) as Toast
-  } catch {
-    // A message nobody can parse is a message nobody needed.
-    return undefined
-  }
+  return isToast(stored) ? stored : undefined
 }
 
 const stackStyle = css({
@@ -123,13 +123,15 @@ const toastStyle = css({
   },
 })
 
-/* The only colour on it, and the only one there is while every toast is a completion. */
+/* The only colour on it, and all that tells a failure from a completion at a glance. */
 const dotStyle = css({
   background: 'var(--color-ok-solid)',
   borderRadius: '50%',
   flex: 'none',
   height: '7px',
   width: '7px',
+
+  '[data-tone="error"] > &': { background: 'var(--color-danger-solid)' },
 })
 
 const actionStyle = css({
@@ -155,7 +157,7 @@ const closeStyle = css({
 })
 
 /**
- * Closing, and the five seconds.
+ * Closing, and the five seconds after which a completion goes by itself; a failure stays.
  *
  * The one script this component cannot do without: a toast has to be able to disappear,
  * and there is no later request for the server to do it in. Everything it needs it reads
@@ -167,7 +169,7 @@ var t=document.querySelectorAll("[data-toast]");
 for(var i=0;i<t.length;i++){(function(el){
 var c=el.querySelector("[data-toast-close]");
 if(c)c.addEventListener("click",function(){el.hidden=true});
-setTimeout(function(){el.hidden=true},5000)
+if(el.dataset.tone!=="error")setTimeout(function(){el.hidden=true},5000)
 })(t[i])}
 })()</script>`
 
@@ -187,7 +189,13 @@ export function ToastStack() {
       <>
         <div mix={stackStyle}>
           {toasts.slice(0, 3).map((toast, index) => (
-            <div data-toast key={index} mix={toastStyle} role="status">
+            <div
+              data-toast
+              data-tone={toast.tone}
+              key={index}
+              mix={toastStyle}
+              role={toast.tone === 'error' ? 'alert' : 'status'}
+            >
               <span mix={dotStyle} />
               <span>{toast.message}</span>
               {toast.href === undefined || toast.label === undefined ? null : (

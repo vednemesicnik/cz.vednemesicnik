@@ -46,8 +46,8 @@ import { beginWaiting } from './waiting.ts'
  *
  * ## `Accept` is load-bearing
  *
- * `routes.settings.preference` has two callers and answers them differently: the island asks
- * for JSON and gets `204`, a submitted form gets the redirect. Asking for HTML here is what
+ * A preference has two callers and answers them differently (`actions/preference-answer.ts`): the
+ * island asks for JSON and gets `204`, a submitted form gets the redirect. Asking for HTML here is what
  * keeps an intercepted submission on the second answer — a `204` reaching it would be silent.
  *
  * ## The wait belongs here because every frame passes through here

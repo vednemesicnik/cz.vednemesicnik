@@ -51,7 +51,7 @@ const createQueue = () => {
  * (prisma/orm#30701, in 7.11) and the rollback after a failed COMMIT
  * (prisma/orm#29955), use `PrismaBetterSqlite3` directly.
  *
- * @param url - The database file, as in `DATABASE_URL`.
+ * @param url - The database file, as in `DATABASE_URL`, or `:memory:`.
  */
 export const createDatabaseAdapter = (url: string): AdapterFactory => {
   const factory = new PrismaBetterSqlite3({ url })

@@ -3,6 +3,7 @@ import { fillTemplate } from './invoice-email.ts'
 import type { InvoiceItem } from './invoice.ts'
 import type { Hellers } from './public/money.ts'
 import { lineTotal } from './public/money.ts'
+import { type Author, namedAuthor, type PersonAuthor } from './person.ts'
 
 /**
  * A standing order to invoice a customer again and again.
@@ -75,7 +76,7 @@ export type RecurrenceItem = {
 /** Who switched the plan off, and when. Kept for as long as the plan is. */
 export type RecurrencePause = {
   at: Temporal.PlainDateTime
-  by: string
+  by: Author
 }
 
 /**
@@ -91,12 +92,20 @@ export type RecurrencePause = {
  */
 export type RecurrenceEnded = {
   at: Temporal.PlainDateTime
-  by: string
+  by: Author
+}
+
+/** Who set the plan up or changed it, and when. Always a person, since the scheduler does neither. */
+export type RecurrenceAudit = {
+  at: Temporal.PlainDateTime
+  by: PersonAuthor
 }
 
 export type RecurrenceId = string
 
 export type RecurrencePlan = {
+  /** Null on a plan older than this record, as `updated` is. */
+  created: RecurrenceAudit | null
   customerId: CustomerId
   end: RecurrenceEnd
   /** Null until somebody stops it for good. */
@@ -150,6 +159,13 @@ export type RecurrencePlan = {
    * whatever month the record happened to be saved in.
    */
   startsOn: Temporal.PlainDate
+  /** The last change of what the plan says or of its running. A pause and an end keep their own. */
+  updated: RecurrenceAudit | null
+  /**
+   * When a due invoice first waited for the check whether the person who signs for the association
+   * is in an access group; `null` while nothing waits (`scheduled-act.ts`).
+   */
+  waitingSince: Temporal.Instant | null
 }
 
 /**
@@ -161,7 +177,15 @@ export type RecurrencePlan = {
  */
 export type RecurrencePlanDraft = Omit<
   RecurrencePlan,
-  'customerId' | 'ended' | 'id' | 'issued' | 'lastIssuedOn' | 'paused'
+  | 'created'
+  | 'customerId'
+  | 'ended'
+  | 'id'
+  | 'issued'
+  | 'lastIssuedOn'
+  | 'paused'
+  | 'updated'
+  | 'waitingSince'
 >
 
 /**
@@ -171,7 +195,7 @@ export type RecurrencePlanDraft = Omit<
  * aplikace"* — is also the reason this is not the display name of whoever happens to be
  * signed in: nobody pressed anything, and the history must not suggest somebody did.
  */
-export const SCHEDULER = 'Plánovač'
+export const SCHEDULER = namedAuthor('Plánovač')
 
 const STEP_MONTHS: Record<RecurrencePeriod, number> = {
   'half-yearly': 6,
@@ -219,23 +243,6 @@ function laterOf(left: Temporal.PlainDate, right: Temporal.PlainDate): Temporal.
  * "zbývá 9 z 12". The other two endings are not a countdown, and returning 0 for them
  * would read as "finished".
  */
-/**
- * The plans that would write an invoice with no signature strip on it.
- *
- * Counted for the sentence Nastavení prints when nobody is appointed to sign for the
- * association, so it counts what that sentence claims: plans that **issue**. A plan that is
- * ended or paused writes nothing at all, and one whose outcome is a draft writes a document
- * that carries no strip in any case — a draft has been issued by nobody.
- *
- * Zero is what keeps a freshly started association from being warned on its first day about
- * a state that has no consequence yet: until a rule runs, whoever presses the button signs.
- */
-export function unsignedIssuingPlans(plans: readonly RecurrencePlan[]): number {
-  return plans.filter(
-    (plan) => plan.ended === null && plan.paused === null && plan.outcome === 'issued',
-  ).length
-}
-
 export function remainingIssues(plan: RecurrencePlan): number | null {
   return plan.end.kind === 'after-count' ? Math.max(0, plan.end.count - plan.issued) : null
 }
@@ -364,6 +371,23 @@ export function dueIssueDate(
   }
 
   return null
+}
+
+/**
+ * How many rules still have an invoice to issue, now or on a day to come, for the sentences of
+ * Nastavení about who signs for the association. One that is paused, ended or has issued its last
+ * issues nothing, and one that leaves drafts names nobody.
+ */
+export function countIssuingPlans(
+  plans: readonly RecurrencePlan[],
+  on: Temporal.PlainDate,
+): number {
+  return plans.filter(
+    (plan) =>
+      plan.outcome === 'issued' &&
+      plan.paused === null &&
+      (dueIssueDate(plan, on) !== null || nextIssueOn(plan, on) !== null),
+  ).length
 }
 
 /**

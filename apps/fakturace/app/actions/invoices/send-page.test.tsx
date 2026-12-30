@@ -13,9 +13,10 @@ import { today } from '../../domain/dates.ts'
 import type { Invoice, InvoicePayment } from '../../domain/invoice.ts'
 import { paymentLines } from '../../domain/invoice-email.ts'
 import type { Copy } from '../../domain/invoice-recipients.ts'
-import { render } from '../../middleware/render.tsx'
+import { namedAuthor } from '../../domain/person.ts'
 import { renderInvoiceEmailBody } from './invoice-email-body.server.tsx'
 import { SendPage } from './send-page.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The *Co odchází* card and the message it describes.
@@ -31,7 +32,12 @@ import { SendPage } from './send-page.tsx'
  * that the mark stays off a value that is a word.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const COPIES: Copy[] = [
   { address: 'reditel@external.test', source: 'customer' },
@@ -58,7 +64,7 @@ function withDocument(
     versions: [
       {
         createdAt: Temporal.PlainDateTime.from('2026-08-11T09:00'),
-        createdBy: EDITOR.displayName,
+        createdBy: namedAuthor(EDITOR.displayName),
         fileId: 'drive-1',
         fileName: recorded.fileName,
         fileUrl: 'https://drive.example/drive-1',
@@ -80,7 +86,7 @@ async function pageFor(
 ): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

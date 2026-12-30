@@ -1,4 +1,4 @@
-import type { PersonId } from './person.ts'
+import type { Author, PersonId } from './person.ts'
 import type { CustomerId } from './customer.ts'
 import { formatDate } from './dates.ts'
 import type { DocumentVersion } from './document-version.ts'
@@ -90,6 +90,13 @@ export type InvoiceEventKind =
   | 'written-off'
 
 /**
+ * Whom the scheduler could not issue under when it left a draft: the person who signed for the
+ * association that day. `outside` is in no access group. `unverified` could not be checked, for a
+ * whole day unless the event's `detail` names a reason of its own, which left the draft at once.
+ */
+export type RefusedSigner = { name: string; standing: 'outside' | 'unverified' }
+
+/**
  * One line of the document's history.
  *
  * Append-only by construction: nothing in the repository removes or rewrites an
@@ -109,8 +116,7 @@ export type InvoiceEvent = {
    */
   amount: Hellers | null
   at: Temporal.PlainDateTime
-  /** Display name of whoever did it. */
-  by: string
+  by: Author
   /**
    * Which way *this* send went, and null on every other kind.
    *
@@ -135,6 +141,8 @@ export type InvoiceEvent = {
    * rather than with `at`, and the entry is a hand-made record precisely when there is one.
    */
   occurredOn: Temporal.PlainDate | null
+  /** On the line of a draft the scheduler left because of who signs; `null` on every other. */
+  signer: RefusedSigner | null
   /**
    * Which PDF version the entry is about, or null when it is about none.
    *
@@ -179,9 +187,9 @@ export type BillingParty = {
  * today's footer and today's signature, and the document would quietly stop matching the
  * one the customer holds.
  *
- * **Copied when the invoice is created, and never again** — not at render, not on edit.
- * So a draft shows what it will print, and an issued document is beyond reach.
- * `restampOpenDrafts` is the one deliberate exception, and it only ever touches drafts.
+ * **Copied when the invoice is created, and again whenever the settings are saved while it is
+ * a draft** — not at render, not on edit. So a draft shows what it will print, and an issued
+ * document is beyond reach.
  *
  * The signature is the one part stamped at issue instead, from the person who issues.
  * It says a named person issued this document, so until one has, there is none: a draft
@@ -447,7 +455,7 @@ export type Invoice = {
   /** Newest last. Append-only. */
   history: InvoiceEvent[]
   id: InvoiceId
-  /** Our side of the page as printed — a snapshot taken when the invoice was created. */
+  /** Our side of the page as printed: a draft's follows the settings, an issued one is frozen. */
   issuer: IssuingParty
   /** Ours, not theirs — never printed, editable in every state including paid. */
   internalNote: string
@@ -474,11 +482,10 @@ export type Invoice = {
   /**
    * The standing order this came out of, or null for an invoice somebody wrote.
    *
-   * `issuedBy === SCHEDULER` was the only trace before, and it stops being enough the
-   * moment a customer holds more than one plan: the design's list tags the row *Opakovaná*
-   * and offers an action straight back to the rule, and "one of that school's three" is
-   * not an answer. Kept on the invoice rather than looked up, because the plan can be
-   * ended and the invoice still has to say where it came from.
+   * The scheduler's name on the invoice is not enough the moment a customer holds more than one
+   * plan: the design's list tags the row *Opakovaná* and offers an action straight back to the
+   * rule, and "one of that school's three" is not an answer. Kept on the invoice rather than
+   * looked up, because the plan can be ended and the invoice still has to say where it came from.
    */
   recurrenceId: RecurrenceId | null
   items: InvoiceItem[]
@@ -610,8 +617,6 @@ export type Invoice = {
    * happened. It is a state of the app rather than of the doklad, so no surface prints it as data.
    */
   printedOn: Temporal.PlainDate | null
-  /** Set on the replacement when a cancelled invoice is re-issued. */
-  replacesNumber: string | null
   sentOn: Temporal.PlainDate | null
   sentVia: SendChannel | null
   status: InvoiceStatus
@@ -681,7 +686,7 @@ export type InvoiceDefaults = {
 }
 
 /**
- * The signature printed above the issuer's name, uploaded on Váš účet and belonging to
+ * The signature printed above the issuer's name, uploaded on Váš podpis and belonging to
  * the person who uploaded it — there is no organisation-wide one.
  *
  * A reference rather than the image: the sha256 of its bytes, under which the image is kept
@@ -745,25 +750,6 @@ export function toIssuingParty(settings: Settings, signature: SignatureImage | n
     supplier: { ...settings.supplier },
     vatNote: settings.invoice.vatNote,
   }
-}
-
-/**
- * Whether a document would print anything different if it were written today.
- *
- * About the association's data only. The signature is somebody's own, and uploading one
- * must not mark every open draft — including other people's — as needing a restamp.
- */
-export function issuerDiffers(issuer: IssuingParty, settings: Settings): boolean {
-  let current = toIssuingParty(settings, issuer.signature)
-
-  return (
-    issuer.footer !== current.footer ||
-    issuer.qrOnInvoice !== current.qrOnInvoice ||
-    issuer.vatNote !== current.vatNote ||
-    (Object.keys(current.supplier) as (keyof Supplier)[]).some(
-      (field) => issuer.supplier[field] !== current.supplier[field],
-    )
-  )
 }
 
 /**
@@ -1277,7 +1263,6 @@ export function previewInvoice(
     printedOn: null,
     refund: null,
     writeOff: null,
-    replacesNumber: null,
     sentOn: null,
     sentVia: null,
     status: number === null ? 'draft' : 'issued',

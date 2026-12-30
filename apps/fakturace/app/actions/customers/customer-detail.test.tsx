@@ -12,9 +12,10 @@ import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { Customer } from '../../domain/customer.ts'
 import type { Invoice, InvoicePayment } from '../../domain/invoice.ts'
+import { authorOf } from '../../domain/person.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { render } from '../../middleware/render.tsx'
 import { CustomerDetailPage } from './customer-detail.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The Splatnost column in the customer's table of invoices.
@@ -29,7 +30,12 @@ import { CustomerDetailPage } from './customer-detail.tsx'
  * to the value rather than to the column.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 function anInvoice(payment: InvoicePayment): Invoice {
   let issued = createSeedState().invoices.find((invoice) => invoice.number !== null)
@@ -51,7 +57,7 @@ async function pageFor(
 
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
@@ -184,7 +190,7 @@ describe('the history of a customer with no invoice', () => {
   it('says the archive paused only the rules that were not ended', async () => {
     let ended = {
       ...aPlan(),
-      ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: EDITOR.displayName },
+      ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: authorOf({ id: 'a1' }) },
     }
 
     let over = await pageFor([], { customer: { archived: true }, plans: [ended] })

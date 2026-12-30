@@ -3,6 +3,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { Customer, CustomerId } from '../../app/domain/customer.ts'
 import type { Invoice, InvoiceEvent, IssuingParty } from '../../app/domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../../app/domain/invoice.ts'
+import { namedAuthor } from '../../app/domain/person.ts'
 import { INVOICE_SPREADSHEET } from '../../app/domain/spreadsheet-source.ts'
 import type { SheetCustomer } from './customer-records.ts'
 import type { FiledDocument } from './filed-documents.ts'
@@ -88,7 +89,6 @@ export function buildInvoice(record: SheetInvoice, circumstances: ImportCircumst
     recurrenceId: null,
     refund: null,
     reminders: 0,
-    replacesNumber: null,
     returnedForCorrection: null,
     rounding: 'none',
     sentOn: null,
@@ -106,7 +106,7 @@ export function buildInvoice(record: SheetInvoice, circumstances: ImportCircumst
     ...document,
     /* The day the document is of. The spreadsheet does not say when its PDF was last made. */
     createdAt: issueDate.toPlainDateTime(),
-    createdBy: issuedBy,
+    createdBy: namedAuthor(issuedBy),
     id: newRowId(),
     invoiceId: invoice.id,
     snapshot: invoice,
@@ -129,6 +129,7 @@ function historyOf({ issueDate, outcome, total }: SheetInvoice, at: Temporal.Pla
     detail: '',
     kind,
     occurredOn,
+    signer: null,
     versionNumber: null,
   })
 

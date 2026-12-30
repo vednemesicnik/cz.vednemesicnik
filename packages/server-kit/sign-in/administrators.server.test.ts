@@ -4,6 +4,7 @@ import { after, beforeEach, describe, it } from 'remix/test'
 import * as assert from '../assert.ts'
 import { openDatabase } from '../database.server.ts'
 import { newRowId } from '../row-id.server.ts'
+import { createSettingsChangeStore } from '../settings-changes/settings-changes.server.ts'
 import { type AdministratorStore, createAdministratorStore } from './administrators.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-17T10:00:00Z')
@@ -29,6 +30,10 @@ describe('the administrator store', () => {
     ) STRICT`)
     await opened.database.exec(sql`CREATE TABLE people (
       id TEXT PRIMARY KEY NOT NULL, email TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL
+    ) STRICT`)
+    await opened.database.exec(sql`CREATE TABLE settings_changes (
+      id TEXT PRIMARY KEY NOT NULL, at TEXT NOT NULL, person_id TEXT NOT NULL REFERENCES people (id),
+      field TEXT NOT NULL, old_value TEXT, new_value TEXT
     ) STRICT`)
     administrators = createAdministratorStore(opened.database)
   })
@@ -102,5 +107,45 @@ describe('the administrator store', () => {
         { addedByName: 'Marie Horáková', displayName: null, email: TOMAS },
       ],
     )
+  })
+
+  it('records whoever was added and removed, and nothing of a refused change', async () => {
+    let recording = createAdministratorStore(opened!.database, { changeField: 'administrator' })
+    await recording.seedFirst(MARIE, AT)
+    await opened!.database.exec(
+      sql`INSERT INTO people (id, email, display_name) VALUES ('marie', ${MARIE}, 'Marie Horáková')`,
+    )
+
+    await recording.add(MARIE, TOMAS, AT)
+    await recording.add(MARIE, TOMAS, AT)
+    await recording.remove(MARIE, await idOf(MARIE))
+    await recording.remove(MARIE, await idOf(TOMAS))
+
+    let changes = await createSettingsChangeStore(opened!.database).all()
+    assert.deepEqual(
+      changes.map(({ by, field, newValue, oldValue }) => ({ by, field, newValue, oldValue })),
+      [
+        {
+          by: { email: null, name: 'Marie Horáková' },
+          field: 'administrator',
+          newValue: null,
+          oldValue: TOMAS,
+        },
+        {
+          by: { email: null, name: 'Marie Horáková' },
+          field: 'administrator',
+          newValue: TOMAS,
+          oldValue: null,
+        },
+      ],
+    )
+  })
+
+  it('adds nobody when the change cannot be recorded', async () => {
+    let recording = createAdministratorStore(opened!.database, { changeField: 'administrator' })
+    await recording.seedFirst(MARIE, AT)
+
+    await assert.rejects(() => recording.add(MARIE, TOMAS, AT), /no row in people/)
+    assert.equal(await recording.isAdministrator(TOMAS), false)
   })
 })

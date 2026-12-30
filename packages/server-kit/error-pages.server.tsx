@@ -9,6 +9,7 @@ import {
 } from '@vednemesicnik/ui/error-page/component.tsx'
 import { ERROR_PAGE_HEADER } from '@vednemesicnik/ui/public/resolve-page.ts'
 
+import { answeredText } from './answered-text.ts'
 import { REFERRER_POLICY } from './middleware/referrer-policy.ts'
 import type { ReportError } from './report.ts'
 
@@ -34,8 +35,13 @@ export type ErrorPagesOptions = {
 
 const REFUSALS: ReadonlySet<number> = new Set([403, 404, 405])
 
-function isRefusal(status: number): status is Exclude<ErrorPageStatus, 500> {
-  return REFUSALS.has(status)
+/** A 422 is a rule's refusal of a sent form; an opened address has no form to go back to. */
+function isRefusal(status: number, isWrite: boolean): status is Exclude<ErrorPageStatus, 500> {
+  return REFUSALS.has(status) || (status === 422 && isWrite)
+}
+
+function isWriteOf(request: Request): boolean {
+  return !['GET', 'HEAD'].includes(request.method)
 }
 
 /**
@@ -78,6 +84,11 @@ function pageHeaders(bare: Response): Headers {
  * Wraps an app's router so that a person gets the error page where the app answers a bare 403,
  * 404 or 405, and where it throws. A script, another app and an asset keep the bare answer.
  *
+ * A bare 422 to a sent form is a rule of the app that refused it: its body is the rule's sentence
+ * as the person reads it, which the page says. The page sends the person back to what they filled
+ * in, so a form with a field to fill whose rule may end so is sent as a whole page
+ * (`data-rmx-document`): a step back within the page draws it empty.
+ *
  * An error is logged and reported as `request`, whoever asked; a request the browser gave up on is
  * neither. A page that cannot be drawn is reported and leaves the bare answer.
  *
@@ -100,8 +111,13 @@ export function answerWithErrorPages(
   ): Promise<Response> {
     if (!isForPerson(request)) return bare
     try {
-      let isWrite = !['GET', 'HEAD'].includes(request.method)
-      let failure = { isWrite, status, url: new URL(request.url) }
+      let sentence = status === 422 ? (await answeredText(bare)).trim() : ''
+      let failure: PageFailure = {
+        isWrite: isWriteOf(request),
+        refusal: sentence === '' ? undefined : sentence,
+        status,
+        url: new URL(request.url),
+      }
       let html = await renderToString(
         <ErrorPage appName={appName} assets={assets} failure={failure} wayOn={wayOn(failure)} />,
       )
@@ -125,6 +141,8 @@ export function answerWithErrorPages(
       return asPage(request, bare, 500)
     }
     let { status } = response
-    return isRefusal(status) && isBareText(response) ? asPage(request, response, status) : response
+    return isRefusal(status, isWriteOf(request)) && isBareText(response)
+      ? asPage(request, response, status)
+      : response
   }
 }

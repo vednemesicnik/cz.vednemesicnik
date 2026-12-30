@@ -1,7 +1,12 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
+import { ActionMenuCopyFace } from '../action-menu-copy-face/component.tsx'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
+import { CopyByHandDialog } from '../copy-by-hand-dialog/component.tsx'
+import { COPIED_LABEL, COPIED_MS } from '../copying.ts'
 import { tied } from '../typography.ts'
+import type { Place } from './place.ts'
+import { GAP, measuredPlace } from './place.ts'
 
 /** An item that removes or takes something away, drawn in the design system's danger colour. */
 export type ActionMenuItemTone = 'danger'
@@ -40,24 +45,20 @@ export type ActionMenuItem =
     }
   | { isSeparator: true }
 
-/** What a screen reader hears after a copy, the design system's word for it. */
-const COPIED_LABEL = 'Zkopírováno'
-
 export type ActionMenuProps = {
   /** Names the trigger, which shows only `⋯`: _Další akce VDM_2026_5_. */
   label: string
   items: readonly ActionMenuItem[]
   /**
    * Where the menu stands: `end` on the right edge of `⋯`, for one at the end of a list's row;
-   * `group` on the left edge of the `ActionMenuGroup` around it, and at least as wide.
+   * `group` on the left edge of the `ActionMenuGroup` around it, and at least as wide. In a
+   * `DetailHeader` whose actions stand at the end of the title's row, it holds the group's right
+   * edge.
    */
   opensFrom?: 'end' | 'group'
   /** `sm` in a row of a list, `md` beside a page's buttons. */
   size?: 'md' | 'sm'
 }
-
-/** The gap between `⋯` and the menu, as `.vdm-menu` puts it below its trigger. */
-const GAP = 6
 
 /* The design system's `.vdm-actionmenu`, but for its `position`, which the `<details>` inside
    takes; `⋯` takes its look from `buttonStyle`, which reads the `<details>`' `data-action-menu`. */
@@ -94,6 +95,15 @@ const menuStyle = css({
   width: 'max-content',
   zIndex: 'var(--z-nav-dropdown)',
   '&[data-from="group"]': { left: 0, minWidth: '100%', right: 'auto' },
+  /* The island reads `--vdm-menu-edge`, so that the width where the menu changes its edge is here
+     alone. */
+  '@container detail-header (width >= 732px)': {
+    '[data-detail-header-actions] &[data-from="group"]': {
+      '--vdm-menu-edge': 'end',
+      left: 'auto',
+      right: 0,
+    },
+  },
 })
 
 /* The design system's `.vdm-menu__item`, a link or a button alike. The surface is the mouse's and the
@@ -132,15 +142,6 @@ const separatorStyle = css({
 })
 
 /**
- * Where the open menu stands, in the coordinates of its anchor, `⋯` or the group around it: the
- * menu's top, the anchor's edge the menu meets (the one `opensFrom` names, or the other where the
- * menu would run past the screen by more from the first) and the group's width. Nothing is
- * measured against the window, whose width and height a page wider than a phone's screen would
- * make wrong.
- */
-type Place = { edge: number; isFromStart: boolean; minWidth: number | null; top: number }
-
-/**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
  * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
  * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape, following an item
@@ -148,7 +149,9 @@ type Place = { edge: number; isFromStart: boolean; minWidth: number | null; top:
  *
  * `⋯` is the `<summary>` of a `<details>`, which the browser opens by itself before and without
  * the runtime, the menu standing below `⋯` as the design system's `.vdm-menu` does; a copy needs
- * the runtime. Once the island runs, it opens and closes the `<details>` itself and places the
+ * the runtime. After a copy the item says _Zkopírováno_ in its own place for 2 s and the menu
+ * closes with the focus back on `⋯`; a clipboard that refused closes it and opens a
+ * `CopyByHandDialog`. Once the island runs, it opens and closes the `<details>` itself and places the
  * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
  * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
  * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
@@ -162,13 +165,25 @@ export const ActionMenu = clientEntry(
     let isOpen = false
     let isLeaving = false
     let announced = ''
+    /* The item that says it was copied, by its place, until the menu closes. */
+    let copiedIndex: number | null = null
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined
+    /* What the clipboard refused, while the dialog with it stands. */
+    let refused: { label: string; text: string } | null = null
     let root: HTMLElement | null = null
     let trigger: HTMLElement | null = null
     let menu: HTMLElement | null = null
     let details: HTMLDetailsElement | null = null
     let place: Place | null = null
     let outside: AbortController | null = null
-    handle.signal.addEventListener('abort', () => outside?.abort(), { once: true })
+    handle.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(copiedTimer)
+        outside?.abort()
+      },
+      { once: true },
+    )
     /* Opened by the browser before the island ran: it takes the open menu over, placed. */
     handle.queueTask(() => {
       if (details?.open === true && !isOpen) open()
@@ -200,6 +215,8 @@ export const ActionMenu = clientEntry(
       isOpen = false
       isLeaving = false
       place = null
+      clearTimeout(copiedTimer)
+      copiedIndex = null
       outside?.abort()
       outside = null
       handle.update()
@@ -212,12 +229,16 @@ export const ActionMenu = clientEntry(
       isOpen = true
       isLeaving = false
       let group = handle.props.opensFrom === 'group' ? root?.parentElement : null
-      let startsFirst = group != null
+      let startsFirst =
+        group != null &&
+        menu !== null &&
+        getComputedStyle(menu).getPropertyValue('--vdm-menu-edge').trim() !== 'end'
       let anchor = group?.getBoundingClientRect() ?? box
       place = {
         edge: startsFirst ? anchor.left : anchor.right,
         isFromStart: startsFirst,
-        minWidth: startsFirst ? anchor.width : null,
+        minWidth: group == null ? null : anchor.width,
+        offset: { left: 0, top: 0 },
         top: box.bottom + GAP,
       }
       outside = new AbortController()
@@ -235,53 +256,65 @@ export const ActionMenu = clientEntry(
       })
       window.addEventListener('resize', () => close(false), { signal: outside.signal })
       handle.update()
-      /* Measured once drawn: above `⋯` only where it fits there and not below, and from the
-         anchor's other edge only where it runs past the screen by more than it would from there, as from a
-         `⋯` near the start of a narrow column. The visible part of the
-         page is the visual viewport, which a zoomed-out phone makes smaller. */
+      /* Measured once drawn. The visible part of the page is the visual viewport, which a
+         zoomed-out phone makes smaller. */
       handle.queueTask(() => {
         if (menu === null || place === null) return
-        let { height, width } = menu.getBoundingClientRect()
         let view = window.visualViewport
-        let visibleLeft = view?.offsetLeft ?? 0
-        let visibleRight = visibleLeft + (view?.width ?? window.innerWidth)
-        let visibleTop = view?.offsetTop ?? 0
-        let visibleBottom = visibleTop + (view?.height ?? window.innerHeight)
-        let isShortBelow = box.bottom + GAP + height > visibleBottom
-        let top =
-          isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
-        let overLeft = visibleLeft - (anchor.right - width)
-        let overRight = anchor.left + width - visibleRight
-        let isFromStart = startsFirst
-          ? !(overRight > 0 && overLeft < overRight)
-          : overLeft > 0 && overRight < overLeft
-        if (top !== place.top || isFromStart !== place.isFromStart) {
-          place = { ...place, edge: isFromStart ? anchor.left : anchor.right, isFromStart, top }
-          handle.update()
-        }
+        let left = view?.offsetLeft ?? 0
+        let top = view?.offsetTop ?? 0
+        let measured = measuredPlace({
+          anchor,
+          drawn: menu.getBoundingClientRect(),
+          place,
+          trigger: box,
+          visible: {
+            bottom: top + (view?.height ?? window.innerHeight),
+            left,
+            right: left + (view?.width ?? window.innerWidth),
+            top,
+          },
+        })
+        if (measured === place) return
+        place = measured
+        handle.update()
       })
     }
 
-    async function copy(text: string): Promise<void> {
+    async function copy(item: { copyText: string; label: string }, index: number): Promise<void> {
       /* Emptied first, so a second copy is announced again. */
       announced = ''
+      clearTimeout(copiedTimer)
+      copiedIndex = null
       handle.update()
       try {
-        await navigator.clipboard.writeText(text)
-        announced = COPIED_LABEL
+        await navigator.clipboard.writeText(item.copyText)
       } catch {
-        announced = ''
+        if (handle.signal.aborted) return
+        refused = { label: item.label, text: item.copyText }
+        return close(false)
       }
-      close(true)
+      if (handle.signal.aborted) return
+      announced = COPIED_LABEL
+      /* Closed meanwhile, by Esc or a click elsewhere: only the announcement is left to make. */
+      if (isOpen) {
+        copiedIndex = index
+        clearTimeout(copiedTimer)
+        copiedTimer = setTimeout(() => close(true), COPIED_MS)
+      }
+      handle.update()
     }
 
     function itemView(item: ActionMenuItem, index: number) {
       if ('isSeparator' in item) return <div key={index} mix={separatorStyle} role="separator" />
       if ('copyText' in item) {
-        let text = item.copyText
         return (
-          <button key={index} mix={[itemStyle, on('click', () => void copy(text))]} type="button">
-            {item.label}
+          <button
+            key={index}
+            mix={[itemStyle, on('click', () => void copy(item, index))]}
+            type="button"
+          >
+            <ActionMenuCopyFace isCopied={copiedIndex === index} label={item.label} />
           </button>
         )
       }
@@ -336,6 +369,11 @@ export const ActionMenu = clientEntry(
 
     return () => {
       let { items, label, opensFrom = 'end', size = 'sm' } = handle.props
+      /* The dialog outlasts a reload in the background, but not the item it is about, which goes
+         when the island is kept for another page. */
+      if (!items.some((item) => 'copyText' in item && item.copyText === refused?.text)) {
+        refused = null
+      }
       if (items.length === 0) return null
 
       return (
@@ -404,11 +442,11 @@ export const ActionMenu = clientEntry(
                 place === null
                   ? undefined
                   : {
-                      left: `${place.edge}px`,
+                      left: `${place.edge - place.offset.left}px`,
                       minWidth: place.minWidth === null ? undefined : `${place.minWidth}px`,
                       position: 'fixed',
                       right: 'auto',
-                      top: `${place.top}px`,
+                      top: `${place.top - place.offset.top}px`,
                       transform: place.isFromStart ? 'none' : 'translateX(-100%)',
                     }
               }
@@ -419,6 +457,17 @@ export const ActionMenu = clientEntry(
           <span class="vdm-sr-only" role="status">
             {announced}
           </span>
+          {refused === null ? null : (
+            <CopyByHandDialog
+              onClose={() => {
+                refused = null
+                handle.update()
+                trigger?.focus()
+              }}
+              title={refused.label}
+              value={refused.text}
+            />
+          )}
         </span>
       )
     }

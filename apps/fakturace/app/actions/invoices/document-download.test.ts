@@ -1,36 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { attachmentDisposition, contentTypeFor } from './document-download.ts'
+import { attachmentDisposition } from './document-download.ts'
 
 /**
- * Two headers, and both of them are places where a plausible shortcut is wrong.
- *
- * Hardcoding `application/pdf` reads fine until the local converter hands over the HTML
- * it deliberately wrote; a bare `filename=` reads fine until a customer's name reaches
- * the file. Neither is caught by a type, and neither is visible in the app until the
- * browser has already saved the wrong thing.
+ * A bare `filename=` reads fine until a customer's name reaches the file, and nothing shows it in
+ * the app until the browser has already saved the wrong thing.
  */
-
-describe('the type follows the bytes, not the route name', () => {
-  it('names a PDF a PDF', () => {
-    assert.equal(contentTypeFor('Faktura 20260014.pdf'), 'application/pdf')
-  })
-
-  /* `createLocalInvoicePdf` writes real HTML named `.html` rather than a file with the
-     wrong bytes inside, and the download must not undo that at the last step. */
-  it('names the HTML the local converter writes as HTML', () => {
-    assert.equal(contentTypeFor('20260014.html'), 'text/html; charset=utf-8')
-  })
-
-  it('reads the extension whatever its case', () => {
-    assert.equal(contentTypeFor('20260014.PDF'), 'application/pdf')
-  })
-
-  it('promises nothing about a name it does not recognise', () => {
-    assert.equal(contentTypeFor('20260014'), 'application/octet-stream')
-  })
-})
 
 describe('the attachment carries a name both kinds of browser can read', () => {
   it('sends the plain name and the encoded one', () => {

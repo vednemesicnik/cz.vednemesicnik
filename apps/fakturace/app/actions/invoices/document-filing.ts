@@ -7,6 +7,7 @@ import type { DocumentVersionDraft } from '../../domain/document-version.ts'
 import { documentFileName } from '../../domain/document-name.ts'
 import { currentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
+import type { Author } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 
 /**
@@ -16,17 +17,16 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
  * částky, založí PDF."* So this runs on the way out of `issueInvoice`, and again on
  * every later render — a correction filing version 2 is the same three steps.
  *
- * ## Why the id is minted here and not by the store
+ * ## The render's key
  *
- * It is the render's idempotency key, and it has to exist *before* the render for that
- * to mean anything: a retry after a timeout carries a fresh signature, so the id is the
- * only thing telling the far end that two attempts are one render. Minted afterwards it
- * would be a different id each time and every lost response would cost a duplicate
- * document on Drive.
+ * A try whose answer never came is signed anew by the next one, so only the key tells the
+ * service that both are one render. It is made of the document itself: the invoice, the version
+ * and what it prints. A process that dies while it waits for the render therefore asks for the
+ * same one after its restart and is answered with the file the first ask left on Drive, instead
+ * of filing a second one beside it. The service remembers a key for six hours.
  *
- * That ordering also decides what a failure leaves behind: the version row is written
- * only once the hash exists, so a failed render writes nothing at all. There is no
- * half-filed document to reconcile later.
+ * The version row is written only once the hash exists, so a failed render writes nothing at
+ * all. There is no half-filed document to reconcile later.
  *
  * ## Why this returns a draft instead of writing it
  *
@@ -36,13 +36,17 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
  * `recordDocumentVersion`, which does the counting.
  */
 export type DocumentFiling = {
-  /** Display name of whoever caused the render. */
-  by: string
+  /** Whoever caused the render. */
+  by: Author
   /** Issued, and therefore numbered — a draft has nothing to name a file after. */
   invoice: Invoice
   pdf: InvoicePdf
   /** Injected so this stays testable without rendering the real template. */
   renderHtml: (invoice: Invoice) => Promise<string>
+}
+
+function sha256Hex(content: Buffer | string): string {
+  return createHash('sha256').update(content).digest('hex')
 }
 
 export async function fileInvoiceDocument(filing: DocumentFiling): Promise<DocumentVersionDraft> {
@@ -54,7 +58,6 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
     throw repositoryError('Koncept nemá PDF — nejdřív ho vystavte.')
   }
 
-  let id = newRowId()
   /*
    * What the repository will almost certainly assign, and only the file name depends
    * on it. A concurrent render that is recorded first would make this one off by
@@ -64,6 +67,7 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
    */
   let version = (currentVersion(invoice.versions)?.versionNumber ?? 0) + 1
 
+  let html = await renderHtml(invoice)
   let rendered = await pdf.render({
     /*
      * Drive keeps one file per document, so a re-render replaces the current version's
@@ -72,8 +76,8 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
      * that was deleted on Drive comes back as a new one.
      */
     fileId: currentVersion(invoice.versions)?.fileId,
-    html: await renderHtml(invoice),
-    idempotencyKey: id,
+    html,
+    idempotencyKey: `document:${invoice.id}:v${version}:${sha256Hex(html)}`,
     name: documentFileName(invoice),
     number: invoice.number,
     version,
@@ -99,7 +103,7 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
      */
     fileName: rendered.name ?? null,
     fileUrl: rendered.fileUrl,
-    id,
+    id: newRowId(),
     sha256: rendered.sha256,
     sizeBytes: rendered.sizeBytes ?? null,
     snapshot: invoice,
@@ -121,5 +125,5 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
  * the bytes this process is about to hand to the mail service.
  */
 export function matchesFiledDocument(sha256: string, base64Bytes: string): boolean {
-  return createHash('sha256').update(Buffer.from(base64Bytes, 'base64')).digest('hex') === sha256
+  return sha256Hex(Buffer.from(base64Bytes, 'base64')) === sha256
 }

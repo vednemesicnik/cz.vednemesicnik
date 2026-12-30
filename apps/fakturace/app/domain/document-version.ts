@@ -1,4 +1,5 @@
 import type { Invoice } from './invoice.ts'
+import type { Author } from './person.ts'
 
 /**
  * What the customer was actually handed, frozen — one row per rendered PDF.
@@ -47,13 +48,11 @@ export type DocumentVersionId = string
 
 export type DocumentVersion = {
   /**
-   * Minted by the caller **before** rendering, and used as the render's idempotency key.
+   * Minted once the render has answered, so a failed render writes nothing here: the row is only
+   * ever inserted once the hash exists, which is the whole reason the row is worth having.
    *
-   * That ordering is the point. A retry after a timeout carries a fresh signature, so the
-   * id is the only thing telling the far end that two attempts are one render — without
-   * it a lost response costs a duplicate document on Drive. It also means a failed render
-   * writes nothing here: the row is only ever inserted once the hash exists, which is the
-   * whole reason the row is worth having.
+   * It is not the render's idempotency key. That one is made of the document's content, so that a
+   * process started after a crash asks for the same render (`document-filing.ts`).
    */
   id: DocumentVersionId
   /**
@@ -92,8 +91,8 @@ export type DocumentVersion = {
   /** 1-based, per document. `5c` speaks of "version 1" and "Save and send version 2". */
   versionNumber: number
   createdAt: Temporal.PlainDateTime
-  /** Display name of whoever caused the render. */
-  createdBy: string
+  /** Whoever caused the render. */
+  createdBy: Author
 }
 
 /**

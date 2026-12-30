@@ -11,6 +11,7 @@ import {
   remainingIssues,
   upcomingIssueDates,
 } from './recurrence.ts'
+import { namedAuthor } from './person.ts'
 
 const REFERENCE = Temporal.PlainDate.from('2026-07-28')
 
@@ -21,6 +22,7 @@ function day(value: string): Temporal.PlainDate {
 /** The design's own example: monthly, on the 1st, one line carrying `{mesic}`. */
 function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   return {
+    created: null,
     customerId: 'c6',
     end: { kind: 'when-switched-off' },
     ended: null,
@@ -42,6 +44,8 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: day('2026-08-01'),
+    updated: null,
+    waitingSince: null,
     ...overrides,
   }
 }
@@ -113,7 +117,9 @@ describe('when the plan fires', () => {
   })
 
   it('keeps showing the dates of a paused plan, because it is not over', () => {
-    let plan = aPlan({ paused: { at: REFERENCE.toPlainDateTime(), by: 'Eva Vzorová' } })
+    let plan = aPlan({
+      paused: { at: REFERENCE.toPlainDateTime(), by: namedAuthor('Eva Vzorová') },
+    })
 
     assert.equal(nextIssueOn(plan, REFERENCE)?.toString(), '2026-08-01')
   })
@@ -204,7 +210,9 @@ describe('what the scheduler owes on a given day', () => {
    * three back-dated invoices for months the association deliberately sent nothing in.
    */
   it('owes nothing at all while it is paused', () => {
-    let plan = aPlan({ paused: { at: REFERENCE.toPlainDateTime(), by: 'Eva Vzorová' } })
+    let plan = aPlan({
+      paused: { at: REFERENCE.toPlainDateTime(), by: namedAuthor('Eva Vzorová') },
+    })
 
     assert.equal(dueIssueDate(plan, day('2026-08-01')), null)
   })

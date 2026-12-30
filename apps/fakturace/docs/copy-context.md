@@ -36,9 +36,11 @@ chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se n
 Takhle je Fakturace nakreslená. Kód ji dohání v #1954 a do té doby na některých místech mluví ještě
 po svém.
 
-**Dovnitř smějí členové jedné skupiny Google** a všichni v ní mohou všechno: role ani správce aplikace
-tu nejsou. Která skupina to je, určuje nasazení, v aplikaci se změnit nedá. Její členy mění správce
-domény, takže věta o chybějícím přístupu posílá za ním.
+**Kdo co smí, určují dvě věci: správci a skupiny.** _Správce_ je účet a otevře jen Nastavení: přístup,
+údaje spolku, bankovní účet, texty. _Člen_ je kdokoli z některé skupiny Google, kterou správce
+v Nastavení přidal, a otevře faktury, odběratele a svůj podpis; mezi členy rozdíl není. Správce, který
+v žádné z těch skupin není, faktury nevidí. Člověk může být obojí. Kdo je ve které skupině, mění
+_správce domény_ v Google Workspace; to je někdo jiný než správce Fakturace a věta je nesmí splést.
 
 ## Termíny: co se nesmí přejmenovat
 
@@ -47,7 +49,8 @@ svou obrazovku, svůj sloupec nebo svůj řádek na dokladu. Synonymum je rozpoj
 jedna obrazovka mluví o něčem jiném než druhá.
 
 - **odběratel** — ten, komu fakturujeme. Ne „klient", ne „zákazník", ne „příjemce".
-- **dodavatel** — my. Údaje spolku z Nastavení, které se do faktury zkopírují při založení konceptu.
+- **dodavatel** — my. Údaje spolku z Nastavení. Koncept je přebírá průběžně: uložení Nastavení
+  je propíše do všech konceptů. Vystavená faktura si nechá ty, se kterými byla vystavena.
 - **faktura** / **doklad** — nejsou totéž a nejde je prohodit: _faktura_ je záznam v aplikaci,
   _doklad_ je ta věc, kterou drží odběratel v ruce. Když se mluví o tom, co je vytištěné a
   neměnné, je to doklad.
@@ -55,7 +58,8 @@ jedna obrazovka mluví o něčem jiném než druhá.
 - **vystavit** — účetní čin: spotřebuje číslo, zmrazí částky, rozjede splatnost.
 - **odeslat** — poslat to odběrateli. **Je to jiný čin než vystavit** a smí se stát o den
   později, poštou, nebo vůbec.
-- **splatnost** — datum, ne počet dní (počet dní je jen nastavení, ze kterého datum vzniká).
+- **splatnost** — může označovat datum i počet dní, ze kterého se datum určí. U počtu dní vždy uveďte
+  jednotku v popisku nebo u hodnoty.
 - **zaokrouhlení** — jak se sečtené řádky srovnají na částku k úhradě.
 - **položka** — jeden řádek faktury.
 - **upomínka** — připomenutí nezaplacené faktury.
@@ -97,9 +101,10 @@ z téhle aplikace:
   strana bude fakturována jednou. Aplikace ví jen to, že faktura nemá vazbu na uložený záznam.
 
 Obecné pravidlo, ze kterého všechny tři plynou: **co je jednou vystavené, je zmrazené.**
-Dodavatele, odběratele a zaokrouhlení má faktura vlastní už od založení konceptu, číslo, jméno a
-podpis dostane až při vystavení a tím se zmrazí i částky. Pozdější změna v nastavení nebo na
-kartě se k nim nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo „aktualizuje", je
+Odběratele a zaokrouhlení má faktura vlastní už od založení konceptu a pozdější změna na kartě se
+k nim nevrátí. Údaje dodavatele koncept přebírá z Nastavení při každém jejich uložení a zmrazí je až
+vystavení, kdy faktura dostane i číslo, jméno a podpis a zmrazí se částky. K vystavené faktuře se
+žádná pozdější změna nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo „aktualizuje", je
 skoro vždycky nepravda.
 
 _Zmrazené_ znamená „nic se nezmění samo", ne „nejde upravit". Fakturu `K odeslání` a fakturu

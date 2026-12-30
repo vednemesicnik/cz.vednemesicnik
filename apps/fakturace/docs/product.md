@@ -6,8 +6,12 @@ what has not been sent yet, and what has not been paid. How it is built is in
 
 ## People
 
-- **An editor** signs in with a Google account of the association that the access policy lets in, and
-  may do everything. There are no roles.
+- **An editor** signs in with a Google account of the association that is in one of the Google groups an
+  administrator added in Nastavení. Every editor may issue, send, cancel, correct and record payments;
+  there is no difference among them.
+- **An administrator** (_správce_) changes Nastavení and nothing else by it: who gets in, the bank
+  account, who signs for the association. They see invoices and customers only when they are an editor
+  too. The first one is named by the deployment, the others are added in Nastavení.
 - **A customer** (_odběratel_) never signs in. They receive the document and the e-mail with it.
 - **The accountant** never signs in either. They read a spreadsheet the app writes.
 
@@ -17,10 +21,11 @@ what has not been sent yet, and what has not been paid. How it is built is in
 payment term. Sending is a message that may go a day later, by post, by hand, or never. The state
 that most needs watching stands between them: issued, and not sent yet (_K odeslání_).
 
-A draft (_Koncept_) has no number, can be changed freely and can be deleted. An issued invoice that
-nobody outside has seen can still be corrected: the number and the issue date stay, and the change is
-written into its history. Once it has gone, it is locked, and a correction is either a return
-(_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
+A draft (_Koncept_) has no number, can be changed freely and can be deleted. Until it is issued it
+follows our own details in Nastavení: a changed bank account is on every open draft at once. An
+issued invoice that nobody outside has seen can still be corrected: the number and the issue date
+stay, and the change is written into its history. Once it has gone, it is locked, and a correction is
+either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
 
 **Being paid is not a status.** Money adds up against a document, payment by payment, so it can be
 partial (_Částečně_) or more than was asked (_Přeplaceno_). Each payment can be edited or taken back
@@ -56,7 +61,8 @@ above an undelivered e-mail, and that above being overdue.
 - **Every version of the document is kept as a record** of what it said. A new one is made when
   something printed changes, and when somebody has the file on Drive written again because it no
   longer matches. The PDF on Drive is one file, which the new version overwrites.
-- **The history only grows.** Taking a payment back removes the payment, not its line.
+- **The history only grows.** Taking a payment back removes the payment, not its line. It names whoever
+  did something by the name they have now, with their address where two people share it.
 
 ## Corrective documents
 
@@ -76,9 +82,20 @@ invoice can also be written for somebody who is not saved.
 _Opakování_ belongs to the customer, not to an invoice: it holds its own lines and prices, a period
 (a month, a quarter, half a year, a year), a start and an end (after a number of invoices, on a date,
 or when somebody switches it off). On the day it leaves an issued invoice, or a draft where somebody
-wants to read it first; with billing details missing it leaves a draft too. It never sends. Pausing
-one keeps who did it and when. After an outage it owes one invoice, the latest, and not the whole
+wants to read it first; with billing details missing it leaves a draft too. It never sends. Who
+set one up, changed it last, paused it or ended it is kept, with the day. After an outage it owes one invoice, the latest, and not the whole
 backlog.
+
+It issues under the person who signs for the association, and asks first whether they are still in one
+of the groups:
+
+- **in one**, it issues; so it does without a name while nobody is appointed;
+- **in none**, it leaves a draft at once;
+- **nobody can say**, it writes nothing and tries again every hour. 24 hours after the first attempt it
+  leaves a draft.
+
+A draft it left where it was to issue says why, over its content and in its history. Whoever issues it
+then signs it themselves.
 
 ## Sending
 
@@ -89,16 +106,32 @@ reminder is written the same way, always by a person: none goes by itself. How m
 
 ## Nastavení
 
-One page with a section for each topic, as in the other Remix apps: which Google group gets in, set
-by the deployment and only shown here; the organisation; invoicing (the account, the term, the
-footer, the QR code); the texts of the e-mails; the lists (subjects and units); the person's own
-account with their signature; the accountant's spreadsheet; and the background jobs. A long topic is
-a section with a sentence on its state and a link to its own page: the texts of the e-mails, the
-lists, one's own account and the jobs.
+Open to administrators alone. One page with a section for each topic, as in the other Remix apps:
+access (the Google groups whose members get in, and the administrators); signatures; the organisation; invoicing
+(the account, the term, the footer, the QR code); the texts of the e-mails; the lists (subjects and
+units); the accountant's spreadsheet; and the background jobs. A long topic is a section with a sentence
+on its state and a link to its own page: the texts of the e-mails, the lists and the jobs.
 
-The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to six
-sections, with the person's appearance and sign-ins and the Drive backup among them, and without the
-group, the list of subjects, the accountant's spreadsheet and the jobs.
+Nobody can remove themselves or the last administrator. The last group can go, and then nobody works
+with invoices until another is added. An administrator who is in no group is told so on the page.
+
+_Podpisy_ name who signs for the association, chosen among the people who have signed in, and list whose
+signatures are stored, without showing them. Only somebody in one of the groups can be appointed, and
+the page says when the appointed person has left them. An administrator removes a signature and ends an
+appointment, each on its own: without a signature the documents carry the name alone. An issued invoice
+keeps the signature it went out with.
+
+_Změny Nastavení_, a page the last section leads to, lists every change of all of it for good: which
+field, the old and the new value, who and when. A long text says only that it changed, with its former
+wording folded under the row. Žádosti has the same page.
+
+What a person sets for themselves is not here: their signature and the word printed before their name are on
+_Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
+switch of light and dark (#1976), the person's choice stands there too.
+
+The canvas draws Nastavení as one page, and the code follows in #1954. Until then the sections on access
+and signatures stand on it with a signpost to four pages under it and the changes at the end, without the list of subjects, the accountant's
+spreadsheet and the jobs.
 
 ## Decisions
 

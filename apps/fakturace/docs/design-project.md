@@ -72,8 +72,8 @@ of the canvas's menu, and a file split off another keeps its parent's number.
 Every screen has an **anchor** (`5a`, `7g`, …) that never gets renumbered. A screen is a
 `<section id="7g" class="sec">` with its label in `.ht`, a `URL` line where it says one, and a drawing; its dated
 decisions are in `.dec` blocks, its notes that do not print are `.anno`, and `--notes` below reads
-nothing outside the two. A component spec is a section too, with its name for an anchor (`popover`,
-`linka-cekani`). That page chrome lives in `project/navrh.css`. A new file gets its row in `00a`, its
+nothing outside the two. A component spec is a section too, with its name for an anchor
+(`linka-cekani`). That page chrome lives in `project/navrh.css`. A new file gets its row in `00a`, its
 line in `10d` and its `boards` entry in `project/canvas.json`.
 
 `92 Rejstřík kotev` (`10d`) holds every screen's anchor and the old → new name of every page that was
@@ -94,7 +94,7 @@ pnpm -s design:screen "<saved file>"                 # the screens it holds: anc
 pnpm -s design:screen "<saved file>" 7g              # one screen as text, notes included
 pnpm -s design:screen "<saved file>" 7g 7h --notes   # only their notes
 pnpm -s design:screen "<saved file>" 7g --html       # the markup, for a grid or a style
-pnpm -s design:screen "<saved file>" popover         # a component spec, by its anchor
+pnpm -s design:screen "<saved file>" linka-cekani    # a component spec, by its anchor
 ```
 
 **A saved file is as old as its last read.** Reading again overwrites it, and edits in the

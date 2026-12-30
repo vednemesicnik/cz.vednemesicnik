@@ -5,9 +5,6 @@ import {
   daysBetween,
   formatDate,
   formatDateTime,
-  formatLastSeen,
-  formatTime,
-  now,
   parseIsoDate,
   toCompactDate,
   today,
@@ -111,62 +108,6 @@ describe('today', () => {
 
     assert.ok(result instanceof Temporal.PlainDate)
     assert.match(result.toString(), /^\d{4}-\d{2}-\d{2}$/)
-  })
-})
-
-/*
- * The eyebrow on `/sign-in?signedout=1` — "Odhlášeno v 14:38". The moment travels through
- * the session as text, so the parse is the part that can fail, and the caller needs the
- * failure as a value rather than as a thrown error on a page nobody is watching.
- */
-describe('formatTime', () => {
-  it('gives the clock alone', () => {
-    assert.equal(formatTime('2026-08-05T14:38'), '14:38')
-    assert.equal(formatTime('2026-08-05T14:38:00'), '14:38')
-  })
-
-  it('reads back exactly what now() writes', () => {
-    // The round trip that actually happens: `now().toString()` into the session, out again.
-    assert.match(formatTime(now().toString()) ?? '', /^\d{1,2}:\d{2}$/)
-  })
-
-  it('does not pad the hour, because Czech does not', () => {
-    // `hour: '2-digit'` asks; the cs pattern declines, and "9:05" is the correct rendering.
-    assert.equal(formatTime('2026-08-05T09:05'), '9:05')
-    assert.equal(formatTime('2026-08-05T00:07'), '0:07')
-  })
-
-  it('answers null for anything that is not a moment', () => {
-    for (let value of ['', 'x', '14:38', '2026-13-01T10:00']) {
-      assert.equal(formatTime(value), null, `expected null for ${JSON.stringify(value)}`)
-    }
-  })
-})
-
-/*
- * The list of sign-ins. The question there is *which of these rows is not mine*, and the
- * answer is usually a few hours old — so today says the clock and older says the date.
- */
-describe('formatLastSeen', () => {
-  /* The comma survives the date becoming a word: the rule is "after the date part", not
-     "after a digit". */
-  it('says only the clock for today, and keeps the comma', () => {
-    let at = today().toPlainDateTime({ hour: 13, minute: 20 })
-
-    assert.equal(formatLastSeen(at), 'dnes, 13:20')
-  })
-
-  /* The same rendering every other timestamp in the app gets — a sign-in is not the place
-     to invent a second way of writing a moment. */
-  it('says the whole date for anything earlier', () => {
-    let at = today().subtract({ days: 1 }).toPlainDateTime({ hour: 19, minute: 5 })
-
-    assert.equal(formatLastSeen(at), formatDateTime(at))
-    assert.match(formatLastSeen(at), /19:05$/)
-  })
-
-  it('reads back what the store wrote', () => {
-    assert.match(formatLastSeen(now()), /^dnes, \d{1,2}:\d{2}$/)
   })
 })
 

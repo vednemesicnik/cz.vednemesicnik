@@ -1,12 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createHmac } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { describe, it, type TestContext } from 'remix/test'
 
-import { createAppsScriptInvoicePdf, createLocalInvoicePdf } from './invoice-pdf.server.ts'
-import { signPayload } from './signed-request.server.ts'
+import { createAppsScriptInvoicePdf } from './invoice-pdf.server.ts'
 
 const ENDPOINT = {
   retryDelayMs: 0,
@@ -20,16 +17,6 @@ let keys = 0
 function nextKey(): string {
   keys += 1
   return `render-${keys}`
-}
-
-function temporaryDirectory() {
-  let directory = mkdtempSync(join(tmpdir(), 'billing-pdf-'))
-  return {
-    [Symbol.dispose]() {
-      rmSync(directory, { force: true, recursive: true })
-    },
-    path: directory,
-  }
 }
 
 describe('the signed envelope', () => {
@@ -142,7 +129,7 @@ describe('the signed envelope', () => {
 
     assert.ok(Math.abs(Math.floor(Date.now() / 1000) - timestamp) < 5)
     // Changing the timestamp must invalidate the signature, or it would be decoration.
-    assert.notEqual(signature, signPayload(ENDPOINT.secret, timestamp + 1, payload))
+    assert.notEqual(signature, signEnvelope(ENDPOINT.secret, payload, timestamp + 1).signature)
   })
 
   it('defaults to version 1 rather than leaving it out', async (testContext) => {
@@ -356,126 +343,6 @@ describe('rendering is idempotent', () => {
   })
 })
 
-describe('local invoice PDF', () => {
-  it('writes the document and hashes what it wrote', async () => {
-    using directory = temporaryDirectory()
-    let pdf = createLocalInvoicePdf({ directory: directory.path })
-
-    let result = await pdf.render({
-      idempotencyKey: nextKey(),
-      html: '<p>Faktura 20260014</p>',
-      number: '20260014',
-      name: 'faktura-20260014.pdf',
-    })
-    assert.equal(result.ok, true)
-
-    let onDisk = readFileSync(join(directory.path, '20260014.html'), 'utf8')
-    assert.equal(onDisk, '<p>Faktura 20260014</p>')
-
-    let fetched = await pdf.fetchPdf(result.ok ? result.fileId : '')
-    assert.equal(fetched.ok && fetched.sha256, result.ok && result.sha256)
-  })
-
-  /*
-   * `.html` and the length of the HTML, because that is what is on the disk. A stand-in
-   * that answered `20260014.pdf` here would be teaching the calling code a name no file
-   * of its own has ever had.
-   */
-  it('reports the name it wrote and the size of what it wrote', async () => {
-    using directory = temporaryDirectory()
-    let pdf = createLocalInvoicePdf({ directory: directory.path })
-
-    let result = await pdf.render({
-      idempotencyKey: nextKey(),
-      html: '<p>Faktura 20260014</p>',
-      number: '20260014',
-      name: 'faktura-20260014.pdf',
-    })
-
-    assert.equal(result.ok && result.name, '20260014.html')
-    assert.equal(
-      result.ok && result.sizeBytes,
-      statSync(join(directory.path, '20260014.html')).size,
-    )
-  })
-
-  /*
-   * The property that actually matters about the real one, and the opposite of what it was
-   * until `SCRIPT__Drive__Invoice_Pdf#23`: Drive keeps one file per document, so a re-render
-   * given that file replaces its bytes and the previous render's are gone. A stand-in that
-   * kept them would leave development disagreeing with production about the one fact the
-   * versions card is written around.
-   */
-  it('writes the next version over the last, under the same id', async () => {
-    using directory = temporaryDirectory()
-    let pdf = createLocalInvoicePdf({ directory: directory.path })
-
-    let first = await pdf.render({
-      idempotencyKey: nextKey(),
-      html: '<p>první</p>',
-      number: '20260014',
-      name: 'faktura-20260014.pdf',
-      version: 1,
-    })
-    let second = await pdf.render({
-      fileId: first.ok ? first.fileId : '',
-      idempotencyKey: nextKey(),
-      html: '<p>druhá</p>',
-      number: '20260014',
-      name: 'faktura-20260014.pdf',
-      version: 2,
-    })
-
-    assert.equal(first.ok && first.fileId, second.ok && second.fileId)
-
-    let fetched = await pdf.fetchPdf(first.ok ? first.fileId : '')
-    assert.equal(
-      Buffer.from(fetched.ok ? fetched.bytes : '', 'base64').toString('utf8'),
-      '<p>druhá</p>',
-      'the id the app stored against version 1 now serves version 2 — as it does on Drive',
-    )
-  })
-
-  /*
-   * The stand-in honours the key as well. A local implementation that happily writes twice
-   * where the real one would not is a local implementation that teaches the wrong thing
-   * about the code being written against it.
-   */
-  it('answers a repeat with the first result instead of writing again', async () => {
-    using directory = temporaryDirectory()
-    let pdf = createLocalInvoicePdf({ directory: directory.path })
-
-    let first = await pdf.render({
-      html: '<p>první</p>',
-      idempotencyKey: 'stejný-klíč',
-      number: '20260014',
-      name: 'faktura-20260014.pdf',
-    })
-    let repeat = await pdf.render({
-      html: '<p>přepsáno</p>',
-      idempotencyKey: 'stejný-klíč',
-      number: '20260014',
-      name: 'faktura-20260014.pdf',
-    })
-
-    assert.equal(repeat.ok && repeat.idempotent, true)
-    assert.equal(repeat.ok && repeat.fileId, first.ok && first.fileId)
-    assert.equal(repeat.ok && repeat.sha256, first.ok && first.sha256)
-
-    // And the second render did not touch the file.
-    assert.equal(readFileSync(join(directory.path, '20260014.html'), 'utf8'), '<p>první</p>')
-  })
-
-  /* Same answer the real one gives for a trashed file, so both take the same branch. */
-  it('answers not_found for a file that is not there', async () => {
-    using directory = temporaryDirectory()
-    let result = await createLocalInvoicePdf({ directory: directory.path }).fetchPdf('nope.html')
-
-    assert.equal(result.ok === false && result.error, 'not_found')
-    assert.equal(result.ok === false && result.retryable, false)
-  })
-})
-
 /*
  * The transport, exercised through the PDF primitive because that is the caller whose
  * failure hurts most: a lost answer to a render leaves an issued invoice with no
@@ -590,7 +457,7 @@ describe('posting through Apps Script', () => {
     )
     assert.equal(
       envelopes[1]?.signature,
-      signPayload(ENDPOINT.secret, envelopes[1]!.timestamp, envelopes[1]!.payload),
+      signEnvelope(ENDPOINT.secret, envelopes[1]!.payload, envelopes[1]!.timestamp).signature,
     )
   })
 

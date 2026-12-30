@@ -1,0 +1,181 @@
+import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
+
+import { routes } from '../../routes.ts'
+import { focusRing } from '../../ui/public/focus.ts'
+import { days, units } from '../../ui/public/plurals.ts'
+
+/**
+ * The rozcestník — four sections, and what each of them currently holds.
+ *
+ * ## Why the extra click is worth paying for
+ *
+ * A redirect onto the first section would be cheaper and `9a` rejects it: the panel item
+ * would point at an address that never lights up, and *Nastavení / …* would have a first
+ * crumb that opens nothing. But the real answer is that this is the only place settings are
+ * visible whole.
+ *
+ * ## Rows, not cards
+ *
+ * `04 Navigace a hlášky` is explicit: a card is for a self-contained thing with its own actions, never
+ * as a wrapper around a section. These are rows — the whole row is the link, so the target
+ * is the size of the sentence describing it rather than the four words of its name.
+ *
+ * ## No second navigation
+ *
+ * There are no tabs above the content and no column of sections anywhere. Entry is from
+ * here and the way out is the breadcrumb; `9a` counts what the alternative would cost —
+ * panel, breadcrumb and tabs would be three navigations stacked over each other.
+ */
+
+const listStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  maxWidth: '780px',
+})
+
+/*
+ * Three columns: the name and its description, whatever the row reports, and the chevron.
+ *
+ * The padding and the negative margin are a pair. The fill a hover or a focus ring paints
+ * has to reach past the text — a tint that stopped at the first letter would read as
+ * highlighting the words rather than offering the row — so the row is padded outwards and
+ * pulled back by the same 12px, which leaves the text aligned with the heading above it.
+ */
+const rowStyle = css({
+  alignItems: 'center',
+  borderBottom: '1px solid var(--color-divider)',
+  borderRadius: 'var(--radius-md)',
+  color: 'inherit',
+  display: 'grid',
+  gap: '18px',
+  gridTemplateColumns: '1fr auto 12px',
+  marginInline: '-12px',
+  padding: '15px 12px',
+  textDecoration: 'none',
+
+  /* The row *is* the choice here, so the tint is a run-up to the colour that opening it
+     fills — the same reading `recurrence-start-page.tsx` gives its picker. */
+  '&:hover': {
+    background: 'var(--color-hover-quiet)',
+  },
+
+  ...focusRing,
+})
+
+const textStyle = css({ minWidth: 0 })
+
+/*
+ * The same step as the subtitle above the list, which is what `9a` draws: it puts the
+ * subtitle at 13px and this at 13.5, and half a pixel apart is not two rungs of a 1.125
+ * ladder — it is one rung told apart by weight and colour. The screen documents are drawn
+ * in literal px and only `Tokeny` is written in the scale, so a number off the ladder is a
+ * hand-drawn stand-in for a step rather than a step of its own.
+ */
+const nameStyle = css({
+  color: 'var(--color-text)',
+  display: 'block',
+  fontSize: 'var(--font-size-xs)',
+  fontWeight: 600,
+  lineHeight: 'var(--line-height-xs)',
+})
+
+const descriptionStyle = css({
+  color: 'var(--color-ink-soft)',
+  display: 'block',
+  fontSize: 'var(--font-size-2xs)',
+  lineHeight: 'var(--line-height-2xs)',
+})
+
+/**
+ * What a row reports, a quantity.
+ *
+ * Quiet text, not a pill: a pill says *somebody may have to do something about this*, which one on
+ * every row would say about the payment term too.
+ */
+const metaStyle = css({
+  color: 'var(--color-ink-soft)',
+  fontSize: 'var(--font-size-2xs)',
+  lineHeight: 'var(--line-height-2xs)',
+  whiteSpace: 'nowrap',
+})
+
+const chevronStyle = css({
+  color: 'var(--color-ink-soft)',
+  fontSize: 'var(--font-size-sm)',
+  lineHeight: 'var(--line-height-sm)',
+})
+
+function Row(
+  handle: Handle<{
+    description: string
+    href: string
+    meta?: string
+    name: string
+    /** Whether that quantity has figures in it, which is what `num` lines up. */
+    numeric?: boolean
+  }>,
+) {
+  return () => {
+    let { description, href, meta, name, numeric } = handle.props
+
+    return (
+      <a href={href} mix={rowStyle}>
+        <span mix={textStyle}>
+          <span mix={nameStyle}>{name}</span>
+          <span mix={descriptionStyle}>{description}</span>
+        </span>
+        <span>
+          {meta === undefined ? null : (
+            <span class={numeric === true ? 'num' : undefined} mix={metaStyle}>
+              {meta}
+            </span>
+          )}
+        </span>
+        <span aria-hidden="true" mix={chevronStyle}>
+          ›
+        </span>
+      </a>
+    )
+  }
+}
+
+export type SignpostProps = {
+  dueDays: number
+  unitCount: number
+}
+
+export function Signpost(handle: Handle<SignpostProps>) {
+  return () => {
+    let { dueDays, unitCount } = handle.props
+
+    return (
+      <div mix={listStyle}>
+        <Row
+          description="Název, adresa a IČO do každé nové faktury"
+          href={routes.settings.organization.href()}
+          name="Údaje spolku"
+        />
+        <Row
+          description="Bankovní účet, IBAN a QR platba"
+          href={routes.settings.invoicing.href()}
+          meta={`splatnost ${days(dueDays)}`}
+          name="Fakturace"
+          numeric
+        />
+        <Row
+          description="Text e‑mailu s fakturou a text upomínky"
+          href={routes.settings.email.href()}
+          name="E‑maily"
+        />
+        <Row
+          description="Měrné jednotky, které nabízí vystavení"
+          href={routes.settings.codeLists.href()}
+          meta={units(unitCount)}
+          name="Číselníky"
+          numeric
+        />
+      </div>
+    )
+  }
+}

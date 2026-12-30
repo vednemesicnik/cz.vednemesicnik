@@ -226,26 +226,22 @@ export const routes = route({
   },
 
   /*
-   * Six sections, one address each, and `10a` decides that rather than preference: it keeps
+   * An administrator's alone, all of it (`2b`).
+   *
+   * Four sections, one address each, and `10a` decides that rather than preference: it keeps
    * one path per screen and the screen's own state in the query, and a settings section is
    * not the state of one screen — it has its own heading, its own content and its own way of
    * saving. So there is no `?section=`.
    */
   settings: {
     /*
-     * The rozcestník, and a screen rather than a redirect onto the first section: the panel
-     * item needs an address that lights up, `Nastavení / …` needs a first crumb that opens,
-     * and this is the only place all six are visible at once — which is what lets somebody
-     * who came for something else notice that the backup has stopped.
+     * _Přístup_ and under it the rozcestník, and a screen rather than a redirect onto the first
+     * section: the panel item needs an address that lights up, `Nastavení / …` needs a first crumb
+     * that opens, and this is the only place all four are visible at once.
      */
     index: get('/settings'),
-    /*
-     * The editor's own preferences — appearance, the signature, signing out. Nothing on it
-     * is typed into a field waiting for a button, so it has no `Uložit` at all.
-     */
-    account: get('/settings/account'),
-    /* What leaves the app. A readout and no field, so there is nothing here to save. */
-    backup: get('/settings/backup'),
+    /* Who changed what in all of them, and when (`9o`). */
+    changes: get('/settings/changes'),
     /*
      * The code lists — today the units the MJ column offers, tomorrow whatever else
      * turns out to be a list somebody maintains rather than a field somebody types.
@@ -263,47 +259,51 @@ export const routes = route({
     /* Who the association is — copied onto an invoice at the moment it is created. */
     organization: get('/settings/organization'),
     saveOrganization: post('/settings/organization'),
-    /*
-     * The named values that apply on the click instead of waiting for a button, behind one
-     * whitelisted key. One address for all of them even though they store themselves in
-     * different places — the theme in a cookie, QR platba in the settings row — because what
-     * they share is the shape: no validation to fail, nothing to lose by being written
-     * immediately, and a position that is its own confirmation.
-     *
-     * Two answers, because there are two callers. A submitted form needs somewhere to land
-     * and gets the redirect the key names. The island has already painted the choice and asks
-     * for `204` instead — which is what lets it tell a stored value from `requireEditor()`
-     * bouncing an expired session, since a fetch cannot see past a redirect it follows.
-     */
+    /* The QR code on an invoice, which applies on the click instead of waiting for a button.
+       `actions/preference-answer.ts` has the two answers it gives. */
     preference: post('/settings/preference'),
     /*
-     * Ending a sign-in, one row or all the other rows.
-     *
-     * `revokeSession` is not in `10a`: that map names screens and questions, and a row's
-     * *Ukončit* is neither — it acts on the press, the way `preference` and `signature` above
-     * do. Ending every other sign-in asks first, so it has a `GET` for its question, at the
-     * address the answer posts to.
-     *
-     * **Which session is being ended travels in the body, not in the path.** A session id is
-     * the payload of a signed cookie, and a path is written into the browser's history and
-     * into every line `logger()` prints — so addressing the row that way would copy one live
-     * session's identifier into two places that outlive the request and get shared.
+     * _Přístup_ (`9a`), on the page above: who administers and whose members work with invoices. A
+     * removal asks at an address of its own, a dialog over the page. A row is named by its id, so
+     * no e-mail address reaches a URL or the request log.
      */
-    askRevokeOtherSessions: get('/settings/account/sessions/revoke-others'),
-    revokeOtherSessions: post('/settings/account/sessions/revoke-others'),
-    revokeSession: post('/settings/account/sessions/revoke'),
-    /* Under the account, like the sign-ins above it: what it writes belongs to the person,
-       not to the association. */
-    signature: post('/settings/account/signature'),
+    access: {
+      add: post('/settings/access'),
+      askRemoveAdministrator: get('/settings/administrators/:id/remove'),
+      removeAdministrator: post('/settings/administrators/:id/remove'),
+      askRemoveGroup: get('/settings/groups/:id/remove'),
+      removeGroup: post('/settings/groups/:id/remove'),
+      /* Which groups the membership service does not know, asked by the page once it stands. */
+      checkGroups: post('/settings/groups/check'),
+    },
     /*
-     * The signature's bytes, addressed by the sha256 they are stored under. A key can
-     * never point at different bytes than it did before, which is what makes the year
-     * of caching on the response honest rather than optimistic.
-     *
-     * Outside `/settings/account` and general on purpose: the preview of a document has to
-     * show the signature frozen onto it by whoever issued it, which is rarely the person
-     * looking.
+     * _Podpisy_ (`9a`, `9n`), on the page above: who signs for the association, and the stored
+     * signatures. Both dialogs have addresses of their own, and a person is named by their id.
      */
-    signatureImage: get('/settings/signature/:key'),
+    signatures: {
+      askSignatory: get('/settings/signatory'),
+      appointSignatory: post('/settings/signatory'),
+      /* Whether whoever signs is still in an access group, asked by the page once it stands. */
+      checkSignatory: post('/settings/signatory/check'),
+      askRemove: get('/settings/signatures/:id/remove'),
+      remove: post('/settings/signatures/:id/remove'),
+    },
+  },
+
+  /*
+   * What a person puts on the documents they issue (`9i`). Beside Settings and not under them:
+   * those are the association's, and everybody who issues has a signature.
+   */
+  signature: {
+    index: get('/signature'),
+    save: post('/signature'),
+    /** The word before the name and the theme, which apply on the click. */
+    preference: post('/signature/preference'),
+    /*
+     * An image, addressed by the sha256 it is stored under, so an address never answers with
+     * different bytes. The preview of an invoice asks for the signature frozen onto it, which is
+     * rarely that of the person looking.
+     */
+    image: get('/signature/:key'),
   },
 })

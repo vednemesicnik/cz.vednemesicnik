@@ -59,7 +59,10 @@ a date in words and on a phone in figures.
 ## Copying and sharing
 
 The islands `public/copy-button/component.tsx`, `public/share-button/` and
-`public/copy-link-header/`, over the copying in `public/copying.ts`.
+`public/copy-link-header/`, over the copying in `public/copying.ts`. An item of an `ActionMenu` copies
+too (`copyText`): it says _Zkopírováno_ in its own place through `ActionMenuCopyFace`
+(`public/action-menu-copy-face/`) before the menu closes, and what the clipboard refused stands whole
+and selected in `CopyByHandDialog` (`public/copy-by-hand-dialog/`), which the menu opens by itself.
 
 `CopyButton` (`data-copy-button`, `data-code`) and `CopyButtonFace`, its label and _Zkopírováno_
 in one width (a cell's `data-off`), which `CopyLinkHeader` draws too, `SendLinkRow`
@@ -96,8 +99,8 @@ stands over needs that heading in its `<main>` and nothing else. Its rules are
 
 `document/` (`Document`, the HTML shell every page stands in, handed the app's name and assets,
 which renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the
-request's token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405 and
-500, which the server kit's `answerWithErrorPages()` draws), `app-account-card/`
+request's token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405, 422 and
+500, a 422 with the refused rule's own sentence, which the server kit's `answerWithErrorPages()` draws), `app-account-card/`
 (`AppAccountCard`, the Google account an app works as in its three states, with the form that
 connects it; the banner over the pages while it is not connected is `public/account-banner/`, the
 card of the mailbox beside it `public/mailbox-card/`), `administrators-section/`, `access-add-form/`,
@@ -122,7 +125,7 @@ design system's card _Button — provedení × tón_ draws them. They write them
 what a screen reader hears of it.
 
 The tag of a state is `public/status-tag/` (`StatusTag`: `data-tone`, `data-on-tint`,
-`data-inline`), a property is a `Badge` (`data-tone`, `outline`
+`data-inline`; in a `DetailHeaderAbout` its detail stands beside it), a property is a `Badge` (`data-tone`, `outline`
 for one such as _Sdílený_).
 
 **An icon** is a component of its own in `public/icon-<lucide name>/`, so those folders are the list
@@ -158,11 +161,43 @@ action stand under the title, `data-wraps`, and an action that `needsScript` is 
 one, `data-needs-script`), `CopyLinkHeader`, the island that is such a header with a button that
 copies one permanent address and _Sdílet_, the address standing under it when the clipboard
 refuses or there is no script, the page's `PageTitle` and `PageLead`, `Tabs` (`data-tabs`) of `Tab`s,
-the pages of one thing as links under its heading, `DetailHeader`
-(`data-detail-header`, which `PageTitle` and `StatusTag` select as their container), the detail
+the pages of one thing as links under its heading, `DetailHeader` and its parts (below), the detail
 section: `DetailSection`, named by its `DetailSectionTitle` through context, `DetailSectionHead`
 and `DetailSectionActions`, the counts `HeadingCount` and `WaitingCount`, whose ink `StateFilter`
-shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table.
+shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table, and `Metrics`
+(`data-metrics`), the figures over a list or an overview, a `<dl>` of `Metric`s (`data-metric`) with
+`MetricLabel`, `MetricValue` and `MetricMeta`.
+
+The header of one record is a `DetailHeader` (`data-detail-header`), a `<header>` under the page's
+`ParentLink`. The space between the two is the page's own, 12 px in the design system unless the
+app's canvas draws another. Its own width decides the layout, so it is a size container
+(`detail-header`) and its parent has to stretch it. A `Dialog` stands outside it: older browsers
+place what is `fixed` inside a size container from that container. In it stand:
+
+- `DetailHeaderAbout` (`data-detail-header-about`, which `PageTitle` and `StatusTag` select as their
+  container), always: the title, the state beside it, or under it when the two do not fit on one
+  line, and the `DetailHeaderFacts`;
+- `DetailHeaderFacts` (`data-detail-header-facts`), one line parted by „·“, left out where there is
+  none. Where the first fact comes while the page is open, it stands empty from the start with
+  `role="status"` and keeps its height; `isError` (`data-error`) says on it that a save failed;
+- `DetailHeaderActions` (`data-detail-header-actions`), left out where there is no action: the main
+  one, at most one beside it and `⋯` last, all `md` (an `ActionMenu` is `sm` unless told), the last
+  button and `⋯` in an `ActionMenuGroup`. They end the title's row from 732 px and fold under the
+  facts below it; a lone `⋯`, their only child, stays beside the title at every width;
+- `DetailHeaderNote` (`data-detail-header-note`) in the actions' place, the one sentence for a role
+  that can do nothing with the record.
+
+What a person comes to the page for, such as the date a meeting settled on, is no fact of the header
+and stands under it.
+
+A list whose rows can be picked is a `Selection` (`data-selection`) around `SelectionFilters`, the
+`SelectionBar` (`data-selection-bar`) that takes their place while a `SelectionCheck`
+(`data-selection-check`) is ticked, and the list. The bar holds `SelectionBarCount`,
+`SelectionBarSum`, `SelectionBarSeparator`, the actions as small outline buttons and
+`SelectionBarClear`, a reset of the form the boxes belong to. The swap is CSS
+(`public/selection-mark.ts`); the count, the sum and their words are the app's. `SelectionStatus`
+says the count to a screen reader and stands outside the bar, which is not there until a row is
+picked.
 
 ## Reading text
 
@@ -206,7 +241,7 @@ table: `Table` (`data-table`, which its rows and bands select as their container
 `TableActionsHeader`; `MarkedInView`, the island that brings the row of a focused title into sight
 after a page change (`data-marked-block` on a block that is no `TableRow`, with
 `MARKED_BLOCK_ROOM` in its style on a phone); `History` (`data-history`) and `HistoryItem`
-(`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`), with a second
+(`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`, a person through `PersonName` or the source of what nobody did by hand), with a second
 line for whom else the event touched (`data-history-detail`) and a text it carries, in a
 `Disclosure` (`data-history-more`).
 
@@ -248,20 +283,26 @@ out, and the new words are never seen.
 `Dialog` (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
-(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), and its way out,
+(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), for a third button in it
+`DialogActionsAside` (`data-dialog-actions-aside`) at the row's start and `DialogActionsPair`
+(`data-dialog-actions-pair`) around the other two, which stay together where the row wraps, and its way out,
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
 `keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `group`
 for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
-`data-action-menu-group`).
+`data-action-menu-group`, from whose left edge the menu opens, or from the right one at the end of a
+`DetailHeader`'s row).
+
+What an action needs to know before it runs is asked in a dialog, and a small thing is edited in a
+`FormDialog`. There is no split button and no panel that edits in place (log 0241).
 
 `DialogSubject` is the first thing in a question's body: the name of what it asks about over its
 address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
 title, body and actions go between its tags.
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
-locks the form meanwhile, with the way back beside it (`cancel`).
+locks the form meanwhile, its selects too (which keys one refuses is `public/select-lock.ts`), with the way back beside it (`cancel`).
 
 ## Fields
 
@@ -286,6 +327,9 @@ that are compared down a column, with `RepeatedRowsGrid` (`data-repeated-rows-gr
 its rows share, `RepeatedRowsColumns` (`data-repeated-rows-columns`), their names, and
 `RepeatedRow` (`data-repeated-row`) with its `RepeatedRowFact` (`data-repeated-row-fact`),
 `RepeatedRowMore` (`data-repeated-row-more`) and `RepeatedRowRemove` (`data-repeated-row-remove`).
+Rows with a text that needs the whole width of a narrow list are `isNamed` (`data-named`): the text's
+field stands in `RepeatedRowWide` (`data-repeated-row-wide`) and every field carries its column's name in
+`RepeatedRowName` (`data-repeated-row-name`), which shows where the names above the rows go.
 
 A caller passes `Field` its hint and its error as props, the hint whether there is an error or
 not, and gives an `id` of its own to each of two inputs that a message can appear above. Why is in
@@ -309,8 +353,8 @@ with a hint under its label, `isRow` (`data-row`) for one of a list, and the chi
 (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a combobox of chips whose parts are
 `ChipInputBox`, `ChipInputText`, `ChipInputListbox`, `ChipInputOption` (`data-create` on the last
 row that invites a typed address) and `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes
-the native `date`, `time` and `number` types too, and `FieldSelect` is a native select drawn as
-the field's input; `SearchField`, the island of a search over a list, sent by Enter and, with
+the native `date`, `time` and `number` types too, and `FieldSelect` (`data-field-select`) is a native select drawn as
+the field's input with an arrow of its own; `SearchField`, the island of a search over a list, sent by Enter and, with
 `SEARCH_WHILE_TYPING_MARK` on its form, while it is typed into, whose `resultText` a screen reader
 hears once the list has changed.
 
@@ -322,7 +366,8 @@ Every app's Settings is one page, drawn by the design system's `components/Setti
 1. a `Callout` about the whole page, when there is one, above the title;
 2. the `PageTitle`, without a sentence under it;
 3. a `DetailSection` for each part: who gets in (groups, then people), what only this app has,
-   _Účty ‹aplikace›_ and last _Úlohy na pozadí_, which is `JobsSummary`.
+   _Účty ‹aplikace›_, _Úlohy na pozadí_, which is `JobsSummary`, and last _Změny Nastavení_, which is
+   `SettingsChangesSummary` and is left out before the first change.
 
 A `DetailSection` that stands straight in `Settings` draws the hairline over itself and the 24 px
 under it, so a page or a component around a section passes no `mix` for it. In a section stand its
@@ -340,7 +385,9 @@ under it, so a page or a component around a section passes no `mix` for it. In a
   gives the row a `data-rmx-key` and mounts one `UnknownGroupsCheck`
   (`public/unknown-groups-check/`), which shows the note and announces it (log 0227);
 - **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
-  is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
+  is missing and `ghost` once it is set. A `Callout` about the value stands under the list.
+  What only a service outside the app knows about it is asked once the page stands, by a `NoticeCheck`
+  (`public/notice-check/`), which draws the callout and announces it;
 - a **named account**: an `AccessRow` with `AccessAccountWho`, what the row says of the account as its
   children, then `AccessEnd`. One that administers the app is `AdministratorRow`,
   which says the day the right was given; one the deployment names has no day and stays an
@@ -356,6 +403,12 @@ under it, so a page or a component around a section passes no `mix` for it. In a
 Its dialogs are of two kinds. `question-dialog/` (`QuestionDialog`, 360 px) asks before something is
 taken away: its `act` (_Odebrat skupinu_) is both the title and the red button, and the name stands in
 its body. `FormDialog` (480 px) sets something, with `GroupAddressField` where that is a group.
+
+The page _Změny Nastavení_ at `/settings/changes` is `SettingsChanges` whole, with the sections and the
+changes from the app; `SettingsChangeLine` words one change from the field's name and gender
+(`SettingsField`), a long text only by its name, with the former wording in the row's `more`, and
+`SettingsMemberLine` an address put on a list or taken off it. Its words are in `public/settings-changes-labels.ts`, and what it draws comes from the
+server kit's `settings-changes/`.
 
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.

@@ -2,13 +2,15 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { nextIssueOn } from '../domain/recurrence.ts'
+import { authorOf, namedAuthor } from '../domain/person.ts'
 import { createSeedState } from './fixtures.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
 import {
   AUGUST,
+  AUTHOR,
   customer,
+  EDITOR,
   emptyRepository,
-  ISSUED_BY,
   issued,
   plan,
   planned,
@@ -23,10 +25,11 @@ describe('recurrence', () => {
    */
   it("stamps the rule's purchase order onto what the scheduler writes", async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(customer(), ISSUED_BY)
+    let saved = await repository.createCustomer(customer(), AUTHOR)
     await repository.createRecurrencePlan(
       saved.id,
       plan({ orderNumber: 'OBJ‑2026‑114', startsOn: REFERENCE }),
+      AUTHOR,
     )
 
     let [written] = await repository.runDueRecurrences(REFERENCE)
@@ -57,7 +60,7 @@ describe('recurrence', () => {
 
   it('gives a customer with no standing order an empty list', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(customer(), ISSUED_BY)
+    let saved = await repository.createCustomer(customer(), AUTHOR)
 
     assert.deepEqual(await repository.listCustomerRecurrencePlans(saved.id), [])
   })
@@ -70,12 +73,13 @@ describe('recurrence', () => {
   describe('a customer can hold several standing orders', () => {
     it('keeps them apart, each with its own id', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
+      let saved = await repository.createCustomer(customer(), AUTHOR)
 
-      let club = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
+      let club = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
       let hall = await repository.createRecurrencePlan(
         saved.id,
         plan({ name: 'Nájem sálu', period: 'quarterly' }),
+        AUTHOR,
       )
 
       assert.notEqual(club.id, hall.id)
@@ -85,11 +89,11 @@ describe('recurrence', () => {
 
     it('lists one customer’s plans by name, and nobody else’s', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
-      let other = await repository.createCustomer(customer({ name: 'ZŠ Příklad 6' }), ISSUED_BY)
-      await repository.createRecurrencePlan(saved.id, plan({ name: 'Web' }))
-      await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
-      await repository.createRecurrencePlan(other.id, plan({ name: 'Cizí' }))
+      let saved = await repository.createCustomer(customer(), AUTHOR)
+      let other = await repository.createCustomer(customer({ name: 'ZŠ Příklad 6' }), AUTHOR)
+      await repository.createRecurrencePlan(saved.id, plan({ name: 'Web' }), AUTHOR)
+      await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
+      await repository.createRecurrencePlan(other.id, plan({ name: 'Cizí' }), AUTHOR)
 
       assert.deepEqual(
         (await repository.listCustomerRecurrencePlans(saved.id)).map((one) => one.name),
@@ -99,20 +103,24 @@ describe('recurrence', () => {
 
     it('writes an invoice for every plan that is due, not just the first', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
-      await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
-      await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }))
+      let saved = await repository.createCustomer(customer(), AUTHOR)
+      await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
+      await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }), AUTHOR)
 
       assert.equal((await repository.runDueRecurrences(AUGUST)).length, 2)
     })
 
     it('edits the one it was asked for and leaves the other alone', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
-      let club = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
-      let hall = await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }))
+      let saved = await repository.createCustomer(customer(), AUTHOR)
+      let club = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
+      let hall = await repository.createRecurrencePlan(
+        saved.id,
+        plan({ name: 'Nájem sálu' }),
+        AUTHOR,
+      )
 
-      await repository.updateRecurrencePlan(club.id, plan({ name: 'Kroužek médií' }))
+      await repository.updateRecurrencePlan(club.id, plan({ name: 'Kroužek médií' }), AUTHOR)
 
       assert.equal((await repository.getRecurrencePlan(club.id))?.name, 'Kroužek médií')
       assert.equal((await repository.getRecurrencePlan(hall.id))?.name, 'Nájem sálu')
@@ -120,40 +128,44 @@ describe('recurrence', () => {
 
     it('switches every one of them off when the customer is archived', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
-      await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
-      await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }))
+      let saved = await repository.createCustomer(customer(), AUTHOR)
+      await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
+      await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }), AUTHOR)
 
-      await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+      await repository.setCustomerArchived(saved.id, true, AUTHOR)
 
-      assert.ok(
-        (await repository.listCustomerRecurrencePlans(saved.id)).every(
-          (one) => one.paused?.by === ISSUED_BY,
-        ),
+      let plans = await repository.listCustomerRecurrencePlans(saved.id)
+      assert.deepEqual(
+        plans.map((one) => one.paused?.by),
+        [AUTHOR, AUTHOR],
       )
     })
 
     it('leaves an ended one as it is when the customer is archived', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
-      let over = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
-      let running = await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }))
-      let ended = await repository.endRecurrence(over.id, ISSUED_BY)
+      let saved = await repository.createCustomer(customer(), AUTHOR)
+      let over = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
+      let running = await repository.createRecurrencePlan(
+        saved.id,
+        plan({ name: 'Nájem sálu' }),
+        AUTHOR,
+      )
+      let ended = await repository.endRecurrence(over.id, AUTHOR)
 
-      let archived = await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+      let archived = await repository.setCustomerArchived(saved.id, true, AUTHOR)
 
       assert.equal(archived.archived, true)
       assert.deepEqual(await repository.getRecurrencePlan(over.id), ended)
-      assert.equal((await repository.getRecurrencePlan(running.id))?.paused?.by, ISSUED_BY)
+      assert.deepEqual((await repository.getRecurrencePlan(running.id))?.paused?.by, AUTHOR)
     })
   })
 
   it('refuses a plan with no name, because the panel lists it by one', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(customer(), ISSUED_BY)
+    let saved = await repository.createCustomer(customer(), AUTHOR)
 
     await assert.rejects(
-      () => repository.createRecurrencePlan(saved.id, plan({ name: '  ' })),
+      () => repository.createRecurrencePlan(saved.id, plan({ name: '  ' }), AUTHOR),
       isRepositoryError,
     )
   })
@@ -180,11 +192,12 @@ describe('recurrence', () => {
 
     it('points at the right one when the customer has several', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
-      let club = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
+      let saved = await repository.createCustomer(customer(), AUTHOR)
+      let club = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }), AUTHOR)
       let hall = await repository.createRecurrencePlan(
         saved.id,
         plan({ name: 'Nájem sálu', startsOn: Temporal.PlainDate.from('2026-08-05') }),
+        AUTHOR,
       )
 
       let written = await repository.runDueRecurrences(Temporal.PlainDate.from('2026-08-05'))
@@ -211,7 +224,7 @@ describe('recurrence', () => {
       let { plan: created, repository } = await planned()
       let [invoice] = await repository.runDueRecurrences(AUGUST)
 
-      let copy = await repository.duplicateInvoice(invoice!.id, ISSUED_BY)
+      let copy = await repository.duplicateInvoice(invoice!.id, EDITOR)
 
       assert.equal(invoice?.recurrenceId, created.id)
       assert.equal(copy.recurrenceId, null)
@@ -222,7 +235,7 @@ describe('recurrence', () => {
       let { plan: created, repository } = await planned()
       let [invoice] = await repository.runDueRecurrences(AUGUST)
 
-      await repository.endRecurrence(created.id, ISSUED_BY)
+      await repository.endRecurrence(created.id, AUTHOR)
 
       assert.equal((await repository.getInvoice(invoice!.id))?.recurrenceId, created.id)
     })
@@ -232,9 +245,9 @@ describe('recurrence', () => {
     it('stops it writing anything, and says who stopped it', async () => {
       let { plan: created, repository } = await planned()
 
-      let ended = await repository.endRecurrence(created.id, ISSUED_BY)
+      let ended = await repository.endRecurrence(created.id, AUTHOR)
 
-      assert.equal(ended.ended?.by, ISSUED_BY)
+      assert.deepEqual(ended.ended?.by, AUTHOR)
       assert.ok(ended.ended?.at instanceof Temporal.PlainDateTime)
       assert.deepEqual(await repository.runDueRecurrences(AUGUST), [])
     })
@@ -242,7 +255,7 @@ describe('recurrence', () => {
     it('keeps the record, and the lines it was billing', async () => {
       let { plan: created, customer: saved, repository } = await planned()
 
-      await repository.endRecurrence(created.id, ISSUED_BY)
+      await repository.endRecurrence(created.id, AUTHOR)
 
       let stored = await repository.getRecurrencePlan(created.id)
       assert.equal(stored?.items.length, 1)
@@ -252,37 +265,37 @@ describe('recurrence', () => {
     it('offers no more dates, because there are none', async () => {
       let { plan: created, repository } = await planned()
 
-      let ended = await repository.endRecurrence(created.id, ISSUED_BY)
+      let ended = await repository.endRecurrence(created.id, AUTHOR)
 
       assert.equal(nextIssueOn(ended, AUGUST), null)
     })
 
     it('does not rewrite who ended it when it is ended twice', async () => {
       let { plan: created, repository } = await planned()
-      let first = await repository.endRecurrence(created.id, ISSUED_BY)
+      let first = await repository.endRecurrence(created.id, AUTHOR)
 
-      let second = await repository.endRecurrence(created.id, 'Někdo jiný')
+      let second = await repository.endRecurrence(created.id, namedAuthor('Někdo jiný'))
 
-      assert.equal(second.ended?.by, ISSUED_BY)
+      assert.deepEqual(second.ended?.by, AUTHOR)
       assert.equal(second.ended?.at.toString(), first.ended?.at.toString())
     })
 
     it('refuses to switch an ended plan back on', async () => {
       let { plan: created, repository } = await planned()
-      await repository.endRecurrence(created.id, ISSUED_BY)
+      await repository.endRecurrence(created.id, AUTHOR)
 
-      await assert.rejects(() => repository.resumeRecurrence(created.id), isRepositoryError)
+      await assert.rejects(() => repository.resumeRecurrence(created.id, AUTHOR), isRepositoryError)
     })
 
     /* A paused plan being ended is the ordinary route; both steps stay on the record. */
     it('can end a plan that was paused, keeping both marks', async () => {
       let { plan: created, repository } = await planned()
-      await repository.pauseRecurrence(created.id, ISSUED_BY)
+      await repository.pauseRecurrence(created.id, AUTHOR)
 
-      let ended = await repository.endRecurrence(created.id, 'Marek Vzorový')
+      let ended = await repository.endRecurrence(created.id, namedAuthor('Marek Vzorový'))
 
-      assert.equal(ended.paused?.by, ISSUED_BY)
-      assert.equal(ended.ended?.by, 'Marek Vzorový')
+      assert.deepEqual(ended.paused?.by, AUTHOR)
+      assert.deepEqual(ended.ended?.by, namedAuthor('Marek Vzorový'))
     })
   })
 
@@ -312,10 +325,10 @@ describe('recurrence', () => {
 
   it('refuses a plan with no items', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(customer(), ISSUED_BY)
+    let saved = await repository.createCustomer(customer(), AUTHOR)
 
     await assert.rejects(
-      () => repository.createRecurrencePlan(saved.id, plan({ items: [] })),
+      () => repository.createRecurrencePlan(saved.id, plan({ items: [] }), AUTHOR),
       isRepositoryError,
     )
   })
@@ -327,11 +340,12 @@ describe('recurrence', () => {
    */
   it('takes the day the plan fires on from its start date', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(customer(), ISSUED_BY)
+    let saved = await repository.createCustomer(customer(), AUTHOR)
 
     let stored = await repository.createRecurrencePlan(
       saved.id,
       plan({ startsOn: Temporal.PlainDate.from('2026-08-05') }),
+      AUTHOR,
     )
 
     assert.equal(stored.startsOn.toString(), '2026-08-05')
@@ -349,40 +363,55 @@ describe('recurrence', () => {
     it('keeps the plan, with who switched it off and when', async () => {
       let { plan: created, repository } = await planned()
 
-      let paused = await repository.pauseRecurrence(created.id, ISSUED_BY)
+      let paused = await repository.pauseRecurrence(created.id, AUTHOR)
 
-      assert.equal(paused.paused?.by, ISSUED_BY)
+      assert.deepEqual(paused.paused?.by, AUTHOR)
       assert.ok(paused.paused?.at instanceof Temporal.PlainDateTime)
       assert.equal(paused.items.length, 1, 'the rule itself is untouched')
 
       let reread = await repository.getRecurrencePlan(created.id)
-      assert.equal(reread?.paused?.by, ISSUED_BY)
+      assert.deepEqual(reread?.paused?.by, AUTHOR)
     })
 
     it('writes nothing while it is paused', async () => {
       let { plan: created, repository } = await planned()
-      await repository.pauseRecurrence(created.id, ISSUED_BY)
+      await repository.pauseRecurrence(created.id, AUTHOR)
 
       assert.deepEqual(await repository.runDueRecurrences(AUGUST), [])
     })
 
     it('does not rewrite who stopped it when it is paused twice', async () => {
       let { plan: created, repository } = await planned()
-      let first = await repository.pauseRecurrence(created.id, ISSUED_BY)
+      let first = await repository.pauseRecurrence(created.id, AUTHOR)
 
-      let second = await repository.pauseRecurrence(created.id, 'Někdo jiný')
+      let second = await repository.pauseRecurrence(created.id, namedAuthor('Někdo jiný'))
 
-      assert.equal(second.paused?.by, ISSUED_BY)
+      assert.deepEqual(second.paused?.by, AUTHOR)
       assert.equal(second.paused?.at.toString(), first.paused?.at.toString())
     })
 
     it('starts writing again once it is resumed', async () => {
       let { plan: created, repository } = await planned()
-      await repository.pauseRecurrence(created.id, ISSUED_BY)
+      await repository.pauseRecurrence(created.id, AUTHOR)
 
-      await repository.resumeRecurrence(created.id)
+      await repository.resumeRecurrence(created.id, AUTHOR)
 
       assert.equal((await repository.runDueRecurrences(AUGUST)).length, 1)
+    })
+
+    /* The pause goes with whoever made it, so this is the only trace of who ended it. */
+    it('says whoever resumed it changed it last', async () => {
+      let { plan: created, repository } = await planned()
+      let hana = await repository.recordSignIn(
+        'hana@vednemesicnik.test',
+        'Hana Vzorová',
+        Temporal.Now.instant(),
+      )
+      await repository.pauseRecurrence(created.id, AUTHOR)
+
+      let resumed = await repository.resumeRecurrence(created.id, authorOf(hana))
+
+      assert.deepEqual(resumed.updated?.by, authorOf(hana))
     })
   })
 
@@ -409,6 +438,7 @@ describe('recurrence', () => {
             },
           ],
         }),
+        AUTHOR,
       )
 
       assert.equal(updated.issued, 1)
@@ -418,14 +448,15 @@ describe('recurrence', () => {
 
     it('does not restart a plan somebody switched off', async () => {
       let { plan: stored, repository } = await planned()
-      await repository.pauseRecurrence(stored.id, ISSUED_BY)
+      await repository.pauseRecurrence(stored.id, AUTHOR)
 
       let updated = await repository.updateRecurrencePlan(
         stored.id,
         plan({ startsOn: Temporal.PlainDate.from('2026-08-05') }),
+        AUTHOR,
       )
 
-      assert.equal(updated.paused?.by, ISSUED_BY)
+      assert.deepEqual(updated.paused?.by, AUTHOR)
       assert.equal(updated.startsOn.toString(), '2026-08-05')
     })
 
@@ -437,6 +468,7 @@ describe('recurrence', () => {
         plan({
           items: [{ description: 'Jediná', position: 1, quantity: 3, unit: 'h', unitPrice: 20000 }],
         }),
+        AUTHOR,
       )
 
       assert.equal(updated.items.length, 1)
@@ -447,10 +479,10 @@ describe('recurrence', () => {
   describe('listing the plans', () => {
     it('lists every plan there is, in customer name order', async () => {
       let repository = await emptyRepository()
-      let second = await repository.createCustomer(customer({ name: 'Zámek Příklad' }), ISSUED_BY)
-      let first = await repository.createCustomer(customer({ name: 'Archiv města' }), ISSUED_BY)
-      await repository.createRecurrencePlan(second.id, plan())
-      await repository.createRecurrencePlan(first.id, plan())
+      let second = await repository.createCustomer(customer({ name: 'Zámek Příklad' }), AUTHOR)
+      let first = await repository.createCustomer(customer({ name: 'Archiv města' }), AUTHOR)
+      await repository.createRecurrencePlan(second.id, plan(), AUTHOR)
+      await repository.createRecurrencePlan(first.id, plan(), AUTHOR)
 
       assert.deepEqual(
         (await repository.listRecurrencePlans()).map((one) => one.customerId),
@@ -499,13 +531,13 @@ describe('recurrence', () => {
      */
     it('ignores changes made to the draft that was handed in', async () => {
       let repository = await emptyRepository()
-      let saved = await repository.createCustomer(customer(), ISSUED_BY)
+      let saved = await repository.createCustomer(customer(), AUTHOR)
       // Held separately so the mutation below goes *through* the reference the store
       // was given. Reassigning `submitted.end` would only swap the caller's own
       // pointer, and would pass against a store that kept the original object.
       let end = { count: 12, kind: 'after-count' as const }
       let submitted = plan({ end })
-      let created = await repository.createRecurrencePlan(saved.id, submitted)
+      let created = await repository.createRecurrencePlan(saved.id, submitted, AUTHOR)
 
       end.count = 1
       submitted.items[0]!.unitPrice = 1

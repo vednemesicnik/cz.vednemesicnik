@@ -1,7 +1,7 @@
+import { keptText } from '@vednemesicnik/ui/public/kept-text.ts'
 import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
-import type { PersonId } from '../person.ts'
 import type { Settings } from '../invoice.ts'
 import { isEmailLike } from './email-address.ts'
 import { isWellFormedIco } from './registry.ts'
@@ -27,7 +27,9 @@ import { isWellFormedIco } from './registry.ts'
  * here carries it through untouched.
  */
 
-const TEXT = schema.defaulted(schema.string(), '').transform((value) => value.trim())
+/* A browser sends the line ends of a text as CRLF, which would make a text nobody touched differ
+   from the stored one and stand among the changes of Settings. */
+const TEXT = schema.defaulted(schema.string(), '').transform(keptText)
 
 const organizationFormSchema = formSchema.object({
   city: formSchema.field(TEXT, { name: 'supplier.city' }),
@@ -35,7 +37,6 @@ const organizationFormSchema = formSchema.object({
   ico: formSchema.field(TEXT, { name: 'supplier.ico' }),
   name: formSchema.field(TEXT, { name: 'supplier.name' }),
   registration: formSchema.field(TEXT, { name: 'supplier.registration' }),
-  signingPersonId: formSchema.field(TEXT, { name: 'signingPersonId' }),
   street: formSchema.field(TEXT, { name: 'supplier.street' }),
   vatNote: formSchema.field(TEXT, { name: 'invoice.vatNote' }),
   web: formSchema.field(TEXT, { name: 'supplier.web' }),
@@ -64,8 +65,6 @@ export type SettingsFormValues = {
     reminderTemplate: string
     vatNote: string
   }
-  /** The person's id, or `''` for *Zatím nikdo* — a `<select>` has no null to post. */
-  signingPersonId: string
   supplier: {
     accountNumber: string
     city: string
@@ -93,7 +92,8 @@ export type SettingsFormErrors = {
 
 export type SettingsValidationResult =
   | { errors: SettingsFormErrors; ok: false }
-  | { ok: true; settings: Settings }
+  /** `change` puts the section's own fields into the settings it is given, and nothing else. */
+  | { change: (stored: Settings) => Settings; ok: true }
 
 /** Czech IBAN: CZ followed by 22 digits. Same check the Apps Script version applies. */
 const IBAN_PATTERN = /^CZ\d{22}$/
@@ -115,7 +115,6 @@ export function readOrganizationForm(
 
   return {
     invoice: { ...values.invoice, vatNote: raw.vatNote },
-    signingPersonId: raw.signingPersonId,
     supplier: {
       ...values.supplier,
       city: raw.city,
@@ -139,7 +138,6 @@ export function readInvoicingForm(
 
   return {
     invoice: { ...values.invoice, dueDays: raw.dueDays, footer: raw.footer },
-    signingPersonId: values.signingPersonId,
     supplier: { ...values.supplier, accountNumber: raw.accountNumber, iban: raw.iban },
   }
 }
@@ -157,7 +155,6 @@ export function readEmailForm(
       emailTemplate: raw.emailTemplate,
       reminderTemplate: raw.reminderTemplate,
     },
-    signingPersonId: values.signingPersonId,
     supplier: values.supplier,
   }
 }
@@ -172,7 +169,6 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
       reminderTemplate: settings.invoice.reminderTemplate,
       vatNote: settings.invoice.vatNote,
     },
-    signingPersonId: settings.signingPersonId ?? '',
     supplier: { ...settings.supplier },
   }
 }
@@ -183,20 +179,9 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
  * The signature is not part of this: it belongs to a person rather than to the association,
  * and it has its own screen, its own form and its own route — so a failed text validation
  * can never drop an uploaded image, and re-uploading an image never risks rewriting the
- * bank details. Who signs *for* the association is here, because that is a fact the
- * association states about itself.
- *
- * `personIds` is the set the picker was drawn from. The domain cannot ask a store which
- * people exist, and it must not take the caller's word for the value either — so the
- * caller passes the list it already had to load to draw the field. Required rather than
- * defaulted to empty: a caller who forgot it would not fail, it would quietly unappoint
- * whoever signs for the association on the next save.
+ * bank details. Who signs for the association stands on Nastavení itself.
  */
-export function validateOrganizationForm(
-  values: SettingsFormValues,
-  current: Settings,
-  personIds: readonly PersonId[],
-): SettingsValidationResult {
+export function validateOrganizationForm(values: SettingsFormValues): SettingsValidationResult {
   let errors = noSettingsErrors()
 
   if (values.supplier.name === '') {
@@ -214,16 +199,11 @@ export function validateOrganizationForm(
   if (hasSettingsErrors(errors)) return { errors, ok: false }
 
   return {
-    ok: true,
-    settings: {
-      ...current,
-      invoice: { ...current.invoice, vatNote: values.invoice.vatNote },
-      /* An id the app does not know is nobody, which is also what the picker offers as
-         *Zatím nikdo*. It is no error for the person to fix: the form posts such an id
-         only when somebody tampered with it. */
-      signingPersonId: personIds.includes(values.signingPersonId) ? values.signingPersonId : null,
+    change: (stored) => ({
+      ...stored,
+      invoice: { ...stored.invoice, vatNote: values.invoice.vatNote },
       supplier: {
-        ...current.supplier,
+        ...stored.supplier,
         city: values.supplier.city,
         email: values.supplier.email,
         ico: values.supplier.ico,
@@ -233,15 +213,13 @@ export function validateOrganizationForm(
         web: values.supplier.web,
         zip: values.supplier.zip,
       },
-    },
+    }),
+    ok: true,
   }
 }
 
 /** Fakturace: what the document says about being paid. */
-export function validateInvoicingForm(
-  values: SettingsFormValues,
-  current: Settings,
-): SettingsValidationResult {
+export function validateInvoicingForm(values: SettingsFormValues): SettingsValidationResult {
   let errors = noSettingsErrors()
 
   // Whitespace is stripped before checking, because an IBAN copied off a bank
@@ -261,16 +239,16 @@ export function validateInvoicingForm(
   if (hasSettingsErrors(errors)) return { errors, ok: false }
 
   return {
-    ok: true,
-    settings: {
-      ...current,
-      invoice: { ...current.invoice, dueDays, footer: values.invoice.footer },
+    change: (stored) => ({
+      ...stored,
+      invoice: { ...stored.invoice, dueDays, footer: values.invoice.footer },
       supplier: {
-        ...current.supplier,
+        ...stored.supplier,
         accountNumber: values.supplier.accountNumber,
         iban,
       },
-    },
+    }),
+    ok: true,
   }
 }
 

@@ -120,6 +120,7 @@ export function InvoicingPage(handle: Handle<InvoicingPageProps>) {
 
         <div mix={switchStyle}>
           <PreferenceSwitch
+            action={routes.settings.preference.href()}
             current={values.invoice.qrOnInvoice}
             label="QR platba na faktuře"
             options={QR_OPTIONS}

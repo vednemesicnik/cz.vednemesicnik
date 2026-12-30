@@ -3,14 +3,18 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import type { CustomerId } from '../domain/customer.ts'
-import type { Invoice } from '../domain/invoice.ts'
+import type { Invoice, Settings } from '../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../domain/invoice.ts'
+import type { Author, Person, PersonAuthor } from '../domain/person.ts'
 import type { RecurrenceId, RecurrencePlan, RecurrencePlanDraft } from '../domain/recurrence.ts'
 import { dueIssueDate, SCHEDULER } from '../domain/recurrence.ts'
+import { scheduledAct, type SignerCheck } from '../domain/scheduled-act.ts'
 import { findCustomer, requireCustomer } from './customers.server.ts'
 import { repositoryError } from './invoice-repository.ts'
+import { readInvoices } from './invoice-rows.server.ts'
 import type { Issuing } from './invoice-transitions.ts'
 import {
+  applyDraftReason,
   applyIssue,
   applyRecurrenceEnd,
   applyRecurrencePause,
@@ -21,7 +25,6 @@ import {
   buildDraft,
   buildRecurrencePlan,
   buildRecurringDraft,
-  recurrenceOutcome,
 } from './invoice-transitions.ts'
 import { writeInvoice } from './invoice-writing.server.ts'
 import { draftIssuer } from './issuing-parties.server.ts'
@@ -35,7 +38,11 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 /** The standing orders and the invoices they write. */
 export type RecurrenceStore = {
   /** Starts a new standing order against a customer. */
-  createRecurrencePlan(id: CustomerId, draft: RecurrencePlanDraft): Promise<RecurrencePlan>
+  createRecurrencePlan(
+    id: CustomerId,
+    draft: RecurrencePlanDraft,
+    by: PersonAuthor,
+  ): Promise<RecurrencePlan>
   /**
    * Throws away a rule that never did anything. One that has written an invoice is the record of
    * where that invoice came from, so it is ended and never deleted.
@@ -45,37 +52,59 @@ export type RecurrenceStore = {
    * Stops the plan for good, recording who and when. The row stays: the invoices it wrote have to
    * keep pointing somewhere.
    */
-  endRecurrence(id: RecurrenceId, by: string): Promise<RecurrencePlan>
+  endRecurrence(id: RecurrenceId, by: Author): Promise<RecurrencePlan>
   getRecurrencePlan(id: RecurrenceId): Promise<RecurrencePlan | null>
   /** One customer's standing orders, in name order: the panel down the left of their tab. */
   listCustomerRecurrencePlans(id: CustomerId): Promise<RecurrencePlan[]>
   /** Every plan there is, in the order of the customers' names. */
   listRecurrencePlans(): Promise<RecurrencePlan[]>
   /**
+   * The invoices the scheduler issued that still have no document, oldest first: the process died
+   * before the document was filed, or the service refused it. Cancelled ones need none.
+   */
+  listUnfiledRecurringInvoices(): Promise<Invoice[]>
+  /**
    * Switches the plan off without discarding it, recording who and when. *"Pozastavení není
    * mazání."* `endRecurrence` is the half that cannot be taken back.
    */
-  pauseRecurrence(id: RecurrenceId, by: string): Promise<RecurrencePlan>
+  pauseRecurrence(id: RecurrenceId, by: Author): Promise<RecurrencePlan>
+  /**
+   * Whom an invoice due on `on` would be issued under, whose membership of the access groups the
+   * scheduler asks about before it issues; `null` with nobody appointed and with nothing to issue.
+   */
+  findDueSigner(on: Temporal.PlainDate): Promise<Person | null>
   /** Puts a paused plan back to work. Nothing is written for the months it missed. */
-  resumeRecurrence(id: RecurrenceId): Promise<RecurrencePlan>
+  resumeRecurrence(id: RecurrenceId, by: PersonAuthor): Promise<RecurrencePlan>
   /**
    * One tick of the scheduler: writes the invoices due on `on`, and returns them.
    *
    * At most one for each plan, dated the day it was due rather than the day of the tick, and
-   * idempotent: a second tick on the same day finds nothing outstanding. A plan set to leave a
-   * draft, or one whose customer is missing billing details, comes back as a draft; any other comes
-   * back issued, with its number spent.
+   * idempotent: a second tick on the same day finds nothing outstanding. What `scheduledAct` leaves
+   * for a person comes back as a draft that says why; any other comes back issued, with its number
+   * spent. A plan that waits for the signer's check writes nothing and keeps since when it waits.
    *
    * It sends nothing. `5d` issues through a split button where delivery is a second act chosen
    * beside the first, so the caller delivers those that come back `issued` and then calls
    * `recordSent`, and the history says what left and not what was attempted.
+   *
+   * @param options.at The moment of the tick, which a wait is counted from.
+   * @param options.signer What the check said of the person `findDueSigner` named, `null` when it
+   *   named nobody. Appointed somebody else meanwhile, the tick issues nothing and the next one asks
+   *   about them.
    */
-  runDueRecurrences(on: Temporal.PlainDate): Promise<Invoice[]>
+  runDueRecurrences(
+    on: Temporal.PlainDate,
+    options?: { at?: Temporal.Instant; signer?: SignerCheck | null },
+  ): Promise<Invoice[]>
   /**
    * Writes the editor's form over a plan. How many invoices it has produced and that somebody
    * switched it off are not the form's to send: see `applyRecurrencePlanEdit`.
    */
-  updateRecurrencePlan(id: RecurrenceId, draft: RecurrencePlanDraft): Promise<RecurrencePlan>
+  updateRecurrencePlan(
+    id: RecurrenceId,
+    draft: RecurrencePlanDraft,
+    by: PersonAuthor,
+  ): Promise<RecurrencePlan>
 }
 
 /** One act on a standing order: reads it, applies the rule and stores what comes back. */
@@ -96,10 +125,7 @@ function changePlan(
  * `SCHEDULER`. With nobody appointed the document prints no signature strip (`Doklad 6e`) and is
  * issued all the same, an unsigned invoice being the lesser failure.
  */
-async function scheduledIssuing(database: Database): Promise<Issuing> {
-  let { signingPersonId } = await readSettings(database)
-  let signer = signingPersonId === null ? null : await findPerson(database, signingPersonId)
-
+function scheduledIssuing(signer: Person | null): Issuing {
   return {
     actor: SCHEDULER,
     label: signer?.issuerLabel ?? DEFAULT_ISSUER_LABEL,
@@ -108,12 +134,20 @@ async function scheduledIssuing(database: Database): Promise<Issuing> {
   }
 }
 
+/** The person appointed to sign for the association. */
+async function findSigner(
+  database: Database,
+  { signingPersonId }: Pick<Settings, 'signingPersonId'>,
+): Promise<Person | null> {
+  return signingPersonId === null ? null : findPerson(database, signingPersonId)
+}
+
 export function createRecurrenceStore(database: Database): RecurrenceStore {
   return {
-    createRecurrencePlan(id, draft) {
+    createRecurrencePlan(id, draft, by) {
       return writeInTurn(database, async (transaction) => {
         await requireCustomer(transaction, id)
-        let plan = buildRecurrencePlan(id, newRowId(), draft)
+        let plan = buildRecurrencePlan(id, newRowId(), draft, by)
         await writePlan(transaction, plan)
         return plan
       })
@@ -133,6 +167,16 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
 
     endRecurrence(id, by) {
       return changePlan(database, id, (plan) => applyRecurrenceEnd(plan, by))
+    },
+
+    findDueSigner(on) {
+      return readInTurn(database, async () => {
+        let signer = await findSigner(database, await readSettings(database))
+        if (signer === null) return null
+
+        let plans = await readPlans(database, sql`outcome = 'issued'`)
+        return plans.some((plan) => dueIssueDate(plan, on) !== null) ? signer : null
+      })
     },
 
     getRecurrencePlan(id) {
@@ -156,38 +200,71 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
       )
     },
 
+    async listUnfiledRecurringInvoices() {
+      let unfiled = await readInTurn(database, () =>
+        readInvoices(
+          database,
+          sql`i.status IN ('issued', 'sent')
+            AND EXISTS (
+              SELECT 1 FROM invoice_events
+              WHERE invoice_id = i.id AND kind = 'issued' AND by = ${SCHEDULER.name}
+            )
+            AND NOT EXISTS (SELECT 1 FROM document_versions WHERE invoice_id = i.id)`,
+        ),
+      )
+      return unfiled.reverse()
+    },
+
     pauseRecurrence(id, by) {
       return changePlan(database, id, (plan) => applyRecurrencePause(plan, by))
     },
 
-    resumeRecurrence(id) {
-      return changePlan(database, id, applyRecurrenceResume)
+    resumeRecurrence(id, by) {
+      return changePlan(database, id, (plan) => applyRecurrenceResume(plan, by))
     },
 
     /* One transaction over the whole tick: it can spend several numbers in one pass. */
-    runDueRecurrences(on) {
+    runDueRecurrences(on, { at = Temporal.Now.instant(), signer: check = null } = {}) {
       return writeInTurn(database, async (transaction) => {
         let written: Invoice[] = []
         let settings = await readSettings(transaction)
-        let issuer = await draftIssuer(transaction)
-        let issuing = await scheduledIssuing(transaction)
+        let issuer = draftIssuer(settings)
+        let person = await findSigner(transaction, settings)
+        let isSignerChecked = person?.id === check?.personId
+        let signer =
+          person === null || check === null
+            ? null
+            : { name: person.displayName, standing: check.standing }
 
         for (let plan of await readPlans(transaction, sql`TRUE`)) {
-          let dueOn = dueIssueDate(plan, on)
-          if (dueOn === null) continue
-
           // Nobody writes an invoice to a customer the association has stopped dealing with.
           let customer = await findCustomer(transaction, plan.customerId)
-          if (customer === null || customer.archived) continue
+          let dueOn = customer === null || customer.archived ? null : dueIssueDate(plan, on)
+          if (customer === null || dueOn === null) {
+            // Paused or moved to a later day while it waited: its next invoice waits a whole day.
+            if (plan.waitingSince !== null) {
+              await writePlan(transaction, { ...plan, waitingSince: null })
+            }
+            continue
+          }
+          if (plan.outcome === 'issued' && !isSignerChecked) continue
+
+          let act = scheduledAct({ at, customer, plan, signer })
+          if (act.kind === 'wait') {
+            await writePlan(transaction, { ...plan, waitingSince: act.since })
+            continue
+          }
 
           let draft = buildRecurringDraft(plan, customer, dueOn, settings)
           let invoice = applyRecurrenceSource(
-            buildDraft(draft, SCHEDULER, newRowId(), issuer),
+            buildDraft(draft, { actor: SCHEDULER, name: SCHEDULER.name }, newRowId(), issuer),
             plan,
           )
-          if (recurrenceOutcome(plan, customer) === 'issued') {
+          if (act.kind === 'draft') {
+            invoice = applyDraftReason(invoice, act)
+          } else {
             let number = await allocateNumber(transaction, 'invoice', dueOn.year)
-            invoice = applyIssue(invoice, issuing, number)
+            invoice = applyIssue(invoice, scheduledIssuing(person), number)
           }
 
           await writeInvoice(transaction, invoice)
@@ -200,8 +277,8 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
       })
     },
 
-    updateRecurrencePlan(id, draft) {
-      return changePlan(database, id, (plan) => applyRecurrencePlanEdit(plan, draft))
+    updateRecurrencePlan(id, draft, by) {
+      return changePlan(database, id, (plan) => applyRecurrencePlanEdit(plan, draft, by))
     },
   }
 }

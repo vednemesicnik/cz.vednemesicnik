@@ -16,9 +16,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
   app's own `static/manual/` without a session and with `noindex`, with the stylesheet every manual shares under
-  `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
-  that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
-  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
+  `/manual/ui/` (`packages/ui/manual/`), `readForm(limits)`, the form parser, which answers a form
+  or a file over the app's limit 413 and reads a garbled body as an empty form, and `logRequests()`, Remix's logger with what the
+  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withoutQuery` any, `withPath()` a
   shared link's key), `referrerPolicy()`, which sends `Referrer-Policy: same-origin` with every
   answer that has no such header of its own, so a linked site never learns a page's address, and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
@@ -31,12 +31,18 @@ mechanism of your own; paths are relative to the package. The rules are in
   the `fetch` around an app's router: a person who opens a page or sends a form gets
   `@vednemesicnik/ui`'s `ErrorPage` in place of a bare 403, 404 or 405 and of an error the router
   let through, which it logs and reports; a script, another app and an asset keep the bare answer.
+  A bare 422 to a sent form becomes the page too, with the answer's text as the sentence of the rule
+  that refused it, so the text is one a person can read. That page sends the person a step back to
+  what they filled in, so a form with a field to fill whose rule may end so is sent as a whole page
+  (`data-rmx-document`), as log 0177 says of a form with a written text.
   Every such page sends `Referrer-Policy: same-origin`, in an app without `referrerPolicy()` too,
   unless the bare answer had a policy of its own.
   A route therefore answers a bare `text/plain` refusal and draws a page only where it has more to
   say. Each app's `wayOn` (`app/error-way.ts`) decides where the page leads from the address, the
   status and whether a form was sent, and nothing else, since after a 500 there is no session to
   ask (log 0177).
+- **`answered-text.ts`** — `answeredText(answer)`: what a text answer says, read around an app's router,
+  whose `compression()` may already have encoded it.
 - **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
   one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
   for the page its redirect leads to, read once, with an `id` new for every page, so a toast that
@@ -52,6 +58,9 @@ mechanism of your own; paths are relative to the package. The rules are in
 
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
+- **`release-gate.server.ts`** — `releaseGate(environment, answer)`, the gate of a whole app before
+  its first version: around the app's finished `fetch`, a bare 404 on every path in production. The
+  app asks `isUnreleased()` before it starts its background work too.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
 - **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 
@@ -71,6 +80,11 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`key.server.ts`** and **`row-id.server.ts`** — `newKey()`, the CUID every key an app makes
   is (a form key, a run key, a Drive tag), `isKey()` and `isFormKey()`; `newRowId()`, a new row's
   ID, and `isRowId()`, whether a value from an address, a form or a payload can be one.
+- **`person-names.server.ts`** — `readPersonNames(database)`, everybody in an app's `people` as a
+  history calls them, `PersonName` of `packages/ui`: the name Google gave last, the address beside it
+  where two people share the name, or the address alone. Read the rows that name people first and the
+  names after them. `readPersonNamesByEmail(database)` gives the same for an address, itself where nobody
+  has it.
 - **`migrations/`** — what a migration repeats, generated, and what its tests need; how each is
   used is in [docs/migrations.md](migrations.md) § A new migration, step by step. Only an
   app's `scripts/schema.ts` and its suite import it, never its router:
@@ -123,6 +137,13 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`settings-change.server.ts`** — what every change in an app's Settings reads of its request
   (`formText()`, `rowIdParam()`) and `roleLost(context, home)`, the answer to a sender who no longer
   administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
+- **`settings-changes/settings-changes.server.ts`** — who changed what in an app's Settings, one row
+  of `settings_changes` for each field: `recordSettingsChanges(transaction, …)`, called inside the
+  transaction of the change itself, `recordSettingsChangesOf()`, the same for whoever is known by their
+  address, and `createSettingsChangeStore(database)` with `all()` and
+  `latest()` for `SettingsChanges` and `SettingsChangesSummary` of `packages/ui`. The app's migration
+  creates the table, whose shape is in the module, and the app's sweep of `people` keeps everybody it
+  names. The fields, what they are called and their sections stay in each app.
 
 ## Public forms, limits and uploads
 
@@ -177,8 +198,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 ## E-mail
 
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
-  - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
-    and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
+  - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope,
+    with a copy (`cc`) and attachments when it has any, and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
   - `environment.ts` — `mailSendEndpoint()` (`GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`) and
     `publicMailPerDay(environment, fallback)`;
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
@@ -191,8 +212,7 @@ mechanism of your own; paths are relative to the package. The rules are in
     HTML with its breaks; `emailButton(href, label, { ariaLabel, isLast, variant })`, `primary` for
     the e-mail's one step and `outline` for another answer; `emailButtonPair(primary, outline)` for
     two ways open at once. `isLast` takes the space from under a card or a button that stands right
-    before the ending. `PARAGRAPH_STYLE` is the paragraph's style alone, for an app that writes its
-    own;
+    before the ending;
   - `email-colors.ts` — `EMAIL_COLORS`, every colour an e-mail sets, by its role; a test holds them
     to `packages/ui/ds/tokens.json`;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
@@ -229,7 +249,11 @@ mechanism of your own; paths are relative to the package. The rules are in
     of one;
   - `job-screens.server.ts` — reads the store into what the pages, the Settings' sentence and the
     banner take;
-  - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often.
+  - `periodic.server.ts` — `startPeriodicJob()`, a function run in the process every so often;
+  - `failing-work.ts` — `failingWork()`, the jobs' work with some jobs throwing on purpose, for the
+    fakes and the suites;
+  - `fake-job-controls.server.ts` — `createFakeJobControls()`, the panel of an app's fake that runs a
+    job at once, on a later day too, and makes it fail.
 
   Which jobs there are, when they run, what they do and who may see them stay in each app.
 
@@ -279,19 +303,26 @@ mechanism of your own; paths are relative to the package. The rules are in
     row, `GROUP_CHANGE_SHOWS`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `groupRefusal()`, `addedGroupMessage()`, `administratorHint()`, `administratorAddedMessage()`);
   - `unknown-groups.server.ts` — `answerUnknownGroups()`, which answers a Settings page that asks,
-    once it stands, which of its groups the membership service does not know (Publikace, Schůzky;
+    once it stands, which of its groups the membership service does not know (Publikace, Schůzky, Fakturace;
     log 0227);
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
-    (Portál, Úkoly);
+    (Portál, Úkoly, Fakturace). With a `changeField` it records who was added and removed among the
+    changes of Settings (Fakturace);
+  - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
+    administrators keep, in a table of the app's own (its shape is in the module): add, remove,
+    the name last given, all checked against the app's own administrators, and recorded among the changes of Settings with a
+    `changeField`. What a listed group may
+    do is the app's (Publikace's access, Schůzky's organisers and the groups a meeting may invite,
+    Fakturace's access);
   - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
     `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
-    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky);
+    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky, Fakturace);
   - `administrator-steps.server.ts` — `addAdministrator()`, `askedAdministrator()` and
     `removeAdministrator()`, what the three actions of Settings do between the app's own access check
     and its page. The first gives back a refused form for the app to draw again (Portál, Úkoly;
-    Schůzky, whose form adds a group too, takes the question alone);
+    where the form adds a group too, Fakturace takes the last two and Schůzky the question alone);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;
@@ -318,7 +349,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, googleStartPath, pages,
     signInPath })`, the answer to a request that needs a sign-in and has none
     (`signInRedirect()`, also for `csrf()`): a silent sign-in through Google, or the sign-in page
-    with `expired`, since an expiry is said rather than renewed; `hasSignInExpired()`, and
+    with `expired`, since an expiry is said rather than renewed; `refusedRedirect()`, the sign-in
+    page with the app's own reason for somebody signed in whom it does not let on;
+    `hasSignInExpired()`, and
     `withSignInSetup()`, which wraps the app's identity middleware so that both read its origin
     and marker;
   - `fake-group-membership.server.ts` — `createFakeMembership(groups)`, the membership script of
@@ -428,4 +461,4 @@ mechanism of your own; paths are relative to the package. The rules are in
   is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
   for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
   app's `fake-app.server.ts` imports it, never its router. `choiceList()` is its list of buttons
-  with the one that holds locked and marked.
+  with the one that holds locked and marked, and `sentChoice()` reads what one of them sent.

@@ -2,8 +2,9 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { CustomerDraft } from '../domain/customer.ts'
+import { namedAuthor } from '../domain/person.ts'
 import { createSeedState } from './fixtures.server.ts'
-import { draft, EDITOR, emptyRepository, ISSUED_BY, REFERENCE } from './test-data.server.ts'
+import { AUTHOR, draft, EDITOR, emptyRepository, REFERENCE } from './test-data.server.ts'
 import { createTestRepository } from './test-repository.server.ts'
 
 describe('customers', () => {
@@ -37,10 +38,7 @@ describe('customers', () => {
    */
   it('keeps the payment method and the route across a round trip', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createDraft(
-      draft({ delivery: 'print', payment: 'cash' }),
-      ISSUED_BY,
-    )
+    let saved = await repository.createDraft(draft({ delivery: 'print', payment: 'cash' }), EDITOR)
 
     let read = await repository.getInvoice(saved.id)
 
@@ -55,14 +53,14 @@ describe('customers', () => {
    */
   it('leaves an issued invoice alone when the customer changes how they pay', async () => {
     let repository = await emptyRepository()
-    let customer = await repository.createCustomer(detailed({ payment: 'cash' }), ISSUED_BY)
+    let customer = await repository.createCustomer(detailed({ payment: 'cash' }), AUTHOR)
     let created = await repository.createDraft(
       draft({ customerId: customer.id, payment: 'cash' }),
-      ISSUED_BY,
+      EDITOR,
     )
     let invoice = await repository.issueInvoice(created.id, EDITOR)
 
-    await repository.updateCustomer(customer.id, detailed({ payment: 'bank' }), ISSUED_BY)
+    await repository.updateCustomer(customer.id, detailed({ payment: 'bank' }), AUTHOR)
 
     assert.equal((await repository.getInvoice(invoice.id))?.payment, 'cash')
   })
@@ -80,7 +78,7 @@ describe('customers', () => {
       },
     ]
 
-    let saved = await repository.createDraft(draft({ items: lines, rounding: 'crowns' }), ISSUED_BY)
+    let saved = await repository.createDraft(draft({ items: lines, rounding: 'crowns' }), EDITOR)
 
     let read = await repository.getInvoice(saved.id)
     assert.equal(read?.total, 840000)
@@ -100,7 +98,7 @@ describe('customers', () => {
       },
     ]
 
-    let saved = await repository.createDraft(draft({ items: lines }), ISSUED_BY)
+    let saved = await repository.createDraft(draft({ items: lines }), EDITOR)
 
     assert.equal((await repository.getInvoice(saved.id))?.total, 839960)
   })
@@ -108,7 +106,7 @@ describe('customers', () => {
   /* Editing must re-round: a line changed is a total changed, and half of one is a bug. */
   it('rounds again when the lines are edited', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createDraft(draft({ rounding: 'crowns' }), ISSUED_BY)
+    let saved = await repository.createDraft(draft({ rounding: 'crowns' }), EDITOR)
 
     let edited = await repository.updateInvoice(
       saved.id,
@@ -125,7 +123,7 @@ describe('customers', () => {
         ],
         rounding: 'crowns',
       }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(edited.total, 12300)
@@ -133,14 +131,14 @@ describe('customers', () => {
 
   it('carries a purchase order onto the document and back', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createDraft(draft({ orderNumber: 'OBJ‑2026‑114' }), ISSUED_BY)
+    let saved = await repository.createDraft(draft({ orderNumber: 'OBJ‑2026‑114' }), EDITOR)
 
     assert.equal((await repository.getInvoice(saved.id))?.orderNumber, 'OBJ‑2026‑114')
   })
 
   it('keeps every field of the details tab across a round trip', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
+    let saved = await repository.createCustomer(detailed(), AUTHOR)
 
     let read = await repository.getCustomer(saved.id)
 
@@ -156,27 +154,31 @@ describe('customers', () => {
    */
   it('stamps who created the record, and when', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(detailed(), 'Marek Vzorový')
+    let saved = await repository.createCustomer(detailed(), namedAuthor('Marek Vzorový'))
 
-    assert.equal(saved.created?.by, 'Marek Vzorový')
+    assert.deepEqual(saved.created?.by, namedAuthor('Marek Vzorový'))
     assert.ok(saved.created?.on instanceof Temporal.PlainDate)
     // Stamped too, so "Změněno" never reads as untouched on a record somebody typed.
-    assert.equal(saved.updated?.by, 'Marek Vzorový')
+    assert.deepEqual(saved.updated?.by, namedAuthor('Marek Vzorový'))
   })
 
   it('moves Změněno on an edit and leaves Založeno where it was', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(detailed(), 'Marek Vzorový')
+    let saved = await repository.createCustomer(detailed(), namedAuthor('Marek Vzorový'))
 
-    let edited = await repository.updateCustomer(saved.id, detailed({ dueDays: 30 }), 'Eva Vzorová')
+    let edited = await repository.updateCustomer(
+      saved.id,
+      detailed({ dueDays: 30 }),
+      namedAuthor('Eva Vzorová'),
+    )
 
     assert.deepEqual(edited.created, saved.created)
-    assert.equal(edited.updated?.by, 'Eva Vzorová')
+    assert.deepEqual(edited.updated?.by, namedAuthor('Eva Vzorová'))
   })
 
   it('deletes a customer nobody ever billed', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
+    let saved = await repository.createCustomer(detailed(), AUTHOR)
 
     await repository.deleteCustomer(saved.id)
 
@@ -190,8 +192,8 @@ describe('customers', () => {
    */
   it('refuses to delete one with an invoice, whatever the screen said', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
-    await repository.createDraft(draft({ customerId: saved.id }), ISSUED_BY)
+    let saved = await repository.createCustomer(detailed(), AUTHOR)
+    await repository.createDraft(draft({ customerId: saved.id }), EDITOR)
 
     await assert.rejects(() => repository.deleteCustomer(saved.id), /archivovat/)
     assert.notEqual(await repository.getCustomer(saved.id), null)
@@ -200,17 +202,21 @@ describe('customers', () => {
   /* A rule is the record of where its invoices came from, even after it has ended. */
   it('refuses to delete one that holds a rule', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
-    let created = await repository.createRecurrencePlan(saved.id, {
-      end: { kind: 'when-switched-off' },
-      items: [{ description: 'Nájem', position: 1, quantity: 1, unit: 'ks', unitPrice: 100000 }],
-      name: 'Nájem sálu',
-      orderNumber: '',
-      outcome: 'issued',
-      period: 'monthly',
-      startsOn: REFERENCE,
-    })
-    await repository.endRecurrence(created.id, ISSUED_BY)
+    let saved = await repository.createCustomer(detailed(), AUTHOR)
+    let created = await repository.createRecurrencePlan(
+      saved.id,
+      {
+        end: { kind: 'when-switched-off' },
+        items: [{ description: 'Nájem', position: 1, quantity: 1, unit: 'ks', unitPrice: 100000 }],
+        name: 'Nájem sálu',
+        orderNumber: '',
+        outcome: 'issued',
+        period: 'monthly',
+        startsOn: REFERENCE,
+      },
+      AUTHOR,
+    )
+    await repository.endRecurrence(created.id, AUTHOR)
 
     await assert.rejects(() => repository.deleteCustomer(saved.id), /archivovat/)
   })
@@ -219,7 +225,7 @@ describe('customers', () => {
     let repository = await createTestRepository(createSeedState(REFERENCE))
     let [first] = await repository.listCustomers()
 
-    await repository.setCustomerArchived(first!.id, true, ISSUED_BY)
+    await repository.setCustomerArchived(first!.id, true, AUTHOR)
 
     let names = (await repository.listCustomers()).map((customer) => customer.name)
     assert.ok(!names.includes(first!.name))

@@ -10,13 +10,14 @@ import { migrateDatabase, openDatabase } from './database.server.ts'
 import { createSeedState, type RepositoryState } from './fixtures.server.ts'
 import { createInvoiceRepository } from './invoice-repository.server.ts'
 import { prepareDatabase } from './seed.server.ts'
+import { addTestPerson } from './test-repository.server.ts'
 import {
   AUGUST,
+  AUTHOR,
   customer,
   draft,
   EDITOR,
   emptyState,
-  ISSUED_BY,
   plan,
   REFERENCE,
 } from './test-data.server.ts'
@@ -35,6 +36,7 @@ function temporaryFile() {
 async function start(database: Database, seed: RepositoryState | null = emptyState()) {
   await migrateDatabase(database)
   await prepareDatabase(database, seed)
+  await addTestPerson(database)
   return createInvoiceRepository(database)
 }
 
@@ -47,12 +49,12 @@ describe('starting again over the same file', () => {
   it('finds the invoice, its lines and its payment', async () => {
     using file = temporaryFile()
     let first = await startOver(file.path)
-    let created = await first.createDraft(draft(), ISSUED_BY)
+    let created = await first.createDraft(draft(), EDITOR)
     let issued = await first.issueInvoice(created.id, EDITOR)
     await first.recordPayment(
       issued.id,
       { actKey: null, amount: 5000, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
     let before = await first.getInvoice(issued.id)
 
@@ -70,18 +72,19 @@ describe('starting again over the same file', () => {
   it('finds the recurrence plan, its counters and its pause', async () => {
     using file = temporaryFile()
     let first = await startOver(file.path)
-    let owner = await first.createCustomer(customer(), ISSUED_BY)
+    let owner = await first.createCustomer(customer(), AUTHOR)
     let created = await first.createRecurrencePlan(
       owner.id,
       plan({ end: { count: 12, kind: 'after-count' } }),
+      AUTHOR,
     )
     await first.runDueRecurrences(AUGUST)
-    await first.pauseRecurrence(created.id, ISSUED_BY)
+    await first.pauseRecurrence(created.id, AUTHOR)
 
     let reopened = await (await startOver(file.path)).getRecurrencePlan(created.id)
 
     assert.equal(reopened?.issued, 1)
-    assert.equal(reopened?.paused?.by, ISSUED_BY)
+    assert.deepEqual(reopened?.paused?.by, AUTHOR)
     assert.deepEqual(reopened?.end, { count: 12, kind: 'after-count' })
     assert.equal(reopened?.items[0]?.unitPrice, 450000)
     // `instanceof`, not a string comparison: a date that came back as a string would
@@ -93,7 +96,7 @@ describe('starting again over the same file', () => {
 
   it('does not seed a database that already holds data', async () => {
     using file = temporaryFile()
-    await (await startOver(file.path)).createDraft(draft(), ISSUED_BY)
+    await (await startOver(file.path)).createDraft(draft(), EDITOR)
 
     let second = await startOver(file.path, createSeedState(REFERENCE))
 
@@ -103,10 +106,10 @@ describe('starting again over the same file', () => {
   it('goes on with the number series', async () => {
     using file = temporaryFile()
     let first = await startOver(file.path)
-    await first.issueInvoice((await first.createDraft(draft(), ISSUED_BY)).id, EDITOR)
+    await first.issueInvoice((await first.createDraft(draft(), EDITOR)).id, EDITOR)
 
     let second = await startOver(file.path)
-    let next = await second.createDraft(draft(), ISSUED_BY)
+    let next = await second.createDraft(draft(), EDITOR)
 
     assert.equal((await second.issueInvoice(next.id, EDITOR)).number, '20260002')
   })
@@ -115,12 +118,12 @@ describe('starting again over the same file', () => {
   it('raises the ledger over the numbers the invoices hold', async () => {
     using file = temporaryFile()
     let first = await startOver(file.path)
-    await first.issueInvoice((await first.createDraft(draft(), ISSUED_BY)).id, EDITOR)
+    await first.issueInvoice((await first.createDraft(draft(), EDITOR)).id, EDITOR)
 
     let { database } = openDatabase(file.path)
     await database.exec(sql`DELETE FROM number_ledger`)
     let second = await start(database)
-    let next = await second.createDraft(draft(), ISSUED_BY)
+    let next = await second.createDraft(draft(), EDITOR)
 
     assert.equal((await second.issueInvoice(next.id, EDITOR)).number, '20260002')
   })

@@ -5,6 +5,7 @@ import { oneAtATime } from '../database.server.ts'
 import { type Environment, isProduction } from '../environment.ts'
 import { newRowId } from '../row-id.server.ts'
 import { readRow } from '../row-reader.server.ts'
+import { recordSettingsChangesOf } from '../settings-changes/settings-changes.server.ts'
 import { stamp } from '../stamp.ts'
 import { initialDomainAdminEmail } from './environment.ts'
 
@@ -58,6 +59,14 @@ export type AdministratorStore = {
   seedFirst(email: string, when: Temporal.Instant): Promise<boolean>
 }
 
+export type AdministratorOptions = {
+  /**
+   * The field that whoever is added or removed is recorded under in `settings_changes`. Left out by
+   * an app that keeps no record of its Settings.
+   */
+  changeField?: string
+}
+
 const DONE: AdministratorChange = { ok: true }
 
 function refused(reason: AdministratorRefusal): AdministratorChange {
@@ -97,7 +106,24 @@ function toAdministrator(joined: Record<string, unknown>): Administrator {
   }
 }
 
-export function createAdministratorStore(database: Database): AdministratorStore {
+export function createAdministratorStore(
+  database: Database,
+  { changeField }: AdministratorOptions = {},
+): AdministratorStore {
+  async function record(
+    transaction: Database,
+    actor: string,
+    at: Temporal.Instant,
+    values: { newValue: string | null; oldValue: string | null },
+  ): Promise<void> {
+    if (changeField === undefined) return
+    await recordSettingsChangesOf(transaction, {
+      actor,
+      at,
+      changes: [{ field: changeField, ...values }],
+    })
+  }
+
   return {
     add(actor, email, when) {
       return oneAtATime(database, () =>
@@ -106,6 +132,7 @@ export function createAdministratorStore(database: Database): AdministratorStore
           if (await administers(transaction, email)) return refused('duplicate')
 
           await insert(transaction, { addedBy: actor, email, when })
+          await record(transaction, actor, when, { newValue: email, oldValue: null })
           return DONE
         }),
       )
@@ -134,12 +161,15 @@ export function createAdministratorStore(database: Database): AdministratorStore
           let found = await transaction.exec(sql`SELECT email FROM administrators WHERE id = ${id}`)
           let administrator = found.rows?.[0]
           if (administrator === undefined) return refused('not-found')
-          if (readRow('administrators', administrator).text('email') === actor) {
-            return refused('self')
-          }
+          let email = readRow('administrators', administrator).text('email')
+          if (email === actor) return refused('self')
           if ((await countOf(transaction)) <= 1) return refused('last-admin')
 
           await transaction.exec(sql`DELETE FROM administrators WHERE id = ${id}`)
+          await record(transaction, actor, Temporal.Now.instant(), {
+            newValue: null,
+            oldValue: email,
+          })
           return DONE
         }),
       )

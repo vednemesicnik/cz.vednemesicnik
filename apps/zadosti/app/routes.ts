@@ -140,6 +140,8 @@ export const routes = route({
     settings: {
       /* Settings (`20f`), the administrator's alone. */
       index: get('/settings'),
+      /* Who changed what in Settings, and when. */
+      changes: get('/settings/changes'),
       /* A kind's group (`20w`), a dialog at its own address over Settings. */
       askGroup: get('/settings/:kind/group'),
       setGroup: post('/settings/:kind/group'),

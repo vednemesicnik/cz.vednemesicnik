@@ -1,16 +1,29 @@
 # How Fakturace is built
 
-What it does is in [product.md](product.md). This document says how it stands today, before it moves
-onto what the other Remix apps share; § What is still its own names each part and the issue that
-moves it.
+What it does is in [product.md](product.md), and whom it lets in, and what it protects, in
+[security.md](security.md). This document says how it stands today, before all of it is on what the
+other Remix apps share; § What is still its own names each part and the issue that moves it.
 
 ## The stack and where it runs
 
 Remix 3 on Node 26, with `node:sqlite` and `Temporal` and no other database or date library.
-`server.ts` starts it on its own, on port 44600. The repository's host does not serve it yet, and
-nothing in the image runs it (#1953).
+`createFakturace(environment, { reportError })` in `app/fakturace.server.ts` puts it together and
+returns `{ fetch, close }`, the contract every Remix app has with the repository's host. The host
+serves it on `fakturace.vednemesicnik.cz` and, outside production, `fakturace.localhost`, with its
+variables prefixed `FAKTURACE_` and its database at `/data/fakturace.sqlite`
+([\_deploy-to-fly.md § Fakturace](../../../docs/_deploy-to-fly.md#fakturace)); `server.ts` starts it on
+its own, on port 44600.
 
-`app/router.ts` is one module-level router over `app/routes.ts`, with its middleware in the order its
+**The configuration is the record it is handed**, and nothing under `app/` reads `process.env`
+(`app/environment.server.ts`). In production a missing variable refuses the start, by name, before
+anything is opened. Elsewhere a service without its address answers that it is unavailable.
+
+**The release gate** (the server kit's `releaseGate()`) wraps the whole of it: until
+`fakturace-v1.0.0` every path answers a bare 404 in production, and no background work starts, so a
+standing order cannot issue an invoice here while the old script still issues them
+([log 0238](../../../docs/work-log/0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md)).
+
+`app/router.ts` builds the router over `app/routes.ts`, with its middleware in the order its
 comment explains. Pages are drawn on the server; islands are hydrated from `**/public/**`, compiled
 for the browsers in `.browserslistrc`.
 
@@ -21,7 +34,7 @@ for the browsers in `.browserslistrc`.
 - **`app/data/`** holds the store, a module for each thing it keeps: customers, invoices, deliveries,
   payments, filed documents, standing orders, issuing parties, settings and people.
   `invoice-repository.server.ts` joins them into the `InvoiceRepository` the controllers take. The
-  signatures (`signatures.server.ts`) and the sessions (`session-storage.server.ts`) are apart. What
+  signatures (`signatures.server.ts`) are apart, and the sessions are the server kit's store. What
   an act does to an invoice is in `invoice-transitions.ts`, which touches no table.
 - **`app/actions/`** holds a controller and its pages for each route group; **`app/ui/`** the
   components they share.
@@ -36,21 +49,30 @@ Remix app here ([migrations.md](../../../packages/server-kit/docs/migrations.md)
 server migrates it, gives an empty one its first data and drops the sessions that are over, and only
 then listens.
 
-| Table                                  | What it holds                                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `customers`                            | the saved customers                                                                           |
-| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy                      |
-| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added                      |
-| `payments`                             | money that arrived                                                                            |
-| `invoice_events`                       | the history; rows are only added                                                              |
-| `document_versions`                    | each filed PDF: its Drive file, its hash and the invoice as it stood                          |
-| `recurrence_plans`, `recurrence_items` | the standing orders                                                                           |
-| `number_ledger`                        | the highest number given out, by series and year; it never goes down                          |
-| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word              |
-| `signatures`                           | the images of signatures, addressed by their own hash; rows are only added                    |
-| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association                 |
-| `sessions`                             | the server side of the session cookie, with the browser and the IP address it was opened from |
-| `job_runs`, `job_starts`               | the background jobs, in the server kit's shape; nothing writes them until #1952               |
+| Table                                  | What it holds                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `customers`                            | the saved customers                                                                            |
+| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy                       |
+| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added                       |
+| `payments`                             | money that arrived                                                                             |
+| `invoice_events`                       | the history; rows are only added                                                               |
+| `document_versions`                    | each filed PDF: its Drive file, its hash and the invoice as it stood                           |
+| `recurrence_plans`, `recurrence_items` | the standing orders                                                                            |
+| `number_ledger`                        | the highest number given out, by series and year; it never goes down                           |
+| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word               |
+| `signatures`                           | the images of signatures, addressed by their own hash; unused ones are deleted                 |
+| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association                  |
+| `administrators`                       | who may change Nastavení, by e-mail address, and who added them                                |
+| `access_groups`                        | the Google groups whose members get in, with the name the service gave them                    |
+| `settings_changes`                     | every changed field of Nastavení, who and when, in the server kit's shape; rows are only added |
+| `sessions`                             | the server side of the session cookie                                                          |
+| `job_runs`, `job_starts`               | the runs of the background jobs and who started one, in the server kit's shape                 |
+
+**Who did something is the ID of their row in `people`**, an `Author` of `app/domain/person.ts`, and a name
+alone only where there is no person: the scheduler, the old spreadsheet, a row older than the link. A
+`CHECK` keeps a row from holding both. The names are read when a page is drawn, with the server kit's
+`readPersonNames()`
+([log 0246](../../../docs/work-log/0246-every-apps-settings-keep-one-record-of-changes-and-a-person-goes-by-the-name-they-have-now.md)).
 
 The lines of an invoice and of a standing order have no id: their key is the parent and the position,
 every save writes them anew, and nothing refers to a line.
@@ -86,7 +108,8 @@ pnpm import:invoices --from <folder> --issuer "<account>=<name>" --write
 The script reads `DATABASE_PATH`, `GAS_INVOICE_PDF_URL` and `GAS_INVOICE_PDF_SECRET`, first with the
 prefix `FAKTURACE_`. Without a database a trial runs on an empty one in memory, and without the
 service of the PDFs it leaves them unchecked and says so; `--write` refuses to run without either.
-`--issuer` gives a name to an account of the column _Vystavil_ that has never signed in here, once
+On the server the command is `node scripts/import-invoices.ts` in `/srv/apps/fakturace`, with the same
+arguments. `--issuer` gives a name to an account of the column _Vystavil_ that has never signed in here, once
 for each, and `"=<name>"` to the rows where the column is empty.
 
 **All or nothing.** The script lists every problem at once, by the list, the row and the column and
@@ -121,47 +144,92 @@ PDFs, so leave that one out of a message.
 
 ## Sign-in
 
-Google says who a person is; a separate check says whether they may come in. `AUTHORIZATION_MODE` is
-`allowlist` (a domain and a list of addresses, for development) or `apps-script` (a Google group).
-Both refuse when they cannot tell. The answer is kept for ten minutes. Sessions are rows, so a person
-can see their sign-ins and end one.
+Google says who a person is, the list of administrators whether they may change Nastavení, and
+membership in the groups of `access_groups` whether they may work with invoices. The server kit does the
+first (`createGoogleSignInController`, the silent sign-in included), keeps both lists
+(`createAdministratorStore`, `createListedGroupStore`) and the answers about membership
+(`createGroupAnswers`); `app/auth/access.server.ts` holds the rule,
+and [security.md § Who gets in](security.md#who-gets-in) what follows from it. The rule is asked at the
+sign-in and again on every request (`app/middleware/auth.server.ts`), and `requireMember()` and
+`requireAdministrator()` guard the routes by its answer. A sign-in lasts 7 days from its
+start.
+
+The name an invoice is issued under is the one the membership service sends, or Google's when it sends
+none. While the service does not answer, a name already stored stays.
 
 A person is known by their e-mail address alone, as in the other apps. An address handed on to a
 colleague hands on the row with its signature, and an address that changes starts a new one.
-Nothing deletes a person yet: a sweep of those nothing names, as Úkoly has, comes with the jobs (#1952).
+A person nothing names and who set nothing is deleted at night, with the images nobody signs with any
+more (_Úklid přihlášení_ below).
 
 ## Work in the background
 
-Four loops start with the server. Each may run more often than it needs to, since it decides from
-what is stored and not from when it last ran.
+The jobs run in the app's own process through the server kit's `createJobRunner()`, at Prague's times,
+and `job_runs` records every run. They start with `createFakturace()`, outside production until the
+release gate comes off, and its `close()` waits up to three seconds for a run in progress. Which jobs
+there are and what people read of them is `app/jobs/jobs.ts`; what each does, `app/jobs/job-work.server.ts`.
 
-| Loop            | How often          | What it does                                                           |
-| --------------- | ------------------ | ---------------------------------------------------------------------- |
-| standing orders | every hour         | writes the invoices that are due                                       |
-| bounces         | every 15 minutes   | reads three days of failed deliveries and marks the invoices           |
-| backup          | asked every hour   | files a copy of the database when the newest is 20 hours old           |
-| accounting      | compared each hour | rewrites the accountant's year when its rows no longer match the sheet |
+| Job                | When                                 | What it does                                                              |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------------------- |
+| Opakované faktury  | every hour, again 10 min after dying | issues the invoices that are due and files the documents that are missing |
+| Nedoručené e‑maily | every 15 minutes                     | reads three days of failed deliveries and marks the invoices              |
+| Tabulka pro účetní | every hour                           | rewrites the accountant's year when its rows no longer match the sheet    |
+| Úklid přihlášení   | daily at 3:00                        | deletes expired sessions, people nothing names and signatures nobody uses |
 
-The copy is made by `VACUUM INTO` a temporary file, in the queue like any other work on the database,
-and the file is deleted once it is read.
+Each decides from what is stored and not from when it last ran, so running twice does nothing twice.
+A service that did not answer is a failed run, never a quiet one.
+
+**A standing order never issues an invoice twice, and none it issued stays without its document.** The
+number, the invoice and the plan's date are one transaction, so a run that dies in it has issued
+nothing. One that dies later leaves an invoice without a PDF, and every run files the PDF of each
+invoice _Plánovač_ issued that has none. Its render has a key made of the document's content, so the
+file a dead run left on Drive is taken over and not made again. An invoice somebody edited while its PDF was made
+keeps the document of the edit. A PDF that could not be filed is a failed run that names the invoice, and
+the next run tries again
+([log 0239](../../../docs/work-log/0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md)).
+
+**Whether the signer may sign is asked before that transaction and compared in it.** `scheduledAct()`
+(`app/domain/scheduled-act.ts`) decides from the answer whether to issue, leave a draft or wait. When
+somebody else was appointed while the service answered, the run issues nothing and the next one asks about
+them. `recurrence_plans.waiting_since` holds the first unanswered check. A run that waits has failed, and
+it still files the missing documents
+([log 0244](../../../docs/work-log/0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md)).
+
+**A returned e-mail finds its invoice by the number in its subject, or by its address and time**
+(`app/domain/bounce-matching.ts`). Gmail's own notice has no number, so the invoice is the only one
+e-mailed to that address in the days before it. Two of them, as after sending several invoices to one
+customer at once, leave it undecided: nothing is marked, and the notice waits in the mailbox. A notice
+older than the latest e-mail about the invoice says nothing of it.
+
+**The backup is not the app's work.** The host copies the database every night into its bucket and keeps
+a copy 35 days, whether the app runs or not
+([log 0240](../../../docs/work-log/0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md)).
+A restore raises the numbers and pauses the standing orders by hand
+([\_manual-database-restore.md](../../../docs/_manual-database-restore.md#restoring-fakturace)).
 
 ## Apps Script services
 
-Every call but the group check is signed: `HMAC-SHA256(secret, timestamp.payload)` over the exact
-string sent, with a fresh timestamp for each try (`app/gas/signed-request.server.ts`). A write carries
-a key of its act, so a repeated one answers with the first result. Each service has a secret of its own
-and only the Google scope it needs. Outside production the group check defaults to `allowlist` and
-every other service to a stand-in on disk; in production each mode has to be set, or the app refuses to
-start.
+Every call but the group check is in the server kit's signed envelope (`signEnvelope()`), signed anew
+for each try. A write carries a key of its act, so a repeated one answers with the first result, and
+every call is tried twice: `/exec` answered 404 to about one call in seven while the script worked.
+Each service has a secret of its own and only the Google scope it needs. The e-mails go through the
+kit's `createMailer()`, the rest through `app/gas/signed-request.server.ts`; `app/gas/services.server.ts`
+puts the four signed ones together, and the suite and `pnpm app:fake` have them in memory
+(`app/gas/fake-services.server.ts`).
 
-| Script                              | What for                                        |
-| ----------------------------------- | ----------------------------------------------- |
-| `SCRIPT__Auth__Group_Membership`    | whether an account is in the group              |
-| `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      |
-| `SCRIPT__Mail__Send`                | sends an invoice or a reminder from the mailbox |
-| `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         |
-| `SCRIPT__Drive__Database_Backup`    | files the snapshots                             |
-| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   |
+| Script                              | What for                                        | Decision and why                                                                                         |
+| ----------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `SCRIPT__Auth__Group_Membership`    | whether an account is in the group              | kept: every app asks it                                                                                  |
+| `SCRIPT__Mail__Send`                | sends an invoice or a reminder from the mailbox | kept: the apps' common mailer                                                                            |
+| `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         | kept: the kit's reply check answers only about a sender it knows, and a failure comes from a mail server |
+| `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      | kept: Google's converter runs in Apps Script, and a token for Drive cannot start it                      |
+| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   | kept: the accountant works in the sheet                                                                  |
+| `SCRIPT__Drive__Database_Backup`    | the copies of the database, never called        | retired: the host backs the database up every night (log 0240)                                           |
+| `SCRIPT__Billing__Invoices`         | the old invoicing, which this app never calls   | retired at the go-live (#1956): the app does its work                                                    |
+
+A document is served by the type its service says, which is `application/pdf` for the real one, with
+`X-Content-Type-Options: nosniff`. The name of the file on Drive decides nothing, since whoever may
+open the folder may change it. Only the fake app files and serves HTML.
 
 The business register (ARES) is asked directly, without a key. `.env.example` names every variable.
 
@@ -177,8 +245,10 @@ sheet in an `iframe`.
 
 ## What is still its own
 
+The section _Přístup_ in Nastavení, its dialogs and the two pages that refuse invoices are drawn from
+`packages/ui` already. So every page links the shared token sheet before the app's own, and
+`app/ui/shared-look/` hands those parts the shared values back.
+
 | Part                                                                                        | Moves in |
 | ------------------------------------------------------------------------------------------- | -------- |
-| the sign-in, the session store, reading `process.env`, the signed calls, the four loops     | #1952    |
-| `server.ts`, the backup by a script                                                         | #1953    |
 | the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |

@@ -1,18 +1,18 @@
 {
   "dependencies": {
-    "@remix-run/compression-middleware": "1.0.4",
-    "@remix-run/fetch-router": "1.1.0",
-    "@remix-run/logger-middleware": "1.0.2",
-    "@remix-run/node-fetch-server": "1.1.0",
-    "@remix-run/static-middleware": "1.0.4",
-    "@sentry/react-router": "11.20.0",
-    "react-router": "8.5.3"
+    "@remix-run/compression-middleware": "1.0.5",
+    "@remix-run/fetch-router": "1.1.1",
+    "@remix-run/logger-middleware": "1.0.3",
+    "@remix-run/node-fetch-server": "1.2.0",
+    "@remix-run/static-middleware": "1.0.5",
+    "@sentry/react-router": "11.29.0",
+    "react-router": "8.5.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@types/node": "26.6.11",
-    "lefthook": "2.2.4",
-    "typescript": "7.0.2",
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "26.6.12",
+    "lefthook": "2.3.3",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "engines": {
@@ -48,6 +48,7 @@
     "env:sync": "node scripts/env-sync.ts",
     "fakturace:app:dev": "pnpm --filter fakturace app:dev",
     "fakturace:app:doctor": "pnpm --filter fakturace app:doctor",
+    "fakturace:app:fake": "pnpm --filter fakturace app:fake",
     "fakturace:app:hmr": "pnpm --filter fakturace app:hmr",
     "fakturace:app:start": "pnpm --filter fakturace app:start",
     "fakturace:db:down": "pnpm --filter fakturace db:down",

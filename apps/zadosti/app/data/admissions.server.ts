@@ -1,8 +1,7 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { type PersonName, readPersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { optionalInstant, stamp } from '../domain/time.ts'
 import { deleteApplication } from './memberships.server.ts'
@@ -26,7 +25,7 @@ export type Admission = {
   /** Whether Google left the last attempt without an answer, so that nobody knows how it went. */
   isUnanswered: boolean
   /** Who began it. */
-  person: string | null
+  person: PersonName
   /** The mark of its row in the members' sheet. */
   rowMark: number
   /** When Google confirmed the row; `null` until then. After that only the e-mail is left. */
@@ -152,20 +151,15 @@ export function createAdmissionStore(database: Database): AdmissionStore {
     },
 
     async find(requestId) {
-      let result = await database.exec(
-        sql`SELECT membership_admissions.*, coalesce(people.display_name, people.email) AS person
-            FROM membership_admissions JOIN people ON people.id = membership_admissions.person_id
-            WHERE membership_admissions.request_id = ${requestId}`,
-      )
-      let [row] = readTableRows(membershipAdmissions, result)
-      if (row === undefined) return null
+      let row = await database.findOne(membershipAdmissions, { where: { request_id: requestId } })
+      if (row === null) return null
       return {
         attemptedAt: Temporal.Instant.from(row.attempted_at),
         decidedOn: Temporal.PlainDate.from(row.decided_on),
         fileId: row.drive_file_id,
         fileStoredAt: optionalInstant(row.file_stored_at),
         isUnanswered: row.is_unanswered,
-        person: readRow('people', result.rows![0]!).optionalText('person') || null,
+        person: (await readPersonNames(database)).get(row.person_id)!,
         rowMark: row.row_mark,
         rowWrittenAt: optionalInstant(row.row_written_at),
         startedAt: Temporal.Instant.from(row.started_at),

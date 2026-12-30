@@ -89,6 +89,16 @@ export function loadPerson(
 export const signInRedirect = refusal.signInRedirect
 
 /**
+ * The answer to a form without its CSRF token. One sent after the sign-in ended has lost the token
+ * with it: somebody no longer signed in is sent to sign in again rather than shown a bare 403.
+ */
+export function refuseForm(context: RequestContext) {
+  return context.get(Auth)?.ok === true
+    ? new Response('Forbidden', { status: 403 })
+    : signInRedirect(context)
+}
+
+/**
  * Protects a screen of the administration: anybody not signed in goes to the sign-in page. What
  * a person may see on it is the controller's to check against `access`.
  *

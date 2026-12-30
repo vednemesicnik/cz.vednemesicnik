@@ -6,8 +6,17 @@ updates:
       interval: monthly
     labels:
       - dependencies
+    # Storybook's packages only work at one version, so a major moves them together too. The other
+    # group leaves them out, or it would win over the wildcard and split them.
     groups:
+      storybook:
+        patterns:
+          - storybook
+          - '@storybook/*'
       minor-and-patch:
+        exclude-patterns:
+          - storybook
+          - '@storybook/*'
         update-types:
           - minor
           - patch
@@ -18,3 +27,9 @@ updates:
       interval: monthly
     labels:
       - dependencies
+    # The actions are pinned to commits, so every patch release is an update, not only a major.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch

@@ -97,6 +97,28 @@ describe('the page of a task', () => {
     assert.match(await taskText(jana, 1, 'redakce'), /Nástěnka je zavřená od [\d. ]+\. Úkoly na/)
   })
 
+  it('puts the state beside the title and what can be done at the end of its header', async () => {
+    let headerOf = async (browser: TestBrowser, key: string) => {
+      let page = await textOf(browser.get(routes.tasks.show.href({ key, number: '1' })))
+      return /<header [^>]*data-detail-header=[\s\S]*?<\/header>/.exec(page)?.[0] ?? ''
+    }
+
+    let [about = '', actions = ''] = (await headerOf(jana, 'spolek')).split(
+      'data-detail-header-actions',
+    )
+    assert.match(about, /data-detail-header-about[\s\S]*<h1[\s\S]*<\/h1>[\s\S]*>K řešení</)
+    assert.match(actions, />\s*Vezmu si to\s*<[\s\S]*>\s*Upravit\s*</)
+
+    /* An administrator outside the group can only delete the task, and on a closed board nobody
+       can do anything. */
+    let outside = (await headerOf(marie, 'sefredakce')).split('data-detail-header-actions')[1] ?? ''
+    assert.match(outside, /Smazat úkol…/)
+    assert.doesNotMatch(outside, /Upravit/)
+    let closed = await headerOf(jana, 'redakce')
+    assert.match(closed, /<h1/)
+    assert.doesNotMatch(closed, /data-detail-header-actions/)
+  })
+
   it('answers 404 where the board is not theirs as where there is no task', async () => {
     let status = async (browser: TestBrowser, key: string, number: string) =>
       (await browser.get(routes.tasks.show.href({ key, number }))).status

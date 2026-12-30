@@ -32,7 +32,7 @@ const FORBIDDEN = /lánovač/
  */
 const EXCUSED: Record<string, string> = {
   'domain/recurrence.ts': 'the key a history entry is stored under, never read as a screen string',
-  'scheduler.server.ts': 'the log, which only we read',
+  'jobs/standing-orders.server.ts': 'the log, which only we read',
 }
 
 function sources(directory: string): string[] {

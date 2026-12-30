@@ -58,8 +58,6 @@
         "app/actions/invoices/public/invoice-items-island.tsx",
         "app/actions/invoices/question-route.test.tsx",
         "app/actions/invoices/send-page.tsx",
-        "app/actions/settings/controller.test.tsx",
-        "app/actions/settings/controller.tsx",
         "app/data/fixtures.server.ts",
         "app/data/invoice-transitions.ts",
         "app/domain/invoice-form.ts",

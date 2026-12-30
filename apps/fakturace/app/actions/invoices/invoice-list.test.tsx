@@ -12,11 +12,18 @@ import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
-import { render } from '../../middleware/render.tsx'
 import type { InvoiceListFilter } from './invoice-list.tsx'
 import { InvoiceListPage } from './invoice-list.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
+
+const MEMBER = { ...EDITOR, isAdministrator: false }
 
 /** An issued invoice out of the fixtures — numbered, so it has a number cell to mark. */
 function anInvoice(overrides: Partial<Invoice> = {}): Invoice {
@@ -30,12 +37,14 @@ async function pageFor(
   invoices: Invoice[],
   {
     corrections = [],
+    editor = EDITOR,
     filter = 'all',
     isSupplierReady = true,
     query = '',
     years = [today().year],
   }: {
     corrections?: Invoice[]
+    editor?: typeof EDITOR
     filter?: InvoiceListFilter
     isSupplierReady?: boolean
     query?: string
@@ -44,7 +53,7 @@ async function pageFor(
 ): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
@@ -56,7 +65,7 @@ async function pageFor(
     context.render(
       <InvoiceListPage
         corrections={corrections}
-        editor={EDITOR}
+        editor={editor}
         filter={filter}
         invoices={invoices}
         isSupplierReady={isSupplierReady}
@@ -275,5 +284,12 @@ describe('a year with no invoice', () => {
 
       assert.match(html, /href="\/settings"[^>]*>\s*Doplnit údaje dodavatele/)
     }
+  })
+
+  it('offers no way to Nastavení to somebody who may not open them', async () => {
+    let html = await pageFor([], { editor: MEMBER, isSupplierReady: false })
+
+    assert.ok(html.includes('Zatím tu není žádná faktura'))
+    assert.doesNotMatch(html, /href="\/settings"/)
   })
 })

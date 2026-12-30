@@ -1,16 +1,18 @@
+import { Auth } from 'remix/middleware/auth'
 import { Renderer } from 'remix/middleware/render'
 import type { Middleware } from 'remix/router'
 import type { RemixNode } from 'remix/component'
 
 import { isRepositoryError } from '../data/invoice-repository.ts'
 import { ProblemPage } from '../actions/problem-page.tsx'
+import type { Editor } from './auth.server.ts'
 
 /**
  * Turns a refusal into something a person can read.
  *
  * Every rule this app enforces throws `RepositoryError` with a Czech sentence written for
  * whoever is at the screen — *"Přílohu se nepodařilo načíst z Disku."*, *"Odběratel nemá
- * e-mailovou adresu."* Until this existed, all of them ended at the catch in `server.ts`
+ * e-mailovou adresu."* Until this existed, all of them ended at the catch in `fakturace.server.ts`
  * and came back as a bare **500 Internal Server Error**: the sentence went to the server
  * log and the person got nothing to act on.
  *
@@ -45,7 +47,10 @@ export function catchProblems(): Middleware {
        */
       let render = context.get(Renderer) as (node: RemixNode, init?: ResponseInit) => Response
 
-      return render(<ProblemPage message={error.message} />, { status: 422 })
+      let state = context.get(Auth)
+      let editor = state?.ok === true ? (state.identity as Editor) : undefined
+
+      return render(<ProblemPage editor={editor} message={error.message} />, { status: 422 })
     }
   }
 }

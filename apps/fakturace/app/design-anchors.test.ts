@@ -56,10 +56,11 @@ const APP_DIRECTORY = fileURLToPath(new URL('.', import.meta.url))
 const SELF = 'design-anchors.test.ts'
 
 const ANCHORS: Record<string, string[]> = {
-  '10 Přístup': ['1a', '1b', '3g', '9b'],
+  '10 Přístup': ['1a', '1b', '2b', '3g', '9b'],
   '11 Nastavení': ['9a'],
-  '11 Nastavení - podstránky': ['9j', '9k', '9l'],
-  '12 Váš účet': ['9i'],
+  '11 Nastavení - přístup a podpisy': ['9m', '9n'],
+  '11 Nastavení - podstránky': ['9j', '9k', '9l', '9o'],
+  '12 Váš podpis': ['9i'],
   '13 Chybové stránky': ['13a', '13b', '13c'],
   '20 Seznam faktur': ['3a', '3b', '3c'],
   '20 Seznam faktur - akce v seznamu': ['3d', '3e', '3g', '9f'],
@@ -67,7 +68,7 @@ const ANCHORS: Record<string, string[]> = {
   '21 Vytvoření faktury': ['2a', '5a', '5e'],
   '21 Vytvoření faktury - kontroly': ['9c'],
   '22 Vystavení a editace faktury': ['5b', '5c', '5d', '5f'],
-  '23 Obrazovka faktury': ['7a', '7b', '7c'],
+  '23 Obrazovka faktury': ['7a', '7b', '7c', '7p'],
   '23 Obrazovka faktury - historie a verze': ['7l'],
   '24 Platba a akce dokladu': ['7d', '7g', '7h', '7k'],
   '25 Opravný doklad': ['7i', '7j', '7o'],
@@ -82,7 +83,7 @@ const ANCHORS: Record<string, string[]> = {
   '30 Odeslání faktury - e-mail u odběratele': ['8a'],
   '31 Upomínka': ['8c'],
   '40 Odběratel': ['1a', '1b', '1c', '1d', '1e', '1t', '4a'],
-  '40 Odběratel - opakování': ['1f', '1g', '1h', '1i', '1j', '1k', '1p'],
+  '40 Odběratel - opakování': ['1f', '1g', '1h', '1i', '1j', '1k', '1p', '1v'],
   /* `1n` is missing on purpose and the gap is never closed: it drew the foreign customer, the
      app invoices in the Czech Republic only, and a retired letter is not recycled — so a link
      to `1n` in an old answer can never point at a screen it was not written about
@@ -144,7 +145,8 @@ const RETIRED: Record<string, string> = {
   'Storno a odpis faktury CZ': '26 Storno a odpis faktury',
   'Údaje odběratele CZ': '40 Odběratel - údaje',
   'Upomínka CZ': '31 Upomínka',
-  'Váš účet CZ': '12 Váš účet',
+  '12 Váš účet': '12 Váš podpis',
+  'Váš účet CZ': '12 Váš podpis',
   'Vystavení a Editace Faktury CZ': '22 Vystavení a editace faktury',
   'Vytvoření Faktury CZ':
     '21 Vytvoření faktury (2a, 5a, 5e) and 21 Vytvoření faktury - kontroly (9c)',

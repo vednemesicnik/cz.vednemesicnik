@@ -1,11 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { SCHEDULER } from '../domain/recurrence.ts'
 import {
   AUGUST,
+  AUTHOR,
   customer,
   emptyRepository,
-  ISSUED_BY,
   plan,
   planned,
   REFERENCE,
@@ -50,7 +51,9 @@ describe('the scheduler tick', () => {
       signingPersonId: hana.id,
     })
 
-    let [invoice] = await repository.runDueRecurrences(AUGUST)
+    let [invoice] = await repository.runDueRecurrences(AUGUST, {
+      signer: { personId: hana.id, standing: 'member' },
+    })
 
     assert.equal(invoice?.issuedBy, 'Hana Vzorová')
     assert.equal(invoice?.issuer.signature?.key, key)
@@ -59,9 +62,9 @@ describe('the scheduler tick', () => {
       'Vystavila',
       'the word comes from the same person as the name it stands in front of',
     )
-    assert.equal(
+    assert.deepEqual(
       invoice?.history.find((event) => event.kind === 'issued')?.by,
-      'Plánovač',
+      SCHEDULER,
       'the audit trail keeps the machine that did it',
     )
   })
@@ -77,9 +80,9 @@ describe('the scheduler tick', () => {
     assert.equal(invoice?.status, 'issued')
     assert.equal(invoice?.issuer.signature, null)
     assert.equal(invoice?.issuedBy, '')
-    assert.equal(
+    assert.deepEqual(
       invoice?.history.find((event) => event.kind === 'issued')?.by,
-      'Plánovač',
+      SCHEDULER,
       'the history still records the machine that did it',
     )
   })
@@ -135,7 +138,7 @@ describe('the scheduler tick', () => {
 
   it('takes the customer address as it stands today, not as it once was', async () => {
     let { customer: saved, repository } = await planned()
-    await repository.updateCustomer(saved.id, customer({ street: 'Nová 9' }), ISSUED_BY)
+    await repository.updateCustomer(saved.id, customer({ street: 'Nová 9' }), AUTHOR)
 
     let [invoice] = await repository.runDueRecurrences(AUGUST)
 
@@ -177,7 +180,7 @@ describe('the scheduler tick', () => {
 
   it('leaves an archived customer alone', async () => {
     let { customer: saved, repository } = await planned()
-    await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+    await repository.setCustomerArchived(saved.id, true, AUTHOR)
 
     assert.deepEqual(await repository.runDueRecurrences(AUGUST), [])
   })
@@ -191,17 +194,17 @@ describe('the scheduler tick', () => {
   it('switches the plan off when the customer is archived, naming who did it', async () => {
     let { customer: saved, plan: created, repository } = await planned()
 
-    await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+    await repository.setCustomerArchived(saved.id, true, AUTHOR)
 
     let plan = await repository.getRecurrencePlan(created.id)
-    assert.equal(plan?.paused?.by, ISSUED_BY)
+    assert.deepEqual(plan?.paused?.by, AUTHOR)
   })
 
   it('does not start the plan again when the customer comes back from the archive', async () => {
     let { customer: saved, plan: created, repository } = await planned()
-    await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+    await repository.setCustomerArchived(saved.id, true, AUTHOR)
 
-    await repository.setCustomerArchived(saved.id, false, ISSUED_BY)
+    await repository.setCustomerArchived(saved.id, false, AUTHOR)
 
     assert.notEqual((await repository.getRecurrencePlan(created.id))?.paused, null)
     assert.deepEqual(await repository.runDueRecurrences(AUGUST), [])
@@ -210,17 +213,17 @@ describe('the scheduler tick', () => {
   /* Archiving a customer who never had a standing order is not an error. */
   it('archives a customer with no plan without complaining', async () => {
     let repository = await emptyRepository()
-    let saved = await repository.createCustomer(customer(), ISSUED_BY)
+    let saved = await repository.createCustomer(customer(), AUTHOR)
 
-    await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+    await repository.setCustomerArchived(saved.id, true, AUTHOR)
 
     assert.deepEqual(await repository.listCustomerRecurrencePlans(saved.id), [])
   })
 
   it('spends a different number for every plan due on the same day', async () => {
     let { repository } = await planned()
-    let other = await repository.createCustomer(customer({ name: 'ZŠ Příklad 6' }), ISSUED_BY)
-    await repository.createRecurrencePlan(other.id, plan())
+    let other = await repository.createCustomer(customer({ name: 'ZŠ Příklad 6' }), AUTHOR)
+    await repository.createRecurrencePlan(other.id, plan(), AUTHOR)
 
     let invoices = await repository.runDueRecurrences(AUGUST)
     let numbers = invoices.map((invoice) => invoice.number)

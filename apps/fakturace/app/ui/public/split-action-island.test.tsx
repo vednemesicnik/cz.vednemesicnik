@@ -7,11 +7,11 @@ import { session } from 'remix/middleware/session'
 import { createRouter } from 'remix/router'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 
-import { render } from '../../middleware/render.tsx'
 import { CsrfField } from '../csrf-field.tsx'
 import { Document } from '../document.tsx'
 import { ISSUE_VARIANTS_LABEL, issueVariantRows, REMEMBER_ROW } from '../invoice-actions.ts'
 import { SplitAction } from './split-action-island.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The markup `5d` asks for, which is the half a typecheck cannot see.
@@ -31,7 +31,7 @@ const ROWS = issueVariantRows('send')
 function aRouter() {
   return createRouter({
     middleware: [
-      render(),
+      renderPages(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
       csrf(),
@@ -170,11 +170,11 @@ describe('the split button as markup', () => {
     let summary = /<summary[^>]* class="([^"]*)"/.exec(page)
     assert.ok(summary, 'the act came out without an arrow')
 
-    let layers = [...page.matchAll(/<style data-rmx-style="([^"]+)">(.*?)<\/style>/gs)]
+    let sheets = [...page.matchAll(/<style data-rmx-style="([^"]+)">(.*?)<\/style>/gs)]
     let classes = new Set(summary[1]!.split(' '))
-    let painted = layers
-      .filter((layer) => classes.has(layer[1]!))
-      .map((layer) => /details\[open\][^{]*\{[^}]*background:\s*([^;]+);/.exec(layer[2]!))
+    let painted = sheets
+      .filter((sheet) => classes.has(sheet[1]!))
+      .map((sheet) => /details\[open\][^{]*\{[^}]*background:\s*([^;]+);/.exec(sheet[2]!))
       .filter((match) => match !== null)
 
     assert.equal(painted.length, 1, 'nothing paints the open arrow, or two things do')

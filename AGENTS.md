@@ -20,7 +20,7 @@ application has its own guide, read when the work is inside it:
   the association's tasks on themselves, Remix 3 on `packages/ui`; first released as
   `ukoly-v1.0.0` (#1842).
 - **Fakturace** — [apps/fakturace/AGENTS.md](apps/fakturace/AGENTS.md): the association's invoices,
-  Remix 3; not served yet (#1602).
+  Remix 3; served behind its release gate until `fakturace-v1.0.0` (#1956).
 
 ## Repository Layout
 
@@ -48,9 +48,10 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   first released as `ukoly-v1.0.0` (#1842). The host serves it on
   `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **Fakturace lives in `apps/fakturace`** (package `fakturace`): a Remix 3 app taken over from a
-  private repository, without its history (log 0229). It runs on its own and draws with its own
-  components: the host does not serve it yet, and #1603 and #1954 bring it onto the shared
-  packages.
+  private repository, without its history (log 0229). It stands on `packages/server-kit` and
+  draws with its own components until #1954 brings it onto `packages/ui`. The host serves it on
+  `fakturace.vednemesicnik.cz` from its sources, with its variables prefixed `FAKTURACE_`, and backs it
+  up every night (log 0240).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,
@@ -105,6 +106,10 @@ Each application's own commands are in its guide.
 
 Every dependency is named by its exact version, never a range: `saveExact` in `pnpm-workspace.yaml`
 makes `pnpm add` write it so, and `server/exact-dependency-versions.test.ts` fails on a range.
+
+Every action in a workflow is pinned to the full SHA of its commit, GitHub's own too, with the
+whole version alone in the comment behind it (`# v7.0.1`), since Dependabot rewrites only a comment
+that ends in the version; `server/pinned-actions.test.ts` fails on anything else.
 
 When the dedupe check fails, often on a Dependabot PR, run `pnpm dedupe` and commit the
 lockfile: two copies of a package such as ProseMirror break at runtime.
