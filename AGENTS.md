@@ -49,7 +49,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **Fakturace lives in `apps/fakturace`** (package `fakturace`): a Remix 3 app taken over from a
   private repository, without its history (log 0229). It stands on `packages/server-kit` and
-  draws with its own components until #1954 brings it onto `packages/ui`. The host serves it on
+  in the frame of `packages/ui`; the screens inside it move there with #1954. The host serves it on
   `fakturace.vednemesicnik.cz` from its sources, with its variables prefixed `FAKTURACE_`, and backs it
   up every night (log 0240).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
