@@ -104,6 +104,6 @@ describe('Termíny (40b)', () => {
     let confirmed = await pageOf(jakub, key)
     assert.doesNotMatch(confirmed, DATES)
     assert.match(confirmed, />Hlasy <span[^>]*>hlasovalo 0 z 3</)
-    assert.match(confirmed, /Bez hlasu: /)
+    assert.doesNotMatch(confirmed, /Bez hlasu: /)
   })
 })

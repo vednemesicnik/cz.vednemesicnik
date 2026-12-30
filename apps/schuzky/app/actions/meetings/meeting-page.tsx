@@ -52,7 +52,6 @@ import {
   type Overview,
   type OverviewTable,
   ownVoteParts,
-  withoutVote,
 } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -83,7 +82,6 @@ import { FillByCalendar } from './public/fill-by-calendar.tsx'
 import { SelectOnLoad } from './public/select-on-load.tsx'
 import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
 import { isVoteFormShown } from './vote-form-shown.ts'
-import { WithoutVote } from './without-vote.tsx'
 
 /** The viewer's own vote as the page draws it. */
 export type OwnBallot = {
@@ -946,14 +944,6 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           {overview.kind === 'table' && overview.isBegunSkipped && !isPicking ? (
             <p mix={metaStyle}>{CONFIRMED_TEXT.begunSkipped}</p>
           ) : null}
-          {!isOrganiser || isPicking || isCancelled ? null : (
-            <WithoutVote
-              isVoting={isVoting}
-              meetingKey={meeting.key}
-              people={withoutVote(meeting)}
-              reminderRefusal={null}
-            />
-          )}
         </DetailSection>
       </div>
     )

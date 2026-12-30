@@ -28,6 +28,7 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 13 Hlasování                | `13-Hlasovani.dc.html`                   | 13a–13h, 13k         |
 | 13 Hlasování s kalendářem   | `13-Hlasovani-kalendar.dc.html`          | 13i, 13j             |
 | 14 Výsledky a termín        | `14-Vysledky.dc.html`                    | 14a–14e, 14k         |
+| 14 Termíny k výběru         | `14-Vysledky-terminy.dc.html`            | 14ag                 |
 | 14 Pozvat další             | `14-Vysledky-pozvat.dc.html`             | 14l, 14m             |
 | 14 Úprava schůzky           | `14-Vysledky-uprava.dc.html`             | 14f–14h, 14n–14p     |
 | 14 Prodloužení a připomínka | `14-Vysledky-prodlouzeni.dc.html`        | 14i, 14j, 14ac, 14ad |
@@ -42,7 +43,8 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 17 Otevřený odkaz           | `17-Otevreny-odkaz.dc.html`              | 17a–17h              |
 | 30 Tmavý režim              | `30-Tmavy-rezim.dc.html`                 | 30a                  |
 | 31 Široké okno              | `31-Siroke-okno.dc.html`                 | 31a–31b              |
-| 32 Úzké okno                | `32-Uzke-okno.dc.html`                   | 32a–32b              |
+| 32 Úzké okno                | `32-Uzke-okno.dc.html`                   | 32a–32c              |
+| 40 Náměty z webu            | `40-Namety.dc.html`                      | 40a–40f              |
 | Součástky                   | `Panel.dc.html`                          | —                    |
 
 Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page

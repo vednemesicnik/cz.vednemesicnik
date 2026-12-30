@@ -8,7 +8,7 @@ import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
 import { longDay, shortDay, timeRange } from '../../domain/time.ts'
 import { type NamedPerson, VOTE_LABELS, VOTE_VALUES } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
-import { DATES_TEXT, MANY_NAMES, withoutVoteCount } from './dates-text.ts'
+import { DATES_TEXT, MANY_NAMES, peopleCount } from './dates-text.ts'
 import { PersonNames } from './person-names.tsx'
 import { VoteBar } from './vote-bar.tsx'
 
@@ -23,7 +23,7 @@ const rowStyle = css({
   alignItems: 'center',
   display: 'grid',
   fontFamily: 'var(--font-family)',
-  gap: '8px 16px',
+  gap: '8px 12px',
   gridTemplateColumns: 'minmax(0, 1fr) auto',
   padding: '14px 16px',
   '& + &': { borderTop: '1px solid var(--border)' },
@@ -52,20 +52,24 @@ const dayStyle = css({
   lineHeight: 1.4,
 })
 
+/* A time too long for the line goes whole under the day. */
+const timeStyle = css({ whiteSpace: 'nowrap' })
+
 const begunStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
 
-/* The three counts in tracks of drawn widths, so that they stand under one another from date to
-   date; where the frame is too narrow for them, each on a line of its own. */
+/* The first two counts have drawn widths, so that the counts stand under one another from date to
+   date; where the third does not fit beside them, it goes whole under the first (`32c`). */
 const totalsStyle = css({
   color: 'var(--text-secondary)',
-  columnGap: '12px',
-  display: 'grid',
+  display: 'flex',
+  flexWrap: 'wrap',
   fontSize: '13px',
   fontVariantNumeric: 'tabular-nums',
-  gridTemplateColumns: '68px 144px max-content',
+  gap: '2px 12px',
   lineHeight: 1.4,
   margin: 0,
-  '@container (max-width: 339.98px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+  '& > :nth-child(1)': { width: '68px' },
+  '& > :nth-child(2)': { width: '144px' },
 })
 
 const figureStyle = css({
@@ -104,8 +108,8 @@ function namesLine(label: string, people: readonly NamedPerson[]) {
 
 /**
  * One date of the organiser's _Termíny_ (`40b`): what was voted, whom it does not suit, and
- * _Vybrat_, or _už začal_ in its place. Who has voted but not on this date is named apart, since
- * nobody knows yet whether it suits them.
+ * _Vybrat_, or _už začal_ in its place. Who has voted but not on this date is named apart (`14ag`),
+ * since nobody knows yet whether it suits them.
  */
 export function DateToPick(handle: Handle<DateToPickProps>) {
   return () => {
@@ -123,7 +127,7 @@ export function DateToPick(handle: Handle<DateToPickProps>) {
       <li data-leading={column.isLeading ? '' : undefined} mix={rowStyle}>
         <div mix={whenStyle}>
           {column.isLeading ? <span mix={tagStyle}>Nejvíc Můžu</span> : null}
-          <span mix={dayStyle}>{shortDay(day)}</span> {time}
+          <span mix={dayStyle}>{shortDay(day)}</span> <span mix={timeStyle}>{time}</span>
         </div>
         {column.hasBegun ? (
           <span mix={begunStyle}>{BEGUN_LABEL}</span>
@@ -154,11 +158,11 @@ export function DateToPick(handle: Handle<DateToPickProps>) {
           </Disclosure>
         )}
         {withoutVote.length < MANY_NAMES ? (
-          namesLine(DATES_TEXT.withoutVote, withoutVote)
+          namesLine(DATES_TEXT.withoutVoteHere, withoutVote)
         ) : (
           <Disclosure
             mix={moreStyle}
-            summary={withoutVoteCount(withoutVote.length)}
+            summary={peopleCount(DATES_TEXT.withoutVoteHere, withoutVote.length)}
             variant="quiet"
           >
             <p mix={namesLineStyle}>

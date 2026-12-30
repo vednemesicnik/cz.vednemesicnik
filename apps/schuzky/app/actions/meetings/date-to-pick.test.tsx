@@ -63,9 +63,9 @@ describe('DateToPick (40b)', () => {
 
   it('names apart who has said nothing of a date added later', async () => {
     let few = await drawn({ withoutVote: PEOPLE.slice(0, 2) })
-    assert.match(textOf(few), /Bez hlasu: Jana Svobodová a Karel Černý/)
+    assert.match(textOf(few), /Bez hlasu u tohoto termínu: Jana Svobodová a Karel Černý/)
     let many = textOf(await drawn({ withoutVote: PEOPLE }))
-    assert.match(many, /Bez hlasu: 5 lidí/)
+    assert.match(many, /Bez hlasu u tohoto termínu: 5 lidí/)
     assert.doesNotMatch(many, /Komu se nehodí/)
   })
 

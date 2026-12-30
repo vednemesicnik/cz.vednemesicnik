@@ -7,7 +7,7 @@ import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
 import type { WithoutVote as WithoutVotePeople } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
-import { DATES_TEXT, MANY_NAMES, withoutVoteCount } from './dates-text.ts'
+import { DATES_TEXT, MANY_NAMES, peopleCount } from './dates-text.ts'
 import { PersonNames } from './person-names.tsx'
 
 export type WithoutVoteProps = {
@@ -87,7 +87,7 @@ export function WithoutVote(handle: Handle<WithoutVoteProps>) {
     return (
       <div data-many={isMany ? '' : undefined} mix={rowStyle}>
         {isMany ? (
-          <Disclosure summary={withoutVoteCount(count)} variant="quiet">
+          <Disclosure summary={peopleCount(DATES_TEXT.withoutVote, count)} variant="quiet">
             <p mix={namesStyle}>{names}</p>
           </Disclosure>
         ) : (

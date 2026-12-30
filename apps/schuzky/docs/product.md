@@ -112,14 +112,20 @@ in the overview and in every write, so nobody votes, joins through the open link
 vote from its e-mail after the deadline. The organiser can **extend** it from ⋯ while it waits for
 its date (`14i`): the new last day is today or later and before the nearest proposed date still to
 come, the votes stay, and nobody is e-mailed. With no such day left, ⋯ does not offer it (`14b`).
-The organiser confirms a date with _Vybrat_ under it (`14a`), before the deadline too, for every
-date still to come; confirming ends voting that day.
+The organiser confirms a date with _Vybrat_ beside it in _Termíny_ (`40b`), before the deadline too,
+for every date still to come; confirming ends voting that day.
+
+**_Termíny_** is the organiser's own section over the votes while voting runs and while a date waits
+to be picked, with a single date too: every date with its counts, the names of those who chose
+_Nemůžu_ and _Když to bude nutné_, and _Vybrat_. The dates stand from the one that suits most people
+(§ Votes and what stands in for one); the table under it keeps them by time.
 
 The organiser's own vote is one line over the overview, its dates with their choices (`14a`); the
 form opens at `/m/{key}/vote`. After the deadline the invitees' form gives way to the same line,
-read only, and a sentence saying the organiser picks the date (`13g`, `13h`). Under the
-organiser's overview _Bez hlasu_ names who has not voted, and _Připomenout_ sends each of them,
-never the organiser, one e-mail with the meeting's link, a guest's a new personal one beside the
+read only, and a sentence saying the organiser picks the date (`13g`, `13h`). Under _Termíny_
+_Bez hlasu_ names who has not voted; a meeting that waits for no date has neither (`14e`), and its
+table shows them. Somebody who voted before a date was added is named at that date instead (`14ag`).
+_Připomenout_ sends each of those who have not voted, never the organiser, one e-mail with the meeting's link, a guest's a new personal one beside the
 invitation's, which keeps holding (`14j`). It goes at most once in 24 hours, the automatic
 reminder included, only while voting runs, and to all of them or nobody: when the organiser's 300
 e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
@@ -268,6 +274,10 @@ the others' estimates are hidden with them and a voter sees only their own.
 _Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemůžu_, then more _Když to
 bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
 Nothing is marked while no date has a single _Můžu_.
+
+The organiser's _Termíny_ are ordered by the same rule, then by time, with the dates that have begun
+last. A calendar estimate enters neither the order nor the counts. An invitee is not given that
+order, since it would stand over their own vote and advise them which date to join.
 
 ## Notifications
 
