@@ -4,7 +4,7 @@ import {
   appAccountSection,
   changeAppAccount,
 } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
-import { withFakeApis } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import { withFakeApis } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import {
   choiceList,

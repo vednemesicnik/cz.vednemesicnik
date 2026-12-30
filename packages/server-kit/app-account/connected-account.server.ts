@@ -7,33 +7,13 @@ import { type AccountToken, createAccountToken } from './access-token.server.ts'
 import { type AccountStore, createAccountStore } from './account-store.server.ts'
 import type { AppAccount } from './connect-steps.server.ts'
 import { type AccountConsent, createGoogleConsent } from './consent.server.ts'
-import type { FakeConsent } from './fake-consent.server.ts'
+import type { ConsentAnswers } from './fake-consent.server.ts'
 
 /** What the account is called in the app's log lines and error reports. */
 export const ACCOUNT_AREA = 'account'
 
 /** How long Google may take to hand out an access token; a page waits for it. */
 const TOKEN_TIMEOUT_MS = 10_000
-
-/** What an app takes of the suite's fake consent. */
-export type ConsentAnswers = Pick<FakeConsent, 'consent' | 'credentials' | 'fetch'>
-
-/**
- * The fake consent whose account also reaches the fakes of Google's APIs.
- *
- * @param apis The fake that answers each host, as `sheets.googleapis.com`; the token endpoint stays
- *   the consent's.
- */
-export function withFakeApis(
-  { consent, credentials, fetch }: ConsentAnswers,
-  apis: Readonly<Record<string, typeof globalThis.fetch>>,
-): ConsentAnswers {
-  return {
-    consent,
-    credentials,
-    fetch: async (input, init) => (apis[new URL(String(input)).hostname] ?? fetch)(input, init),
-  }
-}
 
 /** The account an app works as: who it is, the way to connect it and its access token. */
 export type ConnectedAccount = {

@@ -1,7 +1,5 @@
-import {
-  type ConsentAnswers,
-  createConnectedAccount,
-} from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import { createConnectedAccount } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import type { ConsentAnswers } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import {
   databasePath,

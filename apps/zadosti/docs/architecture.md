@@ -131,6 +131,7 @@ erDiagram
   PERSON ||--o{ MEMBERSHIP_ADMISSION : "began"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
+  PERSON ||--o{ SETTINGS_CHANGE : "changed"
   PERSON ||--o{ GROUP_CHANGE : "changed"
   PERSON ||--o{ SESSION : "signed in, by email"
   KIND_GROUP ||--o{ GROUP_CHANGE : "by kind"
@@ -259,6 +260,14 @@ erDiagram
     instant connected_at
     text connected_by "an administrator's address"
     instant disconnected_at "Google stopped accepting the token"
+  }
+  SETTINGS_CHANGE {
+    text id PK "a CUID"
+    text field "a kind's group, or the app's account"
+    text old_value "null when set"
+    text new_value "null when taken away"
+    text person_id FK
+    instant at
   }
   GROUP_CHANGE {
     text id PK "a CUID"

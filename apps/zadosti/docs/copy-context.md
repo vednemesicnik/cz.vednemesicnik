@@ -40,7 +40,7 @@ a šéfredaktor, který členem být nemusí.
   ho v aplikaci nepřidá ani neodebere. Správce vždy může rozhodovat o žádostech o účet a jen on mění
   Nastavení. Ověří, kdo žádá, založí účet **ručně v administraci Googlu** a žádost označí jako
   založenou, nebo ji zamítne. Rozhodnutí nejde vzít zpět ani změnit.
-  Každou změnu skupiny i připojení účtu aplikace zapíše Změny Nastavení s jeho jménem a časem; vidí je
+  Každou změnu skupiny i připojení účtu aplikace zapíše do Změn Nastavení s jeho jménem a časem; vidí je
   jen správce a smazat nejdou. Odpojení se nezapisuje, protože ho neudělal žádný člověk.
 - **O žádostech každého druhu rozhodují členové jeho skupiny Google**, kterou správce nastaví
   v Nastavení. U _žádostí o účet_ je skupina nepovinná a správce o nich může rozhodovat vždy, se

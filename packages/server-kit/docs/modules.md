@@ -390,7 +390,6 @@ mechanism of your own; paths are relative to the package. The rules are in
     of Settings do between the app's own access check and its redirect;
   - `connected-account.server.ts` — `createConnectedAccount()`, the store, the consent and the token of
     an app with its account in the table `app_account`, from the app's variables, scopes and callback;
-    `withFakeApis()` adds the fakes of Google's APIs to the fake consent;
   - `connection-words.ts` — what is said around connecting the account: `connectHint()`,
     `connectedToast()` and `refusalMessage()`, with the permission the app asks for, and
     `accountBannerText()`, the banner's sentence with what does not work without it;
@@ -399,7 +398,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `account-status.server.ts` — `loadAccountStatus(account, isShown)`, the account's state in the
     request for the banner, for whom the app says;
   - `fake-consent.server.ts` and `fake-consent-controls.server.ts` — `createFakeConsent()`, the
-    consent and the token endpoint of a suite and a fake app, and its section on `/_fake`.
+    consent and the token endpoint of a suite and a fake app, and its section on `/_fake`;
+    `withFakeApis()` adds the fakes of Google's APIs.
 
   Publikace connects over its own Drive context and uses neither the consent nor the steps; its words
   and its card are the shared ones.

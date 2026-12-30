@@ -1,7 +1,7 @@
 import {
   type ConsentAnswers,
   withFakeApis,
-} from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+} from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 
 import { REGISTER_COLUMNS } from './register-row.ts'
 

@@ -1,7 +1,5 @@
-import {
-  type ConsentAnswers,
-  createConnectedAccount,
-} from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import { createConnectedAccount } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import type { ConsentAnswers } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import { failingWork } from '@vednemesicnik/server-kit/jobs/failing-work.ts'

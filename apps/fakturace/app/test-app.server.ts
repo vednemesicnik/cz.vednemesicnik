@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Database } from 'remix/data-table'
-import { withFakeApis } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
+import { withFakeApis } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import {
   createTestBrowser,
   type TestBrowser,

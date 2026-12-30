@@ -18,7 +18,10 @@ import { AccessLead } from '../access-lead/component.tsx'
 
 export type SettingsChangeView = {
   id: string
-  /** What the change did: `SettingsChangeLine`, `SettingsMemberLine` or a sentence of the app's. */
+  /**
+   * What the change did: `SettingsChangeLine`, `SettingsMemberLine`, `SettingsAccountLine` or a
+   * sentence of the app's.
+   */
   line: RemixNode
   /** What stood there before, where the line only names it. */
   more?: HistoryItemProps['more']
