@@ -11,6 +11,7 @@ import { createRouter } from 'remix/router'
 
 import type { IssuerLabel, SignatureImage } from '../../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../../domain/invoice.ts'
+import { SIGNATURE_REFUSED } from '../../domain/public/signature-upload.ts'
 import type { RemixNode } from 'remix/component'
 import { SignaturePage } from './signature-page.tsx'
 import { renderPages } from '../../test-middleware.server.ts'
@@ -111,16 +112,16 @@ describe("the page of a person's own signature", () => {
 /* The upper line under the area is about the file and gives way to nothing: a refusal stands beside
    the condition it repeats. The lower one is about the paper and never moves. */
 describe('what stands under the area', () => {
-  const CONDITION = /PNG s průhledným pozadím, nejvýš 500 kB\./
+  const CONDITION = /Soubor PNG, nejvýš 500 kB\. Pokud má obrázek pozadí, vytiskne se i s ním\./
   const ON_PAPER = /Na dokladu se nad vaším jménem vytiskne podpis uložený ve chvíli/
 
   it('is the condition and where the picture prints, a refusal above them', async () => {
-    for (let uploadError of [undefined, 'Podpis musí být PNG, nejvýš 500 kB.']) {
+    for (let uploadError of [undefined, SIGNATURE_REFUSED]) {
       let html = await signatureHtml({ uploadError })
 
       assert.match(html, CONDITION)
       assert.match(html, ON_PAPER)
-      assert.equal(/Podpis musí být PNG/.test(html), uploadError !== undefined)
+      assert.equal(/Vyberte soubor PNG/.test(html), uploadError !== undefined)
     }
   })
 })

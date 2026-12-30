@@ -107,7 +107,7 @@ export const UnitRows = clientEntry(
             ))}
           </RepeatedRowsGrid>
           <RepeatedFieldsLimit>
-            {tied`Na dokladu se tiskne přesně to, co je napsané tady. Na fakturách, kde už odebraná jednotka je, zůstane.`}
+            {tied`Na dokladu se vytiskne zkratka přesně tak, jak ji zadáte. Odebranou jednotku už u nové položky nevyberete. Na fakturách, včetně konceptů, i v pravidlech opakování zůstane tam, kde už je.`}
           </RepeatedFieldsLimit>
           {rows.length < MAX_UNITS ? (
             <Button mix={on('click', add)} size="sm" variant="outline">

@@ -26,7 +26,7 @@ export function checkUnitRows(rows: readonly string[]): UnitsResult {
   let errors: UnitErrors = Object.fromEntries(
     typed.flatMap((unit, index) =>
       unit.length > MAX_UNIT_LENGTH
-        ? [[index, tied`Zkraťte jednotku na nejvýš ${MAX_UNIT_LENGTH} znaků.`]]
+        ? [[index, tied`Zkratka může mít nejvýš ${MAX_UNIT_LENGTH} znaků.`]]
         : [],
     ),
   )
@@ -34,7 +34,7 @@ export function checkUnitRows(rows: readonly string[]): UnitsResult {
   if (filled.length === 0) errors[0] = tied`Zadejte aspoň jednu jednotku.`
   let first = filled[MAX_UNITS]
   if (first !== undefined) {
-    errors[first] ??= tied`Jednotek může být nejvýš ${MAX_UNITS}. Další odeberte.`
+    errors[first] ??= tied`Odeberte přebytečné jednotky, aby jich zůstalo nejvýš ${MAX_UNITS}.`
   }
 
   return Object.keys(errors).length > 0

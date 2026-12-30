@@ -135,15 +135,15 @@ export const INVOICING: Readonly<Record<string, Setting>> = {
       supplier: { ...stored.supplier, accountNumber, iban: plainIban(iban) },
     }),
     errorsOf: ({ iban = '' }) => {
-      if (iban === '') return { iban: tied`Vyplňte IBAN. Tiskne se z něj QR kód pro platbu.` }
+      if (iban === '') return { iban: tied`Vyplňte IBAN. Na dokladu se tiskne i bez QR kódu.` }
       return isCzechIban(plainIban(iban))
         ? {}
-        : { iban: tied`Český IBAN má CZ a za ním 22 číslic.` }
+        : { iban: tied`Český IBAN začíná písmeny CZ, po kterých následuje 22 číslic.` }
     },
     fields: [
       { isNumeric: true, kind: 'text', label: tied`Číslo účtu`, name: 'accountNumber' },
       {
-        hint: tied`Vytváří se z něj QR kód pro platbu na dokladu.`,
+        hint: tied`IBAN se tiskne na dokladu. Při zapnuté QR platbě se z něj vytváří i QR kód.`,
         isRequired: true,
         kind: 'text',
         label: 'IBAN',
@@ -164,7 +164,7 @@ export const INVOICING: Readonly<Record<string, Setting>> = {
         : { dueDays: tied`Zadejte celý počet dní, nejméně 1.` },
     fields: [
       {
-        hint: tied`Platí pro nové faktury. U každé ji jde změnit.`,
+        hint: tied`U nových faktur se předvyplní tato splatnost, pokud odběratel nemá vlastní. Na každé faktuře ji můžete změnit.`,
         isRequired: true,
         kind: 'text',
         label: tied`Počet dní`,
@@ -187,18 +187,18 @@ export const INVOICING: Readonly<Record<string, Setting>> = {
     }),
     fields: [
       {
-        hint: tied`Změní se i v uložených konceptech. Vystavené faktury zůstanou, jak jsou.`,
+        hint: tied`Volba se projeví i v uložených konceptech. Vystavené doklady se nezmění.`,
         kind: 'choice',
-        label: tied`Tisknout QR kód`,
+        label: tied`Tisknout QR kód?`,
         name: 'paymentQr',
         options: [
           {
-            detail: tied`Odběratel zaplatí převodem z mobilu bez opisování čísla účtu.`,
+            detail: tied`Odběratel může zaplatit převodem z mobilu bez opisování čísla účtu.`,
             label: 'Ano',
             value: 'yes',
           },
           {
-            detail: tied`Na faktuře zůstane číslo účtu a variabilní symbol.`,
+            detail: tied`Na dokladu zůstane číslo účtu a variabilní symbol.`,
             label: 'Ne',
             value: 'no',
           },
@@ -210,7 +210,7 @@ export const INVOICING: Readonly<Record<string, Setting>> = {
   },
 }
 
-const PLACEHOLDERS = tied`Značky {castka}, {cislo}, {dodavatel}, {odberatel}, {predmet}, {splatnost} se doplní automaticky.`
+const PLACEHOLDERS = tied`Značky {castka}, {cislo}, {dodavatel}, {odberatel}, {predmet}, {splatnost} se nahradí údaji z faktury.`
 
 /**
  * _E‑maily_ (`9j`): the texts an invoice and a reminder go out with unless somebody changes them.

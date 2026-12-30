@@ -86,7 +86,7 @@ describe('a value of Settings', () => {
 
     assert.equal(refused.status, 400)
     let page = await textOf(refused)
-    assert.match(page, /Český IBAN má CZ a za ním 22 číslic\./)
+    assert.match(page, /Český IBAN začíná písmeny CZ, po kterých následuje 22 číslic\./)
     assert.match(page, /value="CZ12"/)
     assert.match(page, /value="987654321\/0300"/)
     assert.deepEqual(await stored(), before)

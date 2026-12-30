@@ -6,7 +6,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 export const MAX_SIGNATURE_BYTES = 500 * 1024
 
 /** What a refused file is told, by the browser before it is sent and by the server after. */
-export const SIGNATURE_REFUSED = tied`Podpis musí být PNG, nejvýš 500 kB.`
+export const SIGNATURE_REFUSED = tied`Vyberte soubor PNG o velikosti nejvýš 500 kB.`
 
 /** What a form sent without a file is told. */
 export const SIGNATURE_MISSING = tied`Vyberte soubor s podpisem.`

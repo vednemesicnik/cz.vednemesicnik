@@ -28,7 +28,7 @@ export function IssuerLabelDialog(
         <DialogTitle>{tied`Jak se na dokladu podepisujete`}</DialogTitle>
         <DialogBody>
           <FieldGroup>
-            <FieldGroupLegend>{tied`Na dokladu bude stát`}</FieldGroupLegend>
+            <FieldGroupLegend>{tied`Co má stát na dokladu?`}</FieldGroupLegend>
             <RadioRowGroup>
               {LABELS.map((label) => (
                 <RadioRow

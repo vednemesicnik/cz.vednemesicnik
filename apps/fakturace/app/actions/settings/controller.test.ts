@@ -55,7 +55,7 @@ describe('Nastavení', () => {
     ]) {
       assert.ok(html.includes(`href="${route.href()}"`), route.href())
     }
-    assert.match(html, /8 měrných jednotek\. Nabízejí se při psaní položek faktury\./)
+    assert.match(html, /8 měrných jednotek\. Při psaní položek faktury si z nich můžete vybrat\./)
   })
 
   it('opens the accountant’s sheet, and says when it was last written', async () => {
@@ -64,15 +64,15 @@ describe('Nastavení', () => {
       before,
       /href="https:\/\/docs\.google\.com\/spreadsheets\/d\/fake-accounting-sheet/,
     )
-    assert.match(before, /Poslední export/)
-    assert.match(before, /Zatím žádný\./)
+    assert.match(before, /Aktuální k/)
+    assert.match(before, /Zatím neověřeno\./)
   })
 
   it('says what the mailbox is for, beside the app’s own account', async () => {
     let html = await page()
 
     assert.match(html, /fakturace\.app@/)
-    assert.match(html, /Skript v ní hledá zprávy o nedoručení/)
+    assert.match(html, /Ve schránce se automaticky vyhledávají zprávy o nedoručení/)
     assert.match(html, /Aplikace se ke schránce nepřihlašuje\./)
   })
 })

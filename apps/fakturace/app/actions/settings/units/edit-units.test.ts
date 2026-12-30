@@ -26,7 +26,7 @@ describe('Měrné jednotky (9k)', () => {
       let refused = await browser.post(PAGE, { _csrf, unit: ['ks', 'velmi dlouhý popis'] })
       assert.equal(refused.status, 400)
       let page = await textOf(refused)
-      assert.match(page, /Zkraťte jednotku na nejvýš 12 znaků\./)
+      assert.match(page, /Zkratka může mít nejvýš 12 znaků\./)
       assert.match(page, /value="velmi dlouhý popis"/)
       assert.deepEqual(await units(), ['ks', 'norm. strana'])
     } finally {

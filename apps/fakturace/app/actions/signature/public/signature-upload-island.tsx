@@ -127,7 +127,7 @@ export const SignatureUploadIsland = clientEntry(
               error={error}
               hint={
                 candidate === null
-                  ? tied`PNG s průhledným pozadím, nejvýš 500 kB.`
+                  ? tied`Soubor PNG, nejvýš 500 kB. Pokud má obrázek pozadí, vytiskne se i s ním.`
                   : tied`Soubor zatím není nahraný. Podpis se použije až po nahrání.`
               }
             >

@@ -29,7 +29,7 @@ import { EMAIL_TEXTS } from '../../domain/setting.ts'
 import { routes } from '../../routes.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { measuringUnits } from '../../ui/public/plurals.ts'
+import { unitsOnOffer } from '../../ui/public/plurals.ts'
 import { AccessSection, type AddForm } from './access/access-section.tsx'
 import { StandingCallout } from './access/standing-callout.tsx'
 import { changeTime } from './changes/change-view.tsx'
@@ -117,7 +117,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             linkLabel="Upravit jednotky"
             title={UNITS_TITLE}
           >
-            {tied`${measuringUnits(settings.units.length)}. Nabízejí se při psaní položek faktury.`}
+            {tied`${unitsOnOffer(settings.units.length)}`}
           </LinkedSection>
           <SheetSection {...page.sheet} />
           <AccountsSection title="Účty Fakturace">

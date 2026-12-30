@@ -46,9 +46,11 @@ export function SheetSection(handle: Handle<SheetSectionProps>) {
             </DetailRowValue>
           </DetailRow>
           <DetailRow>
-            <DetailRowLabel>{tied`Poslední export`}</DetailRowLabel>
+            <DetailRowLabel>{tied`Aktuální k`}</DetailRowLabel>
             <DetailRowValue>
-              <span>{exportedAt === null ? tied`Zatím žádný.` : formatDateTime(exportedAt)}</span>
+              <span>
+                {exportedAt === null ? tied`Zatím neověřeno.` : formatDateTime(exportedAt)}
+              </span>
             </DetailRowValue>
           </DetailRow>
         </DetailRows>

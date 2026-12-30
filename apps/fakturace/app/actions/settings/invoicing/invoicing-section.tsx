@@ -13,7 +13,7 @@ import { SettingRow, textValue } from '../values/setting-row.tsx'
 
 const hrefOf = (value: string) => routes.settings.invoicing.ask.href({ value })
 
-const QR_NOTE = tied`Z IBANu se vytváří QR kód pro platbu na dokladu.`
+const QR_NOTE = tied`Při zapnuté QR platbě se z IBANu vytváří QR kód.`
 
 /** _Vystavování faktur_ (`9a`): what a document says about being paid. */
 export function InvoicingSection(handle: Handle<{ settings: Settings }>) {

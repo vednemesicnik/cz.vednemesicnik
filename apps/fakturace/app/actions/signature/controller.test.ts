@@ -106,7 +106,7 @@ describe("a signature of one's own", () => {
 
     let wrong = await upload(browser, token, new File(['GIF89a'], 'podpis.gif'))
     assert.equal(wrong.status, 400)
-    assert.match(await textOf(wrong), /Podpis musí být PNG, nejvýš 500 kB\./)
+    assert.match(await textOf(wrong), /Vyberte soubor PNG o velikosti nejvýš 500 kB\./)
 
     let missing = await upload(browser, token, new File([], ''))
     assert.equal(missing.status, 400)
