@@ -368,8 +368,10 @@ starts of jobs by hand after 30 days, the addresses held back as proposals after
    copies SQLite moved between pages may stay until the daily sweep, or the app's next start, writes
    the file anew.
 2. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
-   and artworks here, an editor's name on their steps and in Přístup, their row in `people` and the changes of Settings that
-   name them or their address, which are kept for good, and the person's account on the web. Their author on the web goes with the web's next sync when nothing refers to it; one that stands
+   and artworks here, an editor's name on their steps and in Přístup, the changes of Settings that name them or their
+   address, and the person's account on the web. Their row in `people` goes by itself once they have no
+   account in Přístup and no session, unless they changed Settings: then it stays for good, as the
+   changes do. Their author on the web goes with the web's next sync when nothing refers to it; one that stands
    under an article, in an approval or in a history, or has an account, stays, only no longer tied to
    the roster. It can then be renamed there; the web deletes it only once nothing refers to it and it
    has no account.

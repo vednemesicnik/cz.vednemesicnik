@@ -88,7 +88,8 @@ function toAccount(joined: Record<string, unknown>): AccessAccount {
 const REFUSED = (reason: RefusedChange): ChangeResult => ({ ok: false, reason })
 const DONE: ChangeResult = { ok: true }
 
-async function isAdministrator(transaction: Database, email: string): Promise<boolean> {
+/** Whether that address administers the app now, for a change's own transaction. */
+export async function isAdministrator(transaction: Database, email: string): Promise<boolean> {
   let account = await transaction.findOne(accessAccounts, { where: { email } })
   return account?.is_admin === true
 }

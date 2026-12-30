@@ -18,6 +18,7 @@ import {
 } from '../domain/proofreading-digest.ts'
 import {
   createTestApp,
+  seedAdmin,
   seedArticle,
   seedIssue,
   TEST_ENVIRONMENT,
@@ -108,7 +109,7 @@ async function handOver(name: string): Promise<string> {
 }
 
 async function saveAddress(): Promise<void> {
-  await app.people.recordSignIn(MARIE.email, MARIE.name, HANDED_OVER_AT)
+  await seedAdmin(app, MARIE.email)
   await createProofreadersStore(app.database).save(PROOFREADERS, MARIE.email, HANDED_OVER_AT)
 }
 

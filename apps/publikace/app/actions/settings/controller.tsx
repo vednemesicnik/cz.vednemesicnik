@@ -310,7 +310,8 @@ export default function createSettingsController(
             { status: 400 },
           )
         }
-        await dependencies.proofreaders.save(address.email, editor.email, now())
+        let saved = await dependencies.proofreaders.save(address.email, editor.email, now())
+        if (saved === 'not-admin') return roleLost(context, stores, editor)
         flashToast(context, PROOFREADERS_SAVED)
         return backToSettings()
       },

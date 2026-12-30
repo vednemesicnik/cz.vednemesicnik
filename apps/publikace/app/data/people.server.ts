@@ -6,7 +6,8 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { stamp } from '../domain/time.ts'
 
 /* A first sign-in writes the person a moment before the session, so one this new is left to the
-   next run. */
+   next run. Somebody known, whose sign-in the sweep lands in the middle of, is not spared: no
+   change of theirs is lost, but connecting the app's account fails until they sign in again. */
 const SIGN_IN_GRACE = Temporal.Duration.from({ hours: 1 })
 
 /**
