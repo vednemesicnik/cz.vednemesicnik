@@ -1,7 +1,7 @@
+import { formatDateTime } from '@vednemesicnik/server-kit/prague-time.ts'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { formatDateTime } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/csrf-field.tsx'

@@ -5,7 +5,7 @@ import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 
 import type { InvoiceRepository } from '../data/invoice-repository.ts'
 import { ACCOUNTING_EXPORT_HEADER, accountingExportRows } from '../domain/accounting-export.ts'
-import { TIMEZONE } from '../domain/dates.ts'
+import { dayOf } from '../domain/dates.ts'
 import type { AccountingSheet, YearRows } from '../google/accounting-sheet.server.ts'
 
 /**
@@ -55,7 +55,7 @@ export async function runAccounting(
   let tabs = await sheet.tabs(AbortSignal.timeout(READ_TIME_LIMIT_MS))
   if (tabs.status !== 'ok') return failed(FAILURES[tabs.status])
 
-  let today = at.toZonedDateTimeISO(TIMEZONE).toPlainDate()
+  let today = dayOf(at)
   let header = ACCOUNTING_EXPORT_HEADER.map(textCell)
   let changed: YearRows[] = []
   for (let year of (await repository.listYears()).toSorted()) {

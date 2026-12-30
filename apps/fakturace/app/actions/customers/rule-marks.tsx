@@ -3,12 +3,12 @@ import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { formatDate } from '../../domain/dates.ts'
+import { dayOf, formatDate } from '../../domain/dates.ts'
 import type { Author } from '../../domain/person.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { authorName } from '../../ui/author-name.ts'
 
-type Mark = { at: Temporal.PlainDateTime; by: Author }
+type Mark = { at: Temporal.Instant; by: Author }
 
 const marksStyle = css({
   alignItems: 'baseline',
@@ -35,7 +35,7 @@ export function RuleMark(handle: Handle<{ mark: Mark; personNames: PersonNames }
     let { mark, personNames } = handle.props
     return (
       <>
-        <span class="num">{formatDate(mark.at.toPlainDate())}</span>
+        <span class="num">{formatDate(dayOf(mark.at))}</span>
         {' · '}
         <PersonName {...authorName(mark.by, personNames)} />
       </>

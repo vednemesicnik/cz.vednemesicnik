@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 
 import { formatAmountWithCurrency } from '../domain/public/money.ts'
@@ -57,7 +58,12 @@ describe('the word a plan is in', () => {
   })
 
   it('calls a switched-off plan paused', () => {
-    let plan = aPlan({ paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') } })
+    let plan = aPlan({
+      paused: {
+        at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Marek Vzorový'),
+      },
+    })
 
     assert.equal(planState(plan, TODAY), 'Pozastaveno')
   })
@@ -68,8 +74,11 @@ describe('the word a plan is in', () => {
    */
   it('calls an ended plan ended, even when it was paused first', () => {
     let plan = aPlan({
-      ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
-      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      ended: { at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(), by: namedAuthor('Marek Vzorový') },
+      paused: {
+        at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Marek Vzorový'),
+      },
     })
 
     assert.equal(planState(plan, TODAY), 'Ukončeno')
@@ -151,10 +160,13 @@ describe('summing a customer up', () => {
   /* A paused plan keeps its dates on screen but is not what fires next. */
   it('ignores the plans that will not fire', () => {
     let paused = aPlan({
-      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      paused: {
+        at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Marek Vzorový'),
+      },
     })
     let ended = aPlan({
-      ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      ended: { at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(), by: namedAuthor('Marek Vzorový') },
       id: 'r2',
     })
 
@@ -226,10 +238,13 @@ describe('which rules an edit will actually reach', () => {
   it('leaves out the paused, the ended and the spent', () => {
     let paused = aPlan({
       id: 'r2',
-      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      paused: {
+        at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Marek Vzorový'),
+      },
     })
     let ended = aPlan({
-      ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      ended: { at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(), by: namedAuthor('Marek Vzorový') },
       id: 'r3',
     })
     let spent = aPlan({
@@ -245,7 +260,10 @@ describe('which rules an edit will actually reach', () => {
   it('agrees with the soonest date it feeds', () => {
     let paused = aPlan({
       id: 'r2',
-      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      paused: {
+        at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Marek Vzorový'),
+      },
     })
 
     assert.equal(firingPlans([paused], TODAY).length, 0)

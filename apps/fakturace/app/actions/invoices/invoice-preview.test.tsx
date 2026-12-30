@@ -238,7 +238,7 @@ function seedWithVersion(invoice: Invoice) {
 
   function filed(row: Invoice): DocumentVersion {
     return {
-      createdAt: Temporal.PlainDateTime.from('2026-08-01T09:00:00'),
+      createdAt: Temporal.Instant.from('2026-08-01T09:00:00+02:00'),
       createdBy: namedAuthor(EDITOR.displayName),
       fileId: 'drive-1',
       fileName: 'faktura-20260001.pdf',

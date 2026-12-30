@@ -1,5 +1,6 @@
 import type { Customer } from '../domain/customer.ts'
 import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { today } from '../domain/dates.ts'
 import {
   createNumberLedger,
@@ -60,6 +61,13 @@ import type { RecurrencePlan } from '../domain/recurrence.ts'
  */
 export function fixedId(letter: 'c' | 'i' | 'p' | 'r', number: number): string {
   return `${letter}${String(number).padStart(23, '0')}`
+}
+
+/** That time of the day on Prague's clock. */
+function inPragueAt(day: Temporal.PlainDate, hour: number, minute: number): Temporal.Instant {
+  return day
+    .toZonedDateTime({ plainTime: Temporal.PlainTime.from({ hour, minute }), timeZone: TIME_ZONE })
+    .toInstant()
 }
 
 export type RepositoryState = {
@@ -369,7 +377,7 @@ function buildHistory(
     .sort((left, right) => right.day - left.day)
     .map((event) => ({
       amount: event.amount ?? null,
-      at: reference.subtract({ days: event.day }).toPlainDateTime({ hour: event.hour, minute: 24 }),
+      at: inPragueAt(reference.subtract({ days: event.day }), event.hour, 24),
       by: AUTHOR,
       channel: event.channel ?? null,
       detail: event.detail,
@@ -457,9 +465,11 @@ function buildInvoice(
       seed.undeliveredAfterHours === undefined || seed.sentDaysAgo === undefined
         ? null
         : {
-            at: reference
-              .subtract({ days: seed.sentDaysAgo })
-              .toPlainDateTime({ hour: 9 + seed.undeliveredAfterHours, minute: 6 }),
+            at: inPragueAt(
+              reference.subtract({ days: seed.sentDaysAgo }),
+              9 + seed.undeliveredAfterHours,
+              6,
+            ),
             reason: seed.undeliveredReason ?? 'adresa neexistuje',
           },
     sentVia: seed.sentDaysAgo === undefined ? null : (seed.sentVia ?? 'email'),
@@ -806,7 +816,7 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       orderNumber: '',
       outcome: 'draft',
       paused: {
-        at: reference.subtract({ months: 3 }).toPlainDateTime({ hour: 9, minute: 40 }),
+        at: inPragueAt(reference.subtract({ months: 3 }), 9, 40),
         by: AUTHOR,
       },
       period: 'quarterly',

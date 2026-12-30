@@ -91,7 +91,7 @@ describe('starting again over the same file', () => {
     // satisfy `toString()` against itself and then throw on the scheduler's arithmetic.
     assert.ok(reopened?.startsOn instanceof Temporal.PlainDate)
     assert.ok(reopened?.lastIssuedOn instanceof Temporal.PlainDate)
-    assert.ok(reopened?.paused?.at instanceof Temporal.PlainDateTime)
+    assert.ok(reopened?.paused?.at instanceof Temporal.Instant)
   })
 
   it('does not seed a database that already holds data', async () => {

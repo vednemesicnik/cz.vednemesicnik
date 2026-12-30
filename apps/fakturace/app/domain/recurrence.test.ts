@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 
 import type { RecurrencePlan } from './recurrence.ts'
@@ -118,7 +119,10 @@ describe('when the plan fires', () => {
 
   it('keeps showing the dates of a paused plan, because it is not over', () => {
     let plan = aPlan({
-      paused: { at: REFERENCE.toPlainDateTime(), by: namedAuthor('Eva Vzorová') },
+      paused: {
+        at: REFERENCE.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Eva Vzorová'),
+      },
     })
 
     assert.equal(nextIssueOn(plan, REFERENCE)?.toString(), '2026-08-01')
@@ -211,7 +215,10 @@ describe('what the scheduler owes on a given day', () => {
    */
   it('owes nothing at all while it is paused', () => {
     let plan = aPlan({
-      paused: { at: REFERENCE.toPlainDateTime(), by: namedAuthor('Eva Vzorová') },
+      paused: {
+        at: REFERENCE.toZonedDateTime(TIME_ZONE).toInstant(),
+        by: namedAuthor('Eva Vzorová'),
+      },
     })
 
     assert.equal(dueIssueDate(plan, day('2026-08-01')), null)

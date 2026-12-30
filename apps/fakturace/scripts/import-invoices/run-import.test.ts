@@ -31,7 +31,7 @@ import {
 } from './test-sheets.ts'
 import { namedAuthor } from '../../app/domain/person.ts'
 
-const AT = Temporal.PlainDateTime.from('2027-02-01T09:30')
+const AT = Temporal.Instant.from('2027-02-01T09:30+01:00')
 
 /** An empty Fakturace and a way to import the made-up spreadsheet into it. */
 async function openImport() {

@@ -3,6 +3,7 @@ import { type Database, rawSql } from 'remix/data-table'
 import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
 
+import { dayOf } from '../domain/dates.ts'
 import { runImport } from '../../scripts/import-invoices/run-import.ts'
 import {
   createDrive,
@@ -24,7 +25,7 @@ import { openTestStore, TEST_PERSON_ID, TEST_PERSON_NAME } from './test-reposito
  */
 
 const MIGRATION = '20261230120000'
-const AT = Temporal.PlainDateTime.from('2027-02-01T09:30')
+const AT = Temporal.Instant.from('2027-02-01T09:30+01:00')
 
 const TABLES = [
   'customers',
@@ -73,7 +74,7 @@ async function readBy(repository: InvoiceRepository): Promise<string> {
 
 describe('the people behind the records', () => {
   it('are linked over invoices of every kind, and nothing else in them changes', async () => {
-    let { database, repository } = await openTestStore(createSeedState(AT.toPlainDate()))
+    let { database, repository } = await openTestStore(createSeedState(dayOf(AT)))
     let report = await runImport({
       at: AT,
       beforeWriting: async () => {},

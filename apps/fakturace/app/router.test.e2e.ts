@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import { startTestPages, type TestPages } from './test-page.server.ts'
 import { routes } from './routes.ts'
 
@@ -35,7 +35,7 @@ let sentInvoiceId: string
 beforeAll(async () => {
   app = await startTestPages()
 
-  let invoices = await app.repository.listInvoices(now().year)
+  let invoices = await app.repository.listInvoices(today().year)
   let refusable = invoices.find((invoice) => invoice.status === 'sent')
   if (refusable === undefined) throw new Error('the fixtures carry no sent invoice to be refused')
 

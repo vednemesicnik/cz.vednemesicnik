@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 
 import type { RecurrencePlan } from '../domain/recurrence.ts'
@@ -122,7 +123,10 @@ describe('the rule line of the tally', () => {
         aPlan(),
         aPlan({ id: 'r2' }),
         aPlan({
-          ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+          ended: {
+            at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+            by: namedAuthor('Marek Vzorový'),
+          },
           id: 'r3',
         }),
       ],
@@ -134,7 +138,9 @@ describe('the rule line of the tally', () => {
   })
 
   it('still reports rules that hold the record but will never fire', () => {
-    let ended = aPlan({ ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') } })
+    let ended = aPlan({
+      ended: { at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(), by: namedAuthor('Marek Vzorový') },
+    })
     let line = planCounts([ended], TODAY)
 
     assert.equal(line?.figure, '1')
@@ -144,7 +150,13 @@ describe('the rule line of the tally', () => {
   /* "1 pravidla" is what a hard-coded plural produces, and it is what this catches. */
   it('declines the noun at one, at two and at five', () => {
     let ended = (id: string) =>
-      aPlan({ ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') }, id })
+      aPlan({
+        ended: {
+          at: TODAY.toZonedDateTime(TIME_ZONE).toInstant(),
+          by: namedAuthor('Marek Vzorový'),
+        },
+        id,
+      })
 
     assert.match(planCounts([ended('a')], TODAY)?.detail ?? '', /^pravidlo,/)
     assert.match(planCounts([ended('a'), ended('b')], TODAY)?.detail ?? '', /^pravidla,/)

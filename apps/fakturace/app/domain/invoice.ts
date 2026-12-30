@@ -115,7 +115,7 @@ export type InvoiceEvent = {
    * trail does not go with them.
    */
   amount: Hellers | null
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   by: Author
   /**
    * Which way *this* send went, and null on every other kind.
@@ -576,7 +576,7 @@ export type Invoice = {
    * Cleared by a send that succeeds, because the bounce was about the address that
    * failed and a later send went somewhere.
    */
-  undelivered: { at: Temporal.PlainDateTime; reason: string } | null
+  undelivered: { at: Temporal.Instant; reason: string } | null
   /**
    * Which run this document's number comes from, and what it therefore is.
    *

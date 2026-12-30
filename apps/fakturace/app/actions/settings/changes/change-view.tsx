@@ -1,4 +1,5 @@
 import type { PersonName as Name } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { formatDateTime } from '@vednemesicnik/server-kit/prague-time.ts'
 import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import { SettingsAccountLine } from '@vednemesicnik/ui/public/settings-account-line/component.tsx'
@@ -15,7 +16,6 @@ import {
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { RemixNode } from 'remix/component'
 
-import { formatDateTime, pragueTimeOf } from '../../../domain/dates.ts'
 import {
   ACCOUNT_FIELD,
   recordedUnits,
@@ -151,7 +151,7 @@ const SECTIONS: readonly { fields: Partial<Record<SettingsFieldName, Word>>; tit
 
 /** When a change was made, as the page and Settings word it: _12. 12. 2026, 10:05_. */
 export function changeTime(at: Temporal.Instant): string {
-  return formatDateTime(pragueTimeOf(at.toString()))
+  return formatDateTime(at)
 }
 
 /** The changes under the sections of Settings, each in its words and in the order given. */

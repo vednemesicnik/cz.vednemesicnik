@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { now, today } from '../../domain/dates.ts'
+import { today } from '../../domain/dates.ts'
 import { invoiceState } from '../../domain/invoice.ts'
 import { namedAuthor } from '../../domain/person.ts'
 import { startTestPages, type TestPages } from '../../test-page.server.ts'
@@ -36,7 +36,7 @@ let cancellableInvoiceId: string
 beforeAll(async () => {
   app = await startTestPages()
 
-  for (let summary of await app.repository.listInvoices(now().year)) {
+  for (let summary of await app.repository.listInvoices(today().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null || invoice.number === null) continue
     if (invoiceState(invoice, today()) === 'cancelled') continue
@@ -109,7 +109,7 @@ describe('an internal note written in the invoice table', () => {
 describe('a confirmation opened from a row in the invoice table', () => {
   it('stands over the table, which nobody can tab back into', async (testContext) => {
     let page = await app.openPage(testContext)
-    let list = `${routes.invoices.index.href()}?year=${now().year}`
+    let list = `${routes.invoices.index.href()}?year=${today().year}`
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: cancellableInvoiceId })}"])`
 
     await page.goto(list)

@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { now, today } from '../../../domain/dates.ts'
+import { today } from '../../../domain/dates.ts'
 import { invoiceState } from '../../../domain/invoice.ts'
 import { namedAuthor, type Person } from '../../../domain/person.ts'
 import { startTestPages, type TestPages } from '../../../test-page.server.ts'
@@ -92,7 +92,7 @@ beforeAll(async () => {
     Temporal.Now.instant(),
   )
 
-  for (let summary of await app.repository.listInvoices(now().year)) {
+  for (let summary of await app.repository.listInvoices(today().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null) continue
 

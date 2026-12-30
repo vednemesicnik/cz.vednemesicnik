@@ -1,4 +1,5 @@
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
@@ -28,7 +29,6 @@ import { draftIssuer, issuingBy } from './issuing-parties.server.ts'
 import { allocateNumber } from './number-ledger.server.ts'
 import { invoices } from './schema.generated.ts'
 import { readSettings } from './settings.server.ts'
-import { storedTime } from './stored-time.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type InvoiceStore = {
@@ -74,7 +74,7 @@ export type InvoiceStore = {
    */
   listCorrectionsFor(ids: readonly InvoiceId[]): Promise<Invoice[]>
   /** Those an e-mail was sent about since then, whatever year they were issued in. */
-  listInvoicesEmailedSince(since: Temporal.PlainDateTime): Promise<Invoice[]>
+  listInvoicesEmailedSince(since: Temporal.Instant): Promise<Invoice[]>
   /** Newest first. Drafts stand above everything, having no number. */
   listInvoices(year: number): Promise<Invoice[]>
   /** Newest first, all years: the history table of a customer's detail. */
@@ -202,7 +202,7 @@ export function createInvoiceStore(database: Database): InvoiceStore {
             WHERE invoice_id = i.id
               AND kind IN ('reminded', 'sent')
               AND channel = 'email'
-              AND at >= ${storedTime(since)}
+              AND at >= ${stamp(since)}
           )`,
         ),
       )

@@ -69,7 +69,7 @@ function seedWithFiledDocument({ filed = true } = {}) {
   assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
   let version: DocumentVersion = {
-    createdAt: Temporal.PlainDateTime.from('2026-07-28T09:04'),
+    createdAt: Temporal.Instant.from('2026-07-28T09:04+02:00'),
     createdBy: namedAuthor(EDITOR.displayName),
     fileId: 'drive-1',
     fileName: 'faktura-20260001.pdf',

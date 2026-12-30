@@ -89,8 +89,8 @@ another waits for itself.
 number back with the rest, so the series has no gap, and two at once stand in the queue and get two
 numbers in a row.
 
-The domain counts in Prague's clock time without a zone. `app/data/stored-time.ts` turns it into UTC
-on the way in and back on the way out.
+What happened is an instant, `Temporal.Instant` in the code and UTC text in the database, and it becomes
+Prague's time only where a person reads it. A date of an invoice is a day without a time.
 
 An act that must not happen twice carries a key (`act_key`): the same press sent again finds its
 first result instead of writing a second payment.

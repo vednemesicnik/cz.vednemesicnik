@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { formatDate } from '../../../domain/dates.ts'
+import { dayOf, formatDate } from '../../../domain/dates.ts'
 import type { DocumentVersion } from '../../../domain/document-version.ts'
 import { describeChanges } from '../../../domain/invoice-diff.ts'
 import type { Invoice } from '../../../domain/invoice.ts'
@@ -149,8 +149,8 @@ export function VersionRow(
           <span mix={[versionLabelStyle, mutedStyle]}>Verze {documentVersion.versionNumber}</span>
           <span mix={versionMetaStyle}>
             {sentOn === null
-              ? `vystavena ${formatDate(documentVersion.createdAt.toPlainDate())}`
-              : `odeslána ${formatDate(sentOn.toPlainDate())}`}{' '}
+              ? `vystavena ${formatDate(dayOf(documentVersion.createdAt))}`
+              : `odeslána ${formatDate(dayOf(sentOn))}`}{' '}
             · <span class="num">{formatAmountWithCurrency(documentVersion.snapshot.total)}</span>
             {differences === null ? '' : ` · ${differences}`}
           </span>

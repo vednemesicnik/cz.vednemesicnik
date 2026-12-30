@@ -15,7 +15,7 @@ import { describe, it } from 'remix/test'
 import { createAssets } from './assets.ts'
 import { createInvoiceRepository } from './data/invoice-repository.server.ts'
 import { createSignatureStore } from './data/signatures.server.ts'
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakturace, type FakturaceFakes } from './fakturace.server.ts'
 import { createFakeAccountConsent } from './fake-account-consent.server.ts'
@@ -292,7 +292,9 @@ describe("the app's own router", () => {
       let person = await repository.findPersonByEmail(FAKE_ACCOUNTS.editor.email)
       let key = await createSignatureStore(app.database()).store(image)
       await repository.savePersonSignature(person!.id, { fileName: 'podpis.png', key })
-      let draft = (await repository.listInvoices(now().year)).find(({ number }) => number === null)
+      let draft = (await repository.listInvoices(today().year)).find(
+        ({ number }) => number === null,
+      )
       assert.ok(draft, 'the made-up invoices no longer hold a draft')
 
       let token = await browser.csrfToken(routes.signature.index.href())

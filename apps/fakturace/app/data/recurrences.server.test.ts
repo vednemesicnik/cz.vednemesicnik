@@ -248,7 +248,7 @@ describe('recurrence', () => {
       let ended = await repository.endRecurrence(created.id, AUTHOR)
 
       assert.deepEqual(ended.ended?.by, AUTHOR)
-      assert.ok(ended.ended?.at instanceof Temporal.PlainDateTime)
+      assert.ok(ended.ended?.at instanceof Temporal.Instant)
       assert.deepEqual(await repository.runDueRecurrences(AUGUST), [])
     })
 
@@ -366,7 +366,7 @@ describe('recurrence', () => {
       let paused = await repository.pauseRecurrence(created.id, AUTHOR)
 
       assert.deepEqual(paused.paused?.by, AUTHOR)
-      assert.ok(paused.paused?.at instanceof Temporal.PlainDateTime)
+      assert.ok(paused.paused?.at instanceof Temporal.Instant)
       assert.equal(paused.items.length, 1, 'the rule itself is untouched')
 
       let reread = await repository.getRecurrencePlan(created.id)

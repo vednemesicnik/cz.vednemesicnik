@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -552,7 +553,7 @@ describe('the totals of an invoice', () => {
       history: [
         {
           amount: null,
-          at: Temporal.PlainDateTime.from('2026-08-20T10:15'),
+          at: Temporal.Instant.from('2026-08-20T10:15+02:00'),
           by: namedAuthor('Marek Vzorový'),
           channel: null,
           detail: '',
@@ -647,7 +648,7 @@ describe('the versions of a document', () => {
     overrides: Partial<DocumentVersion> = {},
   ) {
     return {
-      createdAt: Temporal.PlainDateTime.from('2026-07-09T09:12'),
+      createdAt: Temporal.Instant.from('2026-07-09T09:12+02:00'),
       createdBy: namedAuthor(EDITOR.displayName),
       fileId: 'drive-1',
       fileName: `faktura-${invoice.number}.pdf`,
@@ -820,7 +821,7 @@ describe('a version filed before its name was recorded', () => {
     let invoice = anIssuedInvoice('bank')
     let unnamed = (versionNumber: number) =>
       ({
-        createdAt: Temporal.PlainDateTime.from('2026-07-09T09:12'),
+        createdAt: Temporal.Instant.from('2026-07-09T09:12+02:00'),
         createdBy: namedAuthor(EDITOR.displayName),
         fileId: 'drive-1',
         fileName: null,
@@ -992,7 +993,7 @@ describe('who a history line ends with', () => {
   function anEvent(overrides: Partial<InvoiceEvent>): InvoiceEvent {
     return {
       amount: null,
-      at: today().toPlainDateTime({ hour: 9, minute: 12 }),
+      at: today().toZonedDateTime({ plainTime: '09:12', timeZone: TIME_ZONE }).toInstant(),
       by: namedAuthor('Eva Vzorová'),
       channel: null,
       detail: '',
@@ -1322,7 +1323,7 @@ describe('the card on a written-off invoice', () => {
       history: [
         {
           amount: invoice.total,
-          at: today().toPlainDateTime({ hour: 15, minute: 2 }),
+          at: today().toZonedDateTime({ plainTime: '15:02', timeZone: TIME_ZONE }).toInstant(),
           by: namedAuthor('Eva Vzorová'),
           channel: null,
           detail: 'Odběratel v likvidaci / insolvenci',
