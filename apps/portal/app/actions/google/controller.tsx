@@ -11,7 +11,7 @@ import {
   type SignedInUntilCookie,
   type StoredPerson,
 } from '../../auth/session.server.ts'
-import type { PeopleStore } from '../../data/people.server.ts'
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import type { GoogleCredentials } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
 

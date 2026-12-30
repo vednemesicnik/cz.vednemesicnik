@@ -167,6 +167,7 @@ their rows to the code and is written from them, and a test fails while it diffe
 ```mermaid
 erDiagram
   SECTION ||--o{ LINK : holds
+  PERSON ||--o{ LINK : "changed last"
 
   SECTION {
     text id PK "a CUID"
@@ -184,7 +185,7 @@ erDiagram
     text description "optional, at most 160"
     int position "order within its section"
     int version "raised by every save, removal and restore"
-    text updated_by FK "email"
+    text updated_by FK "a person"
     instant updated_at
     instant removed_at "set by Odebrat, cleared by Vrátit"
   }
@@ -195,9 +196,10 @@ erDiagram
     instant received_at
   }
   PERSON {
-    text email PK
+    text id PK "a CUID; how a link names them"
+    text email "unique"
     text display_name "from Google at each sign-in"
-    instant last_seen_at
+    instant first_seen_at
   }
   ADMINISTRATOR {
     text id PK "a CUID; names the row in an address, so no address reaches a URL or the log"
@@ -241,8 +243,10 @@ is as in Úkoly, and the last one cannot be removed.
   the cache of minutes for a slow source and as the card shown while the source does not answer
   (product decision 14). Only the validated fields are stored: never a name, a title or a field
   the schema does not know.
-- **People are rows by address.** Links name the address; the name shown is
-  the latest from Google.
+- **A person is a row made at their first sign-in**, one for each address, with the latest name
+  from Google. A link names the row. The administrators, the sessions and the sources' answers name
+  the address, since an administrator is added before they ever sign in. A session whose person has
+  no row is a session of nobody.
 
 ### Background work
 

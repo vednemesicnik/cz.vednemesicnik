@@ -229,7 +229,7 @@ describe('createUkoly', () => {
     let app = await createUkoly(
       { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
       {
-        lendDatabase: (database) => void database.exec('DROP TABLE solvers'),
+        lendDatabase: (database) => void database.exec('DROP TABLE tasks'),
         reportError: (error, area) => reported.push([(error as Error).message, area]),
       },
     )

@@ -19,23 +19,8 @@ describe('the people store', () => {
 
   after(() => opened.close())
 
-  it('knows nobody who never signed in', async () => {
-    assert.equal(await people.find(JANA), null)
-  })
-
-  it('keeps one row for a person, with the name Google gave last', async () => {
-    await people.recordSignIn(JANA, 'Jana Nováková', AT)
-    let first = await people.find(JANA)
-    await people.recordSignIn(JANA, 'Jana Dvořáková', AT.add({ hours: 1 }))
-
-    assert.deepEqual(await people.find(JANA), {
-      displayName: 'Jana Dvořáková',
-      email: JANA,
-      id: first?.id ?? '',
-    })
-  })
-
   it('gives the addresses of the people it knows, by their IDs', async () => {
+    await people.recordSignIn(JANA, 'Jana Nováková', AT)
     let { id } = (await people.find(JANA))!
     assert.deepEqual(await people.emailsOf([id, 'nobody']), new Map([[id, JANA]]))
   })

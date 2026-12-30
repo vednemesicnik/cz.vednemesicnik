@@ -5,17 +5,13 @@ import {
   startPeriodicJob,
 } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { sweepPeople } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { sweepExpiredSessions } from '@vednemesicnik/server-kit/sign-in/session-sweep.server.ts'
 
-import { createPeopleStore } from '../data/people.server.ts'
 import { deleteExpiredTasks } from '../data/retention.server.ts'
 import { now } from '../domain/time.ts'
 
 const INTERVAL_MS = 24 * 60 * 60 * 1000
-
-/* A first sign-in writes the person a moment before the session, so one this new is left to the
-   next run. */
-const SIGN_IN_GRACE = Temporal.Duration.from({ hours: 1 })
 
 /**
  * Deletes what the app promised not to keep (`architecture.md` § Background work, `security.md`
@@ -29,7 +25,7 @@ const SIGN_IN_GRACE = Temporal.Duration.from({ hours: 1 })
 export async function deleteExpired(database: Database, at: Temporal.Instant): Promise<void> {
   await sweepExpiredSessions(database, at)
   await deleteExpiredTasks(database, at)
-  await createPeopleStore(database).sweep(at.subtract(SIGN_IN_GRACE))
+  await sweepPeople(database, at)
   let isErased = await oneAtATime(database, () => eraseDeletedRows(database))
   if (!isErased) throw new Error('Deleted rows may still be in the database file')
 }

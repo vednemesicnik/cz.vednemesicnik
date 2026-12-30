@@ -310,6 +310,10 @@ mechanism of your own; paths are relative to the package. The rules are in
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly, Fakturace). With a `changeField` it records who was added and removed among the
     changes of Settings (Úkoly, Fakturace);
+  - `people.server.ts` — `createPeopleStore()`, everybody who signed in, one row of the app's `people`
+    for each address (its shape is in the module), and `sweepPeople()`, the nightly deletion of whoever
+    no row, session or administrator names, which reads from the schema what refers to a person
+    (Portál, Úkoly);
   - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
     administrators keep, in a table of the app's own (its shape is in the module): add, remove,
     the name last given, all checked against the app's own administrators, and recorded among the changes of Settings with a

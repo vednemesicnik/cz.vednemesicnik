@@ -40,7 +40,7 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createLinkStore } from './data/links.server.ts'
-import { createPeopleStore } from './data/people.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { createSectionStore } from './data/sections.server.ts'
 import { now } from './domain/time.ts'
 import {
