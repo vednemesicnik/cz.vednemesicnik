@@ -187,7 +187,7 @@ describe('summariseCustomer', () => {
     assert.equal(summary.overdue, null)
   })
 
-  it('offers the reminder of an invoice paid in part and late', () => {
+  it('offers no reminder for an invoice paid in part, whose reminder would ask for all of it', () => {
     let part = anInvoice(
       {
         number: '20260003',
@@ -199,7 +199,7 @@ describe('summariseCustomer', () => {
     let { overdue } = summariseCustomer(aCustomer(), [part], 2026, REFERENCE)
 
     assert.equal(overdue?.amount, 60000)
-    assert.equal(overdue?.toRemind?.number, '20260003')
+    assert.equal(overdue?.toRemind, null)
   })
 
   it('offers the reminder of the longest late invoice whose state asks for one', () => {

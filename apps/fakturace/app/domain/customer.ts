@@ -1,5 +1,5 @@
 import { daysBetween } from './dates.ts'
-import type { BillingParty, Invoice, InvoiceDelivery, InvoiceState } from './invoice.ts'
+import type { BillingParty, Invoice, InvoiceDelivery } from './invoice.ts'
 import {
   amountOutstanding,
   invoiceState,
@@ -392,9 +392,6 @@ export function summariseCustomer(
   }
 }
 
-/** The states of a late invoice a reminder helps. Paid in part, it still owes the rest. */
-const WAITS_FOR_A_REMINDER: ReadonlySet<InvoiceState> = new Set(['overdue', 'partial'])
-
 function overdueDebt(invoices: readonly Invoice[], today: Temporal.PlainDate): OverdueDebt | null {
   let late = invoices
     .filter((invoice) => isOutstanding(invoice) && isOverdue(invoice, today))
@@ -406,7 +403,7 @@ function overdueDebt(invoices: readonly Invoice[], today: Temporal.PlainDate): O
     amount: late.reduce((sum, invoice) => sum + amountOutstanding(invoice), 0),
     days: daysBetween(oldest.dueDate, today),
     invoiceCount: late.length,
-    toRemind:
-      late.find((invoice) => WAITS_FOR_A_REMINDER.has(invoiceState(invoice, today))) ?? null,
+    /* Not one paid in part: the reminder asks for the whole amount of the invoice. */
+    toRemind: late.find((invoice) => invoiceState(invoice, today) === 'overdue') ?? null,
   }
 }

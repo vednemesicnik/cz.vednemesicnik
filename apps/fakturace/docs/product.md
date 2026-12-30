@@ -78,8 +78,8 @@ register (ARES) by the company number, where an invoice is written. Without a wh
 customer can be saved and not invoiced. An invoice can also be written for somebody who is not saved.
 
 _Přehled_ of a customer says what is past its day, never the whole debt in red, and lists every
-invoice they have. A reminder is offered for the longest late invoice that waits for one, paid in part
-or not at all. The list offers a customer in the archive only the way back, after that reminder.
+invoice they have. A reminder is offered for the longest late invoice nothing was paid on: the
+e-mail asks for the whole amount. The list offers a customer in the archive only the way back, after that reminder.
 
 **A customer with an invoice or a standing order is archived, never deleted.** Both ask first, and
 whatever a deletion is refused for is said in its dialog. An archived customer is out of the choice on

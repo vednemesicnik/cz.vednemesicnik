@@ -31,6 +31,13 @@ describe('what a change of a customer does to their standing orders', () => {
     )
   })
 
+  it('calls the invoice the next one once any of them has issued', () => {
+    let over = { ...RUNNING, ended: STAMP, issued: 5 }
+
+    assert.match(recurrenceImpact(CUSTOMER, [RUNNING], TODAY)?.text ?? '', /^První\sfaktura/)
+    assert.match(recurrenceImpact(CUSTOMER, [over, RUNNING], TODAY)?.text ?? '', /^Další\sfaktura/)
+  })
+
   it('is nothing when none of them runs', () => {
     assert.equal(recurrenceImpact(CUSTOMER, [], TODAY), null)
     assert.equal(recurrenceImpact(CUSTOMER, [{ ...RUNNING, paused: STAMP }], TODAY), null)

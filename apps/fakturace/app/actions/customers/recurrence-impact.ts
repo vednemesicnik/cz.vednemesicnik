@@ -34,7 +34,7 @@ export function recurrenceImpact(
   }
 
   let firing = firingPlans(plans, today)
-  let next = nextInvoiceText(firing, today)
+  let next = nextInvoiceText(plans, today)
   if (next === null) return null
 
   return {
