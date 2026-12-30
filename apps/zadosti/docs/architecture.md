@@ -132,9 +132,8 @@ erDiagram
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ SETTINGS_CHANGE : "changed"
-  PERSON ||--o{ GROUP_CHANGE : "changed"
   PERSON ||--o{ SESSION : "signed in, by email"
-  KIND_GROUP ||--o{ GROUP_CHANGE : "by kind"
+  KIND_GROUP ||--o{ SETTINGS_CHANGE : "by field"
 
   REQUEST {
     text id PK "a CUID"
@@ -269,14 +268,6 @@ erDiagram
     text person_id FK
     instant at
   }
-  GROUP_CHANGE {
-    text id PK "a CUID"
-    text kind
-    text old_group "null when set"
-    text new_group "null when taken away"
-    text person_id FK
-    instant at
-  }
   SESSION {
     text id PK
     text email "the person's; empty before the sign-in"
@@ -318,8 +309,7 @@ request is in. The queues are read whole and the code picks the page
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `settings_changes` (`packages/server-kit/settings-changes/`), kept for good: who could
-see a queue when is its record. A connection of the app's account is a row there too. The administrator reads it at `/settings/changes`. `group_changes` is
-what the app wrote before that table and is no longer read (#2029).
+see a queue when is its record. A connection of the app's account is a row there too. The administrator reads it at `/settings/changes`.
 
 **`people` is everybody who signed in**, by address, with the name Google last gave. A decision,
 an event, an admission not yet finished, a change of Settings and a session name a person; the nightly retention deletes a person
