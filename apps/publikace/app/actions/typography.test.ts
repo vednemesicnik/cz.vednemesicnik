@@ -115,6 +115,7 @@ describe('one-letter words on the screens', () => {
         '/review',
         `/review?reply=${batch.id}`,
         '/settings',
+        '/settings/changes',
         '/settings/jobs',
         '/settings/jobs/artwork-replies',
         '/settings/proofreaders',

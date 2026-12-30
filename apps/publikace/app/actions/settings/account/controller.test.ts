@@ -48,6 +48,7 @@ describe('connecting publikace.app@, the return from Google (14h)', () => {
   it('stores the account, says so in a toast and lands on the card', async () => {
     let app = await createTestApp()
     try {
+      await app.people.recordSignIn(EDITOR.email, EDITOR.displayName, Temporal.Now.instant())
       let { context, flashed } = returnContext(app)
       let response = await completeDriveConnection(context, EDITOR, {
         claims: GOOD_CLAIMS,

@@ -48,6 +48,7 @@ import { seedActivityLinks } from './seed-activity.server.ts'
 import { REPLY_UNDER_QUOTE } from './seed-replies.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
 import { seedMorePeople, seedRoster } from './seed-roster.server.ts'
+import { seedSettingsChanges } from './seed-settings-changes.server.ts'
 import { seedSuggestions } from './seed-suggestions.server.ts'
 
 /*
@@ -172,6 +173,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   /* Two more articles, without the form's welcome e-mails: one handed over, one a proofreader
      took, so the detail shows all three states (`12k`). */
   let proofreaders = createProofreadersStore(app.database)
+  await seedSettingsChanges(app, {
+    administrator: MARIE,
+    formerProofreaders: LENKA.email,
+    namesake: { email: PORTAL_EDITORS[0]!, name: MARIE.name },
+  })
   await proofreaders.save(PROOFREADERS, MARIE.email, now())
   /* Jakub and Lenka proofread through the group, as `korektura@` lets its members in (`10d`), and
      so does Portál's Marie, who sees both roles' cards there. */
@@ -395,6 +401,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           </table>
           <p>
             ${button('/sign-in', `Sign in as ${MARIE.email}`)}
+            ${button('/sign-in/editor', `Sign in as ${PORTAL_EDITORS[1]}, no administrator`)}
             ${button('/sign-in/proofreader', `Sign in as ${LENKA.email}, a proofreader`)}
           </p>
         </section>
@@ -881,11 +888,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       }
       case '/sign-in':
+      case '/sign-in/editor':
       case '/sign-in/proofreader': {
         /* The session `signInAs()` saves, handed to the browser instead of the harness's jar. */
         let browser = app.browser()
         if (path === '/sign-in') await browser.signInAs(MARIE.email, MARIE.name)
-        else {
+        else if (path === '/sign-in/editor') {
+          await browser.signInAs(PORTAL_EDITORS[1]!, 'Tomáš Dvořák')
+        } else {
           await browser.signInAs(LENKA.email, LENKA.name, Date.now() + 60_000, {
             isEditor: false,
             isProofreader: true,
