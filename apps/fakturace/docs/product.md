@@ -22,10 +22,13 @@ payment term. Sending is a message that may go a day later, by post, by hand, or
 that most needs watching stands between them: issued, and not sent yet (_K odeslání_).
 
 A draft (_Koncept_) has no number, can be changed freely and can be deleted. Until it is issued it
-follows our own details in Nastavení: a changed bank account is on every open draft at once. An
+follows our own details in Nastavení: a changed bank account is on every open draft at once. The
+customer's details are its own copy, but for an address that was missing: until it is whole on a
+draft, the draft takes over what is changed at the customer, unless somebody typed other details
+there. No invoice to a customer from the list is issued while the address on it is incomplete. An
 issued invoice that nobody outside has seen can still be corrected: the number and the issue date
-stay, and the change is written into its history. Once it has gone, it is locked, and a correction is
-either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
+stay, and the change is written into its history. Once it has gone, it is locked, and a correction
+is either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
 
 **Being paid is not a status.** Money adds up against a document, payment by payment, so it can be
 partial (_Částečně_) or more than was asked (_Přeplaceno_). Each payment can be edited or taken back
@@ -89,11 +92,24 @@ paused is not kept, so the page says only that they are. Coming back does not st
 ## Standing orders
 
 _Opakování_ belongs to the customer, not to an invoice: it holds its own lines and prices, a period
-(a month, a quarter, half a year, a year), a start and an end (after a number of invoices, on a date,
-or when somebody switches it off). On the day it leaves an issued invoice, or a draft where somebody
+(a month, a quarter, half a year, a year), a start and an end (after a number of dates, on a day,
+or when somebody ends it). The count takes in the dates that left only a draft. Its amount is rounded as
+the customer's invoices are today. On the day it leaves an issued invoice, or a draft where somebody
 wants to read it first; with billing details missing it leaves a draft too. It never sends. Who
 set one up, changed it last, paused it or ended it is kept, with the day. After an outage it owes one invoice, the latest, and not the whole
-backlog.
+backlog. For the days before somebody set it up, switched it on again or gave it another schedule it owes
+nothing: the next invoice is the one the screen names.
+
+It starts from an invoice the customer already got, whose lines and order number it copies, or from
+empty lines; nothing ties it to that invoice afterwards. A description can hold marks for the month, the
+year, the quarter and the billed period, which every invoice fills in for its own day, and the form shows
+the dates and the filled-in text before anything is saved. Each rule has a page of its own: what comes
+next, what it bills, the invoices it issued, and what waits for a person, a draft with the reason it was
+left and an issued invoice nobody has sent.
+
+Pausing and switching on ask nothing, since each undoes the other. **Ending asks first and cannot be
+undone**; the drafts it left stay. A rule that has written nothing can be deleted, after a question too;
+one that has stays among the finished ones. While the customer is in the archive a rule is only read.
 
 It issues under the person who signs for the association, and asks first whether they are still in one
 of the groups:

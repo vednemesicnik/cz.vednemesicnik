@@ -790,6 +790,7 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       // The design's own number, so the rule and the invoices it wrote agree on screen.
       orderNumber: 'OBJ‑2026‑114',
       outcome: 'issued',
+      owesFrom: null,
       paused: null,
       period: 'monthly',
       startsOn: reference.with({ day: 1 }).subtract({ months: 3 }),
@@ -816,6 +817,7 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       name: 'Předplatné Vedneměsíčníku pro pobočky',
       orderNumber: '',
       outcome: 'draft',
+      owesFrom: null,
       paused: {
         at: inPragueAt(reference.subtract({ months: 3 }), 9, 40),
         by: AUTHOR,

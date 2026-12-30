@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { SignerStanding } from '../domain/scheduled-act.ts'
+import { createInvoiceRepository } from './invoice-repository.server.ts'
 import {
   AUGUST,
   AUTHOR,
@@ -104,6 +105,25 @@ describe('a tick under the signer', () => {
     await repository.pauseRecurrence(rule.id, AUTHOR)
     await tick('unverified', AT.add({ hours: 1 }))
     assert.equal(await waitingSince(), null)
+  })
+
+  it('still owes the invoice that waits when the rule gets another end meanwhile', async () => {
+    let { database, rule, tick } = await signed()
+    await tick('unverified')
+    let nextDay = createInvoiceRepository(database, () => AUGUST.add({ days: 1 }))
+    let end = { count: 12, kind: 'after-count' } as const
+    await nextDay.updateRecurrencePlan(rule.id, plan({ end }), AUTHOR)
+
+    assert.equal((await tick('member', AT.add({ hours: 12 }))).length, 1)
+  })
+
+  it('owes nothing for an earlier day the waiting rule is moved to', async () => {
+    let { repository, rule, tick } = await signed()
+    await tick('unverified')
+    let startsOn = Temporal.PlainDate.from('2026-02-15')
+    await repository.updateRecurrencePlan(rule.id, plan({ startsOn }), AUTHOR)
+
+    assert.deepEqual(await tick('member', AT.add({ hours: 12 })), [])
   })
 
   it('issues without a name once nobody is appointed', async () => {

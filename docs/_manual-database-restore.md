@@ -161,11 +161,12 @@ fly machine restart --app cz-vednemesicnik
    standing orders made since are entered again, before step 8, and a customer deleted since is deleted
    again.
 8. **Switch the standing orders on again**, one by one at their customers, but only those step 5
-   printed: somebody paused the others on purpose. One switched on issues the invoice of its last date at
-   the next full hour when the copy does not have it. So when that invoice is among those of step 7, leave
-   the plan paused until its next date and switch it on that day. A plan that ends after a number of
-   invoices does not count those of step 7 either: lower its number by them first, and when none is left,
-   end the plan or delete it instead.
+   printed: somebody paused the others on purpose. One switched on goes on from its next date and issues
+   nothing for the days before, so an invoice due since the copy that is not among those of step 7 is
+   written by hand. When its date is today and that invoice is among them, switch the plan on tomorrow,
+   and enter one missing from the copy tomorrow too. A plan that ends after a number of invoices counts
+   neither those of step 7 nor those written by hand: lower its number by them first, and when none is
+   left, end the plan or delete it instead.
 9. When the books are right, delete `/data/fakturace.before-restore.sqlite`, which holds every customer.
 
 ## Restoring the object stores (volume driver)

@@ -38,6 +38,14 @@ describe('what a change of a customer does to their standing orders', () => {
     assert.match(recurrenceImpact(CUSTOMER, [over, RUNNING], TODAY)?.text ?? '', /^Další\sfaktura/)
   })
 
+  it('claims that drafts stay only where the address is whole, since they wait for the rest', () => {
+    let textFor = (customer: typeof CUSTOMER) =>
+      recurrenceImpact(customer, [RUNNING], TODAY)?.text ?? ''
+
+    assert.match(textFor(CUSTOMER), /koncepty.*nezmění\.$/)
+    assert.match(textFor({ ...CUSTOMER, city: '', zip: '' }), /číslo\sobjednávky\.$/)
+  })
+
   it('is nothing when none of them runs', () => {
     assert.equal(recurrenceImpact(CUSTOMER, [], TODAY), null)
     assert.equal(recurrenceImpact(CUSTOMER, [{ ...RUNNING, paused: STAMP }], TODAY), null)

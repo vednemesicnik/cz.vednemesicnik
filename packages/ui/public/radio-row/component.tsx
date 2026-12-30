@@ -1,6 +1,8 @@
 import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { RADIO_DIAL_LOOK } from '../radio-dial-look.ts'
+
 export type RadioRowProps = Omit<Props<'input'>, 'children' | 'class' | 'role' | 'type'> & {
   /**
    * The choice's name in words, then its `RadioRowTag` and `RadioRowDetail`. All of it names the
@@ -48,35 +50,8 @@ const rowStyle = css({
   },
 })
 
-/* The design system's `.vdm-radio__input`: the dial, 20 px. The row shows its focus. */
-const inputStyle = css({
-  appearance: 'none',
-  backgroundColor: 'var(--bg-primary)',
-  border: '2px solid var(--border-strong)',
-  borderRadius: 'var(--radius-full)',
-  boxSizing: 'border-box',
-  cursor: 'inherit',
-  flex: 'none',
-  height: '20px',
-  margin: 0,
-  position: 'relative',
-  transition: 'border-color var(--transition-fast)',
-  width: '20px',
-
-  '&::before': {
-    backgroundColor: 'var(--primary)',
-    borderRadius: 'var(--radius-full)',
-    content: '""',
-    inset: '3px',
-    opacity: 0,
-    position: 'absolute',
-    transition: 'opacity var(--transition-fast)',
-  },
-  '&:checked': { borderColor: 'var(--primary)' },
-  '&:checked::before': { opacity: 1 },
-  '&:focus-visible': { borderColor: 'var(--primary)', outline: 'none' },
-  '&[aria-disabled="true"]:not(:checked)': { backgroundColor: 'var(--bg-disabled)' },
-})
+/* The row shows the focus of its dial. */
+const inputStyle = css(RADIO_DIAL_LOOK)
 
 /* The design system's `.vdm-radio__body`: the name, the tag after it or under it where it does not
    fit, and the detail on a line of its own. */

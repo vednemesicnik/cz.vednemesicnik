@@ -1,16 +1,25 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
 import { parseIsoDate } from './dates.ts'
 import type { Invoice } from './invoice.ts'
 import { ITEM_ERRORS } from './public/invoice-items.ts'
-import { lineTotal, parseAmount, parseDecimal, readsAsNumber } from './public/money.ts'
-import type {
-  RecurrenceEnd,
-  RecurrenceItem,
-  RecurrencePeriod,
-  RecurrencePlan,
-  RecurrencePlanDraft,
+import {
+  formatAmount,
+  lineTotal,
+  parseAmount,
+  parseDecimal,
+  readsAsNumber,
+  quantityForField,
+} from './public/money.ts'
+import {
+  MOST_ISSUES,
+  type RecurrenceEnd,
+  type RecurrenceItem,
+  type RecurrencePeriod,
+  type RecurrencePlan,
+  type RecurrencePlanDraft,
 } from './recurrence.ts'
 
 /**
@@ -89,8 +98,8 @@ export type RecurrenceFormValues = {
 export type RecurrenceFormErrors = {
   endCount?: string
   endOn?: string
-  /** Problems with the rule as a whole, shown above the panel. */
-  form: string[]
+  /** What is wrong with the items taken together. */
+  allItems?: string
   /** Parallel to `values.items`. */
   items: Partial<Record<keyof RecurrenceItemFormValues, string>>[]
   name?: string
@@ -108,17 +117,17 @@ function isPeriod(value: string): value is RecurrencePeriod {
   return (PERIODS as string[]).includes(value)
 }
 
-export function createEmptyRecurrenceItem(): RecurrenceItemFormValues {
-  return { description: '', quantity: '1', unit: 'ks', unitPrice: '' }
+export function createEmptyRecurrenceItem(unit: string): RecurrenceItemFormValues {
+  return { description: '', quantity: '1', unit, unitPrice: '' }
 }
 
 export function noRecurrenceErrors(): RecurrenceFormErrors {
-  return { form: [], items: [] }
+  return { items: [] }
 }
 
 export function hasRecurrenceErrors(errors: RecurrenceFormErrors): boolean {
   return (
-    errors.form.length > 0 ||
+    errors.allItems !== undefined ||
     errors.endCount !== undefined ||
     errors.endOn !== undefined ||
     errors.name !== undefined ||
@@ -150,7 +159,7 @@ export function readRecurrenceForm(source: FormData | URLSearchParams): Recurren
     endCount: raw.endCount,
     endKind: raw.endKind,
     endOn: raw.endOn,
-    items: items.length === 0 ? [createEmptyRecurrenceItem()] : items,
+    items: items.length === 0 ? [createEmptyRecurrenceItem('')] : items,
     name: raw.name,
     orderNumber: raw.orderNumber,
     outcome: raw.outcome,
@@ -179,19 +188,21 @@ function isBlank(item: RecurrenceItemFormValues): boolean {
 export function validateRecurrenceForm(values: RecurrenceFormValues): RecurrenceValidationResult {
   let errors = noRecurrenceErrors()
 
-  // Required, unlike on the invoice: the panel tells rules apart by name, and a customer
-  // with three unnamed standing orders has three rows reading the same thing.
+  // Required, unlike on the invoice: the list tells rules apart by their names.
   if (values.name === '') {
-    errors.name = 'Pojmenujte pravidlo — v panelu se pravidla poznají podle názvu.'
+    errors.name = tied`Zadejte název pravidla.`
   }
 
   if (!isPeriod(values.period)) {
-    errors.period = 'Vyberte periodu — z faktury ji vyčíst nelze.'
+    errors.period = tied`Vyberte četnost.`
   }
 
   let startsOn = parseIsoDate(values.startsOn)
   if (startsOn === null) {
-    errors.startsOn = 'Vyplňte první vystavení ve tvaru dd.mm.rrrr.'
+    errors.startsOn =
+      values.startsOn === ''
+        ? tied`Zadejte datum prvního vystavení ve tvaru dd.mm.rrrr.`
+        : tied`Zadejte platné datum prvního vystavení ve tvaru dd.mm.rrrr.`
   }
 
   let end = readEnd(values, startsOn, errors)
@@ -243,12 +254,14 @@ export function validateRecurrenceForm(values: RecurrenceFormValues): Recurrence
 
   let filledRows = values.items.filter((row) => !isBlank(row)).length
   if (filledRows === 0) {
-    errors.form.push('Pravidlo musí mít alespoň jednu položku.')
+    errors.allItems = tied`Přidejte alespoň jednu položku.`
+    // Said at the field as well, which is where the focus goes.
+    errors.items[0] = { description: ITEM_ERRORS.emptyDescription }
   }
 
   let total = items.reduce((sum, item) => sum + lineTotal(item.quantity, item.unitPrice), 0)
   if (filledRows > 0 && items.length === filledRows && !(total > 0)) {
-    errors.form.push('Částka opakované faktury musí být kladná.')
+    errors.allItems = tied`Upravte položky tak, aby součet nebyl nulový.`
   }
 
   if (hasRecurrenceErrors(errors) || end === null || startsOn === null) {
@@ -307,8 +320,8 @@ function readEnd(
 ): RecurrenceEnd | null {
   if (values.endKind === 'after-count') {
     let count = Number(values.endCount)
-    if (!Number.isInteger(count) || count < 1) {
-      errors.endCount = 'Počet faktur zadejte jako celé číslo, alespoň jednu.'
+    if (!Number.isInteger(count) || count < 1 || count > MOST_ISSUES) {
+      errors.endCount = tied`Zadejte celé číslo větší než nula.`
       return null
     }
 
@@ -318,13 +331,16 @@ function readEnd(
   if (values.endKind === 'on-date') {
     let on = parseIsoDate(values.endOn)
     if (on === null) {
-      errors.endOn = 'Vyplňte datum konce ve tvaru dd.mm.rrrr.'
+      errors.endOn =
+        values.endOn === ''
+          ? tied`Zadejte datum konce ve tvaru dd.mm.rrrr.`
+          : tied`Zadejte platné datum konce ve tvaru dd.mm.rrrr.`
       return null
     }
     // Not a plan at all, but an empty one: it would fire never and read as a mistake
     // nobody made on purpose.
     if (startsOn !== null && Temporal.PlainDate.compare(on, startsOn) < 0) {
-      errors.endOn = 'Datum konce nemůže předcházet prvnímu vystavení.'
+      errors.endOn = tied`Datum konce nesmí předcházet prvnímu vystavení.`
       return null
     }
 
@@ -342,9 +358,9 @@ export function toRecurrenceFormValues(plan: RecurrencePlan): RecurrenceFormValu
     endOn: plan.end.kind === 'on-date' ? plan.end.on.toString() : '',
     items: plan.items.map((item) => ({
       description: item.description,
-      quantity: String(item.quantity),
+      quantity: quantityForField(item.quantity),
       unit: item.unit,
-      unitPrice: (item.unitPrice / 100).toFixed(2),
+      unitPrice: formatAmount(item.unitPrice),
     })),
     name: plan.name,
     orderNumber: plan.orderNumber,
@@ -368,18 +384,18 @@ export function toRecurrenceFormValues(plan: RecurrencePlan): RecurrenceFormValu
  *
  * The name is the first line, because that is the sentence somebody would use for this
  * arrangement out loud. The number is the fallback for an invoice whose first line is
- * blank — nameless is not an option, since the panel tells rules apart by name.
+ * blank — nameless is not an option, since the list tells rules apart by name.
  */
 export function recurrenceFormValuesFromInvoice(invoice: Invoice): RecurrenceFormValues {
   let first = invoice.items[0]
 
   return {
-    ...emptyRecurrenceFormValues(),
+    ...emptyRecurrenceFormValues(''),
     items: invoice.items.map((item) => ({
       description: item.description,
-      quantity: String(item.quantity),
+      quantity: quantityForField(item.quantity),
       unit: item.unit,
-      unitPrice: (item.unitPrice / 100).toFixed(2),
+      unitPrice: formatAmount(item.unitPrice),
     })),
     name:
       first === undefined || first.description === ''
@@ -392,15 +408,17 @@ export function recurrenceFormValuesFromInvoice(invoice: Invoice): RecurrenceFor
 }
 
 /**
- * The invoices a rule may be built from: issued, sent or settled, newest first.
- *
- * *"Storna a koncepty se nenabízejí"* — and the design gives the reason rather than the
- * rule: a rule standing on a cancelled document or a draft would inherit content that
- * never applied to anybody.
+ * Whether a rule may be built from the invoice. A draft or a cancelled one would hand it items that
+ * never applied to anybody, and the items of a corrective document are a difference.
  */
+export function isRecurrenceSource({ series, status }: Invoice): boolean {
+  return series === 'invoice' && (status === 'issued' || status === 'sent')
+}
+
+/** The invoices a rule may be built from, the newest first. */
 export function recurrenceSources(invoices: readonly Invoice[]): Invoice[] {
   return invoices
-    .filter((invoice) => invoice.status === 'issued' || invoice.status === 'sent')
+    .filter(isRecurrenceSource)
     .toSorted((left, right) => Temporal.PlainDate.compare(right.issueDate, left.issueDate))
 }
 
@@ -412,12 +430,12 @@ export function recurrenceSources(invoices: readonly Invoice[]): Invoice[] {
  * *"Z faktury ji vyčíst nelze"* — and a default month starting today would be a schedule
  * somebody agreed to by not noticing it.
  */
-export function emptyRecurrenceFormValues(): RecurrenceFormValues {
+export function emptyRecurrenceFormValues(unit: string): RecurrenceFormValues {
   return {
-    endCount: '12',
+    endCount: '',
     endKind: 'when-switched-off',
     endOn: '',
-    items: [createEmptyRecurrenceItem()],
+    items: [createEmptyRecurrenceItem(unit)],
     name: '',
     orderNumber: '',
     outcome: 'issued',

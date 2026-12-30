@@ -13,10 +13,16 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 
 import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
+import { routes } from '../../routes.ts'
 import { type InvoiceAction, invoiceActions } from '../invoice-actions.ts'
 import { questionHref } from '../question-return.ts'
 
-export type InvoiceRowActionsProps = { invoice: Invoice; today: Temporal.PlainDate }
+export type InvoiceRowActionsProps = {
+  invoice: Invoice
+  /** Where a standing order is set up after this invoice, on the page of a customer who can have one. */
+  repeatHref?: string
+  today: Temporal.PlainDate
+}
 
 /**
  * What an invoice's state asks for as a button, then `⋯` with everything else, in every row and
@@ -24,8 +30,19 @@ export type InvoiceRowActionsProps = { invoice: Invoice; today: Temporal.PlainDa
  */
 export function InvoiceRowActions(handle: Handle<InvoiceRowActionsProps>) {
   return () => {
-    let { invoice, today } = handle.props
+    let { invoice, repeatHref, today } = handle.props
     let { menu, primary } = invoiceActions(invoice, today, 'list')
+    let duplicateHref = routes.invoices.duplicate.href({ id: invoice.id })
+    let groups =
+      repeatHref === undefined
+        ? menu
+        : menu.map((group) =>
+            group.flatMap((action) =>
+              action.post === duplicateHref
+                ? [action, { href: repeatHref, label: tied`Nastavit opakování podle této faktury` }]
+                : [action],
+            ),
+          )
     let draftName = tied`koncept na ${formatAmountWithCurrency(invoice.total)}`
 
     return (
@@ -37,7 +54,7 @@ export function InvoiceRowActions(handle: Handle<InvoiceRowActionsProps>) {
           />
         )}
         <ActionMenu
-          items={menuItems(menu)}
+          items={menuItems(groups)}
           label={`Další akce ${invoice.number ?? `pro ${draftName}`}`}
           size="sm"
         />

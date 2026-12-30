@@ -2,7 +2,7 @@ import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
 import type { Customer } from './customer.ts'
-import { toBillingParty, toInvoiceDelivery } from './customer.ts'
+import { missingBillingDetails, toBillingParty, toInvoiceDelivery } from './customer.ts'
 import { parseIsoDate } from './dates.ts'
 import type {
   BillingParty,
@@ -25,6 +25,7 @@ import {
 import { isEmailLike } from './public/email-address.ts'
 import type { RegisteredParty } from './public/registry.ts'
 import { fillFromRegistry, isWellFormedIco } from './public/registry.ts'
+import { startingUnit } from './public/units.ts'
 
 /**
  * The invoice form: reading it, validating it, and turning it into a draft.
@@ -160,8 +161,9 @@ export type InvoiceFormAnchor =
 
 export type InvoiceFormProblem = { anchor: InvoiceFormAnchor; message: string }
 
-export function createEmptyItem(): ItemFormValues {
-  return { description: '', quantity: '1', unit: 'ks', unitPrice: '' }
+/** @param unit What a new row starts with, by the units Settings offer (`startingUnit`). */
+export function createEmptyItem(unit: string): ItemFormValues {
+  return { description: '', quantity: '1', unit, unitPrice: '' }
 }
 
 /** A clean slate — what a screen sends when nothing has been asked of the values yet. */
@@ -222,7 +224,10 @@ export function hasErrors(errors: InvoiceFormErrors): boolean {
 }
 
 /** Reads the submitted form. Never throws — every value is optional at this stage. */
-export function readInvoiceForm(source: FormData | URLSearchParams): InvoiceFormValues {
+export function readInvoiceForm(
+  source: FormData | URLSearchParams,
+  units: readonly string[],
+): InvoiceFormValues {
   let raw = schema.parse(invoiceFormSchema, source)
 
   let rowCount = Math.max(
@@ -244,7 +249,8 @@ export function readInvoiceForm(source: FormData | URLSearchParams): InvoiceForm
    * the island hydrated, or with scripting off. It becomes the row it would have become on
    * the screen, so the words survive whichever submit came next.
    */
-  if (raw.newItem !== '') items.push({ ...createEmptyItem(), description: raw.newItem })
+  if (raw.newItem !== '')
+    items.push({ ...createEmptyItem(startingUnit(units)), description: raw.newItem })
 
   return {
     customer: {
@@ -411,6 +417,18 @@ export function checkInvoiceForm(values: InvoiceFormValues, settings: Settings):
   if (values.customer.name === '') {
     errors.customer.name = 'Vyplňte název odběratele.'
   }
+  /* The document prints its own copy, which the customer's whole record says nothing about. A party
+     with no record may be billed by name alone. */
+  let missing = values.customerId === '' ? [] : missingBillingDetails(values.customer)
+  if (values.customer.name !== '' && missing.length > 0) {
+    errors.form.push({
+      anchor: {
+        field: ADDRESS_FIELDS.find((field) => values.customer[field] === '') ?? 'street',
+        kind: 'customer',
+      },
+      message: incompleteCustomerText(values.customer.name, missing),
+    })
+  }
   if (values.deliveryEmail !== '' && !isEmailLike(values.deliveryEmail)) {
     errors.deliveryEmail = `"${values.deliveryEmail}" nevypadá jako e‑mailová adresa.`
   }
@@ -512,6 +530,14 @@ export function checkInvoiceForm(values: InvoiceFormValues, settings: Settings):
   }
 
   return errors
+}
+
+/** The address in the order the form draws it. */
+const ADDRESS_FIELDS = ['street', 'zip', 'city'] as const
+
+/** Why an invoice cannot be issued to this customer, on the document and in their record alike. */
+export function incompleteCustomerText(name: string, missing: readonly string[]): string {
+  return `Odběratel ${name} nemá kompletní údaje — chybí ${missing.join(', ')}.`
 }
 
 /**

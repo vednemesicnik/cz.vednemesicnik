@@ -76,6 +76,14 @@ jedna obrazovka mluví o něčem jiném než druhá.
 - **položka** — jeden řádek faktury.
 - **upomínka** — připomenutí nezaplacené faktury.
 - **storno** — zrušení vystaveného dokladu.
+- **pravidlo opakování**, dál jen **pravidlo** — podle něj aplikace sama v pravidelných termínech
+  vystaví fakturu, nebo připraví koncept. Nikdy nic neodešle. Patří odběrateli, ne faktuře.
+- **termín** (pravidla) — den, kdy pravidlo něco vytvoří. Konec po počtu se počítá v termínech, ne ve
+  fakturách, protože v některém může vzniknout jen koncept.
+- **pozastavit** / **zapnout** — jde vzít zpět. **Ukončit** pravidlo je napořád. **Vyčerpané** je to,
+  kterému termíny došly samy.
+- **značka** — slovo ve složených závorkách v popisu položky (`{mesic}`), za které se na faktuře
+  doplní údaj podle data vystavení.
 
 Když ti některý z těch termínů přijde špatný, **řekni to a pojmenuj ho**. Nevyměňuj ho potichu
 za lepší slovo — přejmenování termínu je změna aplikace, kterou musí někdo provést na všech
@@ -114,7 +122,8 @@ z téhle aplikace:
 
 Obecné pravidlo, ze kterého všechny tři plynou: **co je jednou vystavené, je zmrazené.**
 Odběratele a zaokrouhlení má faktura vlastní už od založení konceptu a pozdější změna na kartě se
-k nim nevrátí. Údaje dodavatele koncept přebírá z Nastavení při každém jejich uložení a zmrazí je až
+k nim nevrátí. Výjimka je jediná: konceptu, kterému adresa chybí, ji aplikace doplní, jakmile je
+u odběratele úplná a nikdo do konceptu nenapsal jinou. Údaje dodavatele koncept přebírá z Nastavení při každém jejich uložení a zmrazí je až
 vystavení, kdy faktura dostane i číslo, jméno a podpis a zmrazí se částky. K vystavené faktuře se
 žádná pozdější změna nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo „aktualizuje", je
 skoro vždycky nepravda.

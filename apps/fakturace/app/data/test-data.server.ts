@@ -3,7 +3,7 @@ import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import type { Invoice, InvoiceDraft } from '../domain/invoice.ts'
 import { createNumberLedger } from '../domain/invoice-number.ts'
 import { type Actor, authorOf } from '../domain/person.ts'
-import type { RecurrencePlanDraft } from '../domain/recurrence.ts'
+import type { RecurrencePlan, RecurrencePlanDraft } from '../domain/recurrence.ts'
 import { createSeedSettings, type RepositoryState } from './fixtures.server.ts'
 import {
   createTestRepository,
@@ -44,9 +44,9 @@ export function draft(overrides: Partial<InvoiceDraft> = {}): InvoiceDraft {
       city: 'Praha 1',
       identificationNumber: '',
       name: 'Testovací odběratel',
-      street: '',
+      street: 'Příkladná 3',
       taxNumber: '',
-      zip: '',
+      zip: '000 03',
     },
     customerId: null,
     delivery: 'email' as const,
@@ -142,6 +142,24 @@ export function plan(overrides: Partial<RecurrencePlanDraft> = {}): RecurrencePl
     outcome: 'issued',
     period: 'monthly',
     startsOn: Temporal.PlainDate.from('2026-08-01'),
+    ...overrides,
+  }
+}
+
+/** {@link plan} as the store gives it back, for what only reads a plan. */
+export function savedPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
+  return {
+    ...plan(),
+    created: null,
+    customerId: 'c1',
+    ended: null,
+    id: 'r1',
+    issued: 0,
+    lastIssuedOn: null,
+    owesFrom: null,
+    paused: null,
+    updated: null,
+    waitingSince: null,
     ...overrides,
   }
 }

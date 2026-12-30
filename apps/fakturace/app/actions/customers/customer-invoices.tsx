@@ -18,6 +18,7 @@ import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { css, type Handle } from 'remix/component'
 
+import type { Customer } from '../../domain/customer.ts'
 import { formatDate } from '../../domain/dates.ts'
 import {
   correctionAddendum,
@@ -26,10 +27,12 @@ import {
   settledTotal,
 } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
+import { isRecurrenceSource } from '../../domain/recurrence-form.ts'
 import { routes } from '../../routes.ts'
 import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
 import { days, invoices as invoiceCount } from '../../ui/public/plurals.ts'
+import { InvoiceNumber } from './invoice-number.tsx'
 
 /*
  * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel at
@@ -59,6 +62,7 @@ const actionsStyle = css({
 
 export type CustomerInvoicesProps = {
   averageDaysToPay: number | null
+  customer: Customer
   invoices: readonly Invoice[]
   today: Temporal.PlainDate
 }
@@ -66,7 +70,7 @@ export type CustomerInvoicesProps = {
 /** Every invoice of the customer, the newest first (`Odběratel 1a`, `1x`). */
 export function CustomerInvoices(handle: Handle<CustomerInvoicesProps>) {
   return () => {
-    let { averageDaysToPay, invoices, today } = handle.props
+    let { averageDaysToPay, customer, invoices, today } = handle.props
     /* What arrived: an invoice paid in part counts with its part. */
     let paidTotal = invoices
       .filter((invoice) => invoice.status !== 'cancelled')
@@ -85,33 +89,25 @@ export function CustomerInvoices(handle: Handle<CustomerInvoicesProps>) {
         </div>
         <ByWidth
           isBlock
-          narrow={<InvoicePhoneList invoices={invoices} today={today} />}
-          wide={<InvoiceTable invoices={invoices} today={today} />}
+          narrow={<InvoicePhoneList customer={customer} invoices={invoices} today={today} />}
+          wide={<InvoiceTable customer={customer} invoices={invoices} today={today} />}
         />
       </DetailSection>
     )
   }
 }
 
-/** A draft has none, so a screen reader hears its amount, which tells two of them apart. */
-function InvoiceNumber(handle: Handle<{ invoice: Invoice }>) {
-  return () => {
-    let { number, total } = handle.props.invoice
-    return number === null ? (
-      <>
-        bez čísla<span class="vdm-sr-only">{`, ${formatAmountWithCurrency(total)}`}</span>
-      </>
-    ) : (
-      <TabularFigure>{number}</TabularFigure>
-    )
-  }
-}
+type InvoicesProps = Omit<CustomerInvoicesProps, 'averageDaysToPay'>
 
-type InvoicesProps = Pick<CustomerInvoicesProps, 'invoices' | 'today'>
+function repeatHref(invoice: Invoice, customer: Customer): string | undefined {
+  return customer.archived || !isRecurrenceSource(invoice)
+    ? undefined
+    : routes.customers.recurrence.fromInvoice.href({ id: customer.id, invoiceId: invoice.id })
+}
 
 function InvoiceTable(handle: Handle<InvoicesProps>) {
   return () => {
-    let { invoices, today } = handle.props
+    let { customer, invoices, today } = handle.props
     return (
       <Table label="Faktury">
         <TableRow columns={COLUMNS} isHead>
@@ -157,7 +153,11 @@ function InvoiceTable(handle: Handle<InvoicesProps>) {
               />
             </span>
             <span mix={actionsStyle} role="cell">
-              <InvoiceRowActions invoice={invoice} today={today} />
+              <InvoiceRowActions
+                invoice={invoice}
+                repeatHref={repeatHref(invoice, customer)}
+                today={today}
+              />
             </span>
           </TableRow>
         ))}
@@ -168,7 +168,7 @@ function InvoiceTable(handle: Handle<InvoicesProps>) {
 
 function InvoicePhoneList(handle: Handle<InvoicesProps>) {
   return () => {
-    let { invoices, today } = handle.props
+    let { customer, invoices, today } = handle.props
     return (
       <PhoneList aria-label="Faktury">
         {invoices.map((invoice) => (
@@ -192,7 +192,11 @@ function InvoicePhoneList(handle: Handle<InvoicesProps>) {
                 )}
               </PhoneRowAbout>
               <PhoneRowActions>
-                <InvoiceRowActions invoice={invoice} today={today} />
+                <InvoiceRowActions
+                  invoice={invoice}
+                  repeatHref={repeatHref(invoice, customer)}
+                  today={today}
+                />
               </PhoneRowActions>
             </PhoneRowFoot>
           </PhoneRow>

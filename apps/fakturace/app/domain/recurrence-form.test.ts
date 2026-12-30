@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { describe, it } from 'remix/test'
 
 import type { RecurrenceFormValues } from './recurrence-form.ts'
@@ -14,7 +15,7 @@ import {
   toRecurrenceFormValues,
   validateRecurrenceForm,
 } from './recurrence-form.ts'
-import type { RecurrencePlan } from './recurrence.ts'
+import { MOST_ISSUES, type RecurrencePlan } from './recurrence.ts'
 
 /**
  * The editor is the only way a standing order gets written, and what it writes runs
@@ -32,7 +33,7 @@ function valuesOf(overrides: Partial<RecurrenceFormValues> = {}): RecurrenceForm
         description: 'Vedení kroužku školních médií — {mesic} {rok}',
         quantity: '1',
         unit: 'ks',
-        unitPrice: '8400.00',
+        unitPrice: '8\u00a0400,00',
       },
     ],
     name: 'Vedení kroužku školních médií',
@@ -65,6 +66,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     name: 'Vedení kroužku školních médií',
     orderNumber: 'OBJ‑2026‑114',
     outcome: 'issued',
+    owesFrom: null,
     paused: null,
     period: 'monthly',
     startsOn: Temporal.PlainDate.from('2026-08-01'),
@@ -106,7 +108,7 @@ describe('readRecurrenceForm', () => {
 
   it('gives an empty submission one blank row to type into', () => {
     assert.deepEqual(readRecurrenceForm(new FormData()).items, [
-      { description: '', quantity: '1', unit: 'ks', unitPrice: '' },
+      { description: '', quantity: '1', unit: '', unitPrice: '' },
     ])
   })
 })
@@ -139,14 +141,14 @@ describe('validateRecurrenceForm', () => {
     let result = validateRecurrenceForm(valuesOf({ name: '' }))
 
     assert.ok(!result.ok)
-    assert.match(result.errors.name ?? '', /Pojmenujte/)
+    assert.match(result.errors.name ?? '', /název pravidla/)
   })
 
   it('refuses a period nobody chose', () => {
     let result = validateRecurrenceForm(valuesOf({ period: '' }))
 
     assert.ok(!result.ok)
-    assert.match(result.errors.period ?? '', /periodu/)
+    assert.match(result.errors.period ?? '', /četnost/)
   })
 
   it('refuses a made-up period', () => {
@@ -160,7 +162,7 @@ describe('validateRecurrenceForm', () => {
     let result = validateRecurrenceForm(valuesOf({ startsOn: '' }))
 
     assert.ok(!result.ok)
-    assert.match(result.errors.startsOn ?? '', /první vystavení/i)
+    assert.match(result.errors.startsOn ?? '', /prvního vystavení/)
   })
 
   it('refuses an end date before the first issue', () => {
@@ -169,7 +171,7 @@ describe('validateRecurrenceForm', () => {
     )
 
     assert.ok(!result.ok)
-    assert.match(result.errors.endOn ?? '', /nemůže předcházet/)
+    assert.match(result.errors.endOn ?? '', /nesmí předcházet/)
   })
 
   it('takes an end date on the first issue itself — one invoice, but a real plan', () => {
@@ -184,11 +186,28 @@ describe('validateRecurrenceForm', () => {
     })
   })
 
+  it('keeps every decimal of a quantity through the form', () => {
+    let result = validateRecurrenceForm(
+      valuesOf({
+        items: [{ description: 'Tisk', quantity: '0,3333', unit: 'ks', unitPrice: '30000' }],
+      }),
+    )
+    assert.ok(result.ok)
+    let plan = { ...result.draft, orderNumber: '' } as RecurrencePlan
+
+    assert.equal(toRecurrenceFormValues(plan).items[0]?.quantity, '0,3333')
+  })
+
   it('refuses a count of zero', () => {
     let result = validateRecurrenceForm(valuesOf({ endCount: '0' }))
 
     assert.ok(!result.ok)
     assert.notEqual(result.errors.endCount, undefined)
+  })
+
+  it('refuses a count whose dates would take the server long to list', () => {
+    assert.ok(validateRecurrenceForm(valuesOf({ endCount: String(MOST_ISSUES) })).ok)
+    assert.ok(!validateRecurrenceForm(valuesOf({ endCount: '1000000000' })).ok)
   })
 
   it('refuses a fractional count', () => {
@@ -216,7 +235,8 @@ describe('validateRecurrenceForm', () => {
     let result = validateRecurrenceForm(valuesOf({ items: [] }))
 
     assert.ok(!result.ok)
-    assert.deepEqual(result.errors.form, ['Pravidlo musí mít alespoň jednu položku.'])
+    assert.equal(result.errors.allItems, tied`Přidejte alespoň jednu položku.`)
+    assert.notEqual(result.errors.items[0]?.description, undefined)
   })
 
   it('drops a trailing blank row rather than complaining about it', () => {
@@ -274,7 +294,7 @@ describe('validateRecurrenceForm', () => {
     )
 
     assert.ok(!result.ok)
-    assert.deepEqual(result.errors.form, ['Částka opakované faktury musí být kladná.'])
+    assert.equal(result.errors.allItems, tied`Upravte položky tak, aby součet nebyl nulový.`)
   })
 
   it('keeps a draft-producing rule a draft', () => {
@@ -338,7 +358,12 @@ function anInvoice(
 describe('recurrenceFormValuesFromInvoice', () => {
   it('carries the lines across, prices and all', () => {
     assert.deepEqual(recurrenceFormValuesFromInvoice(anInvoice()).items, [
-      { description: 'Vedení kroužku — červen', quantity: '1', unit: 'ks', unitPrice: '8400.00' },
+      {
+        description: 'Vedení kroužku — červen',
+        quantity: '1',
+        unit: 'ks',
+        unitPrice: '8\u00a0400,00',
+      },
     ])
   })
 
@@ -398,6 +423,10 @@ describe('recurrenceSources', () => {
       recurrenceSources([draft, cancelled, issued]).map((invoice) => invoice.status),
       ['issued'],
     )
+  })
+
+  it('offers no corrective document, whose lines take back what another one billed', () => {
+    assert.deepEqual(recurrenceSources([{ ...anInvoice(), series: 'correction' }]), [])
   })
 
   it('offers a sent invoice, which is an issued one that left the building', () => {
@@ -467,6 +496,7 @@ describe('toRecurrenceFormValues', () => {
       'id',
       'issued',
       'lastIssuedOn',
+      'owesFrom',
       'paused',
       'updated',
       'waitingSince',
@@ -497,14 +527,14 @@ describe('emptyRecurrenceFormValues', () => {
    * invoice, and a schedule nobody chose is one somebody agreed to by not noticing it.
    */
   it('guesses neither the period nor the first issue', () => {
-    let values = emptyRecurrenceFormValues()
+    let values = emptyRecurrenceFormValues('ks')
 
     assert.equal(values.period, '')
     assert.equal(values.startsOn, '')
   })
 
   it('does not validate as it stands', () => {
-    assert.ok(!validateRecurrenceForm(emptyRecurrenceFormValues()).ok)
+    assert.ok(!validateRecurrenceForm(emptyRecurrenceFormValues('ks')).ok)
   })
 })
 

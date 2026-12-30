@@ -1,6 +1,6 @@
 import type { Customer } from './customer.ts'
 import { isReadyToInvoice } from './customer.ts'
-import type { RefusedSigner } from './invoice.ts'
+import type { Invoice, RefusedSigner } from './invoice.ts'
 import type { PersonId } from './person.ts'
 import type { RecurrencePlan } from './recurrence.ts'
 
@@ -69,4 +69,29 @@ export function scheduledAct({
     if (!hasWaited) return { kind: 'wait', since }
   }
   return { detail: '', kind: 'draft', signer: refused }
+}
+
+/** Why a draft waits for a person, as it stood on the day the rule left it. */
+export type LeftDraft = {
+  invoice: Invoice
+  isAddressMissing: boolean
+  /** The rule was set to leave a draft, so nothing went wrong. */
+  isWanted: boolean
+  signer: RefusedSigner | null
+}
+
+/** The drafts a rule left that nobody has issued yet, in the order of `invoices`. */
+export function leftDrafts(plan: RecurrencePlan, invoices: readonly Invoice[]): LeftDraft[] {
+  return invoices.flatMap((invoice) => {
+    if (invoice.recurrenceId !== plan.id || invoice.status !== 'draft') return []
+    let created = invoice.history[0]
+    return [
+      {
+        invoice,
+        isAddressMissing: created?.detail === ADDRESS_MISSING,
+        isWanted: created?.detail === DRAFT_WANTED,
+        signer: created?.signer ?? null,
+      },
+    ]
+  })
 }

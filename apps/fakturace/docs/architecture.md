@@ -240,7 +240,8 @@ the next run tries again
 **Whether the signer may sign is asked before that transaction and compared in it.** `scheduledAct()`
 (`app/domain/scheduled-act.ts`) decides from the answer whether to issue, leave a draft or wait. When
 somebody else was appointed while the service answered, the run issues nothing and the next one asks about
-them. `recurrence_plans.waiting_since` holds the first unanswered check. A run that waits has failed, and
+them. `recurrence_plans.owes_from` is the first day an invoice is owed for: the day the order was set
+up, switched on or given another schedule. `recurrence_plans.waiting_since` holds the first unanswered check. A run that waits has failed, and
 it still files the missing documents
 ([log 0244](../../../docs/work-log/0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md)).
 
@@ -297,7 +298,7 @@ sheet in an `iframe`.
 
 The frame of every page is drawn from `packages/ui`: the panel, the top bar, the messages, the sign-in
 and the error pages. So are Nastavení with every page under it, _Váš podpis_, the pages that refuse
-invoices, and the customers without their _Opakování_. **A screen not redrawn yet stands in
+invoices, and the customers with their _Opakování_. **A screen not redrawn yet stands in
 `app/ui/old-look/`**, whose `[data-old-look]` alone carries the app's own tokens (`app/ui/tokens.ts`),
 since their names are the shared ones with other values.
 

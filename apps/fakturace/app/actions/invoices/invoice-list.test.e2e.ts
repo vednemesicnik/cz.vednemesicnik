@@ -67,6 +67,9 @@ describe('an internal note written in the invoice table', () => {
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: notableInvoiceId })}"])`
     await app.repository.setInternalNote(notableInvoiceId, '', namedAuthor('Marek Vzorový'))
 
+    /* Tall enough for the whole panel under its row. In a lower window the click scrolls the page
+       to the button first, and the panel follows its row a frame later, so the click can miss. */
+    await page.setViewportSize({ height: 1000, width: 1280 })
     await page.goto(list)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
 
