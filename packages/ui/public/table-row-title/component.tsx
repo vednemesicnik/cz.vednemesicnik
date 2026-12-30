@@ -6,7 +6,7 @@ import { tied } from '../typography.ts'
 export type TableRowTitleProps = {
   /** The second line under the title, _založeno 3. 11. 2026_, or more, each a block of its own. */
   sub?: RemixNode
-  title: string
+  title: RemixNode
 } & (
   | {
       href: string
