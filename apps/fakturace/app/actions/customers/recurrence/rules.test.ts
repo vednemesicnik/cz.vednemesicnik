@@ -115,6 +115,18 @@ describe('Opakování without a rule', () => {
 })
 
 describe('the band over a rule', () => {
+  it('speaks of the rule as it is set now, over a draft left by an older setting', async () => {
+    let { id, planId } = await aRule({ outcome: 'draft', startsOn: today() })
+    await app.repository.runDueRecurrences(today())
+    let page = () => app.page(RECURRENCE.rule.href({ id, planId }))
+    assert.match(await page(), /připravují jen koncepty/)
+
+    await app.repository.updateRecurrencePlan(planId, plan({ startsOn: today() }), AUTHOR)
+    let html = await page()
+    assert.match(html, /Koncept zkontrolujte, fakturu vystavte/)
+    assert.doesNotMatch(html, /připravují jen koncepty/)
+  })
+
   it('claims no automatic issue of an invoice somebody issued by hand', async () => {
     let html = await pageAfterIssue({})
     assert.match(html, /čeká na.odeslání/)

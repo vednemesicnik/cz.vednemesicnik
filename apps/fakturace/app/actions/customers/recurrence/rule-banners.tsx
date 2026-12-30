@@ -47,9 +47,9 @@ export function RuleBanners(handle: Handle<RuleBannersProps>) {
     let [invoice] = unsent
     let waitingCount = drafts.length + unsent.length
     let isLive = state === 'running' || state === 'paused'
-    /* An order that issues nothing more needs the address only for the drafts it left. */
+    /* An order that issues nothing now needs the address only for the drafts it left. */
     let missing =
-      customer.archived || (!isLive && draft === undefined) ? null : missingDetailsText(customer)
+      draft === undefined && (customer.archived || !isLive) ? null : missingDetailsText(customer)
 
     return (
       <>
@@ -156,7 +156,7 @@ type LoneBannerProps = {
   plan: RecurrencePlan
 }
 
-/** A rule that was to leave a draft: nothing went wrong, it only waits. */
+/** A rule that was to leave a draft: nothing went wrong, it only waits. It may issue invoices since. */
 function WantedDraftBanner(handle: Handle<LoneBannerProps>) {
   return () => {
     let { invoice, missing, plan } = handle.props
@@ -165,7 +165,8 @@ function WantedDraftBanner(handle: Handle<LoneBannerProps>) {
         <CalloutTitle>
           {tied`Koncept z ${formatDate(invoice.issueDate)} čeká na kontrolu`}
         </CalloutTitle>
-        {tied`Podle pravidla se připravují jen koncepty. Koncept zkontrolujte, fakturu vystavte a odešlete.`}
+        {plan.outcome === 'draft' ? tied`Podle pravidla se připravují jen koncepty. ` : null}
+        {tied`Koncept zkontrolujte, fakturu vystavte a odešlete.`}
         {missing === null ? null : ` ${addressText(missing, null)}`}
         <CalloutActions>
           {missing === null ? null : <FillAddressLink customerId={plan.customerId} />}
