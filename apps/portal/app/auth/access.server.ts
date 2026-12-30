@@ -13,7 +13,7 @@ export async function accessOf(
 ): Promise<{ keeper: Keeper; membership: Membership }> {
   let found = await membership(context)
   return {
-    keeper: { email: person.email, groups: found.sections.map(({ groupEmail }) => groupEmail) },
+    keeper: { groups: found.sections.map(({ groupEmail }) => groupEmail), id: person.id },
     membership: found,
   }
 }

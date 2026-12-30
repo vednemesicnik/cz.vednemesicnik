@@ -1,23 +1,31 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { people } from './schema.generated.ts'
 
 /**
- * The people who signed in, by address, with the name Google gave at the latest sign-in
- * (`architecture.md` § What it keeps). The rows name nobody's rights: those are the groups' and
- * the administrators'.
+ * Everybody who signed in, with the name Google gave at the latest sign-in (`architecture.md`
+ * § What it keeps). A link names who changed it last by `id`. The rows give nobody a right: those
+ * are the groups' and the administrators'.
  */
+export type Person = {
+  /** `null` when Google gave none. */
+  displayName: string | null
+  email: string
+  id: string
+}
+
 export type PeopleStore = {
-  /** The name Google gave the address at its latest sign-in, or `null` for one never seen. */
-  displayName(email: string): Promise<string | null>
-  /** Writes a sign-in: the row if there is none, the name Google gave and when. */
+  /** The person with this address, or `null` for one who never signed in. */
+  find(email: string): Promise<Person | null>
+  /** Writes a sign-in: the row if there is none, and the name Google gave now. */
   recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
   /**
    * Deletes the people nothing names (`security.md` § Personal data): no session, no
-   * link, nor the list of administrators, which also says who added each. One seen since
+   * link, nor the list of administrators, which also says who added each. One first seen since
    * `seenBefore` stays, as their session may not be written yet.
    * Answers how many went.
    */
@@ -26,29 +34,38 @@ export type PeopleStore = {
 
 export function createPeopleStore(database: Database): PeopleStore {
   return {
-    async displayName(email) {
-      let person = await database.find(people, { email })
-      return person?.display_name || null
+    async find(email) {
+      let row = await database.findOne(people, { where: { email } })
+      if (row === null) return null
+      return { displayName: row.display_name || null, email: row.email, id: row.id }
     },
 
-    async recordSignIn(email, displayName, when) {
-      await oneAtATime(database, () =>
-        database
-          .query(people)
-          .upsert({ display_name: displayName, email, last_seen_at: stamp(when) }),
-      )
+    recordSignIn(email, displayName, when) {
+      return oneAtATime(database, async () => {
+        let known = await database.findOne(people, { where: { email } })
+        if (known !== null) {
+          await database.update(people, known.id, { display_name: displayName })
+          return
+        }
+        await database.create(people, {
+          display_name: displayName,
+          email,
+          first_seen_at: stamp(when),
+          id: newRowId(),
+        })
+      })
     },
 
     sweep(seenBefore) {
       return oneAtATime(database, async () => {
         let result = await database.exec(
           sql`DELETE FROM people
-            WHERE last_seen_at < ${stamp(seenBefore)}
-              AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)
+            WHERE first_seen_at < ${stamp(seenBefore)}
+              AND NOT EXISTS (SELECT 1 FROM links WHERE updated_by = people.id)
               AND NOT EXISTS (
                 SELECT 1 FROM administrators WHERE people.email IN (email, added_by)
               )
-              AND NOT EXISTS (SELECT 1 FROM links WHERE updated_by = people.email)`,
+              AND NOT EXISTS (SELECT 1 FROM sessions WHERE email = people.email)`,
         )
         return result.affectedRows ?? 0
       })

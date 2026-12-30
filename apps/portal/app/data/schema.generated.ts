@@ -34,11 +34,11 @@ export type LinksRow = TableRow<typeof links>
 export const people = table({
   name: 'people',
   columns: {
+    id: column.text(),
     email: column.text(),
     display_name: column.text().nullable(),
-    last_seen_at: column.text(),
+    first_seen_at: column.text(),
   },
-  primaryKey: ['email'],
 })
 
 export type PeopleRow = TableRow<typeof people>

@@ -127,7 +127,7 @@ export function createLinkStore(database: Database): LinkStore {
             position: await endOf(transaction, draft.sectionId),
             section_id: draft.sectionId,
             updated_at: stamp(when),
-            updated_by: keeper.email,
+            updated_by: keeper.id,
             url: draft.url,
           })
           return DONE
@@ -174,7 +174,7 @@ export function createLinkStore(database: Database): LinkStore {
           await transaction.update(links, id, {
             removed_at: stamp(when),
             updated_at: stamp(when),
-            updated_by: keeper.email,
+            updated_by: keeper.id,
             version: link.version + 1,
           })
           return DONE
@@ -194,7 +194,7 @@ export function createLinkStore(database: Database): LinkStore {
           await transaction.update(links, id, {
             removed_at: null,
             updated_at: stamp(when),
-            updated_by: keeper.email,
+            updated_by: keeper.id,
             version: link.version + 1,
           })
           return DONE
@@ -227,7 +227,7 @@ export function createLinkStore(database: Database): LinkStore {
             label: draft.label,
             section_id: draft.sectionId,
             updated_at: stamp(when),
-            updated_by: keeper.email,
+            updated_by: keeper.id,
             url: draft.url,
             version: link.version + 1,
             ...(isMoved ? { position: await endOf(transaction, draft.sectionId) } : {}),

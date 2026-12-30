@@ -30,13 +30,16 @@ const refusal = createSignInRedirect({
 export type SignedInPerson = {
   displayName: string
   email: string
+  /** The person's row, which a link names them by. */
+  id: string
   /** Read from the database on every request, so a role taken away is gone at once. */
   isAdmin: boolean
 }
 
 /**
- * Resolves the person from the session, with whether they administer read on every request
- * (`security.md` § Who sees what) and the name Google last gave.
+ * Resolves the person from the session, with their row, the name Google last gave and whether they
+ * administer, all read on every request (`security.md` § Who sees what). A session whose person has
+ * no row any more is a session of nobody.
  */
 export function loadPerson(
   stores: { administrators: AdministratorStore; people: PeopleStore },
@@ -51,11 +54,13 @@ export function loadPerson(
         name: 'session',
         read: (session) => (session.get(PERSON_SESSION_KEY) as StoredPerson | undefined) ?? null,
         async verify(stored) {
-          let [displayName, isAdmin] = await Promise.all([
-            stores.people.displayName(stored.email),
+          let [person, isAdmin] = await Promise.all([
+            stores.people.find(stored.email),
             stores.administrators.isAdministrator(stored.email),
           ])
-          return { displayName: displayName ?? stored.displayName, email: stored.email, isAdmin }
+          if (person === null) return null
+          let { displayName, email, id } = person
+          return { displayName: displayName ?? stored.displayName, email, id, isAdmin }
         },
       }),
     ],
