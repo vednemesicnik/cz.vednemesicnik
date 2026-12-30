@@ -64,6 +64,34 @@ describe('uploading a signature', () => {
     assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 1)
   })
 
+  it('keeps what stands in the area inside it on a narrow phone', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.setViewportSize({ height: 740, width: 360 })
+    await page.goto(routes.signature.index.href())
+    await page.waitForLoadState('networkidle')
+
+    let spilled = () =>
+      page.locator('label:has(input[type=file])').evaluate((area) => {
+        let box = area.getBoundingClientRect()
+        return [...area.querySelectorAll('img, span')]
+          .map((part) => part.getBoundingClientRect())
+          .filter((part) => part.width > 0)
+          .filter(
+            (part) => part.right > box.right || part.bottom > box.bottom || part.top < box.top,
+          ).length
+      })
+
+    assert.equal(await spilled(), 0)
+    let name = `${'naskenovany-podpis-'.repeat(8)}.png`
+    await page.locator('input[type=file]').setInputFiles({ ...CHOSEN, name })
+    await page.getByAltText('Vybraný podpis').waitFor({ timeout: 5000 })
+    assert.equal(await spilled(), 0)
+
+    await page.getByRole('button', { name: 'Nahrát' }).click()
+    await page.getByAltText('Uložený podpis').waitFor({ timeout: 5000 })
+    assert.equal(await spilled(), 0)
+  })
+
   it('leaves the server’s refusal behind once another file is chosen', async (testContext) => {
     let page = await app.openPage(testContext)
     await page.goto(routes.signature.index.href())

@@ -26,7 +26,23 @@ export type SignatureUploadProps = {
 
 const buttonsStyle = css({ display: 'flex', gap: '8px' })
 
-const fileNameStyle = css({ minWidth: 0, overflowWrap: 'anywhere' })
+const zoneStyle = css({ containerType: 'inline-size' })
+
+/* The zone's height is fixed, so a long name ends in an ellipsis after the lines that fit. */
+const fileNameStyle = css({
+  display: '-webkit-box',
+  flex: '1 1 0',
+  minWidth: 0,
+  overflow: 'hidden',
+  overflowWrap: 'anywhere',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 3,
+})
+
+const chooseStyle = css({ flex: 'none' })
+
+/* Beside a picture the words fit only in a zone this wide. */
+const besidePictureStyle = css({ '@container (width < 34rem)': { display: 'none' } })
 
 /** The box of the picture in the area: a signature is wide and low. */
 const PICTURE = { height: 54, width: 152 }
@@ -121,6 +137,7 @@ export const SignatureUploadIsland = clientEntry(
         refusal = undefined
       }
       let error = refusal ?? (isAnswered ? serverError : undefined)
+      let hasPicture = candidate !== null || stored.src !== null
 
       return (
         <>
@@ -144,8 +161,9 @@ export const SignatureUploadIsland = clientEntry(
                 isInvalid={error !== undefined}
                 isOver={isOver}
                 isUsableWithoutScript
-                isWrapping
+                isWrapping={!hasPicture}
                 mix={[
+                  zoneStyle,
                   on<HTMLLabelElement, 'dragenter'>('dragenter', (event) => drag(event, true)),
                   on<HTMLLabelElement, 'dragover'>('dragover', (event) => drag(event, true)),
                   on<HTMLLabelElement, 'dragleave'>('dragleave', (event) => {
@@ -184,10 +202,12 @@ export const SignatureUploadIsland = clientEntry(
                       <span mix={fileNameStyle}>{candidate.name}</span>
                     ) : (
                       <>
-                        <LabelButton size="sm" variant="outline">
+                        <LabelButton mix={chooseStyle} size="sm" variant="outline">
                           Vybrat soubor
                         </LabelButton>
-                        <DropZoneDrop>{tied`nebo sem soubor přetáhněte`}</DropZoneDrop>
+                        <span mix={hasPicture ? besidePictureStyle : undefined}>
+                          <DropZoneDrop>{tied`nebo sem soubor přetáhněte`}</DropZoneDrop>
+                        </span>
                       </>
                     )}
                   </>

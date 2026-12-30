@@ -19,13 +19,15 @@ const thumbStyle = css({
     'repeating-conic-gradient(var(--bg-tertiary) 0% 25%, var(--bg-primary) 0% 50%) 0 0 / 12px 12px',
   borderRadius: 'var(--radius-sm)',
   colorScheme: 'light',
-  flex: 'none',
+  flex: '0 1 auto',
+  minWidth: 0,
   objectFit: 'contain',
 })
 
 /**
  * The picture in a `DropZone`, of the file it holds or would replace, such as a stored signature. It
- * stays without script too, beside the browser's own chooser.
+ * gives way to what stands beside it in a narrow zone, whole still. It stays without script too,
+ * beside the browser's own chooser.
  */
 export function DropZoneThumb(handle: Handle<DropZoneThumbProps>) {
   return () => {
