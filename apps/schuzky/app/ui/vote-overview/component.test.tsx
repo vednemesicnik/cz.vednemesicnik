@@ -45,7 +45,6 @@ function drawn(): Promise<string> {
       columns={[column]}
       durationMinutes={30}
       meetingKey="k7m2x9qa"
-      pickHref={(slotId) => `/m/k7m2x9qa/confirm/${slotId}`}
       rows={rows}
     />,
   )

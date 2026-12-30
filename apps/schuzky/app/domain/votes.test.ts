@@ -3,7 +3,6 @@ import { describe, it } from 'remix/test'
 
 import type { Meeting, MeetingInvitee, Vote } from '../data/meetings.server.ts'
 import {
-  czechList,
   isTieBroken,
   leadingSlots,
   meetingStatusFor,
@@ -417,16 +416,12 @@ describe('the organiser’s lines under the overview (14a)', () => {
       ],
     })
     assert.deepEqual(withoutVote(waiting), {
-      domain: ['Eva Králová'],
-      guests: ['Ondřej Černý', 'petr.maly@external.test'],
+      domain: [{ isAddress: false, name: 'Eva Králová' }],
+      guests: [
+        { isAddress: false, name: 'Ondřej Černý' },
+        { isAddress: true, name: 'petr.maly@external.test' },
+      ],
     })
-  })
-
-  it('joins names as Czech does', () => {
-    assert.equal(czechList([]), '')
-    assert.equal(czechList(['A']), 'A')
-    assert.equal(czechList(['A', 'B']), 'A a B')
-    assert.equal(czechList(['A', 'B', 'C']), 'A, B a C')
   })
 })
 
