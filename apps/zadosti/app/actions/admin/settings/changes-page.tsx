@@ -19,7 +19,7 @@ export type ChangesPageProps = {
   kinds: readonly RequestKind[]
 }
 
-/** Who changed what in Settings, and when. Only the kinds' groups change there. */
+/** `25a`: who changed what in Settings, and when. Only the kinds' groups change there. */
 export function ChangesPage(handle: Handle<ChangesPageProps>) {
   return () => {
     let { changes, frame, kinds } = handle.props
