@@ -4,7 +4,14 @@ import { describe, it } from 'remix/test'
 import { matchesFiledDocument } from '../../app/actions/invoices/document-filing.ts'
 import { sweepBounces } from '../../app/jobs/bounces.server.ts'
 import type { InvoiceRepository } from '../../app/data/invoice-repository.ts'
-import { customer, draft, EDITOR, emptyState, plan } from '../../app/data/test-data.server.ts'
+import {
+  AUTHOR,
+  customer,
+  draft,
+  EDITOR,
+  emptyState,
+  plan,
+} from '../../app/data/test-data.server.ts'
 import { openTestStore } from '../../app/data/test-repository.server.ts'
 import type { InvoicePdf } from '../../app/gas/invoice-pdf.server.ts'
 import { fileMissingDocuments, runRecurrenceTick } from '../../app/jobs/standing-orders.server.ts'
@@ -22,6 +29,7 @@ import {
   sheetCells,
   sheetsOf,
 } from './test-sheets.ts'
+import { namedAuthor } from '../../app/domain/person.ts'
 
 const AT = Temporal.PlainDateTime.from('2027-02-01T09:30')
 
@@ -59,7 +67,7 @@ async function invoiceOf(repository: InvoiceRepository, number: string) {
 async function issueIn2027(repository: InvoiceRepository): Promise<string | null> {
   let issueDate = Temporal.PlainDate.from('2027-02-02')
   let dueDate = issueDate.add({ days: 14 })
-  let created = await repository.createDraft(draft({ dueDate, issueDate }), EDITOR_NAME)
+  let created = await repository.createDraft(draft({ dueDate, issueDate }), EDITOR)
   return (await repository.issueInvoice(created.id, EDITOR)).number
 }
 
@@ -162,7 +170,7 @@ describe('an import', () => {
     await repository.updateCustomer(
       saved!.id,
       customer({ ...saved!, name: 'Nové jméno' }),
-      EDITOR_NAME,
+      namedAuthor(EDITOR_NAME),
     )
     let lists = sheetCells()
     let report = await importSheets({
@@ -308,9 +316,9 @@ describe('the customer and the issuer of an imported invoice', () => {
   it('is nobody when an IČO has more customers than one, or is no IČO', async () => {
     let { importSheets, repository } = await openImport()
     let alike = customer({ identificationNumber: '10000022', name: 'Škola' })
-    await repository.createCustomer(alike, EDITOR_NAME)
+    await repository.createCustomer(alike, namedAuthor(EDITOR_NAME))
     let odd = customer({ identificationNumber: '-', name: 'Petr Uložený' })
-    await repository.createCustomer(odd, EDITOR_NAME)
+    await repository.createCustomer(odd, namedAuthor(EDITOR_NAME))
     let numbers = ['2027001', '2027002', '2027003', '2027004']
     let report = await importSheets({
       Faktury: [
@@ -351,7 +359,7 @@ describe('the customer and the issuer of an imported invoice', () => {
     await repository.recordSignIn(EDITOR_ACCOUNT, 'Eva Vzorová, hospodářka', when)
     let known = await repository.createCustomer(
       customer({ contactName: 'Klára Vzorová', name: 'ZŠ Příklad 11' }),
-      EDITOR_NAME,
+      namedAuthor(EDITOR_NAME),
     )
     let report = await importSheets({}, { issuerNames: new Map() })
     let invoice = await invoiceOf(repository, '2027001')
@@ -370,7 +378,7 @@ describe('the background jobs after an import', () => {
     let before = await repository.listInvoices(2027)
     let [saved] = await repository.listCustomers()
     let startsOn = Temporal.PlainDate.from('2027-03-01')
-    await repository.createRecurrencePlan(saved!.id, plan({ startsOn }))
+    await repository.createRecurrencePlan(saved!.id, plan({ startsOn }), AUTHOR)
 
     let rendered: string[] = []
     let pdf: InvoicePdf = {

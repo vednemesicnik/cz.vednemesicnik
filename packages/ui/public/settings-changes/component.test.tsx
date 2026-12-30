@@ -5,10 +5,9 @@ import { describe, it } from 'remix/test'
 import { SettingsChanges, type SettingsChangeView } from './component.tsx'
 
 const CHANGE: SettingsChangeView = {
-  field: { gender: 'masculine', noun: 'bankovní účet' },
   id: 'first',
-  newValue: 'nový',
-  oldValue: 'starý',
+  line: 'Změněn text upomínky',
+  more: { summary: 'Předchozí znění', text: 'Zaplaťte prosím.' },
   time: '12. 12. 2026, 10:05',
   who: { email: null, name: 'Jana Součková' },
 }
@@ -28,7 +27,8 @@ describe('SettingsChanges', () => {
     assert.match(html, /<h2[^>]*>Vystavování faktur<\/h2>/)
     assert.doesNotMatch(html, /Přístup/)
     assert.match(html, /12\. 12\. 2026, 10:05/)
-    assert.match(html, /Změněn bankovní účet: starý → nový/)
+    assert.match(html, /Změněn text upomínky/)
+    assert.match(html, /<details[^>]*>.*Předchozí znění.*Zaplaťte prosím\./s)
     assert.match(html, /· Jana Součková/)
     assert.match(html, /Záznamy nejde smazat\./)
   })

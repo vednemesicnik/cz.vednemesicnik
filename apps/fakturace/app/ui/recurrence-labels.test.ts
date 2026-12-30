@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { formatAmountWithCurrency } from '../domain/public/money.ts'
 import type { RecurrencePlan } from '../domain/recurrence.ts'
+import { namedAuthor } from '../domain/person.ts'
 import {
   describeEnd,
   describePlan,
@@ -22,6 +23,7 @@ function day(value: string): Temporal.PlainDate {
 
 function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   return {
+    created: null,
     customerId: 'c6',
     end: { kind: 'when-switched-off' },
     ended: null,
@@ -43,6 +45,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: day('2026-08-01'),
+    updated: null,
     waitingSince: null,
     ...overrides,
   }
@@ -54,7 +57,7 @@ describe('the word a plan is in', () => {
   })
 
   it('calls a switched-off plan paused', () => {
-    let plan = aPlan({ paused: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' } })
+    let plan = aPlan({ paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') } })
 
     assert.equal(planState(plan, TODAY), 'Pozastaveno')
   })
@@ -65,8 +68,8 @@ describe('the word a plan is in', () => {
    */
   it('calls an ended plan ended, even when it was paused first', () => {
     let plan = aPlan({
-      ended: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' },
-      paused: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' },
+      ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
     })
 
     assert.equal(planState(plan, TODAY), 'Ukončeno')
@@ -147,8 +150,13 @@ describe('summing a customer up', () => {
 
   /* A paused plan keeps its dates on screen but is not what fires next. */
   it('ignores the plans that will not fire', () => {
-    let paused = aPlan({ paused: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' } })
-    let ended = aPlan({ ended: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' }, id: 'r2' })
+    let paused = aPlan({
+      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+    })
+    let ended = aPlan({
+      ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      id: 'r2',
+    })
 
     assert.equal(soonestIssue([paused, ended], TODAY), null)
     assert.equal(summariseRecurrence([paused, ended], TODAY), '2 pravidla · nic se nechystá')
@@ -216,8 +224,14 @@ describe('which rules an edit will actually reach', () => {
 
   /* All three write nothing, and a warning about what an edit reaches must not count them. */
   it('leaves out the paused, the ended and the spent', () => {
-    let paused = aPlan({ id: 'r2', paused: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' } })
-    let ended = aPlan({ ended: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' }, id: 'r3' })
+    let paused = aPlan({
+      id: 'r2',
+      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+    })
+    let ended = aPlan({
+      ended: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+      id: 'r3',
+    })
     let spent = aPlan({
       end: { count: 2, kind: 'after-count' },
       id: 'r4',
@@ -229,7 +243,10 @@ describe('which rules an edit will actually reach', () => {
   })
 
   it('agrees with the soonest date it feeds', () => {
-    let paused = aPlan({ id: 'r2', paused: { at: TODAY.toPlainDateTime(), by: 'Marek Vzorový' } })
+    let paused = aPlan({
+      id: 'r2',
+      paused: { at: TODAY.toPlainDateTime(), by: namedAuthor('Marek Vzorový') },
+    })
 
     assert.equal(firingPlans([paused], TODAY).length, 0)
     assert.equal(soonestIssue([paused], TODAY), null)

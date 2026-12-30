@@ -26,6 +26,7 @@ import {
   sumItems,
   toIssuingParty,
 } from '../domain/invoice.ts'
+import { namedAuthor } from '../domain/person.ts'
 import type { Hellers, Rounding } from '../domain/public/money.ts'
 import { lineTotal } from '../domain/public/money.ts'
 import { DEFAULT_UNITS } from '../domain/public/units.ts'
@@ -46,8 +47,7 @@ import type { RecurrencePlan } from '../domain/recurrence.ts'
  * - **an issued invoice nobody has sent**, the one row the overview highlights;
  * - **an overdue invoice with a reminder already against it**, so the status cell
  *   has both a day count and a reminder count to show;
- * - **a cancelled invoice and the invoice that replaced it**, so the "nahrazeno"
- *   line and `replacesNumber` have something to point at;
+ * - **a cancelled invoice**, which keeps its number;
  * - **a customer with no invoice ever** and **one missing its address**, which are
  *   the two empty shapes the customers list has to render;
  * - **a gap in the number sequence**, which is what the data looks like after an
@@ -72,6 +72,7 @@ export type RepositoryState = {
 }
 
 const ISSUED_BY = 'Eva Vzorová'
+const AUTHOR = namedAuthor(ISSUED_BY)
 
 /** Agrees with `ISSUED_BY`, which is the whole of what the field is for. */
 const ISSUER_LABEL: IssuerLabel = 'Vystavila'
@@ -298,7 +299,6 @@ type InvoiceSeed = {
   rounding?: Rounding
   paidDaysAgo?: number
   reminders?: number
-  replacesNumber?: string
   sentDaysAgo?: number
   sentVia?: SendChannel
   /** Overrides the customer's address — the undelivered fixture uses a typo of it. */
@@ -370,7 +370,7 @@ function buildHistory(
     .map((event) => ({
       amount: event.amount ?? null,
       at: reference.subtract({ days: event.day }).toPlainDateTime({ hour: event.hour, minute: 24 }),
-      by: ISSUED_BY,
+      by: AUTHOR,
       channel: event.channel ?? null,
       detail: event.detail,
       kind: event.kind,
@@ -452,7 +452,6 @@ function buildInvoice(
     printedOn: null,
     refund: null,
     writeOff: null,
-    replacesNumber: seed.replacesNumber ?? null,
     sentOn: seed.sentDaysAgo === undefined ? null : reference.subtract({ days: seed.sentDaysAgo }),
     undelivered:
       seed.undeliveredAfterHours === undefined || seed.sentDaysAgo === undefined
@@ -533,7 +532,6 @@ function invoiceSeeds(): InvoiceSeed[] {
         { description: 'Pronájem prostor — záloha', quantity: 1, unit: 'ks', unitPrice: 4000 },
       ],
       paidDaysAgo: 70,
-      replacesNumber: '20260003',
       sentDaysAgo: 84,
       sequence: 4,
       status: 'sent',
@@ -761,6 +759,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
   return [
     {
+      created: null,
       customerId: fixedId('c', 6),
       end: { count: 12, kind: 'after-count' },
       ended: null,
@@ -783,9 +782,11 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       paused: null,
       period: 'monthly',
       startsOn: reference.with({ day: 1 }).subtract({ months: 3 }),
+      updated: null,
       waitingSince: null,
     },
     {
+      created: null,
       customerId: fixedId('c', 3),
       end: { kind: 'when-switched-off' },
       ended: null,
@@ -806,10 +807,11 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       outcome: 'draft',
       paused: {
         at: reference.subtract({ months: 3 }).toPlainDateTime({ hour: 9, minute: 40 }),
-        by: ISSUED_BY,
+        by: AUTHOR,
       },
       period: 'quarterly',
       startsOn: reference.with({ day: 15 }).subtract({ months: 6 }),
+      updated: null,
       waitingSince: null,
     },
   ]

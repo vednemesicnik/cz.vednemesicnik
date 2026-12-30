@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { amountOutstanding, invoiceState, isOutstanding } from '../domain/invoice.ts'
 import { isRepositoryError } from './invoice-repository.ts'
-import { draft, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
+import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
 describe('payments', () => {
   /**
@@ -20,7 +20,7 @@ describe('payments', () => {
     let { invoice, repository } = await issued()
     let on = REFERENCE.add({ days: 3 })
 
-    let paid = await repository.recordPayment(invoice.id, inFull(invoice, on), ISSUED_BY)
+    let paid = await repository.recordPayment(invoice.id, inFull(invoice, on), AUTHOR)
 
     assert.equal(paid.payments.length, 1)
     assert.equal(paid.payments[0]?.amount, invoice.total)
@@ -37,7 +37,7 @@ describe('payments', () => {
     let partly = await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total - 1000, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(invoiceState(partly, REFERENCE), 'partial')
@@ -52,7 +52,7 @@ describe('payments', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: half, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
     let settled = await repository.recordPayment(
       invoice.id,
@@ -62,7 +62,7 @@ describe('payments', () => {
         method: 'cash',
         on: REFERENCE.add({ days: 5 }),
       },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(settled.payments.length, 2)
@@ -76,7 +76,7 @@ describe('payments', () => {
     let over = await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total + 60000, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(invoiceState(over, REFERENCE), 'overpaid')
@@ -90,7 +90,7 @@ describe('payments', () => {
 
     assert.equal(invoiceState(invoice, afterDue), 'overdue')
 
-    let paid = await repository.recordPayment(invoice.id, inFull(invoice), ISSUED_BY)
+    let paid = await repository.recordPayment(invoice.id, inFull(invoice), AUTHOR)
     assert.equal(invoiceState(paid, afterDue), 'paid')
   })
 
@@ -107,12 +107,12 @@ describe('payments', () => {
       let first = await repository.recordPayment(
         invoice.id,
         inFull(invoice, REFERENCE, 'press-1'),
-        ISSUED_BY,
+        AUTHOR,
       )
       let again = await repository.recordPayment(
         invoice.id,
         inFull(invoice, REFERENCE, 'press-1'),
-        ISSUED_BY,
+        AUTHOR,
       )
 
       assert.equal(again.payments.length, 1, 'the money was written twice')
@@ -129,11 +129,11 @@ describe('payments', () => {
       let half = Math.floor(invoice.total / 2)
       let sameAgain = { amount: half, method: 'bank' as const, on: REFERENCE }
 
-      await repository.recordPayment(invoice.id, { ...sameAgain, actKey: 'press-1' }, ISSUED_BY)
+      await repository.recordPayment(invoice.id, { ...sameAgain, actKey: 'press-1' }, AUTHOR)
       let twice = await repository.recordPayment(
         invoice.id,
         { ...sameAgain, actKey: 'press-2' },
-        ISSUED_BY,
+        AUTHOR,
       )
 
       assert.equal(twice.payments.length, 2, 'two genuine payments were taken for one')
@@ -151,8 +151,8 @@ describe('payments', () => {
         on: REFERENCE,
       }
 
-      await repository.recordPayment(invoice.id, instalment, ISSUED_BY)
-      let twice = await repository.recordPayment(invoice.id, instalment, ISSUED_BY)
+      await repository.recordPayment(invoice.id, instalment, AUTHOR)
+      let twice = await repository.recordPayment(invoice.id, instalment, AUTHOR)
 
       assert.equal(twice.payments.length, 2)
     })
@@ -168,10 +168,10 @@ describe('payments', () => {
         on: REFERENCE,
       }
 
-      await repository.recordPayment(invoice.id, part, ISSUED_BY)
-      await repository.cancelInvoice(invoice.id, ISSUED_BY)
+      await repository.recordPayment(invoice.id, part, AUTHOR)
+      await repository.cancelInvoice(invoice.id, AUTHOR)
 
-      let again = await repository.recordPayment(invoice.id, part, ISSUED_BY)
+      let again = await repository.recordPayment(invoice.id, part, AUTHOR)
 
       assert.equal(again.payments.length, 1)
       assert.equal(again.status, 'cancelled')
@@ -180,9 +180,9 @@ describe('payments', () => {
 
   it('drops every payment when the invoice goes back among the unpaid', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordPayment(invoice.id, inFull(invoice), ISSUED_BY)
+    await repository.recordPayment(invoice.id, inFull(invoice), AUTHOR)
 
-    let back = await repository.removePayments(invoice.id, ISSUED_BY)
+    let back = await repository.removePayments(invoice.id, AUTHOR)
 
     assert.deepEqual(back.payments, [])
     assert.equal(invoiceState(back, REFERENCE), 'issued')
@@ -194,7 +194,7 @@ describe('payments', () => {
     let paid = await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: 150000, method: 'cash', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let event = paid.history.at(-1)
@@ -217,7 +217,7 @@ describe('payments', () => {
         method: 'offset',
         on: REFERENCE,
       },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(paid.payments[0]?.method, 'offset')
@@ -225,20 +225,20 @@ describe('payments', () => {
 
   it('refuses a payment against a cancelled invoice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    await repository.cancelInvoice(invoice.id, AUTHOR)
 
     await assert.rejects(
-      () => repository.recordPayment(invoice.id, inFull(invoice), ISSUED_BY),
+      () => repository.recordPayment(invoice.id, inFull(invoice), AUTHOR),
       isRepositoryError,
     )
   })
 
   it('refuses a payment against a draft, and a zero one against anything', async () => {
     let repository = await emptyRepository()
-    let openDraft = await repository.createDraft(draft(), ISSUED_BY)
+    let openDraft = await repository.createDraft(draft(), EDITOR)
 
     await assert.rejects(
-      () => repository.recordPayment(openDraft.id, inFull(openDraft), ISSUED_BY),
+      () => repository.recordPayment(openDraft.id, inFull(openDraft), AUTHOR),
       isRepositoryError,
     )
 
@@ -248,7 +248,7 @@ describe('payments', () => {
         repository.recordPayment(
           invoice.id,
           { actKey: null, amount: 0, method: 'bank', on: REFERENCE },
-          ISSUED_BY,
+          AUTHOR,
         ),
       isRepositoryError,
     )
@@ -264,12 +264,12 @@ describe('payments', () => {
       await repository.recordPayment(
         invoice.id,
         { actKey: null, amount: half, method: 'bank', on: REFERENCE },
-        ISSUED_BY,
+        AUTHOR,
       )
       let settled = await repository.recordPayment(
         invoice.id,
         { actKey: null, amount: invoice.total - half, method: 'cash', on: later },
-        ISSUED_BY,
+        AUTHOR,
       )
       let [first, second] = settled.payments
       assert.ok(first !== undefined && second !== undefined)
@@ -285,7 +285,7 @@ describe('payments', () => {
         invoice.id,
         second.id,
         { actKey: null, amount: second.amount, method: second.method, on: moved },
-        ISSUED_BY,
+        AUTHOR,
       )
 
       assert.deepEqual(edited.payments[0], first)
@@ -301,7 +301,7 @@ describe('payments', () => {
         invoice.id,
         second.id,
         { actKey: null, amount: second.amount - 1000, method: second.method, on: second.on },
-        ISSUED_BY,
+        AUTHOR,
       )
       assert.equal(invoiceState(lowered, REFERENCE), 'partial')
 
@@ -309,7 +309,7 @@ describe('payments', () => {
         invoice.id,
         second.id,
         { actKey: null, amount: second.amount + 1000, method: second.method, on: second.on },
-        ISSUED_BY,
+        AUTHOR,
       )
       assert.equal(invoiceState(raised, REFERENCE), 'overpaid')
     })
@@ -321,7 +321,7 @@ describe('payments', () => {
         invoice.id,
         second.id,
         { actKey: null, amount: second.amount, method: second.method, on: REFERENCE },
-        ISSUED_BY,
+        AUTHOR,
       )
       let named = dated.history.at(-1)
       assert.equal(named?.kind, 'payment-edited')
@@ -332,7 +332,7 @@ describe('payments', () => {
         invoice.id,
         second.id,
         { actKey: null, amount: second.amount + 500, method: 'bank', on: REFERENCE },
-        ISSUED_BY,
+        AUTHOR,
       )
       let pair = priced.history.at(-1)
       assert.equal(pair?.amount, null, 'the pair names the payment when the amount moved')
@@ -346,7 +346,7 @@ describe('payments', () => {
         invoice.id,
         second.id,
         { actKey: 'press-1', amount: second.amount, method: second.method, on: second.on },
-        ISSUED_BY,
+        AUTHOR,
       )
 
       assert.equal(same.history.length, invoice.history.length)
@@ -361,8 +361,8 @@ describe('payments', () => {
         on: later,
       }
 
-      await repository.updatePayment(invoice.id, second.id, edit, ISSUED_BY)
-      let again = await repository.updatePayment(invoice.id, second.id, edit, ISSUED_BY)
+      await repository.updatePayment(invoice.id, second.id, edit, AUTHOR)
+      let again = await repository.updatePayment(invoice.id, second.id, edit, AUTHOR)
 
       assert.equal(again.history.filter((event) => event.kind === 'payment-edited').length, 1)
     })
@@ -372,7 +372,7 @@ describe('payments', () => {
       let paid = await repository.recordPayment(
         invoice.id,
         { ...inFull(invoice), on: Temporal.PlainDate.from('2026-07-20') },
-        ISSUED_BY,
+        AUTHOR,
       )
       let [payment] = paid.payments
       assert.ok(payment !== undefined)
@@ -381,7 +381,7 @@ describe('payments', () => {
         invoice.id,
         payment.id,
         { ...payment, on: Temporal.PlainDate.from('2026-06-18') },
-        ISSUED_BY,
+        AUTHOR,
       )
 
       let inMonth = async (from: string, to: string) =>
@@ -407,7 +407,7 @@ describe('payments', () => {
             invoice.id,
             second.id,
             { actKey: null, amount: 0, method: 'bank', on: REFERENCE },
-            ISSUED_BY,
+            AUTHOR,
           ),
         (error: unknown) => isRepositoryError(error) && error.field === 'amount',
       )
@@ -417,7 +417,7 @@ describe('payments', () => {
             invoice.id,
             'nope',
             { actKey: null, amount: 100, method: 'bank', on: REFERENCE },
-            ISSUED_BY,
+            AUTHOR,
           ),
         isRepositoryError,
       )
@@ -428,19 +428,19 @@ describe('payments', () => {
       let partly = await repository.recordPayment(
         invoice.id,
         { actKey: null, amount: 1000, method: 'bank', on: REFERENCE },
-        ISSUED_BY,
+        AUTHOR,
       )
       let [payment] = partly.payments
       assert.ok(payment !== undefined)
-      await repository.cancelInvoice(invoice.id, ISSUED_BY)
+      await repository.cancelInvoice(invoice.id, AUTHOR)
 
       await assert.rejects(
         () =>
-          repository.updatePayment(invoice.id, payment.id, { ...payment, amount: 2000 }, ISSUED_BY),
+          repository.updatePayment(invoice.id, payment.id, { ...payment, amount: 2000 }, AUTHOR),
         isRepositoryError,
       )
       await assert.rejects(
-        () => repository.removePayment(invoice.id, payment.id, ISSUED_BY),
+        () => repository.removePayment(invoice.id, payment.id, AUTHOR),
         isRepositoryError,
       )
     })
@@ -448,7 +448,7 @@ describe('payments', () => {
     it('takes one instalment back and leaves the other', async () => {
       let { first, invoice, repository, second } = await inTwo()
 
-      let removed = await repository.removePayment(invoice.id, second.id, ISSUED_BY)
+      let removed = await repository.removePayment(invoice.id, second.id, AUTHOR)
 
       assert.deepEqual(removed.payments, [first])
       assert.equal(invoiceState(removed, REFERENCE), 'partial')
@@ -461,11 +461,11 @@ describe('payments', () => {
 
     it('leaves the invoice unpaid once the only payment is taken back', async () => {
       let { invoice, repository } = await issued()
-      let paid = await repository.recordPayment(invoice.id, inFull(invoice), ISSUED_BY)
+      let paid = await repository.recordPayment(invoice.id, inFull(invoice), AUTHOR)
       let [payment] = paid.payments
       assert.ok(payment !== undefined)
 
-      let removed = await repository.removePayment(invoice.id, payment.id, ISSUED_BY)
+      let removed = await repository.removePayment(invoice.id, payment.id, AUTHOR)
 
       assert.deepEqual(removed.payments, [])
       assert.equal(invoiceState(removed, REFERENCE), 'issued')
@@ -474,8 +474,8 @@ describe('payments', () => {
     it('answers a second removal of the same payment as done', async () => {
       let { invoice, repository, second } = await inTwo()
 
-      await repository.removePayment(invoice.id, second.id, ISSUED_BY)
-      let again = await repository.removePayment(invoice.id, second.id, ISSUED_BY)
+      await repository.removePayment(invoice.id, second.id, AUTHOR)
+      let again = await repository.removePayment(invoice.id, second.id, AUTHOR)
 
       assert.equal(again.history.filter((event) => event.kind === 'payment-removed').length, 1)
     })
@@ -499,7 +499,7 @@ describe('listInvoicesPaidBetween', () => {
         method: 'bank',
         on: Temporal.PlainDate.from('2026-01-05'),
       },
-      ISSUED_BY,
+      AUTHOR,
     )
     await repository.recordPayment(
       july.invoice.id,
@@ -509,7 +509,7 @@ describe('listInvoicesPaidBetween', () => {
         method: 'bank',
         on: Temporal.PlainDate.from('2027-01-05'),
       },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let found = await repository.listInvoicesPaidBetween(
@@ -544,7 +544,7 @@ describe('listInvoicesPaidBetween', () => {
           method: 'bank',
           on: Temporal.PlainDate.from(on),
         },
-        ISSUED_BY,
+        AUTHOR,
       )
     }
 

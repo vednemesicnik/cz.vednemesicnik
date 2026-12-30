@@ -1,4 +1,5 @@
 import type { Invoice, InvoiceEvent, Payment } from '../domain/invoice.ts'
+import { type Author, namedAuthor } from '../domain/person.ts'
 import { storedTime, timeFrom } from './stored-time.ts'
 
 /*
@@ -42,6 +43,11 @@ function revivedAct(value: unknown): Json | null {
   return { ...act, on: day(act['on']) }
 }
 
+/** A snapshot filed before events told a person from a name holds the name as a text. */
+function author(value: unknown): Author {
+  return typeof value === 'string' ? namedAuthor(value) : (value as Author)
+}
+
 /** The invoice a snapshot's text describes, dates and all. */
 export function invoiceFromSnapshot(text: string): Invoice {
   let plain = JSON.parse(text) as Json
@@ -56,6 +62,7 @@ export function invoiceFromSnapshot(text: string): Invoice {
         ({
           ...event,
           at: timeFrom(event['at'] as string),
+          by: author(event['by']),
           occurredOn: optionalDay(event['occurredOn']),
           /* A snapshot filed before drafts told of their signer has none. */
           signer: event['signer'] ?? null,

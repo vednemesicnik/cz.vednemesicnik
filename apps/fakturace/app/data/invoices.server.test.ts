@@ -2,12 +2,21 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { isRepositoryError } from './invoice-repository.ts'
-import { draft, EDITOR, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
+import {
+  AUTHOR,
+  draft,
+  EDITOR,
+  emptyRepository,
+  issued,
+  ISSUED_BY,
+  REFERENCE,
+} from './test-data.server.ts'
+import { namedAuthor } from '../domain/person.ts'
 
 describe('createDraft', () => {
   it('stores a draft with no number at all', async () => {
     let repository = await emptyRepository()
-    let invoice = await repository.createDraft(draft(), ISSUED_BY)
+    let invoice = await repository.createDraft(draft(), EDITOR)
 
     assert.equal(invoice.number, null)
     assert.equal(invoice.status, 'draft')
@@ -16,7 +25,7 @@ describe('createDraft', () => {
 
   it('recomputes the total from the items', async () => {
     let repository = await emptyRepository()
-    let invoice = await repository.createDraft(draft(), ISSUED_BY)
+    let invoice = await repository.createDraft(draft(), EDITOR)
 
     assert.equal(invoice.total, 20000)
   })
@@ -44,7 +53,7 @@ describe('createDraft', () => {
           },
         ],
       }),
-      ISSUED_BY,
+      EDITOR,
     )
 
     assert.deepEqual(
@@ -55,7 +64,7 @@ describe('createDraft', () => {
 
   it('opens the history with the draft being created', async () => {
     let repository = await emptyRepository()
-    let invoice = await repository.createDraft(draft(), ISSUED_BY)
+    let invoice = await repository.createDraft(draft(), EDITOR)
 
     assert.deepEqual(
       invoice.history.map((event) => event.kind),
@@ -78,7 +87,7 @@ describe('issueInvoice', () => {
     let event = invoice.history.at(-1)
 
     assert.equal(event?.kind, 'issued')
-    assert.equal(event?.by, ISSUED_BY)
+    assert.deepEqual(event?.by, AUTHOR)
     // The number is in the heading, the breadcrumb and the address, and never moves.
     assert.equal(event?.detail, '')
   })
@@ -86,7 +95,7 @@ describe('issueInvoice', () => {
   it('gives every concurrent caller a different number', async () => {
     let repository = await emptyRepository()
     let drafts = await Promise.all(
-      Array.from({ length: 25 }, () => repository.createDraft(draft(), ISSUED_BY)),
+      Array.from({ length: 25 }, () => repository.createDraft(draft(), EDITOR)),
     )
 
     let issuedAll = await Promise.all(
@@ -115,7 +124,7 @@ describe('issueInvoice', () => {
 
   it('refuses an invoice with no items', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft({ items: [] }), ISSUED_BY)
+    let created = await repository.createDraft(draft({ items: [] }), EDITOR)
 
     await assert.rejects(() => repository.issueInvoice(created.id, EDITOR), isRepositoryError)
   })
@@ -140,7 +149,7 @@ describe('issueInvoice', () => {
           },
         ],
       }),
-      ISSUED_BY,
+      EDITOR,
     )
 
     await assert.rejects(() => repository.issueInvoice(created.id, EDITOR), isRepositoryError)
@@ -159,14 +168,14 @@ describe('issueInvoice', () => {
           zip: '',
         },
       }),
-      ISSUED_BY,
+      EDITOR,
     )
 
     await assert.rejects(() => repository.issueInvoice(created.id, EDITOR), isRepositoryError)
 
     // A number is a ledger entry, not a reservation: one spent on a refusal is a gap
     // in the sequence somebody has to explain to an auditor.
-    let next = await repository.createDraft(draft(), ISSUED_BY)
+    let next = await repository.createDraft(draft(), EDITOR)
     assert.equal((await repository.issueInvoice(next.id, EDITOR)).number, '20260001')
   })
 })
@@ -174,14 +183,14 @@ describe('issueInvoice', () => {
 describe('the stored data cannot be mutated through a returned object', () => {
   it('ignores changes made to a returned invoice', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     created.customer.name = 'Podvržený odběratel'
     created.items[0]!.description = 'Podvržená položka'
     created.history.push({
       amount: null,
       at: REFERENCE.toPlainDateTime(),
-      by: 'Nikdo',
+      by: namedAuthor('Nikdo'),
       channel: null,
       detail: '',
       kind: 'cancelled',
@@ -200,12 +209,12 @@ describe('the stored data cannot be mutated through a returned object', () => {
 describe('updateInvoice', () => {
   it('changes a draft without writing history', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     let updated = await repository.updateInvoice(
       created.id,
       draft({ note: 'Nová poznámka' }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(updated.note, 'Nová poznámka')
@@ -221,7 +230,7 @@ describe('updateInvoice', () => {
     let updated = await repository.updateInvoice(
       invoice.id,
       draft({ dueDate: REFERENCE.add({ days: 30 }) }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let event = updated.history.at(-1)
@@ -233,7 +242,7 @@ describe('updateInvoice', () => {
     let { invoice, repository } = await issued()
     let before = invoice.history.length
 
-    let updated = await repository.updateInvoice(invoice.id, draft(), ISSUED_BY)
+    let updated = await repository.updateInvoice(invoice.id, draft(), AUTHOR)
     assert.equal(updated.history.length, before)
   })
 
@@ -244,7 +253,7 @@ describe('updateInvoice', () => {
     let updated = await repository.updateInvoice(
       invoice.id,
       draft({ issueDate: REFERENCE.subtract({ days: 60 }) }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(updated.issueDate.toString(), REFERENCE.toString())
@@ -256,11 +265,11 @@ describe('updateInvoice', () => {
     await repository.recordSent(
       invoice.id,
       { isByHand: false, on: REFERENCE, to: '', versionNumber: null, via: 'email' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     await assert.rejects(
-      () => repository.updateInvoice(invoice.id, draft({ note: 'Pozdě' }), ISSUED_BY),
+      () => repository.updateInvoice(invoice.id, draft({ note: 'Pozdě' }), AUTHOR),
       isRepositoryError,
     )
   })
@@ -273,14 +282,10 @@ describe('setInternalNote', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
-    let noted = await repository.setInternalNote(
-      invoice.id,
-      'Platba přišla z jiného účtu',
-      ISSUED_BY,
-    )
+    let noted = await repository.setInternalNote(invoice.id, 'Platba přišla z jiného účtu', AUTHOR)
     assert.equal(noted.internalNote, 'Platba přišla z jiného účtu')
     assert.equal(noted.history.at(-1)?.detail, 'interní poznámka')
   })
@@ -289,7 +294,7 @@ describe('setInternalNote', () => {
     let { invoice, repository } = await issued()
     let before = invoice.history.length
 
-    let noted = await repository.setInternalNote(invoice.id, '', ISSUED_BY)
+    let noted = await repository.setInternalNote(invoice.id, '', AUTHOR)
     assert.equal(noted.history.length, before)
   })
 })
@@ -302,6 +307,6 @@ describe('missing invoices', () => {
 
   it('rejects a write with a readable message', async () => {
     let repository = await emptyRepository()
-    await assert.rejects(() => repository.removePayments('nope', ISSUED_BY), /neexistuje/)
+    await assert.rejects(() => repository.removePayments('nope', AUTHOR), /neexistuje/)
   })
 })

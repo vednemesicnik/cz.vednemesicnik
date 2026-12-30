@@ -1,4 +1,5 @@
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { AccessGroupStore } from '../../data/access-groups.server.ts'
@@ -29,6 +30,7 @@ export type RenderSettingsSources = {
   administrators: Pick<AdministratorStore, 'list'>
   /** Without the `@`. */
   domain: string
+  settingsChanges: Pick<SettingsChangeStore, 'latest'>
 }
 
 /** The page of Settings (`9a`), for every action that answers with it. */
@@ -36,15 +38,17 @@ export function createRenderSettings({
   accessGroups,
   administrators,
   domain,
+  settingsChanges,
 }: RenderSettingsSources): RenderSettings {
   return async (context, editor, { addForm, question } = {}, init) => {
     let repository = context.get(Repository) as InvoiceRepository
-    let [groups, listed, people, plans, settings] = await Promise.all([
+    let [groups, listed, people, plans, settings, latestChange] = await Promise.all([
       accessGroups.list(),
       administrators.list(),
       repository.listPeople(),
       repository.listRecurrencePlans(),
       repository.getSettings(),
+      settingsChanges.latest(),
     ])
     let signer = people.find(({ id }) => id === settings.signingPersonId) ?? null
     /* The membership service is asked about the groups and the signer once a load, and not from under
@@ -58,6 +62,7 @@ export function createRenderSettings({
         domain={domain}
         editor={editor}
         groups={groups}
+        latestChange={latestChange}
         groupsCheckLoad={isAsked && groups.length > 0 ? newKey() : null}
         orgName={organisationName(settings)}
         question={question}

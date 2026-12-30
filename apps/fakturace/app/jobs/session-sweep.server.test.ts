@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { recordSettingsChangesOf } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
@@ -6,8 +7,10 @@ import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { people, sessions, signatures as signatureRows } from '../data/schema.generated.ts'
-import { openTestStore } from '../data/test-repository.server.ts'
+import { customer, emptyState, issued, plan, rendered } from '../data/test-data.server.ts'
+import { openTestStore, TEST_PERSON_ID } from '../data/test-repository.server.ts'
 import { now } from '../domain/dates.ts'
+import { authorOf } from '../domain/person.ts'
 import { sweepSessions } from './session-sweep.server.ts'
 
 /* 3:00 on 14 December in Prague. */
@@ -84,6 +87,61 @@ describe('the nightly sweep of sign-ins', () => {
       'signing',
       'worded',
     ])
+  })
+
+  /* A reference the sweep does not know would fail every night's run for good. */
+  it('keeps everybody a record names', async () => {
+    let { database, repository } = await openTestStore(emptyState())
+    async function signedIn(name: string) {
+      return repository.recordSignIn(address(name), name, LONG_AGO)
+    }
+    let by = async (name: string) => authorOf(await signedIn(name))
+    await signedIn('nobody')
+    let { id: customerId } = await repository.createCustomer(
+      customer(),
+      await by('customer-created'),
+    )
+    await repository.updateCustomer(customerId, customer(), await by('customer-updated'))
+    let { id: planId } = await repository.createRecurrencePlan(
+      customerId,
+      plan(),
+      await by('rule-created'),
+    )
+    await repository.updateRecurrencePlan(planId, plan(), await by('rule-updated'))
+    await repository.pauseRecurrence(planId, await by('rule-paused'))
+    await repository.endRecurrence(planId, await by('rule-ended'))
+    let { invoice } = await issued(repository)
+    await repository.recordDocumentVersion(
+      invoice.id,
+      rendered(invoice, { createdBy: await by('version-created') }),
+      await by('event'),
+    )
+    await signedIn('settings')
+    await database.transaction((transaction) =>
+      recordSettingsChangesOf(transaction, {
+        actor: address('settings'),
+        at: LONG_AGO,
+        changes: [{ field: 'footer', newValue: 'Děkujeme.', oldValue: null }],
+      }),
+    )
+
+    await sweepSessions(database, NIGHT)
+
+    let left = await database.findMany(people, { orderBy: ['email', 'asc'] })
+    assert.deepEqual(
+      left.filter(({ id }) => id !== TEST_PERSON_ID).map(({ display_name: name }) => name),
+      [
+        'customer-created',
+        'customer-updated',
+        'event',
+        'rule-created',
+        'rule-ended',
+        'rule-paused',
+        'rule-updated',
+        'settings',
+        'version-created',
+      ],
+    )
   })
 
   it('leaves somebody whose sign-in is still being finished', async () => {

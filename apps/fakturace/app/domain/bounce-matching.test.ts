@@ -5,13 +5,14 @@ import { createSeedState } from '../data/fixtures.server.ts'
 import type { Bounce } from '../gas/mail-bounces.server.ts'
 import { describeBounce, invoiceNumberFrom, matchBounces } from './bounce-matching.ts'
 import type { Invoice, InvoiceEvent } from './invoice.ts'
+import { namedAuthor } from './person.ts'
 
 /** An e-mail about the invoice as its history keeps it, at Prague's time to the minute. */
 function emailedAt(at: string, overrides: Partial<InvoiceEvent> = {}): InvoiceEvent {
   return {
     amount: null,
     at: Temporal.PlainDateTime.from(at),
-    by: 'Petr Vzorový',
+    by: namedAuthor('Petr Vzorový'),
     channel: 'email',
     detail: 'ucetni@skolka9.external.test',
     kind: 'sent',

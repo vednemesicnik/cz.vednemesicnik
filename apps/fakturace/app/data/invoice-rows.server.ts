@@ -11,6 +11,7 @@ import type {
   IssuingParty,
   Payment,
 } from '../domain/invoice.ts'
+import { authorFrom } from './author-columns.ts'
 import { invoiceFromSnapshot } from './invoice-snapshot.ts'
 import { repositoryError } from './invoice-repository.ts'
 import { issuerFrom } from './issuing-parties.server.ts'
@@ -57,7 +58,7 @@ function eventFrom(row: InvoiceEventsRow): InvoiceEvent {
   return {
     amount: row.amount,
     at: timeFrom(row.at),
-    by: row.by,
+    by: authorFrom(row.by, row.person_id),
     channel: row.channel,
     detail: row.detail,
     kind: row.kind,
@@ -73,7 +74,7 @@ function eventFrom(row: InvoiceEventsRow): InvoiceEvent {
 function versionFrom(row: DocumentVersionsRow): DocumentVersion {
   return {
     createdAt: timeFrom(row.created_at),
-    createdBy: row.created_by,
+    createdBy: authorFrom(row.created_by, row.created_by_person_id),
     fileId: row.file_id,
     fileName: row.file_name,
     fileUrl: row.file_url,
@@ -131,7 +132,6 @@ function invoiceFrom(row: InvoicesRow, parts: InvoiceParts): Invoice {
         ? null
         : { actKey: row.refund_act_key, on: Temporal.PlainDate.from(row.refunded_on) },
     reminders: row.reminders,
-    replacesNumber: row.replaces_number,
     returnedForCorrection:
       row.returned_on === null || row.returned_reason === null
         ? null

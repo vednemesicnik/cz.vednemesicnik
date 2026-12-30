@@ -3,9 +3,10 @@ import { describe, it } from 'remix/test'
 
 import { isRepositoryError } from './invoice-repository.ts'
 import {
+  AUTHOR,
   draft,
+  EDITOR,
   emptyRepository,
-  ISSUED_BY,
   issued,
   REFERENCE,
   rendered,
@@ -15,7 +16,7 @@ describe('document versions', () => {
   it('numbers the first PDF filed against a document as version 1', async () => {
     let { invoice, repository } = await issued()
 
-    let stored = await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    let stored = await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     assert.equal(stored.versions.length, 1)
     assert.equal(stored.versions[0]?.versionNumber, 1)
@@ -26,12 +27,12 @@ describe('document versions', () => {
   /* Each would bring the versions before it, and the row would double with every filing. */
   it('keeps the invoice as it stood without the versions filed before', async () => {
     let { invoice, repository } = await issued()
-    let first = await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    let first = await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     let second = await repository.refileDocument(
       invoice.id,
       { ...rendered(first), id: 'v2' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(second.versions.length, 2)
@@ -41,14 +42,14 @@ describe('document versions', () => {
 
   it('keeps them through a write-off and its reversal', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
     await repository.writeOff(
       invoice.id,
       { actKey: null, on: REFERENCE, reason: 'Odběratel v likvidaci' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
-    let back = await repository.reverseWriteOff(invoice.id, ISSUED_BY)
+    let back = await repository.reverseWriteOff(invoice.id, AUTHOR)
 
     assert.equal(back.versions.length, 1)
     assert.equal((await repository.getInvoice(invoice.id))?.versions.length, 1)
@@ -59,7 +60,7 @@ describe('document versions', () => {
   it('writes the file into the history, under the act that caused it', async () => {
     let { invoice, repository } = await issued()
 
-    let stored = await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    let stored = await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
     let event = stored.history.at(-1)
 
     assert.deepEqual(
@@ -71,19 +72,19 @@ describe('document versions', () => {
     assert.equal(event?.detail, '')
     /* Recorded even though the card does not draw it: what changes is the rendering,
        not what the trail keeps. */
-    assert.equal(event?.by, ISSUED_BY)
+    assert.deepEqual(event?.by, AUTHOR)
   })
 
   /* The reason this is a list and not a field: 5c promises the customer's older
    version stays downloadable after a correction is saved. */
   it('files a second render beside the first rather than over it', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     let stored = await repository.recordDocumentVersion(
       invoice.id,
       rendered(invoice, { fileId: 'drive-file-2', id: 'dv2', sha256: 'b'.repeat(64) }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.deepEqual(
@@ -99,9 +100,9 @@ describe('document versions', () => {
   it('recognises a repeat of the same render and files nothing further', async () => {
     let { invoice, repository } = await issued()
     let render = rendered(invoice)
-    await repository.recordDocumentVersion(invoice.id, render, ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, render, AUTHOR)
 
-    let stored = await repository.recordDocumentVersion(invoice.id, render, ISSUED_BY)
+    let stored = await repository.recordDocumentVersion(invoice.id, render, AUTHOR)
 
     assert.equal(stored.versions.length, 1)
     assert.equal(stored.versions[0]?.versionNumber, 1)
@@ -115,12 +116,12 @@ describe('document versions', () => {
    */
   it('files a repair as a new version and leaves the old hash where it is', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     let stored = await repository.refileDocument(
       invoice.id,
       rendered(invoice, { fileId: 'drive-file-2', id: 'dv2', sha256: 'b'.repeat(64) }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.deepEqual(
@@ -138,17 +139,17 @@ describe('document versions', () => {
   /* A version gained for no visible reason is a document nobody can account for. */
   it('says in the history that the document was made again', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     let stored = await repository.refileDocument(
       invoice.id,
       rendered(invoice, { fileId: 'drive-file-2', id: 'dv2' }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let entry = stored.history.at(-1)
     assert.equal(entry?.kind, 'refiled')
-    assert.equal(entry?.by, ISSUED_BY)
+    assert.deepEqual(entry?.by, AUTHOR)
     assert.equal(entry?.versionNumber, 2, 'the entry names a version other than the one it made')
     /* One line per version. This act names its own version, so it keeps that line
        instead of gaining a *Vytvořeno PDF* above it. */
@@ -162,11 +163,11 @@ describe('document versions', () => {
   /* Same retry case as above, and the history must not gain a second entry either. */
   it('recognises a repeat of the same repair and files nothing further', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
     let repair = rendered(invoice, { fileId: 'drive-file-2', id: 'dv2' })
-    let once = await repository.refileDocument(invoice.id, repair, ISSUED_BY)
+    let once = await repository.refileDocument(invoice.id, repair, AUTHOR)
 
-    let twice = await repository.refileDocument(invoice.id, repair, ISSUED_BY)
+    let twice = await repository.refileDocument(invoice.id, repair, AUTHOR)
 
     assert.equal(twice.versions.length, 2)
     assert.equal(
@@ -180,17 +181,17 @@ describe('document versions', () => {
    be named and would describe amounts still free to change. */
   it('refuses a draft, which has no number to file a PDF under', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     await assert.rejects(
-      () => repository.recordDocumentVersion(created.id, rendered(created), ISSUED_BY),
+      () => repository.recordDocumentVersion(created.id, rendered(created), AUTHOR),
       isRepositoryError,
     )
   })
 
   it('reads the snapshot back as it was rendered', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     let stored = await repository.getInvoice(invoice.id)
 
@@ -209,7 +210,7 @@ describe('document versions', () => {
 
   it('reads back what the filed document is, not only where it is', async () => {
     let { invoice, repository } = await issued()
-    await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
 
     let stored = await repository.getInvoice(invoice.id)
 
@@ -227,7 +228,7 @@ describe('document versions', () => {
     await repository.recordDocumentVersion(
       invoice.id,
       rendered(invoice, { fileName: null, sizeBytes: null }),
-      ISSUED_BY,
+      AUTHOR,
     )
 
     let stored = await repository.getInvoice(invoice.id)
@@ -243,7 +244,7 @@ describe('document versions', () => {
    */
   it('ignores changes made to a returned snapshot', async () => {
     let { invoice, repository } = await issued()
-    let stored = await repository.recordDocumentVersion(invoice.id, rendered(invoice), ISSUED_BY)
+    let stored = await repository.recordDocumentVersion(invoice.id, rendered(invoice), AUTHOR)
     // Read before the mutation below: `invoice` is what was handed in as the
     // snapshot, so an implementation that leaks a reference would rewrite the
     // expected value too and the assertion would pass by accident.

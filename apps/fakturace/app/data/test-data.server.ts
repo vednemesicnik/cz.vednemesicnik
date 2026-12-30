@@ -2,12 +2,14 @@ import type { CustomerDraft } from '../domain/customer.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import type { Invoice, InvoiceDraft } from '../domain/invoice.ts'
 import { createNumberLedger } from '../domain/invoice-number.ts'
-import type { Actor } from '../domain/person.ts'
+import { type Actor, authorOf } from '../domain/person.ts'
 import type { RecurrencePlanDraft } from '../domain/recurrence.ts'
 import { createSeedSettings, type RepositoryState } from './fixtures.server.ts'
 import {
   createTestRepository,
   openTestStore,
+  TEST_PERSON_ID,
+  TEST_PERSON_NAME,
   type TestRepository,
 } from './test-repository.server.ts'
 
@@ -15,10 +17,11 @@ import {
 
 export const REFERENCE = Temporal.PlainDate.from('2026-07-28')
 export const AUGUST = Temporal.PlainDate.from('2026-08-01')
-export const ISSUED_BY = 'Testovací editor'
+export const ISSUED_BY = TEST_PERSON_NAME
 
-/** Nobody the store holds, so what they issue carries no signature. */
-export const EDITOR: Actor = { displayName: ISSUED_BY, id: 'a1' }
+/** The person every test database holds, with no signature of their own. */
+export const EDITOR: Actor = { displayName: ISSUED_BY, id: TEST_PERSON_ID }
+export const AUTHOR = authorOf(EDITOR)
 
 /** The seed's settings and nothing else. */
 export function emptyState(): RepositoryState {
@@ -71,7 +74,7 @@ export function draft(overrides: Partial<InvoiceDraft> = {}): InvoiceDraft {
 /** The common setup: a draft that has been issued and therefore has a number. */
 export async function issued(given?: TestRepository, overrides: Partial<InvoiceDraft> = {}) {
   let repository = given ?? (await emptyRepository())
-  let created = await repository.createDraft(draft(overrides), ISSUED_BY)
+  let created = await repository.createDraft(draft(overrides), EDITOR)
   return { invoice: await repository.issueInvoice(created.id, EDITOR), repository }
 }
 
@@ -85,7 +88,7 @@ export function rendered(
   overrides: Partial<DocumentVersionDraft> = {},
 ): DocumentVersionDraft {
   return {
-    createdBy: ISSUED_BY,
+    createdBy: AUTHOR,
     fileId: 'drive-file-1',
     fileName: 'faktura-20260001.pdf',
     fileUrl: 'https://drive.example/drive-file-1',
@@ -149,8 +152,8 @@ export async function planned(
   planOverrides: Partial<RecurrencePlanDraft> = {},
 ) {
   let { repository, signatures } = await openTestStore(emptyState())
-  let saved = await repository.createCustomer(customer(customerOverrides), ISSUED_BY)
-  let stored = await repository.createRecurrencePlan(saved.id, plan(planOverrides))
+  let saved = await repository.createCustomer(customer(customerOverrides), AUTHOR)
+  let stored = await repository.createRecurrencePlan(saved.id, plan(planOverrides), AUTHOR)
 
   return { customer: saved, plan: stored, repository, signatures }
 }

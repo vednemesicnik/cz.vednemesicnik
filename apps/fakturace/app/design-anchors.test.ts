@@ -59,7 +59,7 @@ const ANCHORS: Record<string, string[]> = {
   '10 Přístup': ['1a', '1b', '2b', '3g', '9b'],
   '11 Nastavení': ['9a'],
   '11 Nastavení - přístup a podpisy': ['9m', '9n'],
-  '11 Nastavení - podstránky': ['9j', '9k', '9l'],
+  '11 Nastavení - podstránky': ['9j', '9k', '9l', '9o'],
   '12 Váš podpis': ['9i'],
   '13 Chybové stránky': ['13a', '13b', '13c'],
   '20 Seznam faktur': ['3a', '3b', '3c'],

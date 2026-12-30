@@ -1,9 +1,11 @@
 import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { recordSettingsChangesOf } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { Database } from 'remix/data-table'
 
 import type { Settings } from '../domain/invoice.ts'
 import type { PersonId } from '../domain/person.ts'
 import { DEFAULT_UNITS, readUnits } from '../domain/public/units.ts'
+import { changesOf } from '../domain/settings-fields.ts'
 import { stampOpenDrafts } from './issuing-parties.server.ts'
 import { findPerson } from './people.server.ts'
 import { forgetWaits } from './recurrence-rows.server.ts'
@@ -14,7 +16,8 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 export type SettingsStore = {
   /**
    * Appoints who signs for the association, or nobody (`null`). What waited for the check of the last
-   * signer waits a day of its own for the new one's.
+   * signer waits a day of its own for the new one's. Another signer than before is recorded among the
+   * changes of Settings.
    *
    * @returns `not-admin` when `actor` administers no more and `gone` when the person does not exist;
    *   nothing is written then.
@@ -27,7 +30,8 @@ export type SettingsStore = {
    * account of that day.
    *
    * The settings are read in the turn that writes them, so two sections saved at once both stay.
-   * `null` when `actor` administers no more, and nothing is written.
+   * What changed is recorded in the same turn, under `actor`. `null` when `actor` administers no
+   * more, and nothing is written.
    */
   changeSettings(actor: string, change: (current: Settings) => Settings): Promise<Settings | null>
 }
@@ -102,13 +106,22 @@ export function createSettingsStore(database: Database): SettingsStore {
     appointSigner(actor, id) {
       return writeInTurn(database, async (transaction) => {
         if (!(await administers(transaction, actor))) return 'not-admin'
-        if (id !== null && (await findPerson(transaction, id)) === null) return 'gone'
+        let signer = id === null ? null : await findPerson(transaction, id)
+        if (id !== null && signer === null) return 'gone'
 
-        let stored = await readSettings(transaction)
-        if (stored.signingPersonId !== id) {
-          await transaction.update(settingsTable, 1, { signing_person_id: id })
-          await forgetWaits(transaction)
-        }
+        let { signingPersonId: formerId } = await readSettings(transaction)
+        if (formerId === id) return 'appointed'
+
+        let former = formerId === null ? null : await findPerson(transaction, formerId)
+        await transaction.update(settingsTable, 1, { signing_person_id: id })
+        await forgetWaits(transaction)
+        await recordSettingsChangesOf(transaction, {
+          actor,
+          at: Temporal.Now.instant(),
+          changes: [
+            { field: 'signer', newValue: signer?.email ?? null, oldValue: former?.email ?? null },
+          ],
+        })
         return 'appointed'
       })
     },
@@ -116,7 +129,15 @@ export function createSettingsStore(database: Database): SettingsStore {
     changeSettings(actor, change) {
       return writeInTurn(database, async (transaction) => {
         if (!(await administers(transaction, actor))) return null
-        return storeSettings(transaction, change(await readSettings(transaction)))
+
+        let stored = await readSettings(transaction)
+        let saved = await storeSettings(transaction, change(stored))
+        await recordSettingsChangesOf(transaction, {
+          actor,
+          at: Temporal.Now.instant(),
+          changes: changesOf(stored, saved),
+        })
+        return saved
       })
     },
 

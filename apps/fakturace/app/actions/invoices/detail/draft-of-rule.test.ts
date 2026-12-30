@@ -4,7 +4,8 @@ import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { describe, it } from 'remix/test'
 
 import { createInvoiceRepository } from '../../../data/invoice-repository.server.ts'
-import { customer, ISSUED_BY, plan } from '../../../data/test-data.server.ts'
+import { addTestPerson } from '../../../data/test-repository.server.ts'
+import { AUTHOR, customer, ISSUED_BY, plan } from '../../../data/test-data.server.ts'
 import { today } from '../../../domain/dates.ts'
 import { FAKE_ACCOUNTS } from '../../../fake-people.ts'
 import { routes } from '../../../routes.ts'
@@ -28,12 +29,15 @@ async function withDraft(
   let app = await startTestApp()
   try {
     let repository = createInvoiceRepository(app.database())
-    let owner = await repository.createCustomer(customer(record), ISSUED_BY)
+    await addTestPerson(app.database())
+    let { email: administrator, name } = FAKE_ACCOUNTS.administrator
+    await repository.recordSignIn(administrator, name, Temporal.Now.instant())
+    let owner = await repository.createCustomer(customer(record), AUTHOR)
     let on = today()
-    await repository.createRecurrencePlan(owner.id, plan({ startsOn: on }))
+    await repository.createRecurrencePlan(owner.id, plan({ startsOn: on }), AUTHOR)
     let at = Temporal.Now.instant()
     let hana = await repository.recordSignIn('hana@vednemesicnik.test', 'Hana Vzorová', at)
-    await repository.appointSigner(FAKE_ACCOUNTS.administrator.email, hana.id)
+    await repository.appointSigner(administrator, hana.id)
     let written = await repository.runDueRecurrences(on, {
       at,
       signer: { personId: hana.id, standing: 'outside' },

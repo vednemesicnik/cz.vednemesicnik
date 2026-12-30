@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { now, today } from '../../domain/dates.ts'
 import { invoiceState } from '../../domain/invoice.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { routes } from '../../routes.ts'
 import { invoiceActions } from '../../ui/invoice-actions.ts'
@@ -64,7 +65,7 @@ describe('an internal note written in the invoice table', () => {
     let page = await app.openPage(testContext)
     let list = routes.invoices.index.href()
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: notableInvoiceId })}"])`
-    await app.repository.setInternalNote(notableInvoiceId, '', 'Marek Vzorový')
+    await app.repository.setInternalNote(notableInvoiceId, '', namedAuthor('Marek Vzorový'))
 
     await page.goto(list)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)

@@ -1,0 +1,58 @@
+import type { FieldChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
+
+import type { Settings } from './invoice.ts'
+
+/*
+ * The fields of Settings whose changes are recorded, as `settings_changes.field` names them. The
+ * page of changes (`9o`) words each of them, `actions/settings/changes/change-view.tsx`.
+ */
+
+/** What a save of a section of Settings can change, in the order the page shows it. */
+const SAVED_FIELDS = {
+  name: ({ supplier }) => supplier.name,
+  address: ({ supplier }) => {
+    let town = [supplier.zip, supplier.city].filter((part) => part !== '').join(' ')
+    return [supplier.street, town].filter((part) => part !== '').join(', ')
+  },
+  ico: ({ supplier }) => supplier.ico,
+  web: ({ supplier }) => supplier.web,
+  email: ({ supplier }) => supplier.email,
+  registration: ({ supplier }) => supplier.registration,
+  'vat-note': ({ invoice }) => invoice.vatNote,
+  'account-number': ({ supplier }) => supplier.accountNumber,
+  iban: ({ supplier }) => supplier.iban,
+  'due-days': ({ invoice }) => String(invoice.dueDays),
+  'invoice-footer': ({ invoice }) => invoice.footer,
+  'payment-qr': ({ invoice }) => (invoice.qrOnInvoice ? 'yes' : 'no'),
+  'invoice-email': ({ invoice }) => invoice.emailTemplate,
+  'reminder-email': ({ invoice }) => invoice.reminderTemplate,
+  units: ({ units }) => JSON.stringify(units),
+} satisfies Record<string, (settings: Settings) => string>
+
+/**
+ * A field a change is recorded under. Beside those a save changes, the groups with access and the
+ * administrators, an address each; who signs for the association and whose signature an
+ * administrator took off, both by the person's address.
+ */
+export type SettingsFieldName =
+  | keyof typeof SAVED_FIELDS
+  | 'access-group'
+  | 'administrator'
+  | 'signature'
+  | 'signer'
+
+/** What a save changed. A field with nothing in it is `null`. */
+export function changesOf(stored: Settings, saved: Settings): FieldChange[] {
+  return Object.entries(SAVED_FIELDS)
+    .map(([field, valueIn]) => ({
+      field,
+      newValue: valueIn(saved) || null,
+      oldValue: valueIn(stored) || null,
+    }))
+    .filter(({ newValue, oldValue }) => newValue !== oldValue)
+}
+
+/** The units a change recorded, out of the JSON it keeps them in. */
+export function recordedUnits(value: string | null): string[] {
+  return value === null ? [] : (JSON.parse(value) as string[])
+}

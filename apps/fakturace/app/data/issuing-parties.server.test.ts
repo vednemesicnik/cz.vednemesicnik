@@ -8,7 +8,6 @@ import {
   EDITOR,
   emptyRepository,
   emptyState,
-  ISSUED_BY,
   issued,
   REFERENCE,
 } from './test-data.server.ts'
@@ -47,7 +46,7 @@ describe('the issuing party is frozen onto the document', () => {
      with fails here, and passes a test that changes them after the issue. */
   it('is issued with the settings saved since the draft was created', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     await changeEverything(repository)
     let invoice = await repository.issueInvoice(created.id, EDITOR)
@@ -86,7 +85,7 @@ describe('the issuing party is frozen onto the document', () => {
     let hana = await signedIn(store, 'hana@vednemesicnik.test', 'Hana Vzorová', HANAS_IMAGE)
     let marek = await signedIn(store, 'marek@vednemesicnik.test', 'Marek Vzorový', MAREKS_IMAGE)
 
-    let created = await repository.createDraft(draft(), hana.displayName)
+    let created = await repository.createDraft(draft(), hana)
     assert.equal(created.issuer.signature, null)
 
     let invoice = await repository.issueInvoice(created.id, marek)
@@ -109,7 +108,7 @@ describe('the issuing party is frozen onto the document', () => {
     )
     await repository.savePersonIssuerLabel(eva.id, 'Vystavila')
 
-    let created = await repository.createDraft(draft(), 'Marek Vzorový')
+    let created = await repository.createDraft(draft(), EDITOR)
     assert.equal(created.issuerLabel, 'Vystavil', 'a draft carries the plain form and prints none')
 
     let invoice = await repository.issueInvoice(created.id, eva)
@@ -160,7 +159,7 @@ describe('the issuing party is frozen onto the document', () => {
     await repository.savePersonIssuerLabel(eva.id, 'Vystavila')
 
     let invoice = await repository.issueInvoice(
-      (await repository.createDraft(draft(), eva.displayName)).id,
+      (await repository.createDraft(draft(), eva)).id,
       eva,
     )
     assert.equal(invoice.issuerLabel, 'Vystavila')
@@ -189,7 +188,7 @@ describe('the issuing party is frozen onto the document', () => {
     let hana = await signedIn(store, 'hana@vednemesicnik.test', 'Hana Vzorová', HANAS_IMAGE)
 
     let invoice = await repository.issueInvoice(
-      (await repository.createDraft(draft(), hana.displayName)).id,
+      (await repository.createDraft(draft(), hana)).id,
       hana,
     )
     assert.equal(invoice.issuer.signature?.key, signatureKey(HANAS_IMAGE))
@@ -206,7 +205,7 @@ describe('the issuing party is frozen onto the document', () => {
     let store = await openTestStore(emptyState())
     let { repository } = store
     let hana = await signedIn(store, 'hana@vednemesicnik.test', 'Hana Vzorová', HANAS_IMAGE)
-    let created = await repository.createDraft(draft(), hana.displayName)
+    let created = await repository.createDraft(draft(), hana)
 
     await changeEverything(repository)
 
@@ -217,7 +216,7 @@ describe('the issuing party is frozen onto the document', () => {
 
   it('cannot be reached through the settings object it was copied from', async () => {
     let repository = await emptyRepository()
-    let invoice = await repository.createDraft(draft(), ISSUED_BY)
+    let invoice = await repository.createDraft(draft(), EDITOR)
 
     invoice.issuer.supplier.name = 'Přepsáno zvenčí'
 
@@ -229,7 +228,7 @@ describe('the issuing party is frozen onto the document', () => {
     let { invoice, repository } = await issued()
     await changeEverything(repository)
 
-    let copy = await repository.duplicateInvoice(invoice.id, ISSUED_BY)
+    let copy = await repository.duplicateInvoice(invoice.id, EDITOR)
 
     assert.equal(invoice.issuer.supplier.name, 'Vedneměsíčník, z. s.')
     assert.equal(copy.issuer.supplier.name, 'Přejmenovaný spolek')
@@ -241,8 +240,8 @@ describe('the issuing party is frozen onto the document', () => {
     let repository = await emptyRepository()
     let { invoice } = await issued(repository)
     let drafts = [
-      await repository.createDraft(draft(), ISSUED_BY),
-      await repository.createDraft(draft(), ISSUED_BY),
+      await repository.createDraft(draft(), EDITOR),
+      await repository.createDraft(draft(), EDITOR),
     ]
 
     await changeEverything(repository)
@@ -259,7 +258,7 @@ describe('the issuing party is frozen onto the document', () => {
     let store = await openTestStore(emptyState())
     let { repository, signatures } = store
     let hana = await signedIn(store, 'hana@vednemesicnik.test', 'Hana Vzorová', HANAS_IMAGE)
-    let { id } = await repository.createDraft(draft(), hana.displayName)
+    let { id } = await repository.createDraft(draft(), hana)
     await repository.issueInvoice(id, hana)
 
     let key = await signatures.store(MAREKS_IMAGE)
@@ -282,7 +281,7 @@ describe('the row an issuing party is kept in', () => {
   it('is one for however many invoices carry the same party', async () => {
     let { database, repository } = await openTestStore(emptyState())
 
-    for (let index = 0; index < 5; index += 1) await repository.createDraft(draft(), ISSUED_BY)
+    for (let index = 0; index < 5; index += 1) await repository.createDraft(draft(), EDITOR)
 
     assert.equal(await database.count(issuingParties), 1)
   })
@@ -296,7 +295,7 @@ describe('the row an issuing party is kept in', () => {
       ...settings,
       supplier: { ...settings.supplier, street: 'Nová 1' },
     })
-    let after = await repository.createDraft(draft(), ISSUED_BY)
+    let after = await repository.createDraft(draft(), EDITOR)
 
     assert.equal((await repository.getInvoice(before.id))?.issuer.supplier.street, 'Ukázková 1')
     assert.equal((await repository.getInvoice(after.id))?.issuer.supplier.street, 'Nová 1')

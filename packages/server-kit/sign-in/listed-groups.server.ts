@@ -4,6 +4,7 @@ import { rawSql, sql } from 'remix/data-table'
 import { oneAtATime } from '../database.server.ts'
 import { newRowId } from '../row-id.server.ts'
 import { readRow } from '../row-reader.server.ts'
+import { recordSettingsChangesOf } from '../settings-changes/settings-changes.server.ts'
 import { stamp } from '../stamp.ts'
 
 /**
@@ -57,6 +58,11 @@ export type ListedGroupStore = {
 }
 
 export type ListedGroupOptions = {
+  /**
+   * The field a group added or removed is recorded under in `settings_changes`. Left out by an app
+   * that keeps no record of its Settings.
+   */
+  changeField?: string
   /** Whether `email` administers the app, read inside the transaction it is given. */
   isAdministrator: (transaction: Database, email: string) => Promise<boolean>
   /** The name of the app's table: code of the app, never input. */
@@ -71,7 +77,7 @@ function refused(reason: ListedGroupRefusal): ListedGroupChange {
 
 export function createListedGroupStore(
   database: Database,
-  { isAdministrator, table }: ListedGroupOptions,
+  { changeField, isAdministrator, table }: ListedGroupOptions,
 ): ListedGroupStore {
   let groups = rawSql(table)
 
@@ -83,6 +89,20 @@ export function createListedGroupStore(
       id: row.text('id'),
       name: row.optionalText('name'),
     }
+  }
+
+  async function record(
+    transaction: Database,
+    actor: string,
+    at: Temporal.Instant,
+    values: { newValue: string | null; oldValue: string | null },
+  ): Promise<void> {
+    if (changeField === undefined) return
+    await recordSettingsChangesOf(transaction, {
+      actor,
+      at,
+      changes: [{ field: changeField, ...values }],
+    })
   }
 
   /** Whether a row was written: an address already listed writes none. */
@@ -103,7 +123,10 @@ export function createListedGroupStore(
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await isAdministrator(transaction, actor))) return refused('not-admin')
-          return (await insert(transaction, { email, name, when })) ? DONE : refused('duplicate')
+          if (!(await insert(transaction, { email, name, when }))) return refused('duplicate')
+
+          await record(transaction, actor, when, { newValue: email, oldValue: null })
+          return DONE
         }),
       )
     },
@@ -132,8 +155,16 @@ export function createListedGroupStore(
         database.transaction(async (transaction) => {
           if (!(await isAdministrator(transaction, actor))) return refused('not-admin')
 
-          let result = await transaction.exec(sql`DELETE FROM ${groups} WHERE id = ${id}`)
-          return result.affectedRows === 1 ? DONE : refused('not-found')
+          let found = await transaction.exec(sql`SELECT email FROM ${groups} WHERE id = ${id}`)
+          let group = found.rows?.[0]
+          if (group === undefined) return refused('not-found')
+
+          await transaction.exec(sql`DELETE FROM ${groups} WHERE id = ${id}`)
+          await record(transaction, actor, Temporal.Now.instant(), {
+            newValue: null,
+            oldValue: readRow(table, group).text('email'),
+          })
+          return DONE
         }),
       )
     },

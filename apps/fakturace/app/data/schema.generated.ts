@@ -33,6 +33,7 @@ export const customers = table({
     city: column.text(),
     contact_name: column.text(),
     created_by: column.text().nullable(),
+    created_by_person_id: column.text().nullable(),
     created_on: column.text().nullable(),
     delivery: column.enum(['email', 'in-person', 'post'] as const),
     due_days: column.integer().nullable(),
@@ -48,6 +49,7 @@ export const customers = table({
     street: column.text(),
     tax_number: column.text(),
     updated_by: column.text().nullable(),
+    updated_by_person_id: column.text().nullable(),
     updated_on: column.text().nullable(),
     zip: column.text(),
   },
@@ -61,7 +63,8 @@ export const documentVersions = table({
     id: column.text(),
     invoice_id: column.text(),
     created_at: column.text(),
-    created_by: column.text(),
+    created_by: column.text().nullable(),
+    created_by_person_id: column.text().nullable(),
     file_id: column.text(),
     file_name: column.text().nullable(),
     file_url: column.text(),
@@ -81,7 +84,7 @@ export const invoiceEvents = table({
     invoice_id: column.text(),
     amount: column.integer().nullable(),
     at: column.text(),
-    by: column.text(),
+    by: column.text().nullable(),
     channel: column.enum(['email', 'in-person', 'post'] as const).nullable(),
     detail: column.text(),
     kind: column.enum([
@@ -103,9 +106,10 @@ export const invoiceEvents = table({
       'written-off',
     ] as const),
     occurred_on: column.text().nullable(),
-    version: column.integer().nullable(),
+    person_id: column.text().nullable(),
     signer_name: column.text().nullable(),
     signer_standing: column.enum(['outside', 'unverified'] as const).nullable(),
+    version: column.integer().nullable(),
   },
 })
 
@@ -160,7 +164,6 @@ export const invoices = table({
     refund_act_key: column.text().nullable(),
     refunded_on: column.text().nullable(),
     reminders: column.integer(),
-    replaces_number: column.text().nullable(),
     returned_key: column.text().nullable(),
     returned_on: column.text().nullable(),
     returned_reason: column.text().nullable(),
@@ -300,12 +303,15 @@ export const recurrencePlans = table({
   name: 'recurrence_plans',
   columns: {
     id: column.text(),
+    created_at: column.text().nullable(),
+    created_by_person_id: column.text().nullable(),
     customer_id: column.text(),
     end_count: column.integer().nullable(),
     end_kind: column.enum(['after-count', 'on-date', 'when-switched-off'] as const),
     end_on: column.text().nullable(),
     ended_at: column.text().nullable(),
     ended_by: column.text().nullable(),
+    ended_by_person_id: column.text().nullable(),
     issued: column.integer(),
     last_issued_on: column.text().nullable(),
     name: column.text(),
@@ -313,8 +319,11 @@ export const recurrencePlans = table({
     outcome: column.enum(['draft', 'issued'] as const),
     paused_at: column.text().nullable(),
     paused_by: column.text().nullable(),
+    paused_by_person_id: column.text().nullable(),
     period: column.enum(['half-yearly', 'monthly', 'quarterly', 'yearly'] as const),
     starts_on: column.text(),
+    updated_at: column.text().nullable(),
+    updated_by_person_id: column.text().nullable(),
     waiting_since: column.text().nullable(),
   },
 })
@@ -361,6 +370,20 @@ export const settings = table({
 })
 
 export type SettingsRow = TableRow<typeof settings>
+
+export const settingsChanges = table({
+  name: 'settings_changes',
+  columns: {
+    id: column.text(),
+    at: column.text(),
+    person_id: column.text(),
+    field: column.text(),
+    old_value: column.text().nullable(),
+    new_value: column.text().nullable(),
+  },
+})
+
+export type SettingsChangesRow = TableRow<typeof settingsChanges>
 
 export const signatures = table({
   name: 'signatures',

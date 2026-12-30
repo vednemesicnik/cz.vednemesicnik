@@ -12,6 +12,8 @@ import type {
 import { isDeletable, summariseCustomer } from '../domain/customer.ts'
 import { today } from '../domain/dates.ts'
 import type { Invoice } from '../domain/invoice.ts'
+import type { Author } from '../domain/person.ts'
+import { authorFrom } from './author-columns.ts'
 import { repositoryError } from './invoice-repository.ts'
 import { readInvoices } from './invoice-rows.server.ts'
 import { applyRecurrencePause } from './invoice-transitions.ts'
@@ -21,7 +23,7 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type CustomerStore = {
   /** `by` is stamped into *Založeno*; the form never sends it, so it cannot send a lie. */
-  createCustomer(draft: CustomerDraft, by: string): Promise<Customer>
+  createCustomer(draft: CustomerDraft, by: Author): Promise<Customer>
   /**
    * Throws away a customer nobody ever billed: one with no invoice and no rule (`isDeletable`).
    * Any other is archived, because its documents have to stay findable. Refused here and not only
@@ -34,20 +36,24 @@ export type CustomerStore = {
   /** Every customer with its figures, the largest debt first. */
   listCustomerSummaries(year: number, reference: Temporal.PlainDate): Promise<CustomerSummary[]>
   /**
-   * Takes a customer out of the pickers, and pauses their standing orders under the name `by`.
+   * Takes a customer out of the pickers, and pauses their standing orders as `by`.
    *
    * **Restoring does not resume them.** The design says both on three screens: *"Vrácením z archivu
    * se samy nerozjedou — pozastavené pravidlo musíte zapnout"*. Skipping archived customers when
    * invoices are written would keep the first half alone, and restoring one would start invoicing
    * them again without a word.
    */
-  setCustomerArchived(id: CustomerId, archived: boolean, by: string): Promise<Customer>
+  setCustomerArchived(id: CustomerId, archived: boolean, by: Author): Promise<Customer>
   /** `by` is stamped into *Změněno*; who created the record stays. */
-  updateCustomer(id: CustomerId, draft: CustomerDraft, by: string): Promise<Customer>
+  updateCustomer(id: CustomerId, draft: CustomerDraft, by: Author): Promise<Customer>
 }
 
-function auditFrom(by: string | null, on: string | null): CustomerAudit | null {
-  return by === null || on === null ? null : { by, on: Temporal.PlainDate.from(on) }
+function auditFrom(
+  on: string | null,
+  name: string | null,
+  personId: string | null,
+): CustomerAudit | null {
+  return on === null ? null : { by: authorFrom(name, personId), on: Temporal.PlainDate.from(on) }
 }
 
 function customerFrom(row: CustomersRow): Customer {
@@ -56,7 +62,7 @@ function customerFrom(row: CustomersRow): Customer {
     ccEmail: row.cc_email,
     city: row.city,
     contactName: row.contact_name,
-    created: auditFrom(row.created_by, row.created_on),
+    created: auditFrom(row.created_on, row.created_by, row.created_by_person_id),
     delivery: row.delivery,
     dueDays: row.due_days,
     email: row.email,
@@ -70,7 +76,7 @@ function customerFrom(row: CustomersRow): Customer {
     rounding: row.rounding,
     street: row.street,
     taxNumber: row.tax_number,
-    updated: auditFrom(row.updated_by, row.updated_on),
+    updated: auditFrom(row.updated_on, row.updated_by, row.updated_by_person_id),
     zip: row.zip,
   }
 }
@@ -93,7 +99,8 @@ export async function writeCustomer(transaction: Database, customer: Customer): 
     cc_email: customer.ccEmail,
     city: customer.city,
     contact_name: customer.contactName,
-    created_by: customer.created?.by ?? null,
+    created_by: customer.created?.by.name ?? null,
+    created_by_person_id: customer.created?.by.personId ?? null,
     created_on: customer.created?.on.toString() ?? null,
     delivery: customer.delivery,
     due_days: customer.dueDays,
@@ -109,7 +116,8 @@ export async function writeCustomer(transaction: Database, customer: Customer): 
     rounding: customer.rounding,
     street: customer.street,
     tax_number: customer.taxNumber,
-    updated_by: customer.updated?.by ?? null,
+    updated_by: customer.updated?.by.name ?? null,
+    updated_by_person_id: customer.updated?.by.personId ?? null,
     updated_on: customer.updated?.on.toString() ?? null,
     zip: customer.zip,
   })

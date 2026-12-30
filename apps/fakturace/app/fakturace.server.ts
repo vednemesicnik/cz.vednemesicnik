@@ -193,7 +193,7 @@ export async function createFakturace(
     assets = await createAssets(environment)
     let router = createAppRouter({
       accessGroups,
-      administrators: createAdministratorStore(database),
+      administrators: createAdministratorStore(database, { changeField: 'administrator' }),
       askSignerStanding,
       assets,
       checkMembership,

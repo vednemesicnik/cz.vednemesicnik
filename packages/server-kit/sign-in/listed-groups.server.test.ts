@@ -3,6 +3,7 @@ import { after, beforeEach, describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
 import { openDatabase } from '../database.server.ts'
+import { createSettingsChangeStore } from '../settings-changes/settings-changes.server.ts'
 import { createListedGroupStore, type ListedGroupStore } from './listed-groups.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-29T10:00:00Z')
@@ -91,6 +92,40 @@ describe('the store of listed groups', () => {
     assert.deepEqual(
       (await groups.list()).map(({ addedAt, name }) => ({ addedAt, name })),
       [{ addedAt: AT, name: 'Výbor' }],
+    )
+  })
+
+  it('records a group added and removed, and nothing of a refused change', async () => {
+    await opened!.database.exec(sql`CREATE TABLE people (
+      id TEXT PRIMARY KEY NOT NULL, email TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL
+    ) STRICT`)
+    await opened!.database.exec(sql`CREATE TABLE settings_changes (
+      id TEXT PRIMARY KEY NOT NULL, at TEXT NOT NULL, person_id TEXT NOT NULL REFERENCES people (id),
+      field TEXT NOT NULL, old_value TEXT, new_value TEXT
+    ) STRICT`)
+    await opened!.database.exec(
+      sql`INSERT INTO people (id, email, display_name)
+          VALUES ('marie', ${ADMINISTRATOR}, 'Marie Horáková')`,
+    )
+    let recording = createListedGroupStore(opened!.database, {
+      changeField: 'accessGroup',
+      isAdministrator: async (_transaction, email) => administrators.has(email),
+      table: 'access_groups',
+    })
+
+    await recording.add(ADMINISTRATOR, BOARD, 'Výbor', AT)
+    await recording.add(ADMINISTRATOR, BOARD, 'Výbor', AT)
+    let [board] = await recording.list()
+    await recording.remove(SOMEBODY, board!.id)
+    await recording.remove(ADMINISTRATOR, board!.id)
+
+    let changes = await createSettingsChangeStore(opened!.database).all()
+    assert.deepEqual(
+      changes.map(({ field, newValue, oldValue }) => ({ field, newValue, oldValue })),
+      [
+        { field: 'accessGroup', newValue: null, oldValue: BOARD },
+        { field: 'accessGroup', newValue: BOARD, oldValue: null },
+      ],
     )
   })
 })

@@ -13,6 +13,7 @@ import { today } from '../../domain/dates.ts'
 import type { Invoice, InvoicePayment } from '../../domain/invoice.ts'
 import { paymentLines } from '../../domain/invoice-email.ts'
 import type { Copy } from '../../domain/invoice-recipients.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import { renderInvoiceEmailBody } from './invoice-email-body.server.tsx'
 import { SendPage } from './send-page.tsx'
 import { renderPages } from '../../test-middleware.server.ts'
@@ -63,7 +64,7 @@ function withDocument(
     versions: [
       {
         createdAt: Temporal.PlainDateTime.from('2026-08-11T09:00'),
-        createdBy: EDITOR.displayName,
+        createdBy: namedAuthor(EDITOR.displayName),
         fileId: 'drive-1',
         fileName: recorded.fileName,
         fileUrl: 'https://drive.example/drive-1',

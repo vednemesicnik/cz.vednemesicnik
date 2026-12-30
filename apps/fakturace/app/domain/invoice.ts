@@ -1,4 +1,4 @@
-import type { PersonId } from './person.ts'
+import type { Author, PersonId } from './person.ts'
 import type { CustomerId } from './customer.ts'
 import { formatDate } from './dates.ts'
 import type { DocumentVersion } from './document-version.ts'
@@ -116,8 +116,7 @@ export type InvoiceEvent = {
    */
   amount: Hellers | null
   at: Temporal.PlainDateTime
-  /** Display name of whoever did it. */
-  by: string
+  by: Author
   /**
    * Which way *this* send went, and null on every other kind.
    *
@@ -483,11 +482,10 @@ export type Invoice = {
   /**
    * The standing order this came out of, or null for an invoice somebody wrote.
    *
-   * `issuedBy === SCHEDULER` was the only trace before, and it stops being enough the
-   * moment a customer holds more than one plan: the design's list tags the row *Opakovaná*
-   * and offers an action straight back to the rule, and "one of that school's three" is
-   * not an answer. Kept on the invoice rather than looked up, because the plan can be
-   * ended and the invoice still has to say where it came from.
+   * The scheduler's name on the invoice is not enough the moment a customer holds more than one
+   * plan: the design's list tags the row *Opakovaná* and offers an action straight back to the
+   * rule, and "one of that school's three" is not an answer. Kept on the invoice rather than
+   * looked up, because the plan can be ended and the invoice still has to say where it came from.
    */
   recurrenceId: RecurrenceId | null
   items: InvoiceItem[]
@@ -619,8 +617,6 @@ export type Invoice = {
    * happened. It is a state of the app rather than of the doklad, so no surface prints it as data.
    */
   printedOn: Temporal.PlainDate | null
-  /** Set on the replacement when a cancelled invoice is re-issued. */
-  replacesNumber: string | null
   sentOn: Temporal.PlainDate | null
   sentVia: SendChannel | null
   status: InvoiceStatus
@@ -1267,7 +1263,6 @@ export function previewInvoice(
     printedOn: null,
     refund: null,
     writeOff: null,
-    replacesNumber: null,
     sentOn: null,
     sentVia: null,
     status: number === null ? 'draft' : 'issued',

@@ -20,6 +20,7 @@ import type { Invoice } from '../../domain/invoice.ts'
 import { formatDate } from '../../domain/dates.ts'
 import { isOutstanding, isSettled, WRITE_OFF_REASONS } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
@@ -731,12 +732,12 @@ describe('one payment’s card', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: 50000, method: 'bank', on: Temporal.PlainDate.from('2026-07-20') },
-      'Marek Vzorový',
+      namedAuthor('Marek Vzorový'),
     )
     let paid = await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: 20000, method: 'cash', on: Temporal.PlainDate.from('2026-07-28') },
-      'Marek Vzorový',
+      namedAuthor('Marek Vzorový'),
     )
     let [first, second] = paid.payments
     assert.ok(first !== undefined && second !== undefined)
@@ -859,7 +860,7 @@ describe('a storno the payments stand in the way of', () => {
           method: 'bank',
           on: Temporal.PlainDate.from('2026-07-24'),
         },
-        'Marek Vzorový',
+        namedAuthor('Marek Vzorový'),
       )
     }
     assert.ok(isSettled(paid), 'the payments did not settle the invoice')
@@ -991,7 +992,7 @@ describe('a storno the payments stand in the way of', () => {
     let paid = await repository.recordPayment(
       increase.id,
       { actKey: null, amount: 50000, method: 'bank', on: Temporal.PlainDate.from('2026-07-28') },
-      'Marek Vzorový',
+      namedAuthor('Marek Vzorový'),
     )
     assert.ok(isSettled(paid), 'the payment did not settle the corrective document')
     let html = await (await askWith(repository, `${addressOf(paid, 'cancel')}?card`)).text()

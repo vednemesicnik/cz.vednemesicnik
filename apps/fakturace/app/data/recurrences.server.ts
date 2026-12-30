@@ -5,7 +5,7 @@ import { sql } from 'remix/data-table'
 import type { CustomerId } from '../domain/customer.ts'
 import type { Invoice, Settings } from '../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../domain/invoice.ts'
-import type { Person } from '../domain/person.ts'
+import type { Author, Person, PersonAuthor } from '../domain/person.ts'
 import type { RecurrenceId, RecurrencePlan, RecurrencePlanDraft } from '../domain/recurrence.ts'
 import { dueIssueDate, SCHEDULER } from '../domain/recurrence.ts'
 import { scheduledAct, type SignerCheck } from '../domain/scheduled-act.ts'
@@ -38,7 +38,11 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 /** The standing orders and the invoices they write. */
 export type RecurrenceStore = {
   /** Starts a new standing order against a customer. */
-  createRecurrencePlan(id: CustomerId, draft: RecurrencePlanDraft): Promise<RecurrencePlan>
+  createRecurrencePlan(
+    id: CustomerId,
+    draft: RecurrencePlanDraft,
+    by: PersonAuthor,
+  ): Promise<RecurrencePlan>
   /**
    * Throws away a rule that never did anything. One that has written an invoice is the record of
    * where that invoice came from, so it is ended and never deleted.
@@ -48,7 +52,7 @@ export type RecurrenceStore = {
    * Stops the plan for good, recording who and when. The row stays: the invoices it wrote have to
    * keep pointing somewhere.
    */
-  endRecurrence(id: RecurrenceId, by: string): Promise<RecurrencePlan>
+  endRecurrence(id: RecurrenceId, by: Author): Promise<RecurrencePlan>
   getRecurrencePlan(id: RecurrenceId): Promise<RecurrencePlan | null>
   /** One customer's standing orders, in name order: the panel down the left of their tab. */
   listCustomerRecurrencePlans(id: CustomerId): Promise<RecurrencePlan[]>
@@ -63,14 +67,14 @@ export type RecurrenceStore = {
    * Switches the plan off without discarding it, recording who and when. *"Pozastavení není
    * mazání."* `endRecurrence` is the half that cannot be taken back.
    */
-  pauseRecurrence(id: RecurrenceId, by: string): Promise<RecurrencePlan>
+  pauseRecurrence(id: RecurrenceId, by: Author): Promise<RecurrencePlan>
   /**
    * Whom an invoice due on `on` would be issued under, whose membership of the access groups the
    * scheduler asks about before it issues; `null` with nobody appointed and with nothing to issue.
    */
   findDueSigner(on: Temporal.PlainDate): Promise<Person | null>
   /** Puts a paused plan back to work. Nothing is written for the months it missed. */
-  resumeRecurrence(id: RecurrenceId): Promise<RecurrencePlan>
+  resumeRecurrence(id: RecurrenceId, by: PersonAuthor): Promise<RecurrencePlan>
   /**
    * One tick of the scheduler: writes the invoices due on `on`, and returns them.
    *
@@ -96,7 +100,11 @@ export type RecurrenceStore = {
    * Writes the editor's form over a plan. How many invoices it has produced and that somebody
    * switched it off are not the form's to send: see `applyRecurrencePlanEdit`.
    */
-  updateRecurrencePlan(id: RecurrenceId, draft: RecurrencePlanDraft): Promise<RecurrencePlan>
+  updateRecurrencePlan(
+    id: RecurrenceId,
+    draft: RecurrencePlanDraft,
+    by: PersonAuthor,
+  ): Promise<RecurrencePlan>
 }
 
 /** One act on a standing order: reads it, applies the rule and stores what comes back. */
@@ -136,10 +144,10 @@ async function findSigner(
 
 export function createRecurrenceStore(database: Database): RecurrenceStore {
   return {
-    createRecurrencePlan(id, draft) {
+    createRecurrencePlan(id, draft, by) {
       return writeInTurn(database, async (transaction) => {
         await requireCustomer(transaction, id)
-        let plan = buildRecurrencePlan(id, newRowId(), draft)
+        let plan = buildRecurrencePlan(id, newRowId(), draft, by)
         await writePlan(transaction, plan)
         return plan
       })
@@ -199,7 +207,7 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
           sql`i.status IN ('issued', 'sent')
             AND EXISTS (
               SELECT 1 FROM invoice_events
-              WHERE invoice_id = i.id AND kind = 'issued' AND by = ${SCHEDULER}
+              WHERE invoice_id = i.id AND kind = 'issued' AND by = ${SCHEDULER.name}
             )
             AND NOT EXISTS (SELECT 1 FROM document_versions WHERE invoice_id = i.id)`,
         ),
@@ -211,8 +219,8 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
       return changePlan(database, id, (plan) => applyRecurrencePause(plan, by))
     },
 
-    resumeRecurrence(id) {
-      return changePlan(database, id, applyRecurrenceResume)
+    resumeRecurrence(id, by) {
+      return changePlan(database, id, (plan) => applyRecurrenceResume(plan, by))
     },
 
     /* One transaction over the whole tick: it can spend several numbers in one pass. */
@@ -249,7 +257,7 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
 
           let draft = buildRecurringDraft(plan, customer, dueOn, settings)
           let invoice = applyRecurrenceSource(
-            buildDraft(draft, SCHEDULER, newRowId(), issuer),
+            buildDraft(draft, { actor: SCHEDULER, name: SCHEDULER.name }, newRowId(), issuer),
             plan,
           )
           if (act.kind === 'draft') {
@@ -269,8 +277,8 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
       })
     },
 
-    updateRecurrencePlan(id, draft) {
-      return changePlan(database, id, (plan) => applyRecurrencePlanEdit(plan, draft))
+    updateRecurrencePlan(id, draft, by) {
+      return changePlan(database, id, (plan) => applyRecurrencePlanEdit(plan, draft, by))
     },
   }
 }

@@ -9,6 +9,7 @@ import {
   renderReminderEmail,
 } from './invoice-email.ts'
 import type { Invoice } from './invoice.ts'
+import { namedAuthor } from './person.ts'
 
 const REFERENCE = Temporal.PlainDate.from('2026-07-28')
 
@@ -81,7 +82,7 @@ describe('a document that replaces one the customer already has', () => {
               {
                 amount: null,
                 at: Temporal.PlainDateTime.from('2026-07-09T09:12'),
-                by: 'Marek Vzorový',
+                by: namedAuthor('Marek Vzorový'),
                 channel: 'email' as const,
                 detail: 'ucetni@external.test',
                 kind: 'sent' as const,

@@ -3,13 +3,13 @@ import { describe, it } from 'remix/test'
 
 import { amountOutstanding, invoiceState, isOutstanding } from '../domain/invoice.ts'
 import { isRepositoryError } from './invoice-repository.ts'
-import { draft, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
+import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
 describe('cancelInvoice', () => {
   it('marks it cancelled without removing it', async () => {
     let { invoice, repository } = await issued()
 
-    let cancelled = await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    let cancelled = await repository.cancelInvoice(invoice.id, AUTHOR)
     assert.equal(cancelled.status, 'cancelled')
 
     let stored = await repository.getInvoice(invoice.id)
@@ -20,7 +20,7 @@ describe('cancelInvoice', () => {
    rather than deleting. */
   it('does not release the number', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    await repository.cancelInvoice(invoice.id, AUTHOR)
 
     let second = await issued(repository)
     assert.equal(second.invoice.number, '20260002')
@@ -32,13 +32,13 @@ describe('cancelInvoice', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
-    await assert.rejects(() => repository.cancelInvoice(invoice.id, ISSUED_BY), isRepositoryError)
+    await assert.rejects(() => repository.cancelInvoice(invoice.id, AUTHOR), isRepositoryError)
 
-    await repository.removePayments(invoice.id, ISSUED_BY)
-    let cancelled = await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    await repository.removePayments(invoice.id, AUTHOR)
+    let cancelled = await repository.cancelInvoice(invoice.id, AUTHOR)
     assert.equal(cancelled.status, 'cancelled')
   })
 
@@ -49,34 +49,33 @@ describe('cancelInvoice', () => {
    */
   it('refuses to cancel a draft, which is deleted instead', async () => {
     let repository = await emptyRepository()
-    let invoice = await repository.createDraft(draft(), ISSUED_BY)
+    let invoice = await repository.createDraft(draft(), EDITOR)
 
-    await assert.rejects(() => repository.cancelInvoice(invoice.id, ISSUED_BY), isRepositoryError)
+    await assert.rejects(() => repository.cancelInvoice(invoice.id, AUTHOR), isRepositoryError)
   })
 
   it('refuses to cancel twice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    await repository.cancelInvoice(invoice.id, AUTHOR)
 
-    await assert.rejects(() => repository.cancelInvoice(invoice.id, ISSUED_BY), isRepositoryError)
+    await assert.rejects(() => repository.cancelInvoice(invoice.id, AUTHOR), isRepositoryError)
   })
 
   it('refuses to edit a cancelled invoice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    await repository.cancelInvoice(invoice.id, AUTHOR)
 
     await assert.rejects(
-      () => repository.updateInvoice(invoice.id, draft(), ISSUED_BY),
+      () => repository.updateInvoice(invoice.id, draft(), AUTHOR),
       isRepositoryError,
     )
   })
 
-  it('points a duplicate of a cancelled invoice back at what it replaces', async () => {
+  it('makes a draft without a number out of a cancelled invoice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, ISSUED_BY)
+    await repository.cancelInvoice(invoice.id, AUTHOR)
 
-    let copy = await repository.duplicateInvoice(invoice.id, ISSUED_BY)
-    assert.equal(copy.replacesNumber, '20260001')
+    let copy = await repository.duplicateInvoice(invoice.id, EDITOR)
     assert.equal(copy.status, 'draft')
     assert.equal(copy.number, null)
   })
@@ -87,7 +86,7 @@ describe('cancelInvoice', () => {
   it('keeps the number it was copied from, as the only trace of where it came from', async () => {
     let { invoice, repository } = await issued()
 
-    let copy = await repository.duplicateInvoice(invoice.id, ISSUED_BY)
+    let copy = await repository.duplicateInvoice(invoice.id, EDITOR)
     let event = copy.history.at(-1)
 
     assert.deepEqual(
@@ -102,7 +101,7 @@ describe('cancelInvoice', () => {
 describe('deleteDraft', () => {
   it('removes a draft outright', async () => {
     let repository = await emptyRepository()
-    let created = await repository.createDraft(draft(), ISSUED_BY)
+    let created = await repository.createDraft(draft(), EDITOR)
 
     await repository.deleteDraft(created.id)
     assert.equal(await repository.getInvoice(created.id), null)
@@ -124,11 +123,11 @@ describe('writeOff', () => {
     let { invoice, repository } = await issued()
     let pressed = { actKey: 'press-1', on: REFERENCE, reason: 'Odběratel v likvidaci' }
 
-    await repository.writeOff(invoice.id, pressed, ISSUED_BY)
+    await repository.writeOff(invoice.id, pressed, AUTHOR)
     let again = await repository.writeOff(
       invoice.id,
       { ...pressed, on: REFERENCE.add({ days: 9 }), reason: 'Něco jiného' },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(again.writeOff?.on.toString(), REFERENCE.toString())
@@ -145,7 +144,7 @@ describe('writeOff', () => {
   it('leaves the document, its number and its amount alone', async () => {
     let { invoice, repository } = await issued()
 
-    let off = await repository.writeOff(invoice.id, reason, ISSUED_BY)
+    let off = await repository.writeOff(invoice.id, reason, AUTHOR)
 
     assert.equal(off.status, 'issued', 'the document itself has not moved')
     assert.equal(off.number, '20260001')
@@ -159,7 +158,7 @@ describe('writeOff', () => {
 
     assert.equal(invoiceState(invoice, afterDue), 'overdue')
 
-    let off = await repository.writeOff(invoice.id, reason, ISSUED_BY)
+    let off = await repository.writeOff(invoice.id, reason, AUTHOR)
 
     assert.ok(!isOutstanding(off))
     assert.equal(invoiceState(off, afterDue), 'uncollectible')
@@ -171,9 +170,9 @@ describe('writeOff', () => {
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: part, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
-    let off = await repository.writeOff(invoice.id, reason, ISSUED_BY)
+    let off = await repository.writeOff(invoice.id, reason, AUTHOR)
 
     assert.equal(off.history.at(-1)?.kind, 'written-off')
     assert.equal(off.history.at(-1)?.amount, invoice.total - part, 'not what was outstanding')
@@ -182,9 +181,9 @@ describe('writeOff', () => {
 
   it('goes back, and the trail keeps both lines', async () => {
     let { invoice, repository } = await issued()
-    await repository.writeOff(invoice.id, reason, ISSUED_BY)
+    await repository.writeOff(invoice.id, reason, AUTHOR)
 
-    let back = await repository.reverseWriteOff(invoice.id, ISSUED_BY)
+    let back = await repository.reverseWriteOff(invoice.id, AUTHOR)
 
     assert.equal(back.writeOff, null)
     assert.ok(isOutstanding(back))
@@ -200,12 +199,12 @@ describe('writeOff', () => {
   it('goes back on its own when a payment arrives', async () => {
     let { invoice, repository } = await issued()
     let part = 5000
-    await repository.writeOff(invoice.id, reason, ISSUED_BY)
+    await repository.writeOff(invoice.id, reason, AUTHOR)
 
     let paid = await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: part, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(paid.writeOff, null)
@@ -223,26 +222,20 @@ describe('writeOff', () => {
 
   it('refuses a draft, a settled invoice and an empty reason', async () => {
     let repository = await emptyRepository()
-    let openDraft = await repository.createDraft(draft(), ISSUED_BY)
-    await assert.rejects(
-      () => repository.writeOff(openDraft.id, reason, ISSUED_BY),
-      isRepositoryError,
-    )
+    let openDraft = await repository.createDraft(draft(), EDITOR)
+    await assert.rejects(() => repository.writeOff(openDraft.id, reason, AUTHOR), isRepositoryError)
 
     let { invoice } = await issued(repository)
     await assert.rejects(
-      () => repository.writeOff(invoice.id, { ...reason, reason: ' ' }, ISSUED_BY),
+      () => repository.writeOff(invoice.id, { ...reason, reason: ' ' }, AUTHOR),
       isRepositoryError,
     )
 
     await repository.recordPayment(
       invoice.id,
       { actKey: null, amount: invoice.total, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
-    await assert.rejects(
-      () => repository.writeOff(invoice.id, reason, ISSUED_BY),
-      isRepositoryError,
-    )
+    await assert.rejects(() => repository.writeOff(invoice.id, reason, AUTHOR), isRepositoryError)
   })
 })

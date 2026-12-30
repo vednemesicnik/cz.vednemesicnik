@@ -8,6 +8,7 @@ import type { InvoiceRepository } from '../data/invoice-repository.ts'
 import type { Customer } from '../domain/customer.ts'
 import { createNumberLedger } from '../domain/invoice-number.ts'
 import type { RecurrencePlan } from '../domain/recurrence.ts'
+import { namedAuthor } from '../domain/person.ts'
 import type { InvoicePdf, PdfRequest } from '../gas/invoice-pdf.server.ts'
 import { gasFailure } from '../gas/signed-request.server.ts'
 import {
@@ -53,6 +54,7 @@ function aCustomer(overrides: Partial<Customer> = {}): Customer {
 
 function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   return {
+    created: null,
     customerId: 'c1',
     end: { kind: 'when-switched-off' },
     ended: null,
@@ -74,6 +76,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: day('2026-05-01'),
+    updated: null,
     waitingSince: null,
     ...overrides,
   }
@@ -142,7 +145,10 @@ describe('runRecurrenceTick', () => {
     let repository = await aRepository({
       recurrences: [
         aPlan({
-          paused: { at: day('2026-07-10').toPlainDateTime({ hour: 9 }), by: 'Marek Vzorový' },
+          paused: {
+            at: day('2026-07-10').toPlainDateTime({ hour: 9 }),
+            by: namedAuthor('Marek Vzorový'),
+          },
         }),
       ],
     })
@@ -294,7 +300,11 @@ describe('a run of the standing orders', () => {
       ...pdf,
       async render(request) {
         let invoice = await repository.getInvoice(id)
-        await repository.updateInvoice(id, { ...invoice!, note: 'Opraveno' }, 'Petr Vzorový')
+        await repository.updateInvoice(
+          id,
+          { ...invoice!, note: 'Opraveno' },
+          namedAuthor('Petr Vzorový'),
+        )
         return pdf.render(request)
       },
     }
@@ -312,7 +322,7 @@ describe('a run of the standing orders', () => {
     })
     let { drafted, issued } = await runRecurrenceTick(repository, REFERENCE)
     await repository.issueInvoice(drafted[0]!.id, { displayName: 'Petr Vzorový', id: 'a1' })
-    await repository.cancelInvoice(issued[0]!.id, 'Petr Vzorový')
+    await repository.cancelInvoice(issued[0]!.id, namedAuthor('Petr Vzorový'))
     let { pdf, rendered } = aConverter()
 
     assert.equal((await run(pdf)).error, null)

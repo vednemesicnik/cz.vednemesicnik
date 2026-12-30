@@ -69,6 +69,26 @@ export async function recordSettingsChanges(
   }
 }
 
+/**
+ * `recordSettingsChanges` for whoever is known by the address they signed in with, whose row
+ * `people` has.
+ *
+ * @param actor The address, as `people` keeps it.
+ */
+export async function recordSettingsChangesOf(
+  transaction: Database,
+  { actor, at, changes }: { actor: string; at: Temporal.Instant; changes: readonly FieldChange[] },
+): Promise<void> {
+  let found = await transaction.exec(sql`SELECT id FROM people WHERE email = ${actor}`)
+  let person = found.rows?.[0]
+  if (person === undefined) throw new Error('Whoever changes Settings has no row in people.')
+  await recordSettingsChanges(transaction, {
+    at,
+    changes,
+    personId: readRow('people', person).text('id'),
+  })
+}
+
 export function createSettingsChangeStore(database: Database): SettingsChangeStore {
   async function newest(limit: number): Promise<SettingsChange[]> {
     let result = await database.exec(

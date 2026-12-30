@@ -1,3 +1,4 @@
+import { keptText } from '@vednemesicnik/ui/public/kept-text.ts'
 import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
@@ -26,7 +27,9 @@ import { isWellFormedIco } from './registry.ts'
  * here carries it through untouched.
  */
 
-const TEXT = schema.defaulted(schema.string(), '').transform((value) => value.trim())
+/* A browser sends the line ends of a text as CRLF, which would make a text nobody touched differ
+   from the stored one and stand among the changes of Settings. */
+const TEXT = schema.defaulted(schema.string(), '').transform(keptText)
 
 const organizationFormSchema = formSchema.object({
   city: formSchema.field(TEXT, { name: 'supplier.city' }),

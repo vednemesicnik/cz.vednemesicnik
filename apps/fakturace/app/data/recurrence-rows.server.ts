@@ -4,11 +4,14 @@ import type { Database, SqlStatement } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import type {
+  RecurrenceAudit,
   RecurrenceEnd,
   RecurrenceId,
   RecurrenceItem,
   RecurrencePlan,
 } from '../domain/recurrence.ts'
+import type { Author } from '../domain/person.ts'
+import { authorFrom } from './author-columns.ts'
 import { repositoryError } from './invoice-repository.ts'
 import {
   type RecurrenceItemsRow,
@@ -42,16 +45,24 @@ function endFrom(row: RecurrencePlansRow): RecurrenceEnd {
 
 function markFrom(
   at: string | null,
-  by: string | null,
-): { at: Temporal.PlainDateTime; by: string } | null {
-  return at === null || by === null ? null : { at: timeFrom(at), by }
+  name: string | null,
+  personId: string | null,
+): { at: Temporal.PlainDateTime; by: Author } | null {
+  return at === null ? null : { at: timeFrom(at), by: authorFrom(name, personId) }
+}
+
+function auditFrom(at: string | null, personId: string | null): RecurrenceAudit | null {
+  return at === null || personId === null
+    ? null
+    : { at: timeFrom(at), by: { name: null, personId } }
 }
 
 function planFrom(row: RecurrencePlansRow, items: RecurrenceItem[]): RecurrencePlan {
   return {
+    created: auditFrom(row.created_at, row.created_by_person_id),
     customerId: row.customer_id,
     end: endFrom(row),
-    ended: markFrom(row.ended_at, row.ended_by),
+    ended: markFrom(row.ended_at, row.ended_by, row.ended_by_person_id),
     id: row.id,
     issued: row.issued,
     items,
@@ -59,9 +70,10 @@ function planFrom(row: RecurrencePlansRow, items: RecurrenceItem[]): RecurrenceP
     name: row.name,
     orderNumber: row.order_number,
     outcome: row.outcome,
-    paused: markFrom(row.paused_at, row.paused_by),
+    paused: markFrom(row.paused_at, row.paused_by, row.paused_by_person_id),
     period: row.period,
     startsOn: Temporal.PlainDate.from(row.starts_on),
+    updated: auditFrom(row.updated_at, row.updated_by_person_id),
     waitingSince: optionalInstant(row.waiting_since),
   }
 }
@@ -109,12 +121,15 @@ export async function requirePlan(database: Database, id: RecurrenceId): Promise
  */
 export async function writePlan(transaction: Database, plan: RecurrencePlan): Promise<void> {
   await transaction.query(recurrencePlans).upsert({
+    created_at: plan.created === null ? null : storedTime(plan.created.at),
+    created_by_person_id: plan.created?.by.personId ?? null,
     customer_id: plan.customerId,
     end_count: plan.end.kind === 'after-count' ? plan.end.count : null,
     end_kind: plan.end.kind,
     end_on: plan.end.kind === 'on-date' ? plan.end.on.toString() : null,
     ended_at: plan.ended === null ? null : storedTime(plan.ended.at),
-    ended_by: plan.ended?.by ?? null,
+    ended_by: plan.ended?.by.name ?? null,
+    ended_by_person_id: plan.ended?.by.personId ?? null,
     id: plan.id,
     issued: plan.issued,
     last_issued_on: storedDay(plan.lastIssuedOn),
@@ -122,9 +137,12 @@ export async function writePlan(transaction: Database, plan: RecurrencePlan): Pr
     order_number: plan.orderNumber,
     outcome: plan.outcome,
     paused_at: plan.paused === null ? null : storedTime(plan.paused.at),
-    paused_by: plan.paused?.by ?? null,
+    paused_by: plan.paused?.by.name ?? null,
+    paused_by_person_id: plan.paused?.by.personId ?? null,
     period: plan.period,
     starts_on: plan.startsOn.toString(),
+    updated_at: plan.updated === null ? null : storedTime(plan.updated.at),
+    updated_by_person_id: plan.updated?.by.personId ?? null,
     waiting_since: plan.waitingSince === null ? null : stamp(plan.waitingSince),
   })
 

@@ -58,7 +58,8 @@ jedna obrazovka mluví o něčem jiném než druhá.
 - **vystavit** — účetní čin: spotřebuje číslo, zmrazí částky, rozjede splatnost.
 - **odeslat** — poslat to odběrateli. **Je to jiný čin než vystavit** a smí se stát o den
   později, poštou, nebo vůbec.
-- **splatnost** — datum, ne počet dní (počet dní je jen nastavení, ze kterého datum vzniká).
+- **splatnost** — může označovat datum i počet dní, ze kterého se datum určí. U počtu dní vždy uveďte
+  jednotku v popisku nebo u hodnoty.
 - **zaokrouhlení** — jak se sečtené řádky srovnají na částku k úhradě.
 - **položka** — jeden řádek faktury.
 - **upomínka** — připomenutí nezaplacené faktury.

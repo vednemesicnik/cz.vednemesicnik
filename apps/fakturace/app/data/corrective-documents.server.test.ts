@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import { invoiceState } from '../domain/invoice.ts'
 import type { TestRepository } from './test-repository.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
-import { draft, EDITOR, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
+import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
 describe('issueCorrection', () => {
   let correction = {
@@ -78,7 +78,7 @@ describe('issueCorrection', () => {
       { ...correction, change: 3500_00, dueDate: REFERENCE.add({ days: 14 }) },
       EDITOR,
     )
-    await repository.cancelInvoice(decrease.id, ISSUED_BY)
+    await repository.cancelInvoice(decrease.id, AUTHOR)
     let elsewhere = await repository.issueCorrection(other.id, correction, EDITOR)
 
     let ids = (await repository.listCorrectionsFor([invoice.id])).map((one) => one.id).sort()
@@ -137,14 +137,14 @@ describe('issueCorrection', () => {
     let reminded = await repository.recordReminder(
       document.id,
       { isByHand: false, on: REFERENCE, to: 'ucetni@external.test', via: 'email' },
-      ISSUED_BY,
+      AUTHOR,
     )
     assert.equal(reminded.reminders, 1)
 
     let paid = await repository.recordPayment(
       document.id,
       { actKey: null, amount: 3500_00, method: 'bank', on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
     assert.equal(invoiceState(paid, REFERENCE), 'paid')
   })
@@ -159,7 +159,7 @@ describe('issueCorrection', () => {
     let event = document.history.at(-1)
 
     assert.equal(event?.kind, 'issued')
-    assert.equal(event?.by, ISSUED_BY)
+    assert.deepEqual(event?.by, AUTHOR)
     assert.equal(event?.detail, '')
   })
 
@@ -186,7 +186,7 @@ describe('issueCorrection', () => {
 
   it('refuses a draft, a correction of a correction, and an empty reason', async () => {
     let repository = await emptyRepository()
-    let openDraft = await repository.createDraft(draft(), ISSUED_BY)
+    let openDraft = await repository.createDraft(draft(), EDITOR)
 
     await assert.rejects(
       () => repository.issueCorrection(openDraft.id, correction, EDITOR),
@@ -302,7 +302,7 @@ describe('recordRefund', () => {
     let refunded = await repository.recordRefund(
       document.id,
       { actKey: null, on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(refunded.refund?.on.toString(), REFERENCE.toString())
@@ -318,14 +318,14 @@ describe('recordRefund', () => {
     let refunded = await repository.recordRefund(
       document.id,
       { actKey: null, on: REFERENCE },
-      ISSUED_BY,
+      AUTHOR,
     )
     let event = refunded.history.at(-1)
 
     assert.equal(event?.kind, 'refunded')
     /* The size, as the sentence reads it: the document stores the decrease below zero. */
     assert.equal(event?.amount, Math.abs(document.total))
-    assert.equal(event?.by, ISSUED_BY)
+    assert.deepEqual(event?.by, AUTHOR)
   })
 
   /* A lost answer means the same press arrives twice, and the second one must keep
@@ -334,11 +334,11 @@ describe('recordRefund', () => {
     let { document, repository } = await corrected()
     let pressed = { actKey: 'press-1', on: REFERENCE }
 
-    await repository.recordRefund(document.id, pressed, ISSUED_BY)
+    await repository.recordRefund(document.id, pressed, AUTHOR)
     let again = await repository.recordRefund(
       document.id,
       { ...pressed, on: REFERENCE.add({ days: 9 }) },
-      ISSUED_BY,
+      AUTHOR,
     )
 
     assert.equal(again.refund?.on.toString(), REFERENCE.toString())
@@ -353,14 +353,14 @@ describe('recordRefund', () => {
      second answer is refused rather than quietly destroying the first. */
   it('refuses a second refund under a key of its own', async () => {
     let { document, repository } = await corrected()
-    await repository.recordRefund(document.id, { actKey: 'press-1', on: REFERENCE }, ISSUED_BY)
+    await repository.recordRefund(document.id, { actKey: 'press-1', on: REFERENCE }, AUTHOR)
 
     await assert.rejects(
       () =>
         repository.recordRefund(
           document.id,
           { actKey: 'press-2', on: REFERENCE.add({ days: 1 }) },
-          ISSUED_BY,
+          AUTHOR,
         ),
       /už je zapsané a nelze ho upravit ani zrušit/,
     )
@@ -370,7 +370,7 @@ describe('recordRefund', () => {
     let { invoice, repository } = await issued()
 
     await assert.rejects(
-      () => repository.recordRefund(invoice.id, { actKey: null, on: REFERENCE }, ISSUED_BY),
+      () => repository.recordRefund(invoice.id, { actKey: null, on: REFERENCE }, AUTHOR),
       /lze zapsat jen u opravného dokladu/,
     )
   })
@@ -385,7 +385,7 @@ describe('recordRefund', () => {
     )
 
     await assert.rejects(
-      () => repository.recordRefund(increase.id, { actKey: null, on: REFERENCE }, ISSUED_BY),
+      () => repository.recordRefund(increase.id, { actKey: null, on: REFERENCE }, AUTHOR),
       /jen u opravného dokladu, který snižuje částku faktury/,
     )
   })
@@ -394,10 +394,10 @@ describe('recordRefund', () => {
      owed back on a document that no longer stands. */
   it('refuses a cancelled corrective document', async () => {
     let { document, repository } = await corrected()
-    await repository.cancelInvoice(document.id, ISSUED_BY)
+    await repository.cancelInvoice(document.id, AUTHOR)
 
     await assert.rejects(
-      () => repository.recordRefund(document.id, { actKey: null, on: REFERENCE }, ISSUED_BY),
+      () => repository.recordRefund(document.id, { actKey: null, on: REFERENCE }, AUTHOR),
       /opravný doklad je stornovaný/,
     )
   })

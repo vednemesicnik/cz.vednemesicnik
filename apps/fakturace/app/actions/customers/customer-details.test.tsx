@@ -47,6 +47,7 @@ async function detailsHtml(): Promise<string> {
         customer={customer}
         editor={EDITOR}
         orgName="Vedneměsíčník, z. s."
+        personNames={new Map()}
         plans={[]}
       />,
     ),

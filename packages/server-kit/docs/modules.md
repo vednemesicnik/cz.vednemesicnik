@@ -83,7 +83,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`person-names.server.ts`** — `readPersonNames(database)`, everybody in an app's `people` as a
   history calls them, `PersonName` of `packages/ui`: the name Google gave last, the address beside it
   where two people share the name, or the address alone. Read the rows that name people first and the
-  names after them.
+  names after them. `readPersonNamesByEmail(database)` gives the same for an address, itself where nobody
+  has it.
 - **`migrations/`** — what a migration repeats, generated, and what its tests need; how each is
   used is in [docs/migrations.md](migrations.md) § A new migration, step by step. Only an
   app's `scripts/schema.ts` and its suite import it, never its router:
@@ -138,7 +139,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
 - **`settings-changes/settings-changes.server.ts`** — who changed what in an app's Settings, one row
   of `settings_changes` for each field: `recordSettingsChanges(transaction, …)`, called inside the
-  transaction of the change itself, and `createSettingsChangeStore(database)` with `all()` and
+  transaction of the change itself, `recordSettingsChangesOf()`, the same for whoever is known by their
+  address, and `createSettingsChangeStore(database)` with `all()` and
   `latest()` for `SettingsChanges` and `SettingsChangesSummary` of `packages/ui`. The app's migration
   creates the table, whose shape is in the module, and the app's sweep of `people` keeps everybody it
   names. The fields, what they are called and their sections stay in each app.
@@ -306,10 +308,12 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
-    (Portál, Úkoly, Fakturace);
+    (Portál, Úkoly, Fakturace). With a `changeField` it records who was added and removed among the
+    changes of Settings (Fakturace);
   - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
     administrators keep, in a table of the app's own (its shape is in the module): add, remove,
-    the name last given, all checked against the app's own administrators. What a listed group may
+    the name last given, all checked against the app's own administrators, and recorded among the changes of Settings with a
+    `changeField`. What a listed group may
     do is the app's (Publikace's access, Schůzky's organisers and the groups a meeting may invite,
     Fakturace's access);
   - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows

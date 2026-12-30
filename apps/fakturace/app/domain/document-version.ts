@@ -1,4 +1,5 @@
 import type { Invoice } from './invoice.ts'
+import type { Author } from './person.ts'
 
 /**
  * What the customer was actually handed, frozen — one row per rendered PDF.
@@ -90,8 +91,8 @@ export type DocumentVersion = {
   /** 1-based, per document. `5c` speaks of "version 1" and "Save and send version 2". */
   versionNumber: number
   createdAt: Temporal.PlainDateTime
-  /** Display name of whoever caused the render. */
-  createdBy: string
+  /** Whoever caused the render. */
+  createdBy: Author
 }
 
 /**

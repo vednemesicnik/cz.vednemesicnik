@@ -46,6 +46,7 @@ function valuesOf(overrides: Partial<RecurrenceFormValues> = {}): RecurrenceForm
 
 function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   return {
+    created: null,
     customerId: 'c6',
     end: { count: 12, kind: 'after-count' },
     ended: null,
@@ -67,6 +68,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: Temporal.PlainDate.from('2026-08-01'),
+    updated: null,
     waitingSince: null,
     ...overrides,
   }
@@ -459,12 +461,14 @@ describe('toRecurrenceFormValues', () => {
     // Built by subtraction rather than listed out, so a field added to the plan has to be
     // carried by the form or this fails — which is the whole point of the round trip.
     let stored: (keyof RecurrencePlan)[] = [
+      'created',
       'customerId',
       'ended',
       'id',
       'issued',
       'lastIssuedOn',
       'paused',
+      'updated',
       'waitingSince',
     ]
     let expected = Object.fromEntries(

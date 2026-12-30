@@ -1,18 +1,14 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 
 import { BlockFoot } from '../block-foot/component.tsx'
 import { DetailSection } from '../detail-section/component.tsx'
 import { DetailSectionTitle } from '../detail-section-title/component.tsx'
 import { History } from '../history/component.tsx'
-import { HistoryItem } from '../history-item/component.tsx'
+import { HistoryItem, type HistoryItemProps } from '../history-item/component.tsx'
 import { PageTitle } from '../page-title/component.tsx'
 import { ParentLink } from '../parent-link/component.tsx'
 import type { PersonNameProps } from '../person-name/component.tsx'
 import { Settings } from '../settings/component.tsx'
-import {
-  SettingsChangeLine,
-  type SettingsChangeLineProps,
-} from '../settings-change-line/component.tsx'
 import {
   CHANGES_FOOT,
   NO_CHANGES_TEXT,
@@ -20,8 +16,12 @@ import {
 } from '../settings-changes-labels.ts'
 import { AccessLead } from '../access-lead/component.tsx'
 
-export type SettingsChangeView = SettingsChangeLineProps & {
+export type SettingsChangeView = {
   id: string
+  /** What the change did: `SettingsChangeLine`, `SettingsMemberLine` or a sentence of the app's. */
+  line: RemixNode
+  /** What stood there before, where the line only names it. */
+  more?: HistoryItemProps['more']
   /** As the page words it: _12. 12. 2026, 10:05_. */
   time: string
   who: PersonNameProps
@@ -51,9 +51,9 @@ export function SettingsChanges(handle: Handle<SettingsChangesProps>) {
           <DetailSection key={title}>
             <DetailSectionTitle>{title}</DetailSectionTitle>
             <History>
-              {changes.map(({ id, time, who, ...change }) => (
-                <HistoryItem key={id} time={time} who={who}>
-                  <SettingsChangeLine {...change} />
+              {changes.map(({ id, line, more, time, who }) => (
+                <HistoryItem key={id} more={more} time={time} who={who}>
+                  {line}
                 </HistoryItem>
               ))}
             </History>

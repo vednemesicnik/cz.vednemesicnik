@@ -1,4 +1,5 @@
 import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
+import { SettingsChangeLine } from '@vednemesicnik/ui/public/settings-change-line/component.tsx'
 import { SettingsChanges } from '@vednemesicnik/ui/public/settings-changes/component.tsx'
 import { SETTINGS_CHANGES_TITLE } from '@vednemesicnik/ui/public/settings-changes-labels.ts'
 import type { Handle } from 'remix/component'
@@ -31,10 +32,14 @@ export function ChangesPage(handle: Handle<ChangesPageProps>) {
             sections={[
               {
                 changes: changes.map(({ at, by, field, id, newValue, oldValue }) => ({
-                  field: settingsField(kinds, field),
                   id,
-                  newValue,
-                  oldValue,
+                  line: (
+                    <SettingsChangeLine
+                      field={settingsField(kinds, field)}
+                      newValue={newValue}
+                      oldValue={oldValue}
+                    />
+                  ),
                   time: historyTime(at),
                   who: by,
                 })),

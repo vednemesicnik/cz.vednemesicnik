@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createSeedState } from '../../../data/fixtures.server.ts'
 import type { Invoice, InvoiceEvent } from '../../../domain/invoice.ts'
+import { namedAuthor } from '../../../domain/person.ts'
 import { sendOfVersion } from './send-of-version.ts'
 
 const EDITOR = 'Eva Vzorová'
@@ -19,7 +20,7 @@ function anEvent(overrides: Partial<InvoiceEvent> = {}): InvoiceEvent {
   return {
     amount: null,
     at: Temporal.PlainDateTime.from('2026-07-09T09:12'),
-    by: EDITOR,
+    by: namedAuthor(EDITOR),
     channel: 'email',
     detail: '',
     kind: 'sent',

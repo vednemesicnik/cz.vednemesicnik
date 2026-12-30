@@ -20,6 +20,7 @@ import type { Invoice } from '../../domain/invoice.ts'
 import { editMode } from '../../domain/invoice.ts'
 import type { InvoiceFormValues } from '../../domain/invoice-form.ts'
 import { toFormData, toFormValues } from '../../domain/invoice-form.ts'
+import { namedAuthor } from '../../domain/person.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
@@ -162,7 +163,7 @@ async function seeded(
   let picked = pick(state)
   let filed: DocumentVersion = {
     createdAt: Temporal.PlainDateTime.from('2026-08-01T09:00:00'),
-    createdBy: EDITOR.displayName,
+    createdBy: namedAuthor(EDITOR.displayName),
     fileId: 'drive-1',
     fileName: `faktura-${picked.number ?? ''}.pdf`,
     fileUrl: 'https://drive.example/1',

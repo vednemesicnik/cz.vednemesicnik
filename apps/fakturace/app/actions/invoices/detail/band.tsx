@@ -1,3 +1,5 @@
+import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
@@ -10,6 +12,7 @@ import {
   offersPaidHandover,
 } from '../../../domain/invoice.ts'
 import { routes } from '../../../routes.ts'
+import { authorName } from '../../../ui/author-name.ts'
 import { CsrfField } from '../../../ui/csrf-field.tsx'
 import {
   alarmBandStyle,
@@ -83,6 +86,7 @@ type BandProps = {
   isAdministrator: boolean
   /** What still stands between this draft and its number. Empty for anything else. */
   missing: readonly string[]
+  personNames: PersonNames
   state: InvoiceState
   today: Temporal.PlainDate
 }
@@ -102,7 +106,8 @@ type BandProps = {
  */
 export function Band(handle: Handle<BandProps>) {
   return () => {
-    let { invoice, isAddressMissing, isAdministrator, missing, state, today } = handle.props
+    let { invoice, isAddressMissing, isAdministrator, missing, personNames, state, today } =
+      handle.props
 
     /*
      * `Zpětná vazba 9g`: the screen *"ohlásí předem vše, co ví z dat (chybějící adresa, prázdná
@@ -227,14 +232,20 @@ export function Band(handle: Handle<BandProps>) {
       /* The actor is a bare name, as in history: `07 Vystavení a historie` → *Historie*, *„konatel je údaj,
          nikdy podmět"* — a verb beside it would have to agree with the person. */
       let by = invoice.history.findLast((event) => event.kind === 'written-off')?.by
-      let why = by === undefined ? invoice.writeOff.reason : `${invoice.writeOff.reason} · ${by}`
 
       return (
         <div mix={[bandStyle, quietBandStyle]}>
           <div>
             <div mix={bandTitleStyle}>Pohledávka je odepsaná jako nedobytná</div>
             <div mix={quietBodyStyle}>
-              {why}. Doklad platí dál — nepočítá se do nezaplacených ani do upomínek. Pokud peníze
+              {invoice.writeOff.reason}
+              {by === undefined ? null : (
+                <>
+                  {' · '}
+                  <PersonName {...authorName(by, personNames)} />
+                </>
+              )}
+              . Doklad platí dál — nepočítá se do nezaplacených ani do upomínek. Pokud peníze
               přijdou, zapište platbu a odpis se sám vrátí.
             </div>
           </div>

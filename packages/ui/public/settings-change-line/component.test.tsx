@@ -38,6 +38,12 @@ describe('SettingsChangeLine', () => {
     )
   })
 
+  it('only names a long text', async () => {
+    let field = { gender: 'feminine', isLongText: true, noun: 'poznámka' } as const
+    assert.equal(await textOf({ field, newValue: 'nová', oldValue: 'stará' }), 'Změněna poznámka')
+    assert.equal(await textOf({ field, newValue: null, oldValue: 'stará' }), 'Odebrána poznámka')
+  })
+
   it('lets an address break at its @, and copies it whole', async () => {
     let field = { gender: 'feminine', isAddress: true, noun: 'skupina' } as const
     let change = { field, newValue: 'ucty@vednemesicnik.test', oldValue: null }
