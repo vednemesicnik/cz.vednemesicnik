@@ -73,7 +73,10 @@ export function RulesPage(handle: Handle<RulesPageProps>) {
         recurrenceCount={plans.length}
         title={tied`Opakování: ${customer.name}`}
       >
-        <CustomerBanners customer={customer} plans={plans} today={today} />
+        {/* With no rule to speak of, the page of an archived customer says the archive by itself. */}
+        {customer.archived && plans.length === 0 ? null : (
+          <CustomerBanners customer={customer} plans={plans} today={today} />
+        )}
         {plans.length === 0 ? (
           <RuleStart customer={customer} latest={findSources(invoices)[0] ?? null} />
         ) : (

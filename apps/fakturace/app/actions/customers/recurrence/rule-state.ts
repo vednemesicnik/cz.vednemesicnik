@@ -1,5 +1,5 @@
 import { type Invoice, invoiceState } from '../../../domain/invoice.ts'
-import { nextIssueOn, type RecurrencePlan } from '../../../domain/recurrence.ts'
+import { nextIssueOn, type RecurrencePlan, SCHEDULER } from '../../../domain/recurrence.ts'
 import { type LeftDraft, leftDrafts } from '../../../domain/scheduled-act.ts'
 
 /**
@@ -36,6 +36,11 @@ export function ruleWaiting(
       .filter((invoice) => invoiceState(invoice, today) === 'issued')
       .sort(byDay),
   }
+}
+
+/** Whether the scheduler issued it, and not a person from a draft the rule had left. */
+export function isIssuedBySchedule(invoice: Invoice): boolean {
+  return invoice.history.some(({ by, kind }) => kind === 'issued' && by.name === SCHEDULER.name)
 }
 
 /** The invoices a standing order issued, without the drafts it left, in the order of `invoices`. */

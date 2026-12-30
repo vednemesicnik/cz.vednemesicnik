@@ -121,6 +121,19 @@ function signerText({ name, standing }: RefusedSigner): string {
     : tied`Po dobu 24 hodin se nepodařilo ověřit, zda účet pro podpis ${name} patří do některé skupiny s přístupem k fakturám.`
 }
 
+/**
+ * What the band about other things says of the address the customer lacks: with it missing, the rule
+ * leaves drafts instead of invoices.
+ *
+ * @param next The next date, when the rule would leave one draft more; null when none is to come.
+ */
+export function addressText(missing: string, next: Temporal.PlainDate | null): string {
+  let lacks = tied`V adrese odběratele chybí ${missing}.`
+  return next === null
+    ? tied`${lacks} K vystavení faktury je potřeba úplná adresa odběratele.`
+    : tied`${lacks} Bez úplné adresy vznikne i ${formatDate(next)} jen koncept.`
+}
+
 /** Why a draft of several waits, after its date in the list. */
 export function draftReason({ isAddressMissing, isWanted, signer }: LeftDraft): string {
   if (!isWanted && isAddressMissing) return tied`adresa odběratele nebyla úplná`
@@ -135,11 +148,14 @@ export function draftReason({ isAddressMissing, isWanted, signer }: LeftDraft): 
 /** What to do with the drafts and the invoices of the list, and when the next one comes. */
 export function waitingAdvice({
   drafts,
+  missing,
   next,
   plan,
   unsent,
 }: {
   drafts: readonly LeftDraft[]
+  /** The parts of the address the customer lacks today, or null when it is whole. */
+  missing: string | null
   next: Temporal.PlainDate | null
   plan: Pick<RecurrencePlan, 'outcome'>
   unsent: readonly Invoice[]
@@ -159,7 +175,12 @@ export function waitingAdvice({
       ? null
       : plan.outcome === 'draft'
         ? tied`Další koncept vznikne ${formatDate(next)}.`
-        : tied`Příští faktura se vystaví ${formatDate(next)}.`,
+        : missing === null
+          ? tied`Příští faktura se vystaví ${formatDate(next)}.`
+          : null,
+    missing === null
+      ? null
+      : addressText(missing, plan.outcome === 'issued' && drafts.length > 0 ? next : null),
   ]
   return sentences.filter((sentence) => sentence !== null).join(' ')
 }

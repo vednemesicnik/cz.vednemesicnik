@@ -61,6 +61,23 @@ async function aRule(overrides: Parameters<typeof plan>[0] = {}) {
   return { id, planId: saved.id }
 }
 
+/** The page of a rule whose draft somebody issued by hand, the customer as they stand since. */
+async function pageAfterIssue(address: Partial<CustomerDraft>) {
+  let { id } = await aCustomer()
+  let saved = await app.repository.createRecurrencePlan(
+    id,
+    plan({ outcome: 'draft', startsOn: today() }),
+    AUTHOR,
+  )
+  await app.repository.runDueRecurrences(today())
+  let left = (await app.repository.listInvoicesForCustomer(id)).find(
+    ({ recurrenceId }) => recurrenceId === saved.id,
+  )
+  await app.repository.issueInvoice(left!.id, EDITOR)
+  await app.repository.updateCustomer(id, customer(address), AUTHOR)
+  return app.page(RECURRENCE.rule.href({ id, planId: saved.id }))
+}
+
 async function stored({ id, planId }: { id: string; planId: string }) {
   let plans = await app.repository.listCustomerRecurrencePlans(id)
   return plans.find((candidate) => candidate.id === planId)
@@ -89,11 +106,26 @@ describe('Opakování without a rule', () => {
     await app.repository.setCustomerArchived(id, true, AUTHOR)
     let tab = RECURRENCE.index.href({ id })
 
-    assert.match(await app.page(tab), /Odběratel je v.archivu/)
+    assert.equal((await app.page(tab)).match(/Odběratel je v.archivu/g)?.length, 1)
     for (let route of [RECURRENCE.new, RECURRENCE.pick, RECURRENCE.blank]) {
       assert.equal(location(await app.browser.get(route.href({ id }))), tab)
     }
     assert.equal(location(await app.post(RECURRENCE.create.href({ id }), FIELDS)), tab)
+  })
+})
+
+describe('the band over a rule', () => {
+  it('claims no automatic issue of an invoice somebody issued by hand', async () => {
+    let html = await pageAfterIssue({})
+    assert.match(html, /čeká na.odeslání/)
+    assert.doesNotMatch(html, /automaticky vystavila/)
+  })
+
+  it('is one, also where the address is missing', async () => {
+    let html = await pageAfterIssue({ city: '', zip: '' })
+    assert.match(html, /V.adrese odběratele chybí obec a.PSČ/)
+    assert.doesNotMatch(html, /Chybí obec a.PSČ/)
+    assert.match(html, /Doplnit údaje odběratele/)
   })
 })
 

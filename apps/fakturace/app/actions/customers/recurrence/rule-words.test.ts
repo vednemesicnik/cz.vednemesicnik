@@ -133,6 +133,7 @@ describe('the bands over a rule', () => {
     let invoice = await anInvoice()
     let advice = waitingAdvice({
       drafts: [left(invoice)],
+      missing: null,
       next: day('2026-08-01'),
       plan: { outcome: 'issued' },
       unsent: [invoice],
@@ -141,6 +142,27 @@ describe('the bands over a rule', () => {
       plain(advice),
       'Koncept zkontrolujte a vystavte z něj fakturu, nebo ho smažte. Fakturu odešlete odběrateli. Příští faktura se vystaví 1. 8. 2026.',
     )
+  })
+
+  it('promises no invoice while the address is not whole', async () => {
+    let invoice = await anInvoice()
+    let say = (drafts: LeftDraft[], outcome: 'draft' | 'issued') =>
+      plain(
+        waitingAdvice({
+          drafts,
+          missing: 'obec a PSČ',
+          next: day('2026-08-01'),
+          plan: { outcome },
+          unsent: [invoice, invoice],
+        }),
+      )
+
+    assert.match(
+      say([left(invoice), left(invoice)], 'issued'),
+      / V adrese odběratele chybí obec a PSČ\. Bez úplné adresy vznikne i 1\. 8\. 2026 jen koncept\.$/,
+    )
+    assert.match(say([], 'issued'), / K vystavení faktury je potřeba úplná adresa odběratele\.$/)
+    assert.match(say([left(invoice)], 'draft'), /Další koncept vznikne 1\. 8\. 2026\./)
   })
 })
 

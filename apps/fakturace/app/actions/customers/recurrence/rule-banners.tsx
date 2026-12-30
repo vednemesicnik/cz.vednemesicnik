@@ -13,8 +13,14 @@ import { nextIssueOn, type RecurrencePlan } from '../../../domain/recurrence.ts'
 import type { LeftDraft } from '../../../domain/scheduled-act.ts'
 import { routes } from '../../../routes.ts'
 import { CustomerBanners, missingDetailsText } from '../customer-banners.tsx'
-import { draftReason, exhaustedText, leftDraftText, waitingAdvice } from './rule-banner-words.ts'
-import type { RuleState, RuleWaiting } from './rule-state.ts'
+import {
+  addressText,
+  draftReason,
+  exhaustedText,
+  leftDraftText,
+  waitingAdvice,
+} from './rule-banner-words.ts'
+import { isIssuedBySchedule, type RuleState, type RuleWaiting } from './rule-state.ts'
 
 export type RuleBannersProps = {
   customer: Customer
@@ -29,8 +35,8 @@ export type RuleBannersProps = {
 
 /**
  * What stands over a standing order: why it cannot be worked with, then what it left for a person,
- * in one band however much that is (`1j`, `1v`, `1k`). An address missing before it left anything
- * is the customer's own band.
+ * in one band however much that is (`1j`, `1v`, `1k`). That band speaks of a missing address too;
+ * before the order left anything, the address is the customer's own band.
  */
 export function RuleBanners(handle: Handle<RuleBannersProps>) {
   return () => {
@@ -39,10 +45,11 @@ export function RuleBanners(handle: Handle<RuleBannersProps>) {
     let next = state === 'running' ? nextIssueOn(plan, today) : null
     let [draft] = drafts
     let [invoice] = unsent
-    let isAlone = drafts.length + unsent.length === 1
+    let waitingCount = drafts.length + unsent.length
     let isLive = state === 'running' || state === 'paused'
-    /* The band of one draft left for the address speaks of the address itself. */
-    let isAddressSaid = isAlone && draft !== undefined && !draft.isWanted
+    /* An order that issues nothing more needs the address only for the drafts it left. */
+    let missing =
+      customer.archived || (!isLive && draft === undefined) ? null : missingDetailsText(customer)
 
     return (
       <>
@@ -54,13 +61,13 @@ export function RuleBanners(handle: Handle<RuleBannersProps>) {
         ) : state === 'exhausted' ? (
           <ExhaustedBanner plan={plan} />
         ) : null}
-        {customer.archived || !isLive || isAddressSaid ? null : (
+        {customer.archived || !isLive || waitingCount > 0 ? null : (
           <CustomerBanners customer={customer} plans={[plan]} today={today} />
         )}
-        {!isAlone && drafts.length + unsent.length > 0 ? (
-          <WaitingBanner next={next} plan={plan} waiting={waiting} />
+        {waitingCount > 1 ? (
+          <WaitingBanner missing={missing} next={next} plan={plan} waiting={waiting} />
         ) : draft !== undefined && draft.isWanted ? (
-          <WantedDraftBanner invoice={draft.invoice} />
+          <WantedDraftBanner invoice={draft.invoice} missing={missing} plan={plan} />
         ) : draft !== undefined ? (
           <LeftDraftBanner
             customer={customer}
@@ -70,7 +77,7 @@ export function RuleBanners(handle: Handle<RuleBannersProps>) {
             signerName={signerName}
           />
         ) : invoice !== undefined ? (
-          <UnsentBanner invoice={invoice} />
+          <UnsentBanner invoice={invoice} missing={missing} plan={plan} />
         ) : null}
       </>
     )
@@ -124,15 +131,7 @@ function LeftDraftBanner(handle: Handle<LeftDraftBannerProps>) {
         </CalloutTitle>
         {sentences.join(' ')}
         <CalloutActions>
-          {isAddressToFill ? (
-            <ButtonLink
-              href={routes.customers.edit.href({ id: customer.id })}
-              size="sm"
-              variant="outline"
-            >
-              Doplnit údaje odběratele
-            </ButtonLink>
-          ) : null}
+          {isAddressToFill ? <FillAddressLink customerId={customer.id} /> : null}
           <OpenLink invoice={draft.invoice} />
           {isSignerToChange ? (
             <ButtonLink
@@ -150,17 +149,26 @@ function LeftDraftBanner(handle: Handle<LeftDraftBannerProps>) {
   }
 }
 
+type LoneBannerProps = {
+  invoice: Invoice
+  /** The parts of the address the customer lacks, or null when nothing needs them. */
+  missing: string | null
+  plan: RecurrencePlan
+}
+
 /** A rule that was to leave a draft: nothing went wrong, it only waits. */
-function WantedDraftBanner(handle: Handle<{ invoice: Invoice }>) {
+function WantedDraftBanner(handle: Handle<LoneBannerProps>) {
   return () => {
-    let { invoice } = handle.props
+    let { invoice, missing, plan } = handle.props
     return (
-      <Callout tone="info">
+      <Callout tone={missing === null ? 'info' : 'warning'}>
         <CalloutTitle>
           {tied`Koncept z ${formatDate(invoice.issueDate)} čeká na kontrolu`}
         </CalloutTitle>
         {tied`Podle pravidla se připravují jen koncepty. Koncept zkontrolujte, fakturu vystavte a odešlete.`}
+        {missing === null ? null : ` ${addressText(missing, null)}`}
         <CalloutActions>
+          {missing === null ? null : <FillAddressLink customerId={plan.customerId} />}
           <OpenLink invoice={invoice} />
         </CalloutActions>
       </Callout>
@@ -168,19 +176,36 @@ function WantedDraftBanner(handle: Handle<{ invoice: Invoice }>) {
   }
 }
 
-function UnsentBanner(handle: Handle<{ invoice: Invoice }>) {
+function UnsentBanner(handle: Handle<LoneBannerProps>) {
   return () => {
-    let { invoice } = handle.props
+    let { invoice, missing, plan } = handle.props
     return (
-      <Callout tone="info">
+      <Callout tone={missing === null ? 'info' : 'warning'}>
         <CalloutTitle>{tied`Faktura ${invoice.number ?? ''} čeká na odeslání`}</CalloutTitle>
-        {tied`Faktura se automaticky vystavila ${formatDate(invoice.issueDate)}. Odběratel ji dostane, až mu ji odešlete.`}
+        {isIssuedBySchedule(invoice)
+          ? tied`Faktura se automaticky vystavila ${formatDate(invoice.issueDate)}. `
+          : null}
+        {tied`Odběratel ji dostane, až mu ji odešlete.`}
+        {missing === null ? null : ` ${addressText(missing, null)}`}
         <CalloutActions>
+          {missing === null ? null : <FillAddressLink customerId={plan.customerId} />}
           <OpenLink invoice={invoice} />
         </CalloutActions>
       </Callout>
     )
   }
+}
+
+function FillAddressLink(handle: Handle<{ customerId: Customer['id'] }>) {
+  return () => (
+    <ButtonLink
+      href={routes.customers.edit.href({ id: handle.props.customerId })}
+      size="sm"
+      variant="outline"
+    >
+      Doplnit údaje odběratele
+    </ButtonLink>
+  )
 }
 
 function OpenLink(handle: Handle<{ invoice: Invoice }>) {
@@ -195,6 +220,8 @@ function OpenLink(handle: Handle<{ invoice: Invoice }>) {
 }
 
 type WaitingBannerProps = {
+  /** The parts of the address the customer lacks, or null when nothing needs them. */
+  missing: string | null
   next: Temporal.PlainDate | null
   plan: RecurrencePlan
   waiting: RuleWaiting
@@ -204,11 +231,12 @@ type WaitingBannerProps = {
 function WaitingBanner(handle: Handle<WaitingBannerProps>) {
   return () => {
     let {
+      missing,
       next,
       plan,
       waiting: { drafts, unsent },
     } = handle.props
-    let isProblem = drafts.some((draft) => !draft.isWanted)
+    let isProblem = missing !== null || drafts.some((draft) => !draft.isWanted)
 
     return (
       <Callout tone={isProblem ? 'warning' : 'info'}>
@@ -231,7 +259,12 @@ function WaitingBanner(handle: Handle<WaitingBannerProps>) {
             </li>
           ))}
         </CalloutList>
-        {waitingAdvice({ drafts, next, plan, unsent })}
+        {waitingAdvice({ drafts, missing, next, plan, unsent })}
+        {missing === null ? null : (
+          <CalloutActions>
+            <FillAddressLink customerId={plan.customerId} />
+          </CalloutActions>
+        )}
       </Callout>
     )
   }
