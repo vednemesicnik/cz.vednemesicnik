@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { now, today } from '../../../domain/dates.ts'
 import { invoiceState } from '../../../domain/invoice.ts'
-import { namedAuthor } from '../../../domain/person.ts'
+import { namedAuthor, type Person } from '../../../domain/person.ts'
 import { startTestPages, type TestPages } from '../../../test-page.server.ts'
 import { routes } from '../../../routes.ts'
 import { invoiceActions } from '../../../ui/invoice-actions.ts'
@@ -30,9 +30,9 @@ import { ACT_UNANSWERED, QUESTION_UNREACHABLE } from '../../../ui/public/questio
 const MARKER = 'the same document'
 
 /** Who issues the invoice a check makes for itself. Nobody in `people` behind it, so no signature. */
-const ISSUER = { displayName: 'Eva Vzorová', id: 'e2e-issuer' }
-
 let app: TestPages
+/** Who drafts and issues what the checks write themselves. */
+let issuer: Person
 /** A settled invoice, whose menu carries an act that posts and answers the doklad. */
 let paidInvoiceId: string
 /**
@@ -86,6 +86,11 @@ let writableOffInvoiceId: string
 
 beforeAll(async () => {
   app = await startTestPages()
+  issuer = await app.repository.recordSignIn(
+    'eva@vednemesicnik.test',
+    'Eva Vzorová',
+    Temporal.Now.instant(),
+  )
 
   for (let summary of await app.repository.listInvoices(now().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
@@ -177,7 +182,7 @@ beforeAll(async () => {
       sizeBytes: 1000,
       snapshot: { ...filed, versions: [] },
     },
-    namedAuthor(ISSUER.displayName),
+    namedAuthor(issuer.displayName),
   )
 })
 
@@ -820,11 +825,8 @@ describe('an act confirmed in the card', () => {
     let page = await app.openPage(testContext)
     /* Its own invoice, because the fixtures carry one that offers *Odepsat* and its check writes
        it off. The store writes off anything unsettled, whatever the menu offers. */
-    let copy = await app.repository.duplicateInvoice(paidInvoiceId, {
-      displayName: 'Eva Vzorová',
-      id: 'a1',
-    })
-    let { id } = await app.repository.issueInvoice(copy.id, ISSUER)
+    let copy = await app.repository.duplicateInvoice(paidInvoiceId, issuer)
+    let { id } = await app.repository.issueInvoice(copy.id, issuer)
     await app.repository.writeOff(
       id,
       { actKey: null, on: today(), reason: 'Odběratel v likvidaci / insolvenci' },
@@ -939,11 +941,8 @@ describe('the internal note on the doklad', () => {
 describe('one payment corrected on its own', () => {
   /* Its own invoice per check, settled in two instalments: both checks write. */
   async function paidInTwo() {
-    let copy = await app.repository.duplicateInvoice(paidInvoiceId, {
-      displayName: 'Eva Vzorová',
-      id: 'a1',
-    })
-    let issued = await app.repository.issueInvoice(copy.id, ISSUER)
+    let copy = await app.repository.duplicateInvoice(paidInvoiceId, issuer)
+    let issued = await app.repository.issueInvoice(copy.id, issuer)
     let half = Math.floor(issued.total / 2)
     await app.repository.recordPayment(
       issued.id,
@@ -1034,9 +1033,9 @@ describe('paper waiting for its handover', () => {
         payment: 'bank',
         rounding: source.rounding,
       },
-      { displayName: ISSUER.displayName, id: 'a1' },
+      issuer,
     )
-    await app.repository.issueInvoice(draft.id, ISSUER)
+    await app.repository.issueInvoice(draft.id, issuer)
     await app.repository.recordPrinted(draft.id, today())
 
     let page = await app.openPage(testContext)
