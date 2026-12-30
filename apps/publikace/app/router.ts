@@ -55,6 +55,8 @@ import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { createPortalAnswers, createRecordingCheck } from './auth/membership.server.ts'
 import {
   createChooseAccountCookie,
@@ -618,6 +620,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       chooseAccount,
       credentials,
       origin: articleSetup.origin,
+      people: createPeopleStore(dependencies.database),
     }),
   )
   router.map(
@@ -630,6 +633,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       },
       proofreaders,
       runs: jobRuns,
+      settingsChanges: createSettingsChangeStore(dependencies.database),
     }),
   )
   router.map(

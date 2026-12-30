@@ -39,6 +39,7 @@ import { startRecordQueue } from './drive/record-queue.server.ts'
 import { errorWay } from './error-way.ts'
 import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
 import { startDismissalSweep } from './jobs/dismissal-sweep.server.ts'
+import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
@@ -165,6 +166,7 @@ export async function createPublikace(
      */
     let recordQueue = startRecordQueue(createRecordQueue(setup))
     let dismissalSweep = startDismissalSweep(base)
+    let sessionSweep = startSessionSweep(base)
 
     /* Looks at the clock every minute, which starts the jobs whose time has come (`APP_JOBS`). */
     let jobTicking = startPeriodicJob(jobRunner.runDue, {
@@ -181,6 +183,7 @@ export async function createPublikace(
         closing ??= Promise.all([
           recordQueue.stop(),
           dismissalSweep.stop(),
+          sessionSweep.stop(),
           jobTicking.stop(),
           jobRunner.stop(),
           settleBeforeClosing([accessRechecks.idle(), portalAnswers.idle()]),

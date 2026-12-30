@@ -5,6 +5,8 @@ import {
 } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import { ACCOUNT_FIELD } from '../domain/settings-fields.ts'
+
 export type DriveAccountStore = AccountStore
 
 /**
@@ -18,5 +20,11 @@ export function createDriveAccountStore(
   key: Buffer,
   reportError?: ReportError,
 ): DriveAccountStore {
-  return createAccountStore(database, { area: 'drive', key, reportError, table: 'drive_account' })
+  return createAccountStore(database, {
+    area: 'drive',
+    changeField: ACCOUNT_FIELD,
+    key,
+    reportError,
+    table: 'drive_account',
+  })
 }

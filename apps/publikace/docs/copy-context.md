@@ -35,6 +35,10 @@ Provází jedno vydání od založení po podklady pro tisk:
   Adresu korektorů nastavuje a mění jen správce v Nastavení › Korektura. Ta adresa určuje i to,
   kdo se jako korektor přihlásí. Dokud chybí, předání se zapíše, jen přehled neodejde a žádný
   korektor se nepřihlásí.
+- **Změny Nastavení** se zapisují samy, se jménem a časem: přidaný a odebraný účet nebo skupina v Přístupu,
+  kdo se stal správcem a kdo jím přestal být, adresa korektorů a připojení účtu Publikace. Vidí je jen
+  správce a smazat je nejde. Účet může připojit kdokoli ze šéfredakce, u toho řádku tedy může stát
+  i někdo, kdo správcem není.
 
 Psaní a korektura probíhají v dokumentu Google, mimo aplikaci. Kdo text dopíše (autor nebo
 redaktor), **dá vědět šéfredakci** a ta článek v detailu vydání **předá ke korektuře**: článek je

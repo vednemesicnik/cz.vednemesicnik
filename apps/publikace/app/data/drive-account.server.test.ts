@@ -34,6 +34,7 @@ describe('the Drive account store', () => {
   it('reports a token that does not decrypt as Drive’s, in the log and to the host', async (testContext) => {
     let app = await createTestApp()
     try {
+      await app.people.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková', now())
       await app.driveAccount.connect({
         at: now(),
         by: 'marie@vednemesicnik.test',
