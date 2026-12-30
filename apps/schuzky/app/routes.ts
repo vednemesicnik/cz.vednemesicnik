@@ -128,6 +128,7 @@ export const routes = route({
       save: post('/settings/calendar'),
       check: post('/settings/calendar/check'),
     },
+    /* _Změny Nastavení_ (`16k`). */
     changes: get('/settings/changes'),
     /* _Úlohy na pozadí_ (`16d`) and _Spustit teď_. */
     jobs: {

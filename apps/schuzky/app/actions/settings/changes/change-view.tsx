@@ -5,56 +5,85 @@ import {
   type SettingsMember,
   SettingsMemberLine,
 } from '@vednemesicnik/ui/public/settings-member-line/component.tsx'
-import type { RemixNode } from 'remix/component'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { SettingsFieldName } from '../../../domain/settings-fields.ts'
+import { calendarHistory } from '../../../domain/calendar-history.ts'
+import type { RecordedCalendar } from '../../../domain/recorded-calendar.ts'
+import {
+  ACCOUNT_FIELD,
+  ADMINISTRATOR_FIELD,
+  CALENDAR_FIELD,
+  INVITABLE_GROUP_FIELD,
+  ORGANISER_GROUP_FIELD,
+  type SettingsFieldName,
+} from '../../../domain/settings-fields.ts'
 import { historyTime } from '../../../domain/time.ts'
 import { CalendarLine } from './calendar-line.tsx'
 
-type Word = (change: Pick<SettingsChange, 'newValue' | 'oldValue'>) => RemixNode
+/** What a change says, and the second line under it where one row alone would mislead. */
+type Wording = Pick<SettingsChangeView, 'detail' | 'line'>
+
+type Word = (change: SettingsChange) => Wording
 
 function member(kind: SettingsMember): Word {
-  return ({ newValue, oldValue }) => (
-    <SettingsMemberLine member={kind} newValue={newValue} oldValue={oldValue} />
-  )
+  return ({ newValue, oldValue }) => ({
+    line: <SettingsMemberLine member={kind} newValue={newValue} oldValue={oldValue} />,
+  })
 }
 
-const group = member({ gender: 'feminine', noun: 'skupina' })
+/* The account is only ever recorded as connected. */
+const account: Word = ({ newValue }) => ({ line: <SettingsAccountLine email={newValue ?? ''} /> })
 
-/** The sections of Settings in their order, and how a change of each field in them is worded. */
-const SECTIONS: readonly { fields: Partial<Record<SettingsFieldName, Word>>; title: string }[] = [
-  {
-    fields: {
-      administrator: member({ gender: 'masculine', noun: 'správce' }),
-      'organiser-group': group,
-    },
-    title: 'Přístup',
-  },
-  { fields: { 'invitable-group': group }, title: 'Skupiny k pozvání' },
-  {
-    fields: {
-      calendar: ({ newValue, oldValue }) => (
-        <CalendarLine newValue={newValue} oldValue={oldValue} />
-      ),
-    },
-    title: 'Kalendář spolku',
-  },
-  {
-    /* The account is only ever recorded as connected. */
-    fields: { 'app-account': ({ newValue }) => <SettingsAccountLine email={newValue ?? ''} /> },
-    title: 'Účty Schůzek',
-  },
-]
+function calendarWord(changes: readonly SettingsChange[], current: RecordedCalendar | null): Word {
+  let history = calendarHistory(
+    changes.filter(({ field }) => field === CALENDAR_FIELD),
+    current,
+  )
+  return ({ id }) => {
+    let { former, laterName, picked } = history.get(id)!
+    return {
+      detail:
+        laterName === null
+          ? undefined
+          : tied`Kalendář byl v Googlu později přejmenován na „${laterName}“.`,
+      line: <CalendarLine former={former} picked={picked} />,
+    }
+  }
+}
 
-/** The changes under the sections of Settings, each in its words and in the order given. */
+/**
+ * The changes under the sections of Settings, each in its words and in the order given (`16k`).
+ *
+ * @param changes Newest first.
+ * @param calendar The association's calendar as Settings have it now.
+ */
 export function changesBySection(
   changes: readonly SettingsChange[],
+  calendar: RecordedCalendar | null,
 ): { changes: SettingsChangeView[]; title: string }[] {
-  return SECTIONS.map(({ fields, title }) => ({
+  let sections: { fields: Partial<Record<SettingsFieldName, Word>>; title: string }[] = [
+    {
+      fields: {
+        [ADMINISTRATOR_FIELD]: member({ gender: 'masculine', noun: 'správce' }),
+        [ORGANISER_GROUP_FIELD]: member({ gender: 'feminine', noun: 'skupina' }),
+      },
+      title: 'Přístup',
+    },
+    {
+      /* One group may be on both lists, so its sentence says which. */
+      fields: {
+        [INVITABLE_GROUP_FIELD]: member({ gender: 'feminine', noun: 'skupina k pozvání' }),
+      },
+      title: 'Skupiny k pozvání',
+    },
+    { fields: { [CALENDAR_FIELD]: calendarWord(changes, calendar) }, title: 'Kalendář spolku' },
+    { fields: { [ACCOUNT_FIELD]: account }, title: 'Účty Schůzek' },
+  ]
+  return sections.map(({ fields, title }) => ({
     changes: changes.flatMap((change) => {
       let word = fields[change.field as SettingsFieldName]
       if (word === undefined) return []
-      return [{ id: change.id, line: word(change), time: historyTime(change.at), who: change.by }]
+      return [{ ...word(change), id: change.id, time: historyTime(change.at), who: change.by }]
     }),
     title,
   }))

@@ -15,7 +15,7 @@ export type ChangesPageProps = {
   user: SignedInUser
 }
 
-/** Who changed what in Settings, when, and from what to what. */
+/** `16k`: who changed what in Settings, when, and from what to what. */
 export function ChangesPage(handle: Handle<ChangesPageProps>) {
   return () => {
     let { sections, user } = handle.props

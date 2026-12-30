@@ -358,6 +358,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.settings,
     createSettingsController({
       administrators,
+      associationCalendar,
       checkMembership,
       domain,
       groups,

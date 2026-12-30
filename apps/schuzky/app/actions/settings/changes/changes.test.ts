@@ -8,7 +8,7 @@ import { FAKE_CALENDAR_ID } from '../../../calendar/fake-calendar.server.ts'
 import { routes } from '../../../routes.ts'
 import { EVA, JAKUB, MARIE, startTestApp, type TestApp, textOf } from '../../../test-app.server.ts'
 
-/* _Změny Nastavení_ and its section in Settings, through the whole app. */
+/* _Změny Nastavení_ (`16k`) and its section in Settings (`16a`), through the whole app. */
 
 const SETTINGS = routes.settings.index.href()
 const CHANGES = routes.settings.changes.href()
@@ -102,10 +102,10 @@ describe('the changes of Settings of Schůzky', () => {
     let page = await changesText()
     let parts = [
       'Skupiny k pozvání',
-      'Přidána skupina sefredakce@vednemesicnik.test · Marie Horáková',
+      'Přidána skupina k pozvání sefredakce@vednemesicnik.test · Marie Horáková',
       'Kalendář spolku',
-      'Vybrán jiný kalendář: Schůzky spolku → Akce spolku · Marie Horáková',
-      'Vybrán kalendář: Schůzky spolku · Marie Horáková',
+      'Vybrán jiný kalendář spolku: Schůzky spolku → Akce spolku · Marie Horáková',
+      'Vybrán kalendář spolku: Schůzky spolku · Marie Horáková',
       'Účty Schůzek',
       'Připojen účet schuzky.app@vednemesicnik.test · Marie Horáková',
     ]
@@ -114,6 +114,33 @@ describe('the changes of Settings of Schůzky', () => {
     assert.deepEqual(
       places.toSorted((one, other) => one - other),
       places,
+    )
+  })
+
+  it('tell two calendars of one name apart by their IDs', async () => {
+    await connectAccount()
+    await pickCalendar(FAKE_CALENDAR_ID)
+    testApp.sharedCalendars.change(EVENTS_ID, { name: 'Schůzky spolku', sharing: 'write' })
+    await pickCalendar(EVENTS_ID)
+
+    let page = await changesText()
+    let [former, picked] = [FAKE_CALENDAR_ID, EVENTS_ID].map((id) => `Schůzky spolku, ${id}`)
+    assert.ok(page.includes(`Vybrán jiný kalendář spolku: ${former} → ${picked} · Marie`), page)
+    assert.ok(page.includes(`Vybrán kalendář spolku: ${former} · Marie`), page)
+  })
+
+  it('say under a calendar what Google called it later', async () => {
+    await connectAccount()
+    await pickCalendar(FAKE_CALENDAR_ID)
+    testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { name: 'Porady' })
+    await send(routes.settings.calendar.check.href())
+
+    let page = await changesText()
+    assert.ok(
+      page.includes(
+        'Vybrán kalendář spolku: Schůzky spolku · Marie HorákováKalendář byl v Googlu později přejmenován na „Porady“.',
+      ),
+      page,
     )
   })
 
