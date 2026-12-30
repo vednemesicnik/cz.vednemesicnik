@@ -6,7 +6,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Decision } from '../../../data/requests.server.ts'
 import type { Acceptance } from '../../../domain/roster.ts'
-import { decidedText } from '../../../ui/decided-text.ts'
+import { MomentBy } from '../../../ui/moment-by/component.tsx'
 import { Fact } from '../../../ui/fact/component.tsx'
 import { boxStyle, factsStyle } from '../../../ui/request-detail-style.ts'
 import {
@@ -63,7 +63,9 @@ export function DecidedFacts(handle: Handle<DecidedFactsProps>) {
               <span mix={reasonStyle}>{decision.reason}</span>
             </Fact>
           ) : null}
-          <Fact label="Vyřízeno">{decidedText(decision)}</Fact>
+          <Fact label="Vyřízeno">
+            <MomentBy at={decision.at} by={decision.by} />
+          </Fact>
         </dl>
       </section>
     )

@@ -1,6 +1,6 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
-import type { Decision } from '../data/requests.server.ts'
+import type { DecisionOutcome } from '../data/requests.server.ts'
 import { stamp } from '../domain/time.ts'
 import {
   emailCard,
@@ -22,7 +22,7 @@ import {
  */
 
 /** The request a decision e-mail is about, named by its `rowid` (`decisionIdempotencyKey`). */
-export type DecidedRequest = { contactEmail: string; decision: Decision; rowid: number }
+export type DecidedRequest = { contactEmail: string; decision: DecisionOutcome; rowid: number }
 
 /* Both decisions go to the address the code proved, and say why (`11c`, `11d`). */
 const DECISION_REASON =

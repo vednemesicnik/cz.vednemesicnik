@@ -35,7 +35,7 @@ import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { calendarDate, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
-import { decidedText } from '../../../ui/decided-text.ts'
+import { MomentBy } from '../../../ui/moment-by/component.tsx'
 import { FAILED_MAIL_TEXT } from '../../../ui/failed-mail-text.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -279,7 +279,9 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
               <span mix={reasonStyle}>{decision.reason}</span>
             </Fact>
           ) : null}
-          <Fact label="Vyřízeno">{decidedText(decision)}</Fact>
+          <Fact label="Vyřízeno">
+            <MomentBy at={decision.at} by={decision.by} />
+          </Fact>
         </dl>
       </div>
     )

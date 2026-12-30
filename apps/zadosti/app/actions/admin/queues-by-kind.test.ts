@@ -24,11 +24,11 @@ import { after, describe, it } from 'remix/test'
 
 import { type OpenDatabase, openDatabase } from '../../data/database.server.ts'
 import {
-  groupChanges,
   kindGroups,
   people,
   requestEvents,
   requests,
+  settingsChanges,
 } from '../../data/schema.generated.ts'
 import { ACCOUNT_KIND, type RequestKind } from '../../domain/request-kinds.ts'
 import type { Environment } from '../../environment.server.ts'
@@ -227,6 +227,13 @@ async function portalCards(app: Zadosti, email: string) {
     .cards
 }
 
+/** _Změny Nastavení_ as text, since an address in it is divided by the elements that let it break. */
+async function changesText(browser: TestBrowser): Promise<string> {
+  let response = await browser.get(routes.admin.settings.changes.href())
+  assert.equal(response.status, 200)
+  return (await response.text()).replace(/<[^>]*>/g, '')
+}
+
 after(async () => {
   for (let connection of connections.splice(0)) await connection.close()
   for (let directory of directories) await rm(directory, { force: true, recursive: true })
@@ -259,6 +266,7 @@ describe('the queues by kind', () => {
       assert.equal(await rowOf(setup.database, setup.testRequest), before)
 
       assert.equal((await browser.get(routes.admin.settings.index.href())).status, 404)
+      assert.equal((await browser.get(routes.admin.settings.changes.href())).status, 404)
       assert.equal(
         (await browser.get(routes.admin.settings.askGroup.href({ kind: 'account' }))).status,
         404,
@@ -268,7 +276,7 @@ describe('the queues by kind', () => {
         group: 'jina-skupina@vednemesicnik.test',
       })
       assert.equal(saved.status, 404)
-      assert.equal(await setup.database.count(groupChanges), 0)
+      assert.equal(await setup.database.count(settingsChanges), 0)
     } finally {
       await setup.app.close()
     }
@@ -430,7 +438,8 @@ describe('the groups in Settings', () => {
         settings,
         />Upravit<span class="vdm-sr-only"> výběr skupiny pro žádosti o\u00a0účet<\/span>/,
       )
-      assert.doesNotMatch(settings, /Změny skupin/)
+      assert.doesNotMatch(settings, /Změny Nastavení/)
+      assert.match(await changesText(browser), /Zatím žádná změna\./)
       let token = await browser.csrfToken(routes.admin.settings.index.href())
       let save = (kind: string, group: string) =>
         browser.post(routes.admin.settings.setGroup.href({ kind }), { _csrf: token, group })
@@ -447,28 +456,29 @@ describe('the groups in Settings', () => {
       )
       let missing = await save('test', '')
       assert.match(await missing.text(), /Zadejte adresu skupiny\./)
-      assert.equal(await setup.database.count(groupChanges), 0)
+      assert.equal(await setup.database.count(settingsChanges), 0)
 
       assert.equal((await save('account', ` ${ACCOUNT_GROUP.toUpperCase()} `)).status, 303)
       let saved = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(saved, /Skupina je uložená\./)
       assert.match(saved, /Rozhodovat může i\u00a0správce\./)
+      assert.match(saved, /href="\/settings\/changes"/)
       assert.match(
-        saved,
-        /Nastavena skupina pro žádosti o\u00a0účet: ucty-spravci@vednemesicnik\.test/,
+        await changesText(browser),
+        /Nastavena skupina pro žádosti o\u00a0účet: ucty-spravci@vednemesicnik\.test · Marie Horáková/,
       )
 
       assert.deepEqual(readSectionHeadings(saved), [
         'Kdo rozhoduje o\u00a0žádostech',
-        'Změny skupin',
         'Správce',
         'Upozornění na žádosti',
         'Účty aplikace Žádosti',
+        'Změny Nastavení',
       ])
 
       /* The same group again writes nothing and reports nothing. */
       assert.equal((await save('account', ACCOUNT_GROUP)).status, 303)
-      assert.equal(await setup.database.count(groupChanges), 1)
+      assert.equal(await setup.database.count(settingsChanges), 1)
       assert.doesNotMatch(
         await (await browser.get(routes.admin.settings.index.href())).text(),
         /Skupina je uložená\./,
@@ -480,10 +490,20 @@ describe('the groups in Settings', () => {
       assert.equal((await save('account', '')).status, 303)
       let cleared = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(cleared, /Skupina je odebraná\./)
-      assert.match(cleared, /Odebrána skupina pro žádosti o\u00a0účet/)
+      /* Somebody else of her name signed in: from now on the name alone does not tell who it was. */
+      await setup.database.create(people, {
+        email: 'marie.horakova.ml@vednemesicnik.test',
+        display_name: MARIE.name,
+        first_seen_at: '2026-12-01T08:00:00.000Z',
+        id: newRowId(),
+      })
+      assert.match(
+        await changesText(browser),
+        /Odebrána skupina pro žádosti o\u00a0účet: ucty-spravci@vednemesicnik\.test · Marie Horáková, marie\.horakova@vednemesicnik\.test/,
+      )
       let marie = await setup.database.findOne(people, { where: { email: MARIE.email } })
       assert.ok(marie !== null)
-      let changes = await setup.database.findMany(groupChanges)
+      let changes = await setup.database.findMany(settingsChanges)
       assert.deepEqual(
         changes.map((change) => change.person_id),
         [marie.id, marie.id],

@@ -10,7 +10,6 @@ const DONE: DecidedRequest = {
   contactEmail: 'petr.maly@external.test',
   decision: {
     at: AT,
-    by: 'Marie Horáková',
     kind: 'done',
     mailedAt: null,
   },
@@ -21,7 +20,6 @@ const DECLINED: DecidedRequest = {
   contactEmail: 'petr.maly@external.test',
   decision: {
     at: AT,
-    by: 'Marie Horáková',
     kind: 'declined',
     mailedAt: null,
     reason:
