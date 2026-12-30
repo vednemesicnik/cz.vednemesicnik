@@ -96,6 +96,11 @@ _Zpět_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1
 stands over needs that heading in its `<main>` and nothing else. Its rules are
 `public/dialog-opener.ts`. A page that marks a place with `autofocus` keeps it.
 
+**A `ParentLink` goes back to where somebody stood.** `public/parent-return/` (`ParentReturn`), an
+island `AppShell` draws too, makes the link a step back in the history when the page before this one
+is the one it leads to, so a long page returns at its place and not at its top. From elsewhere the
+link is a link.
+
 ## What only the server draws
 
 `document/` (`Document`, the HTML shell every page stands in, handed the app's name and assets,
@@ -370,6 +375,9 @@ Every app's Settings is one page, drawn by the design system's `components/Setti
    _Účty ‹aplikace›_, _Úlohy na pozadí_, which is `JobsSummary`, and last _Změny Nastavení_, which is
    `SettingsChangesSummary` and is left out before the first change.
 
+A section whose content has a page of its own, as the last two have, is `LinkedSection`
+(`public/linked-section/`): the link beside its heading and one sentence under it.
+
 A `DetailSection` that stands straight in `Settings` draws the hairline over itself and the 24 px
 under it, so a page or a component around a section passes no `mix` for it. In a section stand its
 `DetailSectionTitle`, in a `DetailSectionHead` when `DetailSectionActions` stand beside it, one
@@ -480,7 +488,8 @@ reads) and its `DashcardUnit`, `DashcardLabel` with the arrow, `DashcardBar`, `D
 wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine`
 (`data-wait-line`, its `data-place`, `edge` or `window`); the upload of a file: `DropZone` around
 a hidden file input (`data-over`, `data-invalid`, `data-wrapping`, `data-usable-without-script`)
-with `DropZoneDrop`, its words for a mouse, `FileRow` (`data-file-row`, `data-record` for a stored
+with `DropZoneDrop`, its words for a mouse, and `DropZoneThumb` (`data-drop-zone-thumb`), the
+picture it holds, `FileRow` (`data-file-row`, `data-record` for a stored
 one), a file by its name and size, and the island `FileField`, one file sent with its form, of
 both and `FileInput` (`public/file-size.ts` has the size's words), `UploadStatus`
 (`data-upload-status`) with its `UploadStatusCancel`, `PaperPhoto` (`data-paper`), the island of a
