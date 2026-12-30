@@ -1,5 +1,6 @@
 import type { ConnectedAccount } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
+import { spreadsheetUrl } from '@vednemesicnik/server-kit/google/spreadsheet-url.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
@@ -10,7 +11,7 @@ import type { RequestStore } from '../data/requests.server.ts'
 import type { ScanFiles } from '../data/scan-files.server.ts'
 import type { RegisterIds } from '../environment.server.ts'
 import { createRegisterFiles } from '../google/register-files.server.ts'
-import { createRegisterSheet, registerSheetUrl } from '../google/register-sheet.server.ts'
+import { createRegisterSheet } from '../google/register-sheet.server.ts'
 import { createAdmissionMail, type SendAdmissionMail } from './admission-mail.server.ts'
 import {
   createEndAdmission,
@@ -84,7 +85,7 @@ export function createMembershipAdmissions(dependencies: {
     recorder,
     removeScan,
     sendMail,
-    sheetHref: registerIds === null ? null : registerSheetUrl(registerIds.spreadsheetId),
+    sheetHref: registerIds === null ? null : spreadsheetUrl(registerIds.spreadsheetId),
     store,
   }
 }

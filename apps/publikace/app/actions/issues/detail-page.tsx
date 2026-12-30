@@ -159,7 +159,6 @@ import {
 } from '../../ui/final-version-dialog/component.tsx'
 import { SHOW_REPLY_LABEL } from '../../domain/approvals.ts'
 import { DETAILS_LABEL } from '@vednemesicnik/ui/public/job-labels.ts'
-import { spreadsheetUrl } from '../../domain/record.ts'
 import {
   groupMenuLabel,
   GROUPS_EMPTY_TEXT,
@@ -168,6 +167,7 @@ import {
   OPEN_GROUP_FOLDER_LABEL,
 } from '../../domain/artwork-group.ts'
 import { Disclosure } from '@vednemesicnik/ui/public/disclosure/component.tsx'
+import { spreadsheetUrl } from '@vednemesicnik/server-kit/google/spreadsheet-url.ts'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** The block _Odkaz pro redakci_ of an active issue (`12a`, `12c`, `02b`). */

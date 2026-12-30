@@ -53,11 +53,6 @@ export function newRowMark(): number {
   return randomInt(1, 2 ** 31 - 1)
 }
 
-/** Where the sheet opens for a person. */
-export function registerSheetUrl(spreadsheetId: string): string {
-  return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/edit`
-}
-
 export function createRegisterSheet({
   call,
   spreadsheetId,

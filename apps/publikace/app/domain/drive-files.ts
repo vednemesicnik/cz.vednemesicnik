@@ -1,13 +1,9 @@
+import { spreadsheetUrl } from '@vednemesicnik/server-kit/google/spreadsheet-url.ts'
+
 import { documentUrl } from './article.ts'
 import { folderUrl, PRINT_FOLDER_NAME } from './issue.ts'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
-import {
-  ARTICLES_LIST,
-  ARTWORKS_LIST,
-  CLAUSES_LIST,
-  REGISTRY_LIST,
-  spreadsheetUrl,
-} from './record.ts'
+import { ARTICLES_LIST, ARTWORKS_LIST, CLAUSES_LIST, REGISTRY_LIST } from './record.ts'
 
 /*
  * Nastavení › Soubory na Disku (`14a`, `14j`, copy `i1b02nx7`): where an

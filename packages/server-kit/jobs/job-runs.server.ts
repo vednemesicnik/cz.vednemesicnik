@@ -93,13 +93,16 @@ export type JobRunStore = {
   ): Promise<boolean>
   /** The job's latest run, finished or not. */
   latest(job: string): Promise<JobRunRecord | null>
+  /** The job's latest run that ended without an error, however it was started. */
+  latestSucceeded(job: string): Promise<JobRunRecord | null>
   /** The job's latest runs, finished or not, the newest first, at most `limit` of them. */
   latestRuns(job: string, limit: number): Promise<JobRunRecord[]>
   /** The job's runs started since then, the newest first (`14e`). */
   history(job: string, since: Temporal.Instant): Promise<JobRunRecord[]>
   /**
    * Deletes the job's runs started before then, with who started them by hand. Its latest run and
-   * its latest scheduled one stay, since the job's tag is read from them.
+   * its latest scheduled one stay, since the job's tag is read from them, and so does the latest
+   * one without an error, since a page may say when the job last did its work.
    */
   prune(job: string, before: Temporal.Instant): Promise<void>
 }
@@ -240,6 +243,14 @@ export function createJobRunStore(
       return firstRecordOf(result)
     },
 
+    async latestSucceeded(job) {
+      let result = await database.exec(
+        sql`${RUN_COLUMNS} WHERE r.job = ${job} AND r.outcome = 'ok'
+            ORDER BY r.started_at DESC, r.rowid DESC LIMIT 1`,
+      )
+      return firstRecordOf(result)
+    },
+
     async latestRuns(job, limit) {
       let result = await database.exec(
         sql`${RUN_COLUMNS} WHERE r.job = ${job}
@@ -263,6 +274,8 @@ export function createJobRunStore(
             sql`DELETE FROM job_runs
               WHERE job = ${job} AND started_at < ${stamp(before)}
                 AND id IS NOT (SELECT id FROM job_runs WHERE job = ${job}
+                  ORDER BY started_at DESC, rowid DESC LIMIT 1)
+                AND id IS NOT (SELECT id FROM job_runs WHERE job = ${job} AND outcome = 'ok'
                   ORDER BY started_at DESC, rowid DESC LIMIT 1)
                 AND id IS NOT (SELECT r.id FROM job_runs r
                   LEFT JOIN job_starts s ON s.run_key = r.run_key
