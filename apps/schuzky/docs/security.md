@@ -180,7 +180,7 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
 - **Session** 7 days from sign-in, fixed, as in Publikace and Žádosti (`10a`, decided 5 Dec 2026).
   Activity does not extend it; signing in again after an expiry is one choice in Google's
   account chooser. A nightly job deletes expired sessions, as in Žádosti, and the people
-  no session and no administrator names. A session whose person is gone is nobody's.
+  no session, no change of Settings and no administrator names. A session whose person is gone is nobody's.
 - **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
   `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
   Google session on the domain, the person is let in after a redirect. The request that finds the

@@ -325,7 +325,8 @@ the role was given orders Správci. The people, the administrators and the sweep
 (`sign-in/`). A change of Settings is a row of `settings_changes` (the server kit's
 `settings-changes/`), one for each value, kept for good; `app/domain/settings-fields.ts` names the
 fields. A calendar's value is its ID and its name in JSON, since two calendars may have one name; the
-name is the one it had when it was picked, and a calendar renamed in Google is no change of Settings.
+picked one has the name it was picked under, the former one the name Google gave it last. A calendar
+renamed in Google is no change of Settings, and the page reads its later name from the next change.
 The organiser groups and the groups offered for invitation have a table each, a
 list with names as Publikace's groups are; Settings writes both, and a meeting invites
 no group that is not on the second. The app account has a table of one row (§ Connecting the app's account);
@@ -437,8 +438,10 @@ with a fake in the suite and on `/_fake`; how the real directory is read is in �
 group on the allow-list is offered or expanded, and a group the directory cannot expand at save stops
 the save with nothing stored. **An address on the domain has to be somebody**: one the directory names,
 or one whose owner has a row of `people`, so signed in within about a week or is
-named by the list of administrators (§ Background jobs, _Session sweep_). Any other is asked for as a
-group. One on the allow-list is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
+named by the list of administrators or by a change of Settings (§ Background jobs, _Session sweep_).
+A change of Settings is kept for good, so a former administrator's address is taken here even after
+Google deleted the account: accepted, since it is a handful of people an organiser would have to ask
+for by address. Any other is asked for as a group. One on the allow-list is expanded as a group; one that cannot be read refuses the save at the field, since the invitation
 would reach nobody who can vote: Google answers alike for a typing error, for somebody's second
 address and for a group that hides its members. While the directory does not answer, the address is
 saved as typed, unless it is on the allow-list. In _Pozvat další_ somebody already invited is not
