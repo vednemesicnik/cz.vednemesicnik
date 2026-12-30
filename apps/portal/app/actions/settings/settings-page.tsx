@@ -70,11 +70,11 @@ export type SettingsPageProps = {
 
 /**
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
- * administrators with their add form, and last the latest change of them; while no section carries the mark, the warning of `20c` over
- * the title. In the sections' order mode each section is moved by a button or a drag, without its
- * buttons and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A
- * section's dialog or a removal's question stands over the page at its own address (`20b`). Only an
- * administrator reaches it.
+ * administrators with their add form, and last the latest change of them; while no section carries
+ * the mark, the warning of `20c` over the title. In the sections' order mode each section is moved by
+ * a button or a drag, without its buttons and notes, and a sentence stands in place of _Pro všechny_,
+ * which no order moves. A section's dialog or a removal's question stands over the page at its own
+ * address (`20b`). Only an administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {

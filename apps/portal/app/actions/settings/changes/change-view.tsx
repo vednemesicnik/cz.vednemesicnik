@@ -61,7 +61,8 @@ function lineOf(
     case 'section-name':
       return sectionNameLine(values)
     case 'section-order':
-      return <SectionOrderLine newValue={newValue ?? '[]'} oldValue={oldValue ?? '[]'} />
+      // A move writes both orders.
+      return <SectionOrderLine newValue={newValue!} oldValue={oldValue!} />
   }
 }
 

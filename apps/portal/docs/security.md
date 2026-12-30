@@ -112,7 +112,8 @@ an answer other than Google's four that only ask for a choice writes a log line.
   an administrator added or removed, with the old and the new value, who and when, in the transaction of
   the change itself. A refused change and a save that changes nothing leave no row. An administrator reads
   it at `/settings/changes`, anybody else gets 404, and nothing in the app deletes it, so it outlives the
-  section. The first administrator from `INITIAL_ADMIN_EMAIL`, whom nobody adds by hand, is not in it. A
+  section. A section older than the record has its group in it only once somebody changed it: its removal
+  records the name alone. The first administrator from `INITIAL_ADMIN_EMAIL`, whom nobody adds by hand, is not in it. A
   change of a link is not either: the link says who changed it last.
 - **A save never silently overwrites another's** (product decision 12): a link's edit and
   removal carry its `version`, and the update is one statement with `WHERE version = ?`; its move
