@@ -38,6 +38,7 @@ import { FormDialog } from '@vednemesicnik/ui/form-dialog/component.tsx'
 import { DetailRowText } from '@vednemesicnik/ui/public/detail-row-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
+import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { formatDate } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -80,10 +81,12 @@ import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-titl
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsChangesSummary } from '@vednemesicnik/ui/public/settings-changes-summary/component.tsx'
 import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
 import { unknownGroupMark } from '@vednemesicnik/ui/public/unknown-group-mark.ts'
 import { UnknownGroupsCheck } from '@vednemesicnik/ui/public/unknown-groups-check/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
+import { changeTime } from './changes/change-view.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
 export type AddForm = {
@@ -126,6 +129,8 @@ export type SettingsPageProps = {
   isRoleLost?: boolean
   /** The sentence under _Úlohy na pozadí_, its job names apart (`14a`). */
   jobsSummary: readonly SummaryPart[]
+  /** `null` before the first change, and for whoever is not an administrator. */
+  latestChange: SettingsChange | null
   /** The proofreaders' address, `null` until it is first set (`14a`, `14f`). */
   proofreaders: string | null
   proofreadersForm?: ProofreadersForm
@@ -450,8 +455,8 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
 
 /**
  * `/settings`: Nastavení with Přístup (`14a`, `14b`), Korektura (`14a`, `14f`), Soubory na Disku
- * (`14a`, `14j`), Účty Publikace (`14a`, `14g`, `14h`, `14c`) and the way to Úlohy na pozadí
- * (`14a`, `14d`).
+ * (`14a`, `14j`), Účty Publikace (`14a`, `14g`, `14h`, `14c`), the way to Úlohy na pozadí
+ * (`14a`, `14d`) and, for an administrator, to Změny Nastavení.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -466,6 +471,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       groupsCheckLoad,
       isRoleLost = false,
       jobsSummary,
+      latestChange,
       proofreaders,
       proofreadersForm,
       question,
@@ -569,6 +575,14 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </AccountsSection>
 
             <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
+
+            {latestChange === null ? null : (
+              <SettingsChangesSummary
+                href={routes.settings.changes.href()}
+                time={changeTime(latestChange.at)}
+                who={latestChange.by}
+              />
+            )}
             {groupsCheckLoad === null ? null : (
               <UnknownGroupsCheck
                 csrfToken={getCsrfToken(getContext())}

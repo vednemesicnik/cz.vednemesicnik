@@ -2,7 +2,6 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
@@ -48,13 +47,11 @@ import {
 } from '../../domain/time.ts'
 import {
   choiceName,
-  czechList,
-  isTieBroken,
   MISSING_CHOICE_MESSAGE,
   type MeetingStatus,
   type Overview,
+  type OverviewTable,
   ownVoteParts,
-  withoutVote,
 } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -73,6 +70,8 @@ import { CHANGE_DATE_TEXT } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { ConfirmDialog, type ConfirmQuestion } from './confirm-dialog.tsx'
 import { datedWindow, dateWindow } from './date-window.ts'
+import { DatesSection } from './dates-section.tsx'
+import { votedText } from './dates-text.ts'
 import { ESTIMATE_TEXT } from './estimate-text.ts'
 import { ExtendDialog, type ExtendQuestion } from './extend-dialog.tsx'
 import { NoCalendarDialog, type NoCalendarQuestion } from './no-calendar-dialog.tsx'
@@ -347,14 +346,12 @@ function voteTime(
 
 /**
  * Beside the votes' title: `hlasovalo 5 z 9`, and for the organiser of hidden votes who sees them
- * alone (`14a`). A meeting cancelled after its date was confirmed has no count (`14v`).
+ * alone (`14a`). There is no count where _Termíny_ above has it (`40b`), nor in a meeting cancelled
+ * after its date was confirmed (`14v`).
  */
-function votesNote(
-  overview: Extract<Overview, { kind: 'table' }>,
-  hadDate: boolean,
-): string | null {
+function votesNote(overview: OverviewTable, isCounted: boolean): string | null {
   let parts = [
-    hadDate ? null : tied`hlasovalo ${overview.voted} z ${overview.invited}`,
+    isCounted ? votedText(overview) : null,
     overview.isOnlyOrganiserSees ? 'hlasy ostatních vidíte jen vy' : null,
   ].filter((part) => part !== null)
   return parts.length === 0 ? null : parts.join(' · ')
@@ -376,22 +373,6 @@ const waitingPartStyle = css({ color: 'var(--state-attention-text)' })
 
 /* A date still without a vote once voting has ended, greyed: nobody can add it now (`13g`). */
 const endedPartStyle = css({ color: 'var(--text-secondary)' })
-
-/* _Bez hlasu_ and its button or sentence under the organiser's overview (`14a`, `14j`). */
-const withoutRowStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px 16px',
-})
-
-/** `Jakub Novák a Tomáš Dvořák (s účtem), Ondřej Černý (bez účtu)` (`14a`). */
-function withoutVoteText(waiting: { domain: string[]; guests: string[] }): string {
-  let parts: string[] = []
-  if (waiting.domain.length > 0) parts.push(`${czechList(waiting.domain)} (s účtem)`)
-  if (waiting.guests.length > 0) parts.push(`${czechList(waiting.guests)} (bez účtu)`)
-  return parts.join(', ')
-}
 
 /** The folded own vote (`14a`, `14b`, `13g`), with the organiser's link while voting runs. */
 function ownVoteLine(
@@ -558,7 +539,6 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let deleted = meeting.state === 'pick' ? meeting.deletedEvent : null
     let isCancelled = meeting.state === 'cancelled'
     let formerDate = isCancelled ? dateHad(meeting) : null
-    let votesHeading = overview.kind === 'table' ? votesNote(overview, formerDate !== null) : null
     let hasDateAhead = meeting.slots.some(
       (slot) => Temporal.Instant.compare(pragueInstant(slot.startsAt), at) > 0,
     )
@@ -568,6 +548,10 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let firstMissing = meeting.slots.find((slot) => ballot.missing.has(slot.id))?.id
     let isOrganiser = organiserParts !== undefined
     let isVoting = meeting.state === 'voting'
+    /* While a date can be picked, the organiser has _Termíny_ over the table (`40b`). */
+    let isPicking = isOrganiser && (isVoting || meeting.state === 'pick')
+    let votesHeading =
+      overview.kind === 'table' ? votesNote(overview, !isPicking && formerDate === null) : null
     /* The organiser's form folds into a line, opened at its own address (`14a`); anybody else's
        stands open while voting runs (`13a`). */
     let isFormShown = isVoteFormShown(meeting, organiserParts)
@@ -651,8 +635,6 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             },
           ]
         : changeItems
-    let waiting = withoutVote(meeting)
-    let hasWaiting = waiting.domain.length + waiting.guests.length > 0
     let ownId = ballot.inviteeId
 
     let organiserFact =
@@ -925,6 +907,14 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           <AccountPrompt {...accountPrompt} meetingKey={meeting.key} />
         )}
 
+        {!isPicking || overview.kind !== 'table' ? null : (
+          <DatesSection
+            meeting={meeting}
+            overview={overview}
+            reminderRefusal={organiserParts?.reminderRefusal ?? null}
+          />
+        )}
+
         <DetailSection data-overview-section="">
           <DetailSectionTitle>
             {isOrganiser ? 'Hlasy' : 'Hlasy ostatních'}
@@ -936,12 +926,6 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               columns={overview.columns}
               durationMinutes={meeting.durationMinutes}
               meetingKey={meeting.key}
-              pickHref={
-                isOrganiser && (isVoting || meeting.state === 'pick')
-                  ? (slotId) =>
-                      routes.meetings.askConfirm.href({ key: meeting.key, slot: String(slotId) })
-                  : undefined
-              }
               rows={overview.rows}
             />
           ) : (
@@ -957,28 +941,8 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               {overview.isCalendarSilent ? ` ${ESTIMATE_TEXT.silent}` : null}
             </p>
           ) : null}
-          {overview.kind === 'table' && overview.isBegunSkipped ? (
+          {overview.kind === 'table' && overview.isBegunSkipped && !isPicking ? (
             <p mix={metaStyle}>{CONFIRMED_TEXT.begunSkipped}</p>
-          ) : null}
-          {isOrganiser && overview.kind === 'table' && isTieBroken(overview.columns) ? (
-            <p mix={metaStyle}>
-              {tied`Při shodě rozhoduje méně Nemůžu, pak více Když to bude nutné.`}
-            </p>
-          ) : null}
-          {isOrganiser && hasWaiting && !isCancelled ? (
-            <div mix={withoutRowStyle}>
-              <p mix={hiddenStyle}>{tied`Bez hlasu: ${withoutVoteText(waiting)}.`}</p>
-              {!isVoting ? null : organiserParts?.reminderRefusal == null ? (
-                <form action={routes.meetings.remind.href({ key: meeting.key })} method="post">
-                  <CsrfField />
-                  <Button size="sm" type="submit" variant="outline">
-                    Připomenout
-                  </Button>
-                </form>
-              ) : (
-                <p mix={metaStyle}>{organiserParts.reminderRefusal}</p>
-              )}
-            </div>
           ) : null}
         </DetailSection>
       </div>

@@ -24,7 +24,7 @@ import {
   openLinks,
   pendingVotes,
   type PendingVotesRow,
-  people,
+  invitedPeople,
   slots,
 } from '../data/schema.generated.ts'
 import { stamp } from '../domain/time.ts'
@@ -341,7 +341,15 @@ describe('deleting after 12 months', () => {
     assert.equal(event!.texts.title, 'Schůze výboru')
     assert.equal(await stateOf(), undefined)
     let { database } = opened!
-    let tables = [slots, invitees, guestLinks, noticesTable, calendarEvents, openLinks, people]
+    let tables = [
+      slots,
+      invitees,
+      guestLinks,
+      noticesTable,
+      calendarEvents,
+      openLinks,
+      invitedPeople,
+    ]
     for (let table of tables) assert.equal(await database.count(table), 0)
   })
 
@@ -373,7 +381,7 @@ describe('deleting after 12 months', () => {
       else fake.setMode(mode)
       assert.equal(await run('retention', '2027-12-10T19:30'), 'Meetings not deleted: 1')
       assert.equal(await stateOf(), 'past')
-      assert.notEqual(await opened!.database.find(people, { email: GUEST }), null)
+      assert.notEqual(await opened!.database.find(invitedPeople, { email: GUEST }), null)
       fake.setMode('answers')
       assert.equal(await run('retention', '2027-12-11T03:10'), null)
       assert.equal(await stateOf(), undefined)
@@ -470,10 +478,10 @@ describe('deleting after 12 months', () => {
 
   it('deletes a guest’s name only with the last meeting that invites them', async () => {
     let other = await created('Redakční rada')
-    await opened!.database.update(people, { email: GUEST }, { name: 'Ondra Černý' })
+    await opened!.database.update(invitedPeople, { email: GUEST }, { name: 'Ondra Černý' })
     await meetings.cancel({ at: on('2026-12-02T10:00'), dropping: null, key })
     await meetings.cancel({ at: on('2026-12-05T10:00'), dropping: null, key: other })
-    let guest = () => opened!.database.find(people, { email: GUEST })
+    let guest = () => opened!.database.find(invitedPeople, { email: GUEST })
     await run('retention', '2027-12-03T03:10')
     assert.equal((await guest())?.name, 'Ondra Černý')
     await run('retention', '2027-12-06T03:10')
@@ -501,7 +509,7 @@ describe('deleting after 12 months', () => {
     await add('confirmed', link, { confirmed_at: stampText, email: GUEST })
     /* Invited to the other meeting alone. */
     let email = 'not-invited@external.test'
-    await database.create(people, { email, kind: 'guest' })
+    await database.create(invitedPeople, { email, kind: 'guest' })
     await database.create(invitees, { email, id: newRowId(), meeting_key: revoked })
     await add('not-invited', link, { confirmed_at: stampText })
     await add('replaced', link, { replaced_at: stampText })

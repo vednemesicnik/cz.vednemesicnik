@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
  * ## Why the index is copied here
  *
  * `ANCHORS` is a port of `10d`'s *Drží* column with the letter ranges expanded, across the
- * twenty-eight documents that draw. Nothing offline can derive it, so a screen added in the
+ * thirty documents that draw. Nothing offline can derive it, so a screen added in the
  * design without a line added here makes this test confidently wrong: it would call a valid new
  * anchor dangling, or let a fresh collision through. `10d` puts that obligation on the drawing
  * rather than on us — *„Rejstřík je součást změny, ne dokumentace o ní"* — and this constant is
@@ -57,7 +57,7 @@ const SELF = 'design-anchors.test.ts'
 
 const ANCHORS: Record<string, string[]> = {
   '10 Přístup': ['1a', '1b', '2b', '3g', '9b'],
-  '11 Nastavení': ['9a'],
+  '11 Nastavení': ['9a', '9p'],
   '11 Nastavení - přístup a podpisy': ['9m', '9n'],
   '11 Nastavení - podstránky': ['9j', '9k', '9l', '9o'],
   '12 Váš podpis': ['9i'],
@@ -65,6 +65,7 @@ const ANCHORS: Record<string, string[]> = {
   '20 Seznam faktur': ['3a', '3b', '3c'],
   '20 Seznam faktur - akce v seznamu': ['3d', '3e', '3g', '9f'],
   '20 Seznam faktur - prázdno, mezní obsah a rok': ['3f', '9e', '10b', '10c'],
+  '20 Seznam faktur - telefon': ['3h', '3i'],
   '21 Vytvoření faktury': ['2a', '5a', '5e'],
   '21 Vytvoření faktury - kontroly': ['9c'],
   '22 Vystavení a editace faktury': ['5b', '5c', '5d', '5f'],
@@ -88,6 +89,7 @@ const ANCHORS: Record<string, string[]> = {
      app invoices in the Czech Republic only, and a retired letter is not recycled — so a link
      to `1n` in an old answer can never point at a screen it was not written about
      (`92 Rejstřík kotev` 10d). */
+  '40 Odběratel - telefon': ['1w', '1x'],
   '40 Odběratel - údaje': ['1l', '1m', '1o', '1q', '1r', '1s', '1u'],
   '90 Adresy a routování': ['10a'],
   '91 Zpětná vazba': ['9g'],

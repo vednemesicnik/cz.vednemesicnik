@@ -1,11 +1,12 @@
 import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { formatDateTime } from '@vednemesicnik/server-kit/prague-time.ts'
 import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import type { Customer } from '../../../domain/customer.ts'
 import { isReadyToInvoice } from '../../../domain/customer.ts'
-import { formatDate, formatDateTime } from '../../../domain/dates.ts'
+import { dayOf, formatDate } from '../../../domain/dates.ts'
 import { documentHeading } from '../../../domain/document-name.ts'
 import type {
   Invoice,
@@ -263,7 +264,7 @@ function trailOf(
     })
 
   return [...own, ...issued]
-    .toSorted((left, right) => Temporal.PlainDateTime.compare(left.event.at, right.event.at))
+    .toSorted((left, right) => Temporal.Instant.compare(left.event.at, right.event.at))
     .reverse()
 }
 
@@ -337,7 +338,7 @@ function historyLine(event: InvoiceEvent, personNames: PersonNames) {
    * actor says where it comes from.
    */
   if (event.occurredOn !== null && !isSameAuthor(event.by, INVOICE_SPREADSHEET)) {
-    let wroteItDown = event.at.toPlainDate()
+    let wroteItDown = dayOf(event.at)
     sentence = event.occurredOn.equals(wroteItDown)
       ? `${sentence} — zaznamenáno ručně`
       : `${sentence} — zaznamenáno ručně ${formatDate(wroteItDown)}`
@@ -381,11 +382,10 @@ export type InvoiceDetailPageProps = {
    * reader here — `5d`'s *Vystavit a stáhnout PDF*.
    */
   downloadOnArrival?: boolean
-  editor?: LayoutEditor
+  editor: LayoutEditor
   invoice: Invoice
   /** What still stands between this draft and its number — `9g`, announced before the act. */
   missing: readonly string[]
-  orgName: string
   /** Whom the history names. */
   personNames: PersonNames
   today: Temporal.PlainDate
@@ -417,7 +417,6 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
       editor,
       invoice,
       missing,
-      orgName,
       personNames,
       today,
     } = handle.props
@@ -503,7 +502,6 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
             today={today}
           />
         }
-        orgName={orgName}
         section="invoices"
         subtitle={subtitle}
         title={title}
@@ -609,7 +607,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
                           {href === null ? (
                             label
                           ) : (
-                            <a data-ask href={href} mix={inlineLinkStyle}>
+                            <a href={href} mix={inlineLinkStyle}>
                               {label}
                             </a>
                           )}

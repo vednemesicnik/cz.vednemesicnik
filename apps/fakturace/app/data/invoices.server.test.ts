@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 
 import { isRepositoryError } from './invoice-repository.ts'
@@ -189,7 +190,7 @@ describe('the stored data cannot be mutated through a returned object', () => {
     created.items[0]!.description = 'Podvržená položka'
     created.history.push({
       amount: null,
-      at: REFERENCE.toPlainDateTime(),
+      at: REFERENCE.toZonedDateTime(TIME_ZONE).toInstant(),
       by: namedAuthor('Nikdo'),
       channel: null,
       detail: '',

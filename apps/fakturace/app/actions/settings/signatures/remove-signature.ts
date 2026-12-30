@@ -1,12 +1,12 @@
 import { roleLost, rowIdParam } from '@vednemesicnik/server-kit/settings-change.server.ts'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { InvoiceRepository } from '../../../data/invoice-repository.ts'
 import { requireAdministrator } from '../../../middleware/administrator.server.ts'
 import { Repository } from '../../../middleware/repository.server.ts'
 import { routes } from '../../../routes.ts'
-import { flashToast } from '../../../ui/toast.tsx'
 import type { SignaturesDependencies } from './dependencies.ts'
 
 /** The question before somebody's signature is removed, over the page (`9n`). */
@@ -43,7 +43,7 @@ export const removeSignature = createAction(routes.settings.signatures.remove, {
       let repository = context.get(Repository) as InvoiceRepository
       let isRemoved = await repository.removeSignature(context.auth.identity.email, id)
       if (!isRemoved) return roleLost(context, routes.invoices.index.href())
-      flashToast(context, { message: 'Podpis odebrán' })
+      flashToast(context, { message: 'Podpis odebrán', tone: 'neutral' })
     }
     return redirect(routes.settings.index.href(), 303)
   },

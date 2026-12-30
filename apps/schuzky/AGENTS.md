@@ -230,7 +230,7 @@ variable first is typed there (`let row: AssociationCalendarRow`), or a column i
 passes too.
 
 **A table keyed by something else than `id` is read by an object**: `find(meetings, { key })`,
-`find(people, { email })`, and the same for `update` and `delete`. A bare string is for the tables
+`find(invitedPeople, { email })`, and the same for `update` and `delete`. A bare string is for the tables
 whose key is `id`.
 
 **A test's stored boolean is `true`, not `1`.** `assert` compares values of any type, so an

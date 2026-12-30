@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { formatDate } from '../../../domain/dates.ts'
+import { dayOf, formatDate } from '../../../domain/dates.ts'
 import type { DocumentVersion } from '../../../domain/document-version.ts'
 import {
   dueDateOnDocument,
@@ -65,7 +65,7 @@ const versionTotalStyle = css({
 export function VersionData(
   handle: Handle<{
     documentVersion: DocumentVersion
-    sentOn: Temporal.PlainDateTime | null
+    sentOn: Temporal.Instant | null
     supersededBy: DocumentVersion
   }>,
 ) {
@@ -79,12 +79,12 @@ export function VersionData(
         <p mix={versionDataLeadStyle}>
           <strong>Data verze {documentVersion.versionNumber}</strong> —{' '}
           {sentOn === null
-            ? `vystavena ${formatDate(documentVersion.createdAt.toPlainDate())}`
-            : `odeslána ${formatDate(sentOn.toPlainDate())}`}
+            ? `vystavena ${formatDate(dayOf(documentVersion.createdAt))}`
+            : `odeslána ${formatDate(dayOf(sentOn))}`}
           ,{' '}
           <span mix={mutedStyle}>
             nahrazena verzí {supersededBy.versionNumber} dne{' '}
-            {formatDate(supersededBy.createdAt.toPlainDate())}.
+            {formatDate(dayOf(supersededBy.createdAt))}.
           </span>
         </p>
 

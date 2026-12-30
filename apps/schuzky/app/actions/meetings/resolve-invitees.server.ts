@@ -1,8 +1,8 @@
 import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
+import type { PeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { NewInvitee } from '../../data/meetings.server.ts'
-import type { UserStore } from '../../data/users.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import {
   type ChosenPerson,
@@ -69,13 +69,14 @@ export function createInviteeResolver({
   directory,
   domain,
   invitableGroups,
-  users,
+  signedIn,
 }: {
   directory: Directory
   /** Without the `@`. */
   domain: string
   invitableGroups: Pick<InvitableGroupStore, 'emails'>
-  users: Pick<UserStore, 'find'>
+  /** Who has signed in here, as long as the app keeps them. */
+  signedIn: Pick<PeopleStore, 'find'>
 }): InviteeResolver {
   return {
     async choicesOf(asked, listed) {
@@ -155,8 +156,8 @@ export function createInviteeResolver({
 
       /* Any other address on the domain that the directory has no person for is asked for as a
          group, and one it lists goes with the groups too, to the allow-list. One that is neither
-         could not vote, so it is refused, unless its owner has signed in here, which a new account
-         may do before Google puts it into the directory. An address the directory does not answer
+         could not vote, so it is refused, unless the app has a row of its owner. A new account may
+         sign in before Google puts it into the directory. An address the directory does not answer
          about is saved as it is. */
       let domainPeople = people.filter(
         (email) => isOnDomainOf(email, domain) && !invited.has(email),
@@ -168,7 +169,7 @@ export function createInviteeResolver({
           let answer = await directory.members(email, deadline)
           if (answer.status === 'unavailable') continue
           if (answer.status === 'unknown-group') {
-            if ((await users.find(email))?.lastSignedInAt != null) continue
+            if ((await signedIn.find(email)) !== null) continue
             return {
               asked,
               listed,

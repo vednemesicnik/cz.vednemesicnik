@@ -28,7 +28,7 @@ import {
   type PaymentsRow,
   payments,
 } from './schema.generated.ts'
-import { dayFrom, timeFrom } from './stored-time.ts'
+import { dayFrom } from './stored-day.ts'
 
 /* An invoice put together from the tables that hold it. */
 
@@ -57,7 +57,7 @@ function paymentFrom(row: PaymentsRow): Payment {
 function eventFrom(row: InvoiceEventsRow): InvoiceEvent {
   return {
     amount: row.amount,
-    at: timeFrom(row.at),
+    at: Temporal.Instant.from(row.at),
     by: authorFrom(row.by, row.person_id),
     channel: row.channel,
     detail: row.detail,
@@ -73,7 +73,7 @@ function eventFrom(row: InvoiceEventsRow): InvoiceEvent {
 
 function versionFrom(row: DocumentVersionsRow): DocumentVersion {
   return {
-    createdAt: timeFrom(row.created_at),
+    createdAt: Temporal.Instant.from(row.created_at),
     createdBy: authorFrom(row.created_by, row.created_by_person_id),
     fileId: row.file_id,
     fileName: row.file_name,
@@ -149,7 +149,7 @@ function invoiceFrom(row: InvoicesRow, parts: InvoiceParts): Invoice {
     undelivered:
       row.undelivered_at === null || row.undelivered_reason === null
         ? null
-        : { at: timeFrom(row.undelivered_at), reason: row.undelivered_reason },
+        : { at: Temporal.Instant.from(row.undelivered_at), reason: row.undelivered_reason },
     writeOff:
       row.write_off_on === null || row.write_off_reason === null
         ? null

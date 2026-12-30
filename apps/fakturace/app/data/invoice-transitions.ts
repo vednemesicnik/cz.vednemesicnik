@@ -1162,7 +1162,7 @@ export function applyDeliveryAddress(invoice: Invoice, address: string, by: Auth
 
 export function applyUndelivered(
   invoice: Invoice,
-  bounce: { at: Temporal.PlainDateTime; reason: string },
+  bounce: { at: Temporal.Instant; reason: string },
 ): Invoice {
   if (invoice.undelivered !== null) return invoice
 

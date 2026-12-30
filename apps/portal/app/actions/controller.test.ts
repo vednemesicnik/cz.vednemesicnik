@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 
@@ -153,5 +154,18 @@ describe('sign-in and the overview', () => {
       'https://elsewhere.external.test',
     )
     assert.equal(response.status, 403)
+  })
+
+  it('takes a session whose person is gone for nobody’s', async () => {
+    let browser = testApp.browser()
+    await browser.signIn(EVA)
+    let connection = new DatabaseSync(testApp.databaseFile)
+    try {
+      connection.prepare('DELETE FROM people WHERE email = ?').run(EVA.email)
+    } finally {
+      connection.close()
+    }
+
+    assert.equal((await browser.get(routes.home.href())).status, 303)
   })
 })

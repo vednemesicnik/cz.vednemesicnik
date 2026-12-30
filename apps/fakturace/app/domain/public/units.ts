@@ -26,7 +26,7 @@ export const DEFAULT_UNITS = ['ks', 'hod', 'den', 'měs', 'sada', 'km', 'kg', 'l
 
 /**
  * More than a code list needs, and few enough that the select stays a select. The
- * cap exists so a paste into the textarea cannot turn the items table into a
+ * cap exists so a form nobody typed cannot turn the items table into a
  * thousand-option dropdown.
  */
 export const MAX_UNITS = 40

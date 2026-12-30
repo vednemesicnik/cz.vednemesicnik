@@ -78,24 +78,3 @@ describe('the fake mail', () => {
     assert.deepEqual(sent, [message])
   })
 })
-
-describe("the fake accountant's sheet", () => {
-  it('replaces a year whole and answers with the fingerprint it last wrote', async () => {
-    let { accounting, exported } = createFakeGasServices()
-    let sheet = { header: ['A'], parsedColumns: [], year: 2026 }
-
-    await accounting.replace({
-      ...sheet,
-      fingerprint: 'a',
-      idempotencyKey: 'k1',
-      rows: [['1'], ['2']],
-    })
-    await accounting.replace({ ...sheet, fingerprint: 'b', idempotencyKey: 'k2', rows: [['1']] })
-
-    assert.deepEqual(exported.get(2026)?.rows, [['1']])
-    let state = await accounting.status(2026)
-    assert.equal(state.ok && state.state?.fingerprint, 'b')
-    let untouched = await accounting.status(2019)
-    assert.equal(untouched.ok && untouched.state, null)
-  })
-})

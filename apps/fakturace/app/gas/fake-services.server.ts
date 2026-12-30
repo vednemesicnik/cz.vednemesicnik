@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 
-import type { ExportRequest, ExportResult } from './accounting-export.server.ts'
 import type { RenderedPdf } from './invoice-pdf.server.ts'
 import type { Bounce } from './mail-bounces.server.ts'
 import type { InvoiceMessage } from './mail-send.server.ts'
@@ -22,8 +21,6 @@ export type FakeDocument = {
 export type FakeGasServices = GasServices & {
   /** What was filed, by its id, in the order it was first filed. */
   documents: ReadonlyMap<string, FakeDocument>
-  /** The accountant's sheet as it stands, by year. */
-  exported: ReadonlyMap<number, ExportRequest>
   /** Has a sent message come back as Gmail returns one to an address that does not exist. */
   returnMessage(index: number): boolean
   /** The messages that left, oldest first; a repeat leaves nothing. */
@@ -32,39 +29,6 @@ export type FakeGasServices = GasServices & {
 
 function sha256Hex(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex')
-}
-
-/** The accountant's sheet: a year is replaced whole, and `status` answers what it holds. */
-function createFakeAccounting() {
-  let exported = new Map<number, ExportRequest>()
-  let written = new Map<number, string>()
-  let remembered = new Map<string, ExportResult>()
-
-  let accounting: GasServices['accounting'] = {
-    async replace(request) {
-      let previous = remembered.get(request.idempotencyKey)
-      if (previous !== undefined) return { ...previous, idempotent: true, ok: true }
-
-      let on = Temporal.Now.instant().toString()
-      exported.set(request.year, request)
-      written.set(request.year, on)
-      let result = { on, rows: request.rows.length, url: `memory:accounting/${request.year}` }
-      remembered.set(request.idempotencyKey, result)
-      return { ...result, ok: true }
-    },
-
-    async status(year) {
-      let request = exported.get(year)
-      let on = written.get(year)
-      if (request === undefined || on === undefined) return { ok: true, state: null }
-      return {
-        ok: true,
-        state: { fingerprint: request.fingerprint, on, rows: request.rows.length },
-      }
-    },
-  }
-
-  return { accounting, exported }
 }
 
 /**
@@ -160,21 +124,18 @@ function createFakeBounces(sent: readonly InvoiceMessage[]) {
 }
 
 /**
- * The four services in memory.
+ * The three services in memory.
  *
  * @param documentsUrl Where a filed document can be opened, without the closing slash.
  */
 export function createFakeGasServices(documentsUrl = 'memory:documents'): FakeGasServices {
-  let { accounting, exported } = createFakeAccounting()
   let { documents, pdf } = createFakePdf(documentsUrl)
   let { mail, sent } = createFakeMail()
   let { bounces, returnMessage } = createFakeBounces(sent)
 
   return {
-    accounting,
     bounces,
     documents,
-    exported,
     mail,
     pdf,
     returnMessage,

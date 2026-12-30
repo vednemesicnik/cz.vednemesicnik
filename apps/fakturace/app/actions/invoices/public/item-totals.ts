@@ -5,12 +5,6 @@ import {
   roundTotal,
 } from '../../../domain/public/money.ts'
 
-/*
- * Beside the island rather than inside it: `remix/component-hmr` compares every non-component export
- * by identity across a swap, so a function standing next to the component is what stops that
- * component being swapped in place.
- */
-
 /**
  * The figures under the table: what the lines come to, the step rounding takes, and what
  * is due.

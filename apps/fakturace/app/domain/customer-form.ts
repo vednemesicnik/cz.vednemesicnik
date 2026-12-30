@@ -3,6 +3,8 @@ import * as formSchema from 'remix/data-schema/form-data'
 
 import type { Customer, CustomerDraft } from './customer.ts'
 import { readDelivery, readPayment } from './customer.ts'
+import { EMAIL_REFUSED } from './email-refused.ts'
+import { PAYMENT_TERM_REFUSED, readPaymentTerm } from './payment-term.ts'
 import { isEmailLike } from './public/email-address.ts'
 import { readRounding } from './public/money.ts'
 import { isWellFormedIco, normalizeIco } from './public/registry.ts'
@@ -87,12 +89,12 @@ export function validateCustomerForm(values: CustomerFormValues): CustomerValida
   // Required, unlike everything else here: an invoice with nowhere to go is a
   // record of an intention, not a step towards being paid.
   if (values.email === '') {
-    errors.email = 'Vyplňte e‑mail — bez něj nelze fakturu odeslat.'
+    errors.email = 'Vyplňte e-mail odběratele.'
   } else if (!isEmailLike(values.email)) {
-    errors.email = `"${values.email}" nevypadá jako e‑mailová adresa — chybí doména za @.`
+    errors.email = EMAIL_REFUSED
   }
   if (values.ccEmail !== '' && !isEmailLike(values.ccEmail)) {
-    errors.ccEmail = `"${values.ccEmail}" nevypadá jako e‑mailová adresa.`
+    errors.ccEmail = EMAIL_REFUSED
   }
   if (values.identificationNumber !== '' && !isWellFormedIco(values.identificationNumber)) {
     errors.identificationNumber = 'IČO musí mít osm číslic.'
@@ -100,12 +102,8 @@ export function validateCustomerForm(values: CustomerFormValues): CustomerValida
 
   let dueDays: number | null = null
   if (values.dueDays !== '') {
-    let parsed = Number(values.dueDays)
-    if (!Number.isInteger(parsed) || parsed < 0) {
-      errors.dueDays = 'Splatnost zadejte jako celý počet dní.'
-    } else {
-      dueDays = parsed
-    }
+    dueDays = readPaymentTerm(values.dueDays)
+    if (dueDays === null) errors.dueDays = PAYMENT_TERM_REFUSED
   }
 
   if (Object.keys(errors).length > 0) return { errors, ok: false }

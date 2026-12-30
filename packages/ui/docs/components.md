@@ -13,6 +13,7 @@ The page frames are `public/card-page/` (`CardPage`, one card in the middle of t
 of the administrators' screens: `public/app-shell/` (the panel beside the page, the phone's top
 bar and menu), the panel's parts (`public/panel/`, `public/panel-brand/`, `public/panel-nav/`,
 `public/panel-item/`, `public/panel-separator/`, `public/panel-foot/`, `public/panel-user/`,
+`public/panel-foot-link/` (`PanelFootLink`, a page of the person's own, among the foot's rows),
 `public/panel-manual/` with the manual's address in `public/manual-path.ts`,
 `public/panel-version/`), `public/page-column.ts`, the page's padding and width, and the toast's
 place at the page's end: `public/toast-slot/` (`ToastSlot`, with the app's tallest toast) and
@@ -54,7 +55,7 @@ app's islands share. `public/marked-block.ts` is what `DialogReturn` and `Marked
 bringing the whole row of a focused control into sight.
 
 `ByWidth` (`public/by-width/`) writes one thing in two lengths of which the window shows one, such as
-a date in words and on a phone in figures.
+a date in words and on a phone in figures, or, with `isBlock`, draws it in two shapes.
 
 ## Copying and sharing
 
@@ -94,6 +95,11 @@ island `AppShell` draws, remembers the link or the `GET` form that opened a dial
 _Zpět_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a dialog
 stands over needs that heading in its `<main>` and nothing else. Its rules are
 `public/dialog-opener.ts`. A page that marks a place with `autofocus` keeps it.
+
+**A `ParentLink` goes back to where somebody stood.** `public/parent-return/` (`ParentReturn`), an
+island `AppShell` draws too, makes the link a step back in the history when the page before this one
+is the one it leads to, so a long page returns at its place and not at its top (log 0250). From
+elsewhere and after a reload the link is a link. Its rule is `public/step-back.ts`.
 
 ## What only the server draws
 
@@ -369,6 +375,9 @@ Every app's Settings is one page, drawn by the design system's `components/Setti
    _Účty ‹aplikace›_, _Úlohy na pozadí_, which is `JobsSummary`, and last _Změny Nastavení_, which is
    `SettingsChangesSummary` and is left out before the first change.
 
+A section whose content has a page of its own, as the last two have, is `LinkedSection`
+(`public/linked-section/`): the link beside its heading and one sentence under it.
+
 A `DetailSection` that stands straight in `Settings` draws the hairline over itself and the 24 px
 under it, so a page or a component around a section passes no `mix` for it. In a section stand its
 `DetailSectionTitle`, in a `DetailSectionHead` when `DetailSectionActions` stand beside it, one
@@ -407,8 +416,10 @@ its body. `FormDialog` (480 px) sets something, with `GroupAddressField` where t
 The page _Změny Nastavení_ at `/settings/changes` is `SettingsChanges` whole, with the sections and the
 changes from the app; `SettingsChangeLine` words one change from the field's name and gender
 (`SettingsField`), a long text only by its name, with the former wording in the row's `more`, and
-`SettingsMemberLine` an address put on a list or taken off it. Its words are in `public/settings-changes-labels.ts`, and what it draws comes from the
-server kit's `settings-changes/`.
+`SettingsMemberLine` an address put on a list or taken off it and `SettingsAccountLine` the app's account
+connected. Its words are in `public/settings-changes-labels.ts`, and what it draws comes from the
+server kit's `settings-changes/`. A row's `detail` says what happened to a picked thing later outside
+the app.
 
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.
@@ -423,7 +434,7 @@ for a row of something with a page of its own),
 `AccessYou`, `AccessMeta`, `AccessEnd` (`data-access-end`) and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
-`isAccountOnly`); `AdministratorRow`, one administrator of such a list with the day they were added and, where the app stores it, who added
+`isAccountOnly`); `AdministratorRow`, one administrator of such a list with the day they were added and, where it is known, who added
 them, and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
 is removed, whose first sentence every app says and whose `whatStays` is the app's; the cards of the accounts an app works with: `AccountList` of `AccountCard`s
 with `AccountCardHead`, `AccountCardName`, which divides the address at its `@`,
@@ -446,6 +457,14 @@ The few records of one person under a heading: `RecordList` (`data-record-list`)
 `RecordRowLate`, a text under the facts `RecordRowNote`, which keeps its line breaks) and, only where
 the rows differ by it, `RecordRowTag` around a `StatusTag`. A record that leads nowhere, of which
 nothing more is left, is an `UnlinkedRecordRow` (`data-unlinked`) of the same parts.
+
+A `Table` whose rows carry actions is on a phone a `PhoneList` (`data-phone-list`) of `PhoneRow`s
+(`data-phone-row`, `data-muted`), drawn beside the table and shown below 768 px in its place
+(`ByWidth` with `isBlock`): a
+`PhoneRowHead` of `PhoneRowTitle`, whose link covers the whole row, and `PhoneRowValue`, then a
+`PhoneRowFoot` of `PhoneRowAbout` (`data-phone-row-about`; a `StatusTag` or a `PhoneRowLate`, then the
+facts, a label with its value in a `PhoneRowFact`) and `PhoneRowActions` (`data-phone-row-actions`), the
+same actions as the table's.
 
 ## A list whose order somebody decides
 
@@ -477,7 +496,8 @@ reads) and its `DashcardUnit`, `DashcardLabel` with the arrow, `DashcardBar`, `D
 wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine`
 (`data-wait-line`, its `data-place`, `edge` or `window`); the upload of a file: `DropZone` around
 a hidden file input (`data-over`, `data-invalid`, `data-wrapping`, `data-usable-without-script`)
-with `DropZoneDrop`, its words for a mouse, `FileRow` (`data-file-row`, `data-record` for a stored
+with `DropZoneDrop`, its words for a mouse, and `DropZoneThumb` (`data-drop-zone-thumb`), the
+picture it holds, `FileRow` (`data-file-row`, `data-record` for a stored
 one), a file by its name and size, and the island `FileField`, one file sent with its form, of
 both and `FileInput` (`public/file-size.ts` has the size's words), `UploadStatus`
 (`data-upload-status`) with its `UploadStatusCancel`, `PaperPhoto` (`data-paper`), the island of a

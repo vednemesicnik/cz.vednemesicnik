@@ -10,6 +10,7 @@ import {
 } from '../invoice-actions.ts'
 import { primaryButton } from '../public/button.ts'
 import { SplitAction } from '../public/split-action-island.tsx'
+import { questionHref } from '../question-return.ts'
 
 /**
  * The one action the state is asking for, drawn as the screen's primary button.
@@ -56,8 +57,7 @@ export function PrimaryActionButton(
     if (action.href !== undefined) {
       return (
         <a
-          data-ask={action.asksFirst === true ? '' : undefined}
-          href={action.href}
+          href={action.asksFirst === true ? questionHref(action.href) : action.href}
           mix={primaryButton}
         >
           {action.label}

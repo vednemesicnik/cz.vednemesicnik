@@ -5,7 +5,7 @@ import {
 import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
 import { createAction } from 'remix/router'
 
-import { ACCOUNT_AREA } from '../../../data/app-account.server.ts'
+import { ACCOUNT_AREA } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import { APP_ACCOUNT_SCOPES } from '../../../domain/app-account.ts'
 import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'

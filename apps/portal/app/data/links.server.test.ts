@@ -1,7 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
+import { stamp } from '../domain/time.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import type { Keeper } from './keeper.server.ts'
 import { createLinkStore, type LinkDraft, type LinkStore } from './links.server.ts'
@@ -14,11 +16,17 @@ const SPOLEK_GROUP = 'vsichni@vednemesicnik.test'
 const REDAKCE_GROUP = 'sefredaktorstvo@vednemesicnik.test'
 
 /** In both groups: keeps every section and Pro všechny. */
-const BOTH: Keeper = { email: MARIE, groups: [SPOLEK_GROUP, REDAKCE_GROUP] }
+const BOTH: Keeper = { groups: [SPOLEK_GROUP, REDAKCE_GROUP], id: newRowId() }
 /** A member of the association outside Redakce. */
-const SPOLEK_ONLY: Keeper = { email: 'jana.novakova@vednemesicnik.test', groups: [SPOLEK_GROUP] }
+const SPOLEK_ONLY: Keeper = { groups: [SPOLEK_GROUP], id: newRowId() }
 /** An editor-in-chief outside the association: reads Redakce, keeps nothing. */
-const REDAKCE_ONLY: Keeper = { email: 'tomas.dvorak@vednemesicnik.test', groups: [REDAKCE_GROUP] }
+const REDAKCE_ONLY: Keeper = { groups: [REDAKCE_GROUP], id: newRowId() }
+
+const PEOPLE = [
+  { email: MARIE, id: BOTH.id },
+  { email: 'jana.novakova@vednemesicnik.test', id: SPOLEK_ONLY.id },
+  { email: 'tomas.dvorak@vednemesicnik.test', id: REDAKCE_ONLY.id },
+]
 
 let opened: OpenDatabase | undefined
 let links: LinkStore
@@ -53,6 +61,13 @@ describe('the link store', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
+    for (let person of PEOPLE) {
+      await opened.database.create(schema.people, {
+        ...person,
+        display_name: null,
+        first_seen_at: stamp(AT),
+      })
+    }
     sections = createSectionStore(opened.database)
     links = createLinkStore(opened.database)
     await sections.add(MARIE, { groupEmail: SPOLEK_GROUP, keepsContent: true, name: 'Spolek' }, AT)
@@ -77,6 +92,23 @@ describe('the link store', () => {
 
     assert.deepEqual(await labels(redakceId), ['Publikace', 'Zadosti'])
     assert.deepEqual(await labels(null), ['Slack'])
+  })
+
+  it('says on the link who changed it last', async () => {
+    let changedBy = async () => {
+      let [link] = await opened!.database.findMany(schema.links)
+      return link?.updated_by
+    }
+    await links.add(BOTH, draft('Slack', null), AT)
+    assert.equal(await changedBy(), BOTH.id)
+
+    let id = await idOf('Slack')
+    await links.update(SPOLEK_ONLY, id, 1, draft('Slack', null), AT)
+    assert.equal(await changedBy(), SPOLEK_ONLY.id)
+    await links.remove(BOTH, id, 2, AT)
+    assert.equal(await changedBy(), BOTH.id)
+    await links.restore(SPOLEK_ONLY, id, AT)
+    assert.equal(await changedBy(), SPOLEK_ONLY.id)
   })
 
   it('counts a removed link towards the end, so one restored shares no position', async () => {
@@ -253,12 +285,15 @@ describe('the link store', () => {
 
   it('keeps a section with a link from removal, and lets one with only removed links go', async () => {
     await links.add(BOTH, draft('Publikace', redakceId), AT)
-    assert.deepEqual(await sections.remove(MARIE, redakceId), { ok: false, reason: 'not-empty' })
+    assert.deepEqual(await sections.remove(MARIE, redakceId, AT), {
+      ok: false,
+      reason: 'not-empty',
+    })
 
     let link = (await links.find(await idOf('Publikace')))!
     await links.remove(BOTH, link.id, link.version, AT)
 
-    assert.deepEqual(await sections.remove(MARIE, redakceId), { ok: true })
+    assert.deepEqual(await sections.remove(MARIE, redakceId, AT), { ok: true })
     assert.equal(await links.find(link.id), null)
   })
 })

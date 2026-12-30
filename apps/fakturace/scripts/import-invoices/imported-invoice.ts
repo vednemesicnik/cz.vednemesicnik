@@ -1,3 +1,4 @@
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { Customer, CustomerId } from '../../app/domain/customer.ts'
@@ -32,7 +33,7 @@ export function buildCustomer({ email, party }: SheetCustomer): Customer {
 
 export type ImportCircumstances = {
   /** When the import runs. */
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   customerId: CustomerId | null
   document: FiledDocument | undefined
   /** The name of whoever issued it. */
@@ -105,7 +106,7 @@ export function buildInvoice(record: SheetInvoice, circumstances: ImportCircumst
   let version = {
     ...document,
     /* The day the document is of. The spreadsheet does not say when its PDF was last made. */
-    createdAt: issueDate.toPlainDateTime(),
+    createdAt: issueDate.toZonedDateTime(TIME_ZONE).toInstant(),
     createdBy: namedAuthor(issuedBy),
     id: newRowId(),
     invoiceId: invoice.id,
@@ -116,7 +117,7 @@ export function buildInvoice(record: SheetInvoice, circumstances: ImportCircumst
 }
 
 /** What the spreadsheet knows happened, each on its day. */
-function historyOf({ issueDate, outcome, total }: SheetInvoice, at: Temporal.PlainDateTime) {
+function historyOf({ issueDate, outcome, total }: SheetInvoice, at: Temporal.Instant) {
   let event = (
     kind: InvoiceEvent['kind'],
     occurredOn: Temporal.PlainDate,

@@ -67,9 +67,9 @@ async function pageFor(
         corrections={corrections}
         editor={editor}
         filter={filter}
+        orgName="Vedneměsíčník, z. s."
         invoices={invoices}
         isSupplierReady={isSupplierReady}
-        orgName="Vedneměsíčník, z. s."
         query={query}
         summary={{ paidCount: 0, paidMonth: null, paidTotal: 0, unpaidCount: 0, unpaidTotal: 0 }}
         today={today()}

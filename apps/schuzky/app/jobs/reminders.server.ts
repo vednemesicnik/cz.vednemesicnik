@@ -1,11 +1,11 @@
 import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import type { Database } from 'remix/data-table'
 
 import { createMeetingStore, type Meeting } from '../data/meetings.server.ts'
 import { createNoticeStore } from '../data/notices.server.ts'
 import { createTimedNoticeStore } from '../data/timed-notices.server.ts'
-import { createUserStore } from '../data/users.server.ts'
 import { datesToCome } from '../domain/cancellation.ts'
 import { createEmailSending } from '../mail/email-sending.ts'
 import { noticeMeetingOf } from '../mail/notice-meeting.ts'
@@ -30,7 +30,7 @@ export function createReminders({
 }): (at: Temporal.Instant) => Promise<JobReport> {
   let meetings = createMeetingStore(database)
   let timedNotices = createTimedNoticeStore(database)
-  let organiserNameOf = createOrganiserNameOf({ users: createUserStore(database) })
+  let organiserNameOf = createOrganiserNameOf({ people: createPeopleStore(database) })
   let { deliver } = createEmailSending({
     notices: createNoticeStore(database),
     origin,

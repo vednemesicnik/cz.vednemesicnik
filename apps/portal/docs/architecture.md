@@ -167,6 +167,8 @@ their rows to the code and is written from them, and a test fails while it diffe
 ```mermaid
 erDiagram
   SECTION ||--o{ LINK : holds
+  PERSON ||--o{ LINK : "changed last"
+  PERSON ||--o{ SETTINGS_CHANGE : made
 
   SECTION {
     text id PK "a CUID"
@@ -184,7 +186,7 @@ erDiagram
     text description "optional, at most 160"
     int position "order within its section"
     int version "raised by every save, removal and restore"
-    text updated_by FK "email"
+    text updated_by FK "a person"
     instant updated_at
     instant removed_at "set by Odebrat, cleared by Vrátit"
   }
@@ -195,15 +197,24 @@ erDiagram
     instant received_at
   }
   PERSON {
-    text email PK
+    text id PK "a CUID; how a link and a change of Settings name them"
+    text email "unique"
     text display_name "from Google at each sign-in"
-    instant last_seen_at
+    instant first_seen_at
   }
   ADMINISTRATOR {
     text id PK "a CUID; names the row in an address, so no address reaches a URL or the log"
     text email "unique"
     text added_by "email; null for the first, from INITIAL_ADMIN_EMAIL"
     instant added_at
+  }
+  SETTINGS_CHANGE {
+    text id PK "a CUID"
+    instant at
+    text person_id FK "who made it"
+    text field "administrator, keeper-section, section-order, or a section's ID with -name or -group"
+    text old_value "null: there was none"
+    text new_value "null: there is none any more"
   }
   SESSION {
     text id PK "the kit's table, log 0104"
@@ -241,15 +252,25 @@ is as in Úkoly, and the last one cannot be removed.
   the cache of minutes for a slow source and as the card shown while the source does not answer
   (product decision 14). Only the validated fields are stored: never a name, a title or a field
   the schema does not know.
-- **People are rows by address.** Links name the address; the name shown is
-  the latest from Google.
+- **A person is a row made at their first sign-in**, one for each address, with the latest name
+  from Google. A link and a change of Settings name the row. The administrators, the sessions and the sources' answers name
+  the address, since an administrator is added before they ever sign in. A session whose person has
+  no row is a session of nobody.
+- **A change of Settings is a row of `settings_changes`** (`packages/server-kit/settings-changes/`), one
+  for each value, kept for good. `app/domain/settings-fields.ts` names the fields. A section's name
+  stands under it from its adding to its removal, so an added section is a name and a group that were
+  not there before, and a removed one a name that is there no more; a row about its group calls the
+  section by the name it had after that save, which its later rows tell even then. The mark
+  `keeps_content` is one value, the name of the section that has it, so its move is one row and
+  renaming that section none. The order is the names in JSON before and after a move, since a name may
+  hold any character, and the page works out from them what moved.
 
 ### Background work
 
 All in the app's process, every night:
 
-| Work             | Does                                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| Retention        | deletes source answers older than 30 days, links removed before today (Prague's day)               |
-| Expired sessions | deletes them                                                                                       |
-| People           | deletes a person no link, session or list of administrators (who each is and who added them) names |
+| Work             | Does                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Retention        | deletes source answers older than 30 days, links removed before today (Prague's day)                                   |
+| Expired sessions | deletes them                                                                                                           |
+| People           | deletes a person no link, change of Settings, session or list of administrators (who each is and who added them) names |

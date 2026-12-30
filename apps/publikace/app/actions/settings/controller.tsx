@@ -7,6 +7,7 @@ import type { SignedInUntilCookie } from '../../auth/session.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ProofreadersStore } from '../../data/proofreaders.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { rowIdParam } from '@vednemesicnik/server-kit/settings-change.server.ts'
 import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
 import {
@@ -31,6 +32,7 @@ import { flashToast, Toasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
+import { createShowChangesAction } from './changes/show-changes.tsx'
 import {
   type AddForm,
   type ProofreadersForm,
@@ -68,24 +70,27 @@ type Stores = {
   driveFiles: DriveFileIds
   proofreaders: ProofreadersStore
   runs: JobRunStore
+  settingsChanges: SettingsChangeStore
 }
 
 async function renderSettings(
   context: PageContext,
-  { driveFiles, proofreaders, runs }: Stores,
+  { driveFiles, proofreaders, runs, settingsChanges }: Stores,
   editor: Person,
   state: PageState,
   init?: ResponseInit,
 ): Promise<Response> {
   let access = accessOf(context)
   let driveAccount = context.get(DriveAccount) as DriveAccountContext
-  let [accounts, groups, { status }, jobsSummary, proofreadersAddress] = await Promise.all([
-    access.directory.listAccounts(),
-    access.directory.listGroups(),
-    driveAccount.store.state(),
-    readJobsSummary(runs, APP_JOBS, now()),
-    proofreaders.find(),
-  ])
+  let [accounts, groups, { status }, jobsSummary, proofreadersAddress, latestChange] =
+    await Promise.all([
+      access.directory.listAccounts(),
+      access.directory.listGroups(),
+      driveAccount.store.state(),
+      readJobsSummary(runs, APP_JOBS, now()),
+      proofreaders.find(),
+      editor.isAdmin ? settingsChanges.latest() : null,
+    ])
   let hasRegistry = driveFiles.registrySpreadsheetId !== ''
   /* No call to the membership service before the page: `checkGroups` asks once it stands, on every
      visit, so a note stands while the service does not know its group and goes by itself once it
@@ -113,6 +118,7 @@ async function renderSettings(
       groupsCheckLoad={groupsCheckLoad}
       isRoleLost={state.isRoleLost}
       jobsSummary={jobsSummary}
+      latestChange={latestChange}
       proofreaders={proofreadersAddress?.email ?? null}
       proofreadersForm={state.proofreadersForm}
       question={state.question}
@@ -158,6 +164,8 @@ export default function createSettingsController(
       index(context) {
         return renderSettings(context, stores, context.auth.identity, { isShown: true })
       },
+
+      changes: createShowChangesAction(stores.settingsChanges),
 
       /* What Nastavení asks once it stands, as when a group is added to Přístup (`03`, row 27).
          The groups are an administrator's to see; the proofreaders' address (`14f`) is every
@@ -227,7 +235,7 @@ export default function createSettingsController(
 
         let result = await context
           .get(Access)
-          .directory.setAdmin(editor.email, id, formText(context, 'isAdmin') === '1')
+          .directory.setAdmin(editor.email, id, formText(context, 'isAdmin') === '1', now())
 
         if (!result.ok && result.reason === 'not-admin') return roleLost(context, stores, editor)
         // The badge and the menu show the outcome; a refused self or last administrator is the
@@ -260,7 +268,7 @@ export default function createSettingsController(
         let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
 
-        let result = await context.get(Access).directory.removeAccount(editor.email, id)
+        let result = await context.get(Access).directory.removeAccount(editor.email, id, now())
         if (!result.ok && result.reason === 'not-admin') return roleLost(context, stores, editor)
         return backToSettings()
       },
@@ -302,7 +310,8 @@ export default function createSettingsController(
             { status: 400 },
           )
         }
-        await dependencies.proofreaders.save(address.email, editor.email, now())
+        let saved = await dependencies.proofreaders.save(address.email, editor.email, now())
+        if (saved === 'not-admin') return roleLost(context, stores, editor)
         flashToast(context, PROOFREADERS_SAVED)
         return backToSettings()
       },

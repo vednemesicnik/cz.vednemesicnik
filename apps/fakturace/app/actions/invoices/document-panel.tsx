@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 
 import { Document } from '../../ui/document.tsx'
 import { secondaryButton } from '../../ui/public/button.ts'
+import { OldLook } from '../../ui/old-look/component.tsx'
 
 /**
  * What stands in the new panel when the filed document cannot be handed over.
@@ -74,24 +75,26 @@ export function DocumentPanelError(handle: Handle<DocumentPanelErrorProps>) {
 
     return (
       <Document title="Dokument se nepodařilo vydat">
-        <main mix={pageStyle}>
-          <h1 mix={headingStyle}>Dokument se nepodařilo vydat</h1>
+        <OldLook>
+          <main mix={pageStyle}>
+            <h1 mix={headingStyle}>Dokument se nepodařilo vydat</h1>
 
-          <p mix={messageStyle} role="alert">
-            {what} je vystavená a její PDF u ní uložené je — jen teď není dostupné. Zkuste to za
-            chvíli.
-          </p>
+            <p mix={messageStyle} role="alert">
+              {what} je vystavená a její PDF u ní uložené je — jen teď není dostupné. Zkuste to za
+              chvíli.
+            </p>
 
-          <div mix={actionStyle}>
-            <a href={href} mix={secondaryButton}>
-              Zkusit znovu
-            </a>
-          </div>
+            <div mix={actionStyle}>
+              <a href={href} mix={secondaryButton}>
+                Zkusit znovu
+              </a>
+            </div>
 
-          <p mix={asideStyle}>
-            Odesílací obrazovka zůstala otevřená v předchozím panelu — tenhle můžete zavřít.
-          </p>
-        </main>
+            <p mix={asideStyle}>
+              Odesílací obrazovka zůstala otevřená v předchozím panelu — tenhle můžete zavřít.
+            </p>
+          </main>
+        </OldLook>
       </Document>
     )
   }

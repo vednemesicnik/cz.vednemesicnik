@@ -1,4 +1,5 @@
-import { createAccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
+import { seedInitialAdministrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { createConnectedAccount } from '@vednemesicnik/server-kit/app-account/connected-account.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
@@ -20,7 +21,6 @@ import {
   createRequestStatus,
   requestStatusUnavailable,
 } from './accounts/request-status.server.ts'
-import { createGoogleConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
 import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { APP_ACCOUNT_SCOPES } from './domain/app-account.ts'
 import { routes } from './routes.ts'
@@ -36,7 +36,6 @@ import {
   type AssociationCalendarStore,
   createAssociationCalendarStore,
 } from './data/association-calendar.server.ts'
-import { ACCOUNT_AREA, createAppAccountStore } from './data/app-account.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -46,9 +45,9 @@ import {
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
-import { createUserStore } from './data/users.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import { createGoogleDirectory } from './directory/google-directory.server.ts'
+import { ACCOUNT_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import {
   appAccountEmail,
@@ -56,9 +55,7 @@ import {
   authorizedDomain,
   checkConfiguration,
   type Environment,
-  googleCredentials,
   groupMembershipEndpoint,
-  initialDomainAdminEmail,
   isProduction,
   mailSendEndpoint,
   tokenKey,
@@ -100,9 +97,6 @@ export type Schuzky = {
 
 /** How often the app looks whether a background job's time has come. */
 const JOBS_TICK_MS = 60_000
-
-/** How long Google may take to hand out an access token; a page waits for it. */
-const TOKEN_TIMEOUT_MS = 10_000
 
 /**
  * Starts the app on the variables it is handed and resolves once it can answer.
@@ -201,7 +195,7 @@ export async function createSchuzky(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
-    await seedAdministrator(database, environment)
+    await seedInitialAdministrator(database.database, environment, now())
     let invitable = createInvitableGroupStore(database.database)
     for (let { email, name } of host.invitableGroups ?? []) {
       await invitable.seed(email, name, now())
@@ -220,32 +214,21 @@ export async function createSchuzky(
     )
     let groupAnswers = createGroupAnswers(checkMembership, now)
 
-    let account = {
+    let { account, consent, token } = createConnectedAccount(database.database, environment, {
+      callbackPath: routes.settings.account.callback.href(),
+      changeField: ACCOUNT_FIELD,
       expectedEmail: appAccountEmail(environment),
-      store: createAppAccountStore(database.database, { key: tokenKey(environment), reportError }),
-    }
-    let accountConsent =
-      host.fakeConsent?.consent ??
-      createGoogleConsent({
-        callbackPath: routes.settings.account.callback.href(),
-        credentials: googleCredentials(environment),
-        domain: authorizedDomain(environment),
-        expectedEmail: account.expectedEmail,
-        origin: appOrigin(environment),
-        scopes: APP_ACCOUNT_SCOPES,
-      })
-    let accountToken = createAccountToken({
-      area: ACCOUNT_AREA,
-      credentials: host.fakeConsent?.credentials ?? googleCredentials(environment),
-      fetch: host.fakeConsent?.fetch,
+      fakeConsent: host.fakeConsent,
+      key: tokenKey(environment),
       now,
-      store: account.store,
-      timeoutMs: TOKEN_TIMEOUT_MS,
+      origin: appOrigin(environment),
+      reportError,
+      scopes: APP_ACCOUNT_SCOPES,
     })
     let directory =
       host.directory ??
       createGoogleDirectory({
-        account: accountToken,
+        account: token,
         domain: authorizedDomain(environment),
         now,
         reportError,
@@ -254,13 +237,13 @@ export async function createSchuzky(
     let listCalendars =
       host.listCalendars ??
       createGoogleCalendars({
-        account: accountToken,
+        account: token,
         domain: authorizedDomain(environment),
         reportError,
       })
 
     let calendar =
-      host.calendar ?? createGoogleCalendar({ account: accountToken, listCalendars, reportError })
+      host.calendar ?? createGoogleCalendar({ account: token, listCalendars, reportError })
     let associationCalendar = orUnpicked(
       createAssociationCalendarStore(database.database),
       host.unpickedCalendar,
@@ -303,7 +286,7 @@ export async function createSchuzky(
     assets = await createAssets(environment)
     let router = createAppRouter({
       account,
-      accountConsent,
+      accountConsent: consent,
       askRequestStatus,
       assets,
       calendar,
@@ -356,7 +339,7 @@ export async function createSchuzky(
       }),
       forgetFreeBusy: freeBusy.forget,
       async refreshAccount() {
-        await accountToken.token()
+        await token.token()
       },
       runJob: jobRunner.runScheduled,
     }
@@ -373,20 +356,4 @@ function orUnpicked(
 ): AssociationCalendarStore {
   if (unpicked === undefined) return store
   return { ...store, find: async () => (await store.find()) ?? unpicked() }
-}
-
-/**
- * The first administrator, from `INITIAL_ADMIN_EMAIL` while the app has none. In production an app
- * with neither refuses to start: nobody could ever open Settings to name one.
- */
-async function seedAdministrator(database: OpenDatabase, environment: Environment): Promise<void> {
-  let users = createUserStore(database.database)
-  let email = initialDomainAdminEmail(environment)
-  if (email !== '') {
-    await users.seedInitialAdmin(email, now())
-    return
-  }
-  if (isProduction(environment) && (await users.listAdministrators()).length === 0) {
-    throw new Error('Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL.')
-  }
 }

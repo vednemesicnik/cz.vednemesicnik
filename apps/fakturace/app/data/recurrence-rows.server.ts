@@ -19,7 +19,7 @@ import {
   type RecurrencePlansRow,
   recurrencePlans,
 } from './schema.generated.ts'
-import { dayFrom, storedDay, storedTime, timeFrom } from './stored-time.ts'
+import { dayFrom, storedDay } from './stored-day.ts'
 
 /* A standing order between the domain and the two tables that hold it. */
 
@@ -47,14 +47,14 @@ function markFrom(
   at: string | null,
   name: string | null,
   personId: string | null,
-): { at: Temporal.PlainDateTime; by: Author } | null {
-  return at === null ? null : { at: timeFrom(at), by: authorFrom(name, personId) }
+): { at: Temporal.Instant; by: Author } | null {
+  return at === null ? null : { at: Temporal.Instant.from(at), by: authorFrom(name, personId) }
 }
 
 function auditFrom(at: string | null, personId: string | null): RecurrenceAudit | null {
   return at === null || personId === null
     ? null
-    : { at: timeFrom(at), by: { name: null, personId } }
+    : { at: Temporal.Instant.from(at), by: { name: null, personId } }
 }
 
 function planFrom(row: RecurrencePlansRow, items: RecurrenceItem[]): RecurrencePlan {
@@ -121,13 +121,13 @@ export async function requirePlan(database: Database, id: RecurrenceId): Promise
  */
 export async function writePlan(transaction: Database, plan: RecurrencePlan): Promise<void> {
   await transaction.query(recurrencePlans).upsert({
-    created_at: plan.created === null ? null : storedTime(plan.created.at),
+    created_at: plan.created === null ? null : stamp(plan.created.at),
     created_by_person_id: plan.created?.by.personId ?? null,
     customer_id: plan.customerId,
     end_count: plan.end.kind === 'after-count' ? plan.end.count : null,
     end_kind: plan.end.kind,
     end_on: plan.end.kind === 'on-date' ? plan.end.on.toString() : null,
-    ended_at: plan.ended === null ? null : storedTime(plan.ended.at),
+    ended_at: plan.ended === null ? null : stamp(plan.ended.at),
     ended_by: plan.ended?.by.name ?? null,
     ended_by_person_id: plan.ended?.by.personId ?? null,
     id: plan.id,
@@ -136,12 +136,12 @@ export async function writePlan(transaction: Database, plan: RecurrencePlan): Pr
     name: plan.name,
     order_number: plan.orderNumber,
     outcome: plan.outcome,
-    paused_at: plan.paused === null ? null : storedTime(plan.paused.at),
+    paused_at: plan.paused === null ? null : stamp(plan.paused.at),
     paused_by: plan.paused?.by.name ?? null,
     paused_by_person_id: plan.paused?.by.personId ?? null,
     period: plan.period,
     starts_on: plan.startsOn.toString(),
-    updated_at: plan.updated === null ? null : storedTime(plan.updated.at),
+    updated_at: plan.updated === null ? null : stamp(plan.updated.at),
     updated_by_person_id: plan.updated?.by.personId ?? null,
     waiting_since: plan.waitingSince === null ? null : stamp(plan.waitingSince),
   })

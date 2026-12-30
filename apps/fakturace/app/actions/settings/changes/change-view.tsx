@@ -1,6 +1,8 @@
 import type { PersonName as Name } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { formatDateTime } from '@vednemesicnik/server-kit/prague-time.ts'
 import type { SettingsChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { PersonName } from '@vednemesicnik/ui/public/person-name/component.tsx'
+import { SettingsAccountLine } from '@vednemesicnik/ui/public/settings-account-line/component.tsx'
 import {
   SettingsChangeLine,
   type SettingsField,
@@ -14,8 +16,12 @@ import {
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { RemixNode } from 'remix/component'
 
-import { formatDateTime, pragueTimeOf } from '../../../domain/dates.ts'
-import { recordedUnits, type SettingsFieldName } from '../../../domain/settings-fields.ts'
+import { groupedIban } from '../../../domain/iban.ts'
+import {
+  ACCOUNT_FIELD,
+  recordedUnits,
+  type SettingsFieldName,
+} from '../../../domain/settings-fields.ts'
 import { days } from '../../../ui/public/plurals.ts'
 import { unitsChange } from './units-change.ts'
 
@@ -89,10 +95,10 @@ const units: Word = ({ newValue, oldValue }) => {
   }
 }
 
-/** By fours, as a bank writes it, so that a narrow line breaks between them. */
-function groupedIban(iban: string): string {
-  return iban.replace(/(.{4})(?=.)/g, '$1 ')
-}
+/** The app's account is only ever recorded as connected. */
+const account: Word = ({ newValue }) => ({
+  line: <SettingsAccountLine email={newValue ?? ''} />,
+})
 
 /** The sections of Settings in their order, and how a change of each field in them is worded. */
 const SECTIONS: readonly { fields: Partial<Record<SettingsFieldName, Word>>; title: string }[] = [
@@ -136,11 +142,12 @@ const SECTIONS: readonly { fields: Partial<Record<SettingsFieldName, Word>>; tit
     title: 'E‑maily',
   },
   { fields: { units }, title: 'Měrné jednotky' },
+  { fields: { [ACCOUNT_FIELD]: account }, title: 'Účty Fakturace' },
 ]
 
 /** When a change was made, as the page and Settings word it: _12. 12. 2026, 10:05_. */
 export function changeTime(at: Temporal.Instant): string {
-  return formatDateTime(pragueTimeOf(at.toString()))
+  return formatDateTime(at)
 }
 
 /** The changes under the sections of Settings, each in its words and in the order given. */

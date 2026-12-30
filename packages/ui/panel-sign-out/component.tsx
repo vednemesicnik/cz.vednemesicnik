@@ -14,7 +14,7 @@ const formStyle = css({ display: 'contents' })
 
 /* The design system's `.vdm-sidebar__link`, `.vdm-sidebar__row` and `button.vdm-sidebar__row`
    (u6432mlm, puutrqhh): the box, hit area and hover of an item, the text in line with the name
-   above it. Its rule for a row right before it is left out, since no row precedes it. In focus it
+   above it. Its rule for a row right before it is left out, so its place is the same whatever precedes it. In focus it
    lies over the rows beside it, which stand closer than the ring reaches (`34b`). */
 const buttonStyle = css({
   appearance: 'none',

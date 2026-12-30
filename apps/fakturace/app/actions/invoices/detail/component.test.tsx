@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { PersonNames } from '@vednemesicnik/server-kit/person-names.server.ts'
+import { TIME_ZONE } from '@vednemesicnik/server-kit/prague-time.ts'
 import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -101,7 +102,6 @@ async function pageFor(
         editor={EDITOR}
         invoice={invoice}
         missing={missing}
-        orgName="Vedneměsíčník, z. s."
         personNames={personNames}
         today={today()}
       />,
@@ -506,9 +506,7 @@ describe('the totals of an invoice', () => {
     for (let id of ['p1', 'p2']) {
       assert.match(
         html,
-        new RegExp(
-          `<a data-ask[^ ]* href="/invoices/issued/i1/payments/${id}/edit"[^>]*>Zaplaceno `,
-        ),
+        new RegExp(`<a href="/invoices/issued/i1/payments/${id}/edit"[^>]*>Zaplaceno `),
       )
     }
     assert.doesNotMatch(html, /<a[^>]*payments[^>]*>[^<]*Kč/)
@@ -552,7 +550,7 @@ describe('the totals of an invoice', () => {
       history: [
         {
           amount: null,
-          at: Temporal.PlainDateTime.from('2026-08-20T10:15'),
+          at: Temporal.Instant.from('2026-08-20T10:15+02:00'),
           by: namedAuthor('Marek Vzorový'),
           channel: null,
           detail: '',
@@ -647,7 +645,7 @@ describe('the versions of a document', () => {
     overrides: Partial<DocumentVersion> = {},
   ) {
     return {
-      createdAt: Temporal.PlainDateTime.from('2026-07-09T09:12'),
+      createdAt: Temporal.Instant.from('2026-07-09T09:12+02:00'),
       createdBy: namedAuthor(EDITOR.displayName),
       fileId: 'drive-1',
       fileName: `faktura-${invoice.number}.pdf`,
@@ -820,7 +818,7 @@ describe('a version filed before its name was recorded', () => {
     let invoice = anIssuedInvoice('bank')
     let unnamed = (versionNumber: number) =>
       ({
-        createdAt: Temporal.PlainDateTime.from('2026-07-09T09:12'),
+        createdAt: Temporal.Instant.from('2026-07-09T09:12+02:00'),
         createdBy: namedAuthor(EDITOR.displayName),
         fileId: 'drive-1',
         fileName: null,
@@ -880,19 +878,14 @@ describe('where the internal note is edited', () => {
 
   /*
    * The note is a region with an address of its own, which is what lets a save ask for the
-   * sentence again instead of drawing it a second time in the browser. Two things have to
-   * agree for that: the line above the region carries the frame's name — *„linka je horní
-   * hrana toho kusu obrazovky, který se mění"* — and the panel is told the same name, or it
-   * would reload the whole page from a screen that has a cheaper answer.
+   * sentence again instead of drawing it a second time in the browser. The panel is told the
+   * region's name, or it would reload the whole page from a screen that has a cheaper answer.
    */
   it('stands in a region of its own, and the panel knows which one', async () => {
     let invoice = anIssuedInvoice('bank')
     let html = await pageFor(invoice)
     let name = internalNoteFrameName(invoice.id)
-    let head = html.slice(0, html.indexOf(cardTitle('Položky')))
 
-    assert.ok(head.includes(`data-waiting-line="${name}"`), 'the region draws no line of its own')
-    assert.equal(html.match(/data-waiting-line="internal-note-frame-/g)?.length, 1)
     assert.ok(html.includes(`"frame":"${name}"`), 'the panel was not told which region to reload')
   })
 
@@ -992,7 +985,7 @@ describe('who a history line ends with', () => {
   function anEvent(overrides: Partial<InvoiceEvent>): InvoiceEvent {
     return {
       amount: null,
-      at: today().toPlainDateTime({ hour: 9, minute: 12 }),
+      at: today().toZonedDateTime({ plainTime: '09:12', timeZone: TIME_ZONE }).toInstant(),
       by: namedAuthor('Eva Vzorová'),
       channel: null,
       detail: '',
@@ -1322,7 +1315,7 @@ describe('the card on a written-off invoice', () => {
       history: [
         {
           amount: invoice.total,
-          at: today().toPlainDateTime({ hour: 15, minute: 2 }),
+          at: today().toZonedDateTime({ plainTime: '15:02', timeZone: TIME_ZONE }).toInstant(),
           by: namedAuthor('Eva Vzorová'),
           channel: null,
           detail: 'Odběratel v likvidaci / insolvenci',

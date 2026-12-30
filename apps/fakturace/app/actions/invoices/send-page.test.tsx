@@ -63,7 +63,7 @@ function withDocument(
     ...invoice,
     versions: [
       {
-        createdAt: Temporal.PlainDateTime.from('2026-08-11T09:00'),
+        createdAt: Temporal.Instant.from('2026-08-11T09:00+02:00'),
         createdBy: namedAuthor(EDITOR.displayName),
         fileId: 'drive-1',
         fileName: recorded.fileName,
@@ -110,7 +110,6 @@ async function pageFor(
           title: `Faktura ${invoice.number}`,
           to: 'ucetni@external.test',
         }}
-        orgName="Vedneměsíčník, z. s."
         today={today()}
       />,
     ),

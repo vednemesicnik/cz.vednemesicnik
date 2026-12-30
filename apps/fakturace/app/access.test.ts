@@ -6,10 +6,11 @@ import { Route } from 'remix/routes'
 import { describe, it } from 'remix/test'
 
 import { createInvoiceRepository } from './data/invoice-repository.server.ts'
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import { FAKE_ACCOUNTS, FAKE_GROUP } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { startTestApp } from './test-app.server.ts'
+import { mainOf } from './test-html.ts'
 
 /*
  * What each of the app's addresses answers to a member, to an administrator who is in no group, to
@@ -143,18 +144,20 @@ describe('every address of the app', () => {
   it('answers the same for an invoice that is there and one that is not', async () => {
     await withApp(async (app) => {
       let browser = await signedInAs(app, FAKE_ACCOUNTS.administrator)
-      let [invoice] = await createInvoiceRepository(app.database()).listInvoices(now().year)
+      let [invoice] = await createInvoiceRepository(app.database()).listInvoices(today().year)
       assert.ok(invoice)
 
       let there = await browser.get(routes.invoices.detail.href({ id: invoice.id }), PAGE)
       let missing = await browser.get(routes.invoices.detail.href({ id: 'nic' }), PAGE)
 
       assert.equal(there.status, missing.status)
-      let mainOf = async (answer: Response) =>
-        /<main[\s\S]*<\/main>/.exec(await textOf(answer))?.[0]
-      let refusal = await mainOf(there)
-      assert.ok(refusal)
-      assert.equal(refusal, await mainOf(missing))
+      /* The page knows its own address, which whoever asks knows too, and an island is named anew
+         on every page. */
+      let refusalOf = async (answer: Response) =>
+        mainOf(await textOf(answer))
+          .replaceAll(invoice.id, 'nic')
+          .replaceAll(/rmx:h:\w+/g, '')
+      assert.equal(await refusalOf(there), await refusalOf(missing))
     })
   })
 
@@ -205,22 +208,18 @@ describe('the start of the app', () => {
       }
       let { customers, invoices, settings, signature } = routes
       let work = [invoices.index.href(), customers.index.href()]
-      let signOut = routes.auth.askSignOut.href()
 
       assert.deepEqual(await linksOf(FAKE_ACCOUNTS.editor, settings.index.href()), [
         ...work,
         settings.index.href(),
         signature.index.href(),
-        signOut,
       ])
       assert.deepEqual(await linksOf(FAKE_ACCOUNTS.colleague, invoices.index.href()), [
         ...work,
         signature.index.href(),
-        signOut,
       ])
       assert.deepEqual(await linksOf(FAKE_ACCOUNTS.administrator, settings.index.href()), [
         settings.index.href(),
-        signOut,
       ])
     })
   })

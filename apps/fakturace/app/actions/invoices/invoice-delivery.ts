@@ -1,3 +1,5 @@
+import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
+
 import { invoiceLabel } from '../../data/invoice-transitions.ts'
 import { repositoryError } from '../../data/invoice-repository.ts'
 import { currentVersion } from '../../domain/document-version.ts'
@@ -50,8 +52,6 @@ export type DeliveryRequest = {
   /** A reminder rather than the invoice itself. Changes the key, not the mechanics. */
   isReminder: boolean
   mail: MailSend
-  /** Where this app is reached, for the logo in the message. */
-  origin: string
   pdf: InvoicePdf
   /**
    * Where a reply lands.
@@ -90,7 +90,7 @@ export function deliveryKey(invoice: Invoice, isReminder: boolean, versionNumber
 
 /** Answers which document version went out, so the caller can record it. */
 export async function deliverInvoice(request: DeliveryRequest): Promise<number> {
-  let { composed, copies, invoice, isReminder, mail, origin, pdf, settings } = request
+  let { composed, copies, invoice, isReminder, mail, pdf, settings } = request
 
   let to = composed.to
   if (to.trim() === '') {
@@ -142,9 +142,8 @@ export async function deliverInvoice(request: DeliveryRequest): Promise<number> 
    */
   let htmlBody = await renderInvoiceEmailBody({
     invoice,
-    // Hosted by this app on its own domain, as `8a` asks. A mail client that blocks it
-    // loses a mark and nothing else.
-    logoUrl: `${origin}/vdm-square-logo.png`,
+    // The mark every app's e-mails carry. A mail client that blocks it loses a mark and nothing else.
+    logoUrl: EMAIL_LOGO_URL,
     message: composed.body,
     title: composed.title,
   })

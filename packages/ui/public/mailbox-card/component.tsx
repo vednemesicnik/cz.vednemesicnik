@@ -8,7 +8,7 @@ import { AccountCard } from '../account-card/component.tsx'
 export type MailboxCardProps = {
   /** `publikace@…`: the mailbox the app's e-mails go from. */
   email: string
-  /** What goes from the mailbox, and that the app neither signs in to it nor reads it. */
+  /** What goes from the mailbox, who reads it, and that the app does not sign in to it. */
   text: string
 }
 

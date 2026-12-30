@@ -3,15 +3,15 @@ import { after, describe, it } from 'remix/test'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
+import type { Keeper } from '../data/keeper.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { createSectionStore } from '../data/sections.server.ts'
 import { createSourceAnswerStore } from '../data/source-answers.server.ts'
 import { SOURCE_ANSWER_DAYS, sweepRemovedLinks, sweepSourceAnswers } from './retention.server.ts'
 
 const MARIE = 'marie.horakova@vednemesicnik.test'
 const SPOLEK_GROUP = 'vsichni@vednemesicnik.test'
-/** A member of the association, who keeps the links for everybody. */
-const KEEPER = { email: MARIE, groups: [SPOLEK_GROUP] }
 /* 11:00 in Prague on 18 Dec, whose day began at 23:00 UTC on 17 Dec. */
 const AT = Temporal.Instant.from('2026-12-18T10:00:00Z')
 
@@ -26,8 +26,12 @@ describe('the retention', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
+    let people = createPeopleStore(opened.database)
+    await people.recordSignIn(MARIE, 'Marie Horáková', AT)
     let spolek = { groupEmail: SPOLEK_GROUP, keepsContent: true, name: 'Spolek' }
     await createSectionStore(opened.database).add(MARIE, spolek, AT)
+    /* A member of the association, who keeps the links for everybody. */
+    let keeper: Keeper = { groups: [SPOLEK_GROUP], id: (await people.find(MARIE))!.id }
     let links = createLinkStore(opened.database)
     for (let label of ['vcera', 'dnes']) {
       let draft = {
@@ -36,12 +40,12 @@ describe('the retention', () => {
         sectionId: null,
         url: `https://${label}.external.test`,
       }
-      await links.add(KEEPER, draft, AT)
+      await links.add(keeper, draft, AT)
     }
     let [yesterday, today] = await links.list()
     /* 23:30 on 17 Dec and 00:30 on 18 Dec in Prague, the same UTC date. */
-    await links.remove(KEEPER, yesterday!.id, 1, Temporal.Instant.from('2026-12-17T22:30:00Z'))
-    await links.remove(KEEPER, today!.id, 1, Temporal.Instant.from('2026-12-17T23:30:00Z'))
+    await links.remove(keeper, yesterday!.id, 1, Temporal.Instant.from('2026-12-17T22:30:00Z'))
+    await links.remove(keeper, today!.id, 1, Temporal.Instant.from('2026-12-17T23:30:00Z'))
 
     assert.equal(await sweepRemovedLinks(opened.database, AT), 1)
     assert.equal(await links.find(yesterday!.id), null)

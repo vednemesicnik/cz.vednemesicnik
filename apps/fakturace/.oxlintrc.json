@@ -43,10 +43,8 @@
     },
     {
       "files": [
-        "app/actions/customers/controller.tsx",
-        "app/actions/customers/customer-detail.tsx",
-        "app/actions/customers/public/recurrence-items-island.tsx",
-        "app/actions/customers/recurrence-page.tsx",
+        "app/actions/customers/recurrence/public/recurrence-items-island.tsx",
+        "app/actions/customers/recurrence/recurrence-page.tsx",
         "app/actions/invoices/controller.tsx",
         "app/actions/invoices/detail/component.test.e2e.ts",
         "app/actions/invoices/detail/component.test.tsx",
@@ -67,7 +65,7 @@
       "rules": { "max-lines": "off" }
     },
     {
-      "files": ["app/actions/auth/sign-in-page.tsx", "app/ui/note-icon.tsx"],
+      "files": ["app/ui/note-icon.tsx"],
       "rules": { "vdm/no-inline-svg": "off" }
     }
   ]

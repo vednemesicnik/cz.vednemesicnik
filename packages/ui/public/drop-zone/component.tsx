@@ -46,7 +46,7 @@ const dropZoneStyle = css({
       position: 'static',
       width: '100%',
     },
-    '&[data-usable-without-script] > :not(input)': { display: 'none' },
+    '&[data-usable-without-script] > :not(input, [data-drop-zone-thumb])': { display: 'none' },
   },
   '&:has(input:focus-visible)': { boxShadow: 'var(--focus-shadow)' },
   '&[data-invalid]': { borderColor: 'var(--error)' },

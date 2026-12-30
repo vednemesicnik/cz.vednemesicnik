@@ -130,7 +130,7 @@ blocks every action that creates files, and a banner over every screen says so (
 
 States are not stored as enums. They are derived from timestamps such as `handed_over_at`,
 `consent_verified_at` and `closed_at` (see [Lifecycles](#lifecycles)). The diagram shows the
-tables that carry the product. Sessions, the access list, the proofreaders' address, the Drive
+tables that carry the product. Sessions, the people who signed in, the access list, the changes of Settings, the proofreaders' address, the Drive
 account, `job_runs` and `job_starts`, the record queue's own tables and what the jobs leave between their runs (the
 print folder's copies, each article's last comment digest) stand beside them.
 
@@ -257,6 +257,14 @@ erDiagram
     text folder_id
   }
 ```
+
+**A person is a row of `people` made at their first sign-in**, one for each address, with the latest name
+Google or the membership service gave. It is the one place the name of a named account is read from,
+and it gives nobody a right. **A change of Settings is a row of `settings_changes`**
+(`packages/server-kit/settings-changes/`), one for each value, kept for good; it names the person by the
+row's ID, so whoever it names is never deleted. `app/domain/settings-fields.ts` names the fields, and
+every value is an address. The other records (who took a text, verified a consent or created an issue)
+keep the name beside themselves.
 
 An artworks link, a batch and an artwork belong to exactly one article or one artwork group, which
 a `CHECK` on each table holds (cz.vednemesicnik.publikace#133). Code that does not care which reads both as a _holder_:
@@ -604,6 +612,7 @@ Evidence, binned with its folder, is no longer written.
 | Artworks' reply check | every half an hour, at :10 and :40                             | reads what the providers answered and files each consent in `Licence` (`13`)                                                                      |
 | Article approvals     | every half an hour, at :20 and :50                             | sends the final versions to their authors, reads what they answered and files each consent in `Licence` (`20f`, `13`)                             |
 | Activity question     | every day at 9:00 Prague time                                  | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
+| Sessions and people   | at startup and every 24 h                                      | deletes the sessions that expired and then whoever signed in and is named by no session, no account in Přístup and no change of Settings          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
 **The proofreaders' digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
@@ -619,7 +628,8 @@ kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock
   what came after it.
 - **On shutdown** the app starts nothing more and waits for the run before it closes the database,
   as long as the host lets it.
-- **Its runs and starts are kept 30 days**, as long as the page shows them.
+- **Its runs and starts are kept 30 days**, as long as the page shows them, and the last run without
+  an error, with who started it, until a newer one.
 
 One edge stays: the e-mail goes out, its confirmation is lost and what it tells changes before the
 next attempt. The second digest then repeats some of the handovers, which the job's page says.

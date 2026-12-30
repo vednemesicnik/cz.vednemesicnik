@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
 import { routes } from './routes.ts'
 
@@ -79,7 +79,7 @@ describe('the fake app', () => {
     let browser = aBrowser()
     await browser.signIn()
     let token = await browser.csrfToken(routes.signature.index.href())
-    let draft = (await fakeApp.repository.listInvoices(now().year)).find(
+    let draft = (await fakeApp.repository.listInvoices(today().year)).find(
       ({ number }) => number === null,
     )
     assert.ok(draft, 'the made-up invoices no longer hold a draft')
@@ -125,7 +125,7 @@ describe('the fake app', () => {
     let browser = aBrowser()
     await browser.signIn()
     let token = await browser.csrfToken(routes.signature.index.href())
-    let draft = (await fakeApp.repository.listInvoices(now().year)).find(
+    let draft = (await fakeApp.repository.listInvoices(today().year)).find(
       ({ number }) => number === null,
     )
     assert.ok(draft, 'the made-up invoices no longer hold a draft')

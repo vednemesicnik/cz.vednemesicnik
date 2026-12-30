@@ -87,7 +87,7 @@ export const routes = route({
     /* _Změnit termín_ of a confirmed meeting (`14w`): another of its proposed dates. */
     askChangeDate: get('/m/:key/date'),
     changeDate: post('/m/:key/date'),
-    /* _Vybrat_ under a date (`14a`, `14b`): `14c` at its own address and its confirmation, the
+    /* _Vybrat_ at a date in _Termíny_ (`40b`): `14c` at its own address and its confirmation, the
        date named by its slot's id. */
     askConfirm: get('/m/:key/confirm/:slot'),
     confirm: post('/m/:key/confirm/:slot'),
@@ -128,6 +128,8 @@ export const routes = route({
       save: post('/settings/calendar'),
       check: post('/settings/calendar/check'),
     },
+    /* _Změny Nastavení_ (`16k`). */
+    changes: get('/settings/changes'),
     /* _Úlohy na pozadí_ (`16d`) and _Spustit teď_. */
     jobs: {
       index: get('/settings/jobs'),

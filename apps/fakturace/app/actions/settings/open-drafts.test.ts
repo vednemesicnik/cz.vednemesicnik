@@ -48,17 +48,13 @@ async function inApp(
 
 /** Posts a form with the session's CSRF token, and holds that it was accepted. */
 async function submit(browser: Browser, path: string, fields: Record<string, string>) {
-  let _csrf = await browser.csrfToken(routes.settings.invoicing.href())
+  let _csrf = await browser.csrfToken(routes.settings.index.href())
   let response = await browser.post(path, { ...fields, _csrf })
   assert.equal(response.status, 303, path)
 }
 
 function changeBankAccount(browser: Browser, account: BankAccount): Promise<void> {
-  return submit(browser, routes.settings.saveInvoicing.href(), {
-    'invoice.dueDays': '14',
-    'supplier.accountNumber': account.accountNumber,
-    'supplier.iban': account.iban,
-  })
+  return submit(browser, routes.settings.invoicing.save.href({ value: 'bank-account' }), account)
 }
 
 /** Holds that the sheet, its QR code and the document filed as the PDF all ask for `account`. */

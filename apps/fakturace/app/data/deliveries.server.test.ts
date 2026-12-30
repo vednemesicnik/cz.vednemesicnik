@@ -135,7 +135,7 @@ describe('recordSent', () => {
    */
   it('records a delivery failure without moving the invoice', async () => {
     let { invoice, repository } = await issued()
-    let at = Temporal.PlainDateTime.from('2026-08-02T09:14')
+    let at = Temporal.Instant.from('2026-08-02T09:14+02:00')
 
     let bounced = await repository.recordUndelivered(invoice.id, {
       at,
@@ -150,14 +150,25 @@ describe('recordSent', () => {
     assert.equal(reread?.undelivered?.reason, 'adresa neexistuje')
   })
 
+  /* 2:30 comes twice that night, an hour apart. */
+  it('keeps the moment of an hour that passes twice in October', async () => {
+    let { invoice, repository } = await issued()
+    let at = Temporal.Instant.from('2026-10-25T02:30+01:00')
+
+    await repository.recordUndelivered(invoice.id, { at, reason: 'adresa neexistuje' })
+
+    let reread = await repository.getInvoice(invoice.id)
+    assert.equal(reread?.undelivered?.at.toString(), '2026-10-25T01:30:00Z')
+  })
+
   /* Sweeping the same mailbox again returns the same failure — not news. */
   it('absorbs a repeat of the same failure', async () => {
     let { invoice, repository } = await issued()
-    let first = Temporal.PlainDateTime.from('2026-08-02T09:14')
+    let first = Temporal.Instant.from('2026-08-02T09:14+02:00')
 
     await repository.recordUndelivered(invoice.id, { at: first, reason: 'adresa neexistuje' })
     let again = await repository.recordUndelivered(invoice.id, {
-      at: Temporal.PlainDateTime.from('2026-08-02T09:29'),
+      at: Temporal.Instant.from('2026-08-02T09:29+02:00'),
       reason: 'plná schránka',
     })
 
@@ -168,7 +179,7 @@ describe('recordSent', () => {
   it('clears the failure when the invoice goes out again', async () => {
     let { invoice, repository } = await issued()
     await repository.recordUndelivered(invoice.id, {
-      at: Temporal.PlainDateTime.from('2026-08-02T09:14'),
+      at: Temporal.Instant.from('2026-08-02T09:14+02:00'),
       reason: 'adresa neexistuje',
     })
 

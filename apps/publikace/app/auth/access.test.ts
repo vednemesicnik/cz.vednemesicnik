@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { now } from '../domain/time.ts'
-import { createTestApp, TEST_DOMAIN } from '../test-app.server.ts'
+import { createTestApp, seedAdmin, TEST_DOMAIN } from '../test-app.server.ts'
 import { decideAccess, type VerifiedProfile } from './access.server.ts'
 import type {
   MembershipAnswer,
@@ -61,7 +61,7 @@ describe('decideAccess', () => {
   it('lets a named account in without asking the service, even when it is down', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('eva@vednemesicnik.test', now())
+      await seedAdmin(app, 'eva@vednemesicnik.test')
       let down = service({ status: 'unavailable' })
 
       let decision = await decideAccess(profile('Eva@Vednemesicnik.test'), {
@@ -87,7 +87,7 @@ describe('decideAccess', () => {
   it('lets a member of a listed group in, under the name the service gives', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       await app.directory.addGroup(
         'marie@vednemesicnik.test',
         'vybor@vednemesicnik.test',
@@ -118,7 +118,7 @@ describe('decideAccess', () => {
   it('says notlisted only when every group answered no, and unavailable when one could not', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       await app.directory.addGroup(
         'marie@vednemesicnik.test',
         'vybor@vednemesicnik.test',
@@ -188,7 +188,7 @@ describe('decideAccess', () => {
   it('makes a member of the proofreaders’ group a proofreader, and an editor-in-chief both', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       let member = service({ displayName: 'Lenka Svobodová', groupName: null, status: 'member' })
       let context = {
         checkMembership: member.check,
@@ -216,7 +216,7 @@ describe('decideAccess', () => {
   it('takes a service that does not know the address for a no, and one that is down for a “don’t know”', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       let context = (answer: MembershipAnswer) => ({
         checkMembership: service(answer).check,
         directory: app.directory,
@@ -252,7 +252,7 @@ describe('decideAccess', () => {
   it('settles a proofreader’s decision beside a listed group the service does not know', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       await app.directory.addGroup(
         'marie@vednemesicnik.test',
         'vybor@vednemesicnik.test',

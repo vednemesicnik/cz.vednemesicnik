@@ -1,7 +1,7 @@
+import { formatDateTime } from '@vednemesicnik/server-kit/prague-time.ts'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { formatDateTime } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/csrf-field.tsx'
@@ -125,14 +125,13 @@ const cardTitleStyle = css({
 export type ResendPageProps = {
   /** The address on the customer's card — the one the offer would replace. */
   cardEmail: string | null
-  editor?: LayoutEditor
+  editor: LayoutEditor
   invoice: Invoice
-  orgName: string
 }
 
 export function ResendPage(handle: Handle<ResendPageProps>) {
   return () => {
-    let { cardEmail, editor, invoice, orgName } = handle.props
+    let { cardEmail, editor, invoice } = handle.props
 
     let title = `Odeslat znovu — faktura ${invoice.number ?? ''}`
     let undelivered = invoice.undelivered
@@ -149,7 +148,6 @@ export function ResendPage(handle: Handle<ResendPageProps>) {
         ]}
         editor={editor}
         heading={title}
-        orgName={orgName}
         section="invoices"
         subtitle={`Pro ${invoice.customer.name}`}
         title={title}

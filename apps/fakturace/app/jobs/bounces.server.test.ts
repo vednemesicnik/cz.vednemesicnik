@@ -156,7 +156,7 @@ describe('sweeping the mailbox for failures', () => {
     assert.deepEqual(result.tagged, [invoice.number])
   })
 
-  it('tags in January the invoice sent on New Year’s Eve, at the time Prague had', async () => {
+  it('tags in January the invoice sent on New Year’s Eve, at the moment it came back', async () => {
     let { database, invoice, repository } = await aRepository('2026-12-31')
     await database.exec(
       sql`UPDATE invoice_events SET at = '2026-12-31T22:50:00.000Z' WHERE kind = 'sent'`,
@@ -172,7 +172,7 @@ describe('sweeping the mailbox for failures', () => {
 
     assert.deepEqual(result.tagged, [invoice.number])
     let stored = await repository.getInvoice(invoice.id)
-    assert.equal(stored?.undelivered?.at.toString(), '2027-01-01T00:05:00')
+    assert.equal(stored?.undelivered?.at.toString(), '2026-12-31T23:05:00Z')
   })
 
   /* The mailbox keeps the failures, so nothing is lost; the run says that it could not look. */

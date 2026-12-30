@@ -22,7 +22,7 @@ import { areSameTotals, type InvoiceTotal, sheetTotals, storedTotals } from './t
 
 export type ImportRequest = {
   /** When it runs, the moment its lines of the history are written. */
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   /** Called once everything fits and before the first row is written. */
   beforeWriting: () => Promise<void>
   database: Database

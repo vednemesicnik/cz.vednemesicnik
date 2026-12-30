@@ -7,7 +7,11 @@ export function now(): Temporal.Instant {
 export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
 /*
- * The times and dates every Remix app's screens write alike: `atTime` (`ve 14:38`) and
- * `calendarDate` (`1. 12. 2026`).
+ * The times and dates every Remix app's screens write alike: `atTime` (`ve 14:38`),
+ * `calendarDate` (`1. 12. 2026`) and `historyTime` (`1. 12. 2026, 9:40`).
  */
-export { atTime, formatDate as calendarDate } from '@vednemesicnik/server-kit/prague-time.ts'
+export {
+  atTime,
+  formatDate as calendarDate,
+  formatDateTime as historyTime,
+} from '@vednemesicnik/server-kit/prague-time.ts'

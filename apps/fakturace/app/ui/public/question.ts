@@ -2,22 +2,14 @@ import type { RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 /**
- * What both surfaces of a question share: its measure, its two type styles, and — for the
- * card — the plane it is drawn on.
+ * What a question is, and the look its page shares with the island that asks about unsaved
+ * changes over the form.
  *
- * In `public/` because the island that opens the card is a browser module and may import
- * nothing outside it, while the server may import in freely. That is what keeps one measure
- * for the card and the page: `10a` (90 Adresy a routování) prints the page's question *„na míře
- * karty"*, and two constants would drift.
+ * In `public/` because that island is a browser module and may import nothing outside it, while the
+ * server may import in freely.
  */
 
-/**
- * How wide a question is allowed to be, on either surface.
- *
- * `Navigace a hlášky → Dialog` keeps the card on one column and on the measure it is drawn at.
- * Needing to widen it is the signal that the act has outgrown a question altogether —
- * *„šířka je příznak, ne pravidlo"*.
- */
+/** How wide a question is: one column, on the measure `Navigace a hlášky → Dialog` draws. */
 export const QUESTION_MEASURE = '440px'
 
 /**
@@ -35,22 +27,14 @@ export type CounterAct = {
   post: string
 }
 
-/**
- * One question, said once — everything about it except which surface asks it.
- *
- * The card is handed this and draws it over the screen the act was chosen on; the page is
- * handed the same object and prints it in its body. Two callers, one set of words, which is
- * the whole of what `10a` (90 Adresy a routování) asks for — *„dvě podoby jedné otázky by měly
- * dva titulky, dvě sady polí a rozešly by se"*.
- */
+/** One question, said once: its words, its fields and where its answer posts. */
 export type Question = {
   /**
    * What makes a second press of *this* drawing a repeat rather than a second act.
    *
    * Minted by the server each time the question is drawn and carried back by the form, so the
    * store can recognise a press whose answer was lost and answer it as it answered the first —
-   * `domain/invoice.ts`, `ActKey`. Absent on a question nothing performs: one whose confirm is
-   * gone, and `signOutQuestion`.
+   * `domain/invoice.ts`, `ActKey`. Absent on a question whose confirm is gone.
    */
   actKey?: string
   /** What happens, in a sentence. The title asks; this answers. */
@@ -93,63 +77,6 @@ export type Question = {
   title: string
 }
 
-/**
- * What the screen says when the question never arrived.
- *
- * `9g`, in the note *První natažení karty*: the card does not open and the message is drawn where
- * the person is still standing.
- *
- * **The instruction comes first and the reason second** — `docs/copy-context.md`: *„Chybová věta
- * říká, co udělat, ne co se stalo špatně"*, and *„Důvod patří za pomlčku"*. What to do is the
- * half the reader can act on, and it is one click away: the control they pressed is still on the
- * screen and still works, which is also why the banner carries no action of its own.
- *
- * **`akce se neprovedla` is the exact claim the app can make.** The question is fetched with a
- * read; the act itself is only posted once the card has been confirmed, which never happened. It
- * is `problem-page.tsx`'s wording for the same fact, kept identical on purpose.
- *
- * It says nothing about the screen being up to date, which would be the tempting second half: a
- * read that failed proves nothing about what may have changed elsewhere.
- *
- * At `--font-size-xs` it is one line at every width the app is drawn at, the narrowest — 298 px
- * of text on a 390 px window — included.
- */
-export const QUESTION_UNREACHABLE = 'Zkuste to znovu — akce se neprovedla.'
-
-/**
- * What the card says when the act was sent and no usable answer came back.
- *
- * `9g`, in the note *Potvrzení bez odpovědi*, since 11 Sep 2026: the sentence stands above the
- * card's footer, the confirm stays, and it is one sentence for every act.
- *
- * **It is not {@link QUESTION_UNREACHABLE}, and the difference is what the app may claim.**
- * There the question is a read and the act was never posted, so *akce se neprovedla* is true.
- * Here the act went out. A connection that dies after the server has written, and a redirect
- * whose follow-up never lands, look from the browser exactly like a request that never left —
- * so the sentence says the answer is missing and stops there.
- *
- * **What to do is the press again**, and the confirm is still standing to take it: the key the
- * question was drawn with is still in the card, so the store recognises the second press as the
- * first one and answers it the same way rather than writing the money twice — `domain/invoice.ts`,
- * `wasPressed`. That is what lets the sentence advise anything at all; without it the only honest
- * advice was to go and look.
- *
- * The middle half stands because `9g` fixed the shape at two halves and a *what next*, and only
- * the last of the three changed. The copywriter argued it has stopped earning its place now that
- * the retry is safe — that is a question for design and not a decision to take here.
- */
-export const ACT_UNANSWERED =
-  'Odpověď nepřišla — není jisté, zda se akce provedla. Stiskněte potvrzení znovu.'
-
-/**
- * What names the card for assistive technology.
- *
- * The two ends of `aria-labelledby` sit on either side of a frame — the island draws the
- * `<dialog>`, the server draws the title inside it — so `handle.id` cannot pair them and a
- * fixed id is what is left. One card is open at a time, so the document never holds two.
- */
-export const QUESTION_TITLE_ID = 'question-title'
-
 /*
  * `tight` because 04 gives it to headings from `md` up by role rather than by size, and a
  * question's title is a heading that happens to sit one step below a screen's.
@@ -162,7 +89,7 @@ export const questionTitleStyle = css({
   margin: 0,
 })
 
-/** The sentence under the title, on both surfaces. */
+/** The sentence under the title. */
 export const questionBodyStyle = css({
   color: 'var(--color-ink-soft)',
   fontSize: 'var(--font-size-xs)',
@@ -216,5 +143,6 @@ export const cardBoxStyle = css({
   height: 'fit-content',
   maxWidth: QUESTION_MEASURE,
   padding: '24px 26px',
+  position: 'relative',
   width: '100%',
 })

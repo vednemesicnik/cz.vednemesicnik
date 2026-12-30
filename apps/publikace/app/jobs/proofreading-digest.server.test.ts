@@ -4,6 +4,7 @@ import {
   type JobRunner,
 } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { appOrigin } from '../auth/environment.server.ts'
@@ -18,6 +19,7 @@ import {
 } from '../domain/proofreading-digest.ts'
 import {
   createTestApp,
+  seedAdmin,
   seedArticle,
   seedIssue,
   TEST_ENVIRONMENT,
@@ -108,6 +110,7 @@ async function handOver(name: string): Promise<string> {
 }
 
 async function saveAddress(): Promise<void> {
+  await seedAdmin(app, MARIE.email)
   await createProofreadersStore(app.database).save(PROOFREADERS, MARIE.email, HANDED_OVER_AT)
 }
 
@@ -237,6 +240,7 @@ describe('the proofreaders’ digest', () => {
     isMailFailing = true
     let after = '2026-11-14T06:00:00Z'
     assert.deepEqual(await run('2026-12-14T06:00:10Z'), { after, kind: 'unconfirmed' })
+    await app.database.exec(sql`DELETE FROM job_runs WHERE outcome = 'ok'`)
     assert.equal((await runs.latestRuns(PROOFREADING_DIGEST_JOB, 10)).length, 1)
 
     assert.deepEqual(await run('2026-12-14T06:05:00Z'), { after, kind: 'unconfirmed' })

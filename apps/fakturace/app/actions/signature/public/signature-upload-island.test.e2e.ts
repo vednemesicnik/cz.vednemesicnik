@@ -37,7 +37,7 @@ describe('uploading a signature', () => {
 
       await page.getByRole('button', { name: 'Nahrát' }).click()
 
-      let stored = page.getByAltText('Nahraný podpis')
+      let stored = page.getByAltText('Uložený podpis')
       await stored.waitFor({ timeout: 5000 })
       assert.match((await stored.getAttribute('src')) ?? '', /^\/signature\//, attempt)
       assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 0, attempt)
@@ -64,14 +64,59 @@ describe('uploading a signature', () => {
     assert.equal(await page.getByRole('button', { name: 'Nahrát' }).count(), 1)
   })
 
+  it('keeps what stands in the area inside it on a narrow phone', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.setViewportSize({ height: 740, width: 360 })
+    await page.goto(routes.signature.index.href())
+    await page.waitForLoadState('networkidle')
+
+    let spilled = () =>
+      page.locator('label:has(input[type=file])').evaluate((area) => {
+        let box = area.getBoundingClientRect()
+        return [...area.querySelectorAll('img, span')]
+          .map((part) => part.getBoundingClientRect())
+          .filter((part) => part.width > 0)
+          .filter(
+            (part) => part.right > box.right || part.bottom > box.bottom || part.top < box.top,
+          ).length
+      })
+
+    assert.equal(await spilled(), 0)
+    let name = `${'naskenovany-podpis-'.repeat(8)}.png`
+    await page.locator('input[type=file]').setInputFiles({ ...CHOSEN, name })
+    await page.getByAltText('Vybraný podpis').waitFor({ timeout: 5000 })
+    assert.equal(await spilled(), 0)
+
+    await page.getByRole('button', { name: 'Nahrát' }).click()
+    await page.getByAltText('Uložený podpis').waitFor({ timeout: 5000 })
+    assert.equal(await spilled(), 0)
+  })
+
+  it('leaves the server’s refusal behind once another file is chosen', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.goto(routes.signature.index.href())
+    await page.waitForLoadState('networkidle')
+
+    let refusal = page.getByText('Vyberte soubor PNG o velikosti')
+    await page
+      .locator('input[type=file]')
+      .setInputFiles({ ...CHOSEN, buffer: Buffer.from('no picture'), name: 'podpis.png' })
+    await page.getByRole('button', { name: 'Nahrát' }).click()
+    await refusal.first().waitFor({ timeout: 5000 })
+
+    await page.locator('input[type=file]').setInputFiles(CHOSEN)
+    await page.getByAltText('Vybraný podpis').waitFor({ timeout: 5000 })
+    assert.equal(await refusal.count(), 0)
+  })
+
   it('takes back what it said about a wrong file once another form is answered', async (testContext) => {
     let page = await app.openPage(testContext)
     await page.goto(routes.signature.index.href())
     await page.waitForLoadState('networkidle')
-    if ((await page.getByAltText('Nahraný podpis').count()) === 0) {
+    if ((await page.getByAltText('Uložený podpis').count()) === 0) {
       await page.locator('input[type=file]').setInputFiles(CHOSEN)
       await page.getByRole('button', { name: 'Nahrát' }).click()
-      await page.getByAltText('Nahraný podpis').waitFor({ timeout: 5000 })
+      await page.getByAltText('Uložený podpis').waitFor({ timeout: 5000 })
     }
 
     let refusal = page.getByRole('alert').filter({ hasText: 'PNG' })
@@ -81,7 +126,7 @@ describe('uploading a signature', () => {
     await refusal.waitFor({ timeout: 5000 })
 
     await page.getByRole('button', { name: 'Odebrat' }).click()
-    await page.getByAltText('Nahraný podpis').waitFor({ state: 'detached', timeout: 5000 })
+    await page.getByAltText('Uložený podpis').waitFor({ state: 'detached', timeout: 5000 })
     assert.equal(await refusal.count(), 0)
   })
 })

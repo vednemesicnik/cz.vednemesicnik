@@ -19,7 +19,7 @@ import {
   guestLinks,
   meetings as meetingsTable,
   notices as noticesTable,
-  people as peopleTable,
+  invitedPeople,
   slots,
   votes,
 } from './schema.generated.ts'
@@ -200,7 +200,7 @@ describe('the meetings', () => {
         ],
       }),
     )
-    let people = await opened!.database.findMany(peopleTable, { orderBy: ['email', 'asc'] })
+    let people = await opened!.database.findMany(invitedPeople, { orderBy: ['email', 'asc'] })
     assert.deepEqual(
       people.map((row) => [row.email, row.name]),
       [
@@ -209,6 +209,15 @@ describe('the meetings', () => {
         [GUEST, null],
       ],
     )
+  })
+
+  it('keeps the name it has when a domain account comes with its address in place of one', async () => {
+    await meetings.create(meeting())
+    await meetings.create(
+      meeting({ invitees: [{ email: EVA, kind: 'domain', name: EVA, viaGroup: null }] }),
+    )
+    let eva = await opened!.database.find(invitedPeople, { email: EVA })
+    assert.equal(eva?.name, 'Eva Králová')
   })
 
   it('finds nothing for an unknown key', async () => {

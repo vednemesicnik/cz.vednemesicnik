@@ -1,19 +1,25 @@
 import type { FieldChange } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 
-import type { Settings } from './invoice.ts'
+import type { Settings, Supplier } from './invoice.ts'
 
 /*
  * The fields of Settings whose changes are recorded, as `settings_changes.field` names them. The
  * page of changes (`9o`) words each of them, `actions/settings/changes/change-view.tsx`.
  */
 
+/** The field a connection of the app's account is recorded under. */
+export const ACCOUNT_FIELD = 'app-account'
+
+/** The association's address on one line, without the parts nobody filled in. */
+export function supplierAddress({ city, street, zip }: Supplier): string {
+  let town = [zip, city].filter((part) => part !== '').join(' ')
+  return [street, town].filter((part) => part !== '').join(', ')
+}
+
 /** What a save of a section of Settings can change, in the order the page shows it. */
 const SAVED_FIELDS = {
   name: ({ supplier }) => supplier.name,
-  address: ({ supplier }) => {
-    let town = [supplier.zip, supplier.city].filter((part) => part !== '').join(' ')
-    return [supplier.street, town].filter((part) => part !== '').join(', ')
-  },
+  address: ({ supplier }) => supplierAddress(supplier),
   ico: ({ supplier }) => supplier.ico,
   web: ({ supplier }) => supplier.web,
   email: ({ supplier }) => supplier.email,
@@ -32,10 +38,11 @@ const SAVED_FIELDS = {
 /**
  * A field a change is recorded under. Beside those a save changes, the groups with access and the
  * administrators, an address each; who signs for the association and whose signature an
- * administrator took off, both by the person's address.
+ * administrator took off, both by the person's address; and the app's account, when it is connected.
  */
 export type SettingsFieldName =
   | keyof typeof SAVED_FIELDS
+  | typeof ACCOUNT_FIELD
   | 'access-group'
   | 'administrator'
   | 'signature'

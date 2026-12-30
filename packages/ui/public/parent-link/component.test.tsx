@@ -9,7 +9,7 @@ describe('ParentLink', () => {
     let html = await renderToString(<ParentLink href="/nastaveni">Nastavení</ParentLink>)
     assert.match(
       html,
-      /<a href="\/nastaveni" class="rmxc-[^"]+"><span aria-hidden="true">‹<\/span><span>Nastavení<\/span><\/a>$/,
+      /<a href="\/nastaveni" data-parent-link="" class="rmxc-[^"]+"><span aria-hidden="true">‹<\/span><span>Nastavení<\/span><\/a>$/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })

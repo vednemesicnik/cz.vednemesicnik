@@ -112,14 +112,20 @@ in the overview and in every write, so nobody votes, joins through the open link
 vote from its e-mail after the deadline. The organiser can **extend** it from ⋯ while it waits for
 its date (`14i`): the new last day is today or later and before the nearest proposed date still to
 come, the votes stay, and nobody is e-mailed. With no such day left, ⋯ does not offer it (`14b`).
-The organiser confirms a date with _Vybrat_ under it (`14a`), before the deadline too, for every
-date still to come; confirming ends voting that day.
+The organiser confirms a date with _Vybrat_ beside it in _Termíny_ (`40b`), before the deadline too,
+for every date still to come; confirming ends voting that day.
 
-The organiser's own vote is one line over the overview, its dates with their choices (`14a`); the
+**_Termíny_** is the organiser's own section over the votes while voting runs and while a date waits
+to be picked, with a single date too: every date with its counts, the names of those who chose
+_Nemůžu_ and _Když to bude nutné_, and _Vybrat_. The dates stand from the one that suits most people
+(§ Votes and what stands in for one); the table under it keeps them by time.
+
+The organiser's own vote is one line over _Termíny_, its dates with their choices (`14a`); the
 form opens at `/m/{key}/vote`. After the deadline the invitees' form gives way to the same line,
-read only, and a sentence saying the organiser picks the date (`13g`, `13h`). Under the
-organiser's overview _Bez hlasu_ names who has not voted, and _Připomenout_ sends each of them,
-never the organiser, one e-mail with the meeting's link, a guest's a new personal one beside the
+read only, and a sentence saying the organiser picks the date (`13g`, `13h`). Under _Termíny_
+_Bez hlasu_ names who has not voted; a meeting that waits for no date has neither (`14e`), and its
+table shows them. Somebody who voted before a date was added is named at that date instead (`14ag`).
+_Připomenout_ sends each of those who have not voted, never the organiser, one e-mail with the meeting's link, a guest's a new personal one beside the
 invitation's, which keeps holding (`14j`). It goes at most once in 24 hours, the automatic
 reminder included, only while voting runs, and to all of them or nobody: when the organiser's 300
 e-mails of the day would not cover everyone, a sentence says so in place of the button. A reminder
@@ -269,6 +275,10 @@ _Nejvíc Můžu_ marks the date with the most _Můžu_; ties go to fewer _Nemů�
 bude nutné_. Dates still equal after that are all marked: the app advises, the organiser picks.
 Nothing is marked while no date has a single _Můžu_.
 
+The organiser's _Termíny_ are ordered by the same rule, then by time, with the dates that have begun
+last. A calendar estimate enters neither the order nor the counts. An invitee is not given that
+order, since it would stand over their own vote and advise them which date to join.
+
 ## Notifications
 
 | Event                                                           | To                               | Channel                                            | Sender                                                 |
@@ -365,6 +375,10 @@ Each with the limit it leaves:
   creates a meeting).
 - **Nothing is lost silently.** A date removed while voting takes its votes with it, and the
   people who voted for it are told.
+- **Settings remembers its changes.** Who added or removed an administrator or a group, picked another
+  calendar or connected the account, and when, is on _Změny Nastavení_ (`16k`), a page the last section of
+  Settings leads to. Only an administrator reads it and nothing deletes it. A calendar
+  renamed in Google is said under the change that picked it. A change of a meeting is not there.
 - **Retention.** A past or cancelled meeting, its votes and its guests' names are deleted
   12 months after it ended or was cancelled. A past meeting's event stays in the association's
   calendar as its record of when it met and whom from the domain it invited: its guests from outside

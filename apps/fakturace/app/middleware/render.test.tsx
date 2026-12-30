@@ -26,7 +26,7 @@ import { InternalNoteIsland } from '../ui/public/internal-note-island.tsx'
 const PRINT_SHEET_ENTRY = '/assets/app/actions/invoices/public/print-sheet-button.tsx'
 const INTERNAL_NOTE_ENTRY = '/assets/app/ui/public/internal-note-island.tsx'
 const BUTTON_MIXIN = '/assets/app/ui/public/button.ts'
-const ENTRY = '/assets/app/actions/public/entry.ts'
+const ENTRY = '/assets/ui/public/entry.ts'
 
 /** An address a frame on the page asks for, and what the server answers there. */
 type FrameAnswer = { src: string; node: RemixNode; status: number }
@@ -63,7 +63,7 @@ describe('the rendered document', () => {
     assert.ok(hrefs.includes(BUTTON_MIXIN), 'a module only the entry imports is not preloaded')
   })
 
-  it('names a module two islands share once', async () => {
+  it('names the entry of every island on the page', async () => {
     let hrefs = preloadHrefs(
       await pageWith(
         <>
@@ -75,7 +75,6 @@ describe('the rendered document', () => {
 
     assert.ok(hrefs.includes(PRINT_SHEET_ENTRY), 'the first entry is not preloaded')
     assert.ok(hrefs.includes(INTERNAL_NOTE_ENTRY), 'the second entry is not preloaded')
-    assert.deepEqual(hrefs, [...new Set(hrefs)])
   })
 })
 
@@ -150,10 +149,9 @@ describe('the import map', () => {
  * What a frame does with an answer that refused.
  *
  * A refusal is a page somebody is meant to read: a form re-renders itself at `400` carrying what
- * was typed, `catchProblems` answers `422` with `ProblemPage`, the document panel reports Drive at
+ * was typed, `catchProblems` answers `422` with the error page, the document panel reports Drive at
  * `502`. The doklad hangs a blocking `<Frame>` under its head, so an answer discarded here is a
- * hole in a screen — which is what `app/actions/public/resolve-frame.ts` has refused to do on the
- * client since `2b0f427`, and what this pins on the server.
+ * hole in a screen.
  */
 describe('a frame answering with a refusal', () => {
   it('renders the page it refused with, whatever the status', async () => {

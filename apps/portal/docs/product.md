@@ -96,7 +96,7 @@ it can answer.
 - **How long the portal keeps what it records** (decision 17): the last answer of a source for an
   address is kept 30 days from when it came, and goes as soon as the source answers that nothing
   waits. A removed link can be restored until the next night; who changed a link last stays on the
-  link while it exists.
+  link while it exists. The changes of Settings are kept for good (decision 21).
 - **Media partnerships** and **events** the newsroom attends stay on Google Drive, where they are
   kept today. The newsroom's section links to them; an overview card follows once a script on
   that sheet can answer, as the other sheet sources.
@@ -170,7 +170,7 @@ Decided on 2 Dec 2026 while the screens were drawn.
 
 Decided on 17 Dec 2026 with the security document and the data model (#1498).
 
-17. **The portal keeps what it records for a while, not for ever.** The last answer of a source
+17. **The portal keeps what it records for a while, not for ever**, but for the changes of Settings (decision 21). The last answer of a source
     for an address is kept 30 days and dropped when the source answers that nothing waits: after
     a month, a card where it last stood would mislead more than no card. The guides' history went
     with the guides to Dokumenty (#1546).
@@ -184,3 +184,11 @@ Decided on 17 Dec 2026 with the security document and the data model (#1498).
     had it, and it is never taken off otherwise. Nothing marks a section by itself, since the
     first section added may be the editors-in-chief's; while none is marked nobody can change a
     link, and Settings says so (`20c`). The marked section cannot be removed (#1500).
+
+Decided on 30 Dec 2026 (#2046).
+
+21. **Settings remembers its changes.** Who added, renamed, moved or removed a section, gave it another
+    group or the mark of decision 20, or added or removed an administrator, and when, is on _Změny
+    Nastavení_ (`20e`), a page the last section of Settings leads to. Only an administrator reads it,
+    nothing deletes it, and it keeps the name and the group of a section that is long gone; a section older
+    than the record has its group there only once somebody changed it. Whoever made a change is kept with it. Žádosti, Úkoly and Fakturace have the same page.

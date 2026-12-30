@@ -14,10 +14,11 @@ The app was written in a repository of its own and joined this one as a cleaned 
 its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
 It runs on the server kit's database (#1951), sign-in and configuration (#1981), background jobs, signed
-calls and mailer (#1982), and it still stands apart from the other Remix apps in its components. The
-parts of #1603 bring it over one by one, and
-[docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
-issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
+calls and mailer (#1982), and in the shared frame of `packages/ui` (#2061); Settings and
+_Váš podpis_ (#2062) and the customers (#2063) are drawn with its components too, and the other
+screens inside it still draw with components of their own. The parts of #1603 bring it over one by
+one, and [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own)
+says which issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
 app into it, and do not take its own as the example for another app.
 
 ## Commands
@@ -28,7 +29,6 @@ once at the root.
 ```sh
 pnpm app:dev          # http://localhost:44600, restarts on change, made-up invoices in an empty database; asks the real ARES
 pnpm app:fake         # http://127.0.0.1:44610, everything outside faked, controls at /_fake
-pnpm app:hmr          # the same address, components swapped in place instead of a restart
 pnpm app:start        # the server as production runs it, with its variables; 404 everywhere until the release gate goes
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
@@ -61,16 +61,15 @@ app/
   auth/         the session's keys, and apart from it who may come in
   gas/          the calls to the Apps Script services
   jobs/         the background jobs: when each runs, what it does, the words of it
+  google/       the accountant's sheet, written as the app's Google account
   registry/     the business register (ARES)
   **/public/    source the browser may fetch, beside whoever owns it, compiled
 db/migrations/  the schema as SQL
 scripts/        the fake app, and the import of the old invoices, removed after the go-live
-public/         files served as they are: the favicon and the logos
 ```
 
-**Two different `public/`s.** The root one is served unchanged at `/`. The ones inside `app/` are
-source, compiled by `app/assets.ts` under `/assets`, and they are a boundary: a module is reachable by
-a browser because it sits in one. Every value an island imports has to sit in a `public/` too; a
+**A `public/` is a boundary.** What sits in one is source, compiled by `app/assets.ts` under `/assets`:
+a module is reachable by a browser because it sits there. Every value an island imports has to sit in a `public/` too; a
 type-only import crosses freely.
 
 **Tests lie beside the code.** One that needs a browser is `foo.test.e2e.ts`: `app/test-page.server.ts`
@@ -144,8 +143,8 @@ and the web's never apply here.
 - **One Topic per File** — `../publikace/.agents/rules/one-topic-per-file/RULE.md`. The files over the
   limit are named in `.oxlintrc.json`, and **the list may only shrink**.
 - **Component Files** — `../publikace/.agents/rules/component-files/RULE.md`.
-- **Component API** — `../publikace/.agents/rules/component-api/RULE.md`. What it says about drawing
-  through `packages/ui` holds from #1954 on.
+- **Component API** — `../publikace/.agents/rules/component-api/RULE.md`. A screen not redrawn
+  yet (`app/ui/old-look/`) keeps its own components until its part of #1954.
 - **Test Mocks** — `../publikace/.agents/rules/test-mocks/RULE.md`.
 - **Layout Mechanism** — `../publikace/.agents/rules/layout/RULE.md`.
 - **No Layout Shift** — `../publikace/.agents/rules/no-layout-shift/RULE.md`.
@@ -157,8 +156,8 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 
 - `let` inside function bodies, `const` only for module-level constants; a boolean is a question
   (`is`, `has`, `can`); comments explain the code as it stands.
-- **Czech in anything a user reads; English in code, identifiers, commit messages and issues.** Some
-  URL segments are Czech (`/customers/{id}/opakovani`); a new one is English.
+- **Czech in anything a user reads; English in code, identifiers, commit messages and issues.** So is
+  every segment of an address.
 - Money is whole hellers. Dates are `Temporal`, stored as ISO text.
 
 ## Things that will bite you

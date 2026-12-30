@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createSectionStore, type SectionDraft, type SectionStore } from './sections.server.ts'
@@ -38,6 +39,7 @@ describe('the section store', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     await createAdministratorStore(opened.database).seedFirst(MARIE, AT)
+    await createPeopleStore(opened.database).recordSignIn(MARIE, 'Marie Horáková', AT)
     sections = createSectionStore(opened.database)
   })
 
@@ -60,10 +62,10 @@ describe('the section store', () => {
     await sections.add(MARIE, REDAKCE, AT)
     let [spolek, redakce] = await sections.list()
 
-    await sections.update(MARIE, spolek!.id, { ...SPOLEK, keepsContent: false })
+    await sections.update(MARIE, spolek!.id, { ...SPOLEK, keepsContent: false }, AT)
     assert.deepEqual(await marked(), ['Spolek'])
 
-    await sections.update(MARIE, redakce!.id, { ...REDAKCE, keepsContent: true })
+    await sections.update(MARIE, redakce!.id, { ...REDAKCE, keepsContent: true }, AT)
     assert.deepEqual(await marked(), ['Redakce'])
   })
 
@@ -85,11 +87,11 @@ describe('the section store', () => {
     await sections.add(MARIE, REDAKCE, AT)
     let [spolek, redakce] = await sections.list()
 
-    assert.deepEqual(await sections.remove(MARIE, spolek!.id), {
+    assert.deepEqual(await sections.remove(MARIE, spolek!.id, AT), {
       ok: false,
       reason: 'keeps-content',
     })
-    assert.deepEqual(await sections.remove(MARIE, redakce!.id), { ok: true })
+    assert.deepEqual(await sections.remove(MARIE, redakce!.id, AT), { ok: true })
     assert.equal((await sections.list()).length, 1)
   })
 
@@ -100,17 +102,17 @@ describe('the section store', () => {
     let seen = (await sections.list()).map(({ id }) => id)
     let names = async () => (await sections.list()).map(({ name }) => name)
 
-    assert.deepEqual(await sections.move(MARIE, seen[2]!, seen, 'up'), { ok: true })
+    assert.deepEqual(await sections.move(MARIE, seen[2]!, seen, 'up', AT), { ok: true })
     assert.deepEqual(await names(), ['Spolek', 'Výbor', 'Redakce'])
 
-    assert.deepEqual(await sections.move(MARIE, seen[0]!, seen, 'down'), {
+    assert.deepEqual(await sections.move(MARIE, seen[0]!, seen, 'down', AT), {
       ok: false,
       reason: 'changed',
     })
     assert.deepEqual(await names(), ['Spolek', 'Výbor', 'Redakce'])
 
     let now = (await sections.list()).map(({ id }) => id)
-    assert.deepEqual(await sections.move(MARIE, now[0]!, now, 'up'), { ok: true })
+    assert.deepEqual(await sections.move(MARIE, now[0]!, now, 'up', AT), { ok: true })
     assert.deepEqual(await names(), ['Spolek', 'Výbor', 'Redakce'])
   })
 
@@ -118,7 +120,7 @@ describe('the section store', () => {
     await sections.add(MARIE, SPOLEK, AT)
     await sections.add(MARIE, REDAKCE, AT)
     let seen = (await sections.list()).map(({ id }) => id)
-    await sections.move(MARIE, seen[1]!, seen, 'up')
+    await sections.move(MARIE, seen[1]!, seen, 'up', AT)
     await sections.add(MARIE, VYBOR, AT)
 
     assert.deepEqual(
@@ -132,7 +134,7 @@ describe('the section store', () => {
     await sections.add(MARIE, SPOLEK, AT)
     await sections.add(MARIE, REDAKCE, AT)
     let seen = (await sections.list()).map(({ id }) => id)
-    assert.deepEqual(await sections.move(JANA, seen[1]!, seen, 'up'), {
+    assert.deepEqual(await sections.move(JANA, seen[1]!, seen, 'up', AT), {
       ok: false,
       reason: 'not-admin',
     })

@@ -335,7 +335,7 @@ export type SendPageProps = {
    * came from — `8b` wants "kdo tenhle e-mail dostane" answered once, not in halves.
    */
   copies: readonly Copy[]
-  editor?: LayoutEditor
+  editor: LayoutEditor
   invoice: Invoice
   /**
    * Which of the screen's two branches is open — `8b`'s *Odeslat e‑mailem* or *Odešla mimo
@@ -345,7 +345,6 @@ export type SendPageProps = {
   /** A reminder rather than the invoice itself; changes the wording, not the flow. */
   isReminder: boolean
   message: InvoiceMessage
-  orgName: string
   today: Temporal.PlainDate
 }
 
@@ -360,7 +359,6 @@ export function SendPage(handle: Handle<SendPageProps>) {
       invoice,
       isReminder,
       message,
-      orgName,
       problem,
       repair = null,
       today,
@@ -420,7 +418,6 @@ export function SendPage(handle: Handle<SendPageProps>) {
         ]}
         editor={editor}
         heading={title}
-        orgName={orgName}
         section="invoices"
         subtitle={
           /* The second branch says what it will and will not do, because *Zaznamenat* beside an

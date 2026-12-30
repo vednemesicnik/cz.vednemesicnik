@@ -1,6 +1,7 @@
+import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
+
 import type { Invoice, InvoiceEvent, Payment } from '../domain/invoice.ts'
 import { type Author, namedAuthor } from '../domain/person.ts'
-import { storedTime, timeFrom } from './stored-time.ts'
 
 /*
  * An invoice as the JSON a filed document keeps of it (`document_versions.snapshot`), and back.
@@ -19,11 +20,11 @@ export function snapshotText(invoice: Invoice): string {
   /* A Temporal day writes itself as `2026-07-30`; only the times need their stored form. */
   return JSON.stringify({
     ...invoice,
-    history: invoice.history.map((event) => ({ ...event, at: storedTime(event.at) })),
+    history: invoice.history.map((event) => ({ ...event, at: stamp(event.at) })),
     undelivered:
       invoice.undelivered === null
         ? null
-        : { ...invoice.undelivered, at: storedTime(invoice.undelivered.at) },
+        : { ...invoice.undelivered, at: stamp(invoice.undelivered.at) },
     versions: [],
   })
 }
@@ -61,7 +62,7 @@ export function invoiceFromSnapshot(text: string): Invoice {
       (event) =>
         ({
           ...event,
-          at: timeFrom(event['at'] as string),
+          at: Temporal.Instant.from(event['at'] as string),
           by: author(event['by']),
           occurredOn: optionalDay(event['occurredOn']),
           /* A snapshot filed before drafts told of their signer has none. */
@@ -77,7 +78,9 @@ export function invoiceFromSnapshot(text: string): Invoice {
     returnedForCorrection: revivedAct(plain['returnedForCorrection']),
     sentOn: optionalDay(plain['sentOn']),
     undelivered:
-      undelivered === null ? null : { ...undelivered, at: timeFrom(undelivered['at'] as string) },
+      undelivered === null
+        ? null
+        : { ...undelivered, at: Temporal.Instant.from(undelivered['at'] as string) },
     writeOff: revivedAct(plain['writeOff']),
   } as Invoice
 }

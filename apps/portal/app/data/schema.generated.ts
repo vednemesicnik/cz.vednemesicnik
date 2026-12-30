@@ -34,11 +34,11 @@ export type LinksRow = TableRow<typeof links>
 export const people = table({
   name: 'people',
   columns: {
+    id: column.text(),
     email: column.text(),
     display_name: column.text().nullable(),
-    last_seen_at: column.text(),
+    first_seen_at: column.text(),
   },
-  primaryKey: ['email'],
 })
 
 export type PeopleRow = TableRow<typeof people>
@@ -70,6 +70,20 @@ export const sessions = table({
 })
 
 export type SessionsRow = TableRow<typeof sessions>
+
+export const settingsChanges = table({
+  name: 'settings_changes',
+  columns: {
+    id: column.text(),
+    at: column.text(),
+    person_id: column.text(),
+    field: column.text(),
+    old_value: column.text().nullable(),
+    new_value: column.text().nullable(),
+  },
+})
+
+export type SettingsChangesRow = TableRow<typeof settingsChanges>
 
 export const sourceAnswers = table({
   name: 'source_answers',

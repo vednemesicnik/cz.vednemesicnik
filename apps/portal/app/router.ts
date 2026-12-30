@@ -18,6 +18,7 @@ import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.s
 import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favicons.server.ts'
 import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
@@ -40,8 +41,9 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createLinkStore } from './data/links.server.ts'
-import { createPeopleStore } from './data/people.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import { createSectionStore } from './data/sections.server.ts'
+import { ADMINISTRATOR_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import {
   appOrigin,
@@ -107,7 +109,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
-  let administrators = createAdministratorStore(database)
+  let administrators = createAdministratorStore(database, { changeField: ADMINISTRATOR_FIELD })
+  let settingsChanges = createSettingsChangeStore(database)
   let people = createPeopleStore(database)
   let sections = createSectionStore(database)
   let links = createLinkStore(database)
@@ -201,8 +204,12 @@ export function createAppRouter(dependencies: AppDependencies) {
     domain,
     links,
     sections,
+    settingsChanges,
   })
-  router.map(routes.settings, createSettingsController({ renderSettings }))
+  router.map(
+    routes.settings,
+    createSettingsController({ renderSettings, sections, settingsChanges }),
+  )
   router.map(
     routes.settings.sections,
     createSectionsController({ answers, domain, links, renderSettings, sections }),

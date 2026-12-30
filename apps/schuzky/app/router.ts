@@ -25,7 +25,11 @@ import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.s
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import { loadFailingJobs } from '@vednemesicnik/server-kit/jobs/failing-jobs.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
+import { createSettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { createPeopleStore } from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
@@ -51,6 +55,7 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createGuestLinkStore } from './data/guest-links.server.ts'
+import { nameInvitedPerson } from './data/invited-people.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createCalendarEventStore } from './data/calendar-events.server.ts'
@@ -62,7 +67,6 @@ import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createPendingVoteStore } from './data/pending-votes.server.ts'
-import { createUserStore } from './data/users.server.ts'
 import { createAssociationCalendarStore } from './data/association-calendar.server.ts'
 import type { ListCalendars } from './calendar/shared-calendars.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
@@ -78,7 +82,7 @@ import {
   portalCallers,
   zadostiOrigin,
 } from './environment.server.ts'
-import type { JobKey } from './jobs/jobs.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
@@ -88,11 +92,11 @@ import {
   signInRedirect,
   unauthorized,
 } from './middleware/auth.server.ts'
-import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { markRequestStart } from './middleware/request-start.server.ts'
 import { loadCurrentMeetings } from './middleware/current-meetings.server.ts'
 import { SHARED_FORM_PATH } from './meetings/links.ts'
+import { ADMINISTRATOR_FIELD } from './domain/settings-fields.ts'
 import { now } from './domain/time.ts'
 import { routes } from './routes.ts'
 
@@ -211,7 +215,9 @@ export function createAppRouter(dependencies: AppDependencies) {
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
-  let users = createUserStore(database)
+  let administrators = createAdministratorStore(database, { changeField: ADMINISTRATOR_FIELD })
+  let people = createPeopleStore(database)
+  let settingsChanges = createSettingsChangeStore(database)
   let groups = createOrganiserGroupStore(database)
   let meetings = createMeetingStore(database)
   let { checkMembership, groupAnswers } = dependencies
@@ -265,7 +271,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       provideRunningVersion(runningVersion(environment, 'schuzky')),
       outsideApi(formData({ suppressErrors: true })),
       outsideApi(session(createSessionCookie(environment), createSessionStorage(database))),
-      outsideApi(loadUser(users, { origin, signedInUntil })),
+      outsideApi(loadUser({ administrators, people }, { origin, signedInUntil })),
       outsideApi(provideOrganising(organising)),
       outsideApi(
         csrf({
@@ -278,7 +284,12 @@ export function createAppRouter(dependencies: AppDependencies) {
       ),
       outsideApi(loadCurrentMeetings(meetings)),
       outsideApi(loadAccountStatus(dependencies.account, isAdministrator)),
-      outsideApi(loadFailingJobs(dependencies.jobRuns)),
+      outsideApi(
+        loadFailingJobs(dependencies.jobRuns, {
+          now,
+          watchedBy: (context) => (isAdministrator(context) ? JOBS : []),
+        }),
+      ),
     ],
   })
 
@@ -290,7 +301,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       meetings,
       now,
       origin,
-      users,
+      people,
     }),
   )
   router.map(
@@ -300,10 +311,11 @@ export function createAppRouter(dependencies: AppDependencies) {
       credentials: googleCredentials(environment),
       domain,
       fake: dependencies.fakeGoogle,
+      nameInvited: (email, name) => nameInvitedPerson(database, email, name),
       organising,
       origin,
+      people,
       signedInUntil,
-      users,
     }),
   )
   let invitableGroups = createInvitableGroupStore(database)
@@ -333,22 +345,31 @@ export function createAppRouter(dependencies: AppDependencies) {
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
       zadostiOrigin: zadostiOrigin(environment),
-      users,
+      people,
     }),
   )
   let associationCalendar = createAssociationCalendarStore(database)
   let renderSettings = createRenderSettings({
     account: dependencies.account,
+    administrators,
     associationCalendar,
     domain,
     groups,
     invitableGroups,
     jobRuns: dependencies.jobRuns,
-    users,
+    settingsChanges,
   })
   router.map(
     routes.settings,
-    createSettingsController({ checkMembership, domain, groups, renderSettings, users }),
+    createSettingsController({
+      administrators,
+      associationCalendar,
+      checkMembership,
+      domain,
+      groups,
+      renderSettings,
+      settingsChanges,
+    }),
   )
   router.map(
     routes.settings.invitableGroups,

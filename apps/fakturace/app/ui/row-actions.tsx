@@ -7,6 +7,7 @@ import { popoverAnchorName } from './invoice-actions.ts'
 import { rowActionButton, secondaryButton } from './public/button.ts'
 import { Divider } from './public/divider/component.tsx'
 import { menuItem, menuPanel } from './public/menu-style.ts'
+import { questionHref } from './question-return.ts'
 
 /**
  * The actions on an invoice, in the two shapes the design gives them: "⋯" beside
@@ -107,8 +108,8 @@ const dropdownMenuStyle = css({ minWidth: '266px' })
 
 /**
  * Hand-written ES5, because it is a string in the source and nothing compiles it: only an
- * island's JavaScript is compiled for the floor in `.browserslistrc`. Same rule as `toast.tsx` and
- * `save-to-customer.tsx`, and the reason both of those are `var` and `function` too.
+ * island's JavaScript is compiled for the floor in `.browserslistrc`. Same rule as
+ * `save-to-customer.tsx`, and the reason that one is `var` and `function` too.
  *
  * `c` closes every open menu the event did not happen inside. Escape passes `null`, because
  * `contains(null)` is false for every menu and that is exactly "close them all".
@@ -360,8 +361,7 @@ function PrimaryAction(handle: Handle<{ action: InvoiceAction }>) {
     if (action.href !== undefined) {
       return (
         <a
-          data-ask={action.asksFirst === true ? '' : undefined}
-          href={action.href}
+          href={action.asksFirst === true ? questionHref(action.href) : action.href}
           mix={rowActionButton}
           data-rmx-document={action.isDownload === true ? '' : undefined}
         >
@@ -402,8 +402,7 @@ function MenuItem(handle: Handle<{ action: InvoiceAction; keepsEntry?: boolean }
     if (action.href !== undefined) {
       return (
         <a
-          data-ask={action.asksFirst === true ? '' : undefined}
-          href={action.href}
+          href={action.asksFirst === true ? questionHref(action.href) : action.href}
           mix={style}
           data-rmx-document={action.isDownload === true ? '' : undefined}
         >

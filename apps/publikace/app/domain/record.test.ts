@@ -18,7 +18,6 @@ import {
   registryRows,
   retryDelay,
   serialDate,
-  spreadsheetUrl,
 } from './record.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T10:30:00Z')
@@ -266,12 +265,6 @@ describe('Obrazová díla', () => {
     assert.equal(rows[1]?.[11], '20261123T103000')
     assert.equal(rows[1]?.[13], 'b2.png')
     assert.equal(rows[1]?.length, ARTWORKS_LIST.headers.length)
-  })
-})
-
-describe('Otevřít Evidenci', () => {
-  it('opens the spreadsheet', () => {
-    assert.equal(spreadsheetUrl('sheet-1'), 'https://docs.google.com/spreadsheets/d/sheet-1/edit')
   })
 })
 

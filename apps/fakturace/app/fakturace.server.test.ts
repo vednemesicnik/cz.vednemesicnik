@@ -15,26 +15,22 @@ import { describe, it } from 'remix/test'
 import { createAssets } from './assets.ts'
 import { createInvoiceRepository } from './data/invoice-repository.server.ts'
 import { createSignatureStore } from './data/signatures.server.ts'
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakturace, type FakturaceFakes } from './fakturace.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { FAKE_ACCOUNTS, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices } from './gas/fake-services.server.ts'
-import { JOBS } from './jobs/jobs.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createFakeRegistry } from './registry/fake-registry.server.ts'
 import { routes } from './routes.ts'
 import { startTestApp } from './test-app.server.ts'
 
-const SERVICES = [
-  'ACCOUNTING_EXPORT',
-  'GROUP_MEMBERSHIP',
-  'INVOICE_PDF',
-  'MAIL_BOUNCES',
-  'MAIL_SEND',
-]
+const SERVICES = ['GROUP_MEMBERSHIP', 'INVOICE_PDF', 'MAIL_SEND']
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
+  APP_ACCOUNT_EMAIL: 'fakturace.app@vednemesicnik.test',
   APP_ORIGIN: 'https://fakturace.vednemesicnik.test',
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.editor.email,
@@ -43,6 +39,7 @@ const PRODUCTION: Environment = {
   GOOGLE_CLIENT_SECRET: 'fake-client-secret',
   NODE_ENV: 'production',
   SESSION_SECRET: 'fake-session-secret',
+  TOKEN_KEY: Buffer.alloc(32, 7).toString('base64'),
   ...Object.fromEntries(
     SERVICES.flatMap((service) => [
       [`GAS_${service}_SECRET`, `fake-secret-of-${service}`],
@@ -79,7 +76,6 @@ describe('createFakturace in production', () => {
         routes.invoices.index.href(),
         routes.settings.index.href(),
         '/favicon.ico',
-        '/vdm-square-logo.png',
         stylesheetHref,
         scriptEntry.href,
         '/anything',
@@ -155,6 +151,15 @@ describe('createFakturace in production', () => {
     })
   })
 
+  /* A whole address holds slashes, and no request to Google would be about this sheet. */
+  it('refuses an address in place of the ID of the accountant’s sheet', async () => {
+    let address = 'https://docs.google.test/spreadsheets/d/a-sheet/edit'
+    await assert.rejects(
+      createFakturace({ ...PRODUCTION, ACCOUNTING_SPREADSHEET_ID: address }),
+      /ACCOUNTING_SPREADSHEET_ID/,
+    )
+  })
+
   it('needs its first administrator only until somebody administers', async () => {
     await inTemporaryDirectory(async (directory) => {
       let environment = { ...PRODUCTION, DATABASE_PATH: join(directory, 'fakturace.sqlite') }
@@ -187,6 +192,7 @@ describe('createFakturace in production', () => {
     let fakes: FakturaceFakes = {
       checkMembership: createFakeMembership(FAKE_GROUPS).check,
       failsJob: () => true,
+      fakeConsent: createFakeAccountConsent('fakturace.app@vednemesicnik.test'),
       fakeGoogle: createFakeGoogle(FAKE_ACCOUNTS.editor),
       fakeRegistry: createFakeRegistry(),
       fakeServices: createFakeGasServices(),
@@ -220,32 +226,53 @@ describe('createFakturace elsewhere', () => {
     await first
   })
 
-  it('runs each background job, and fails the one it is told to', async (testContext) => {
-    testContext.mock.method(console, 'error', () => {})
-    let services = createFakeGasServices()
+  /** How each job ends when it is run once, and why one failed. */
+  async function outcomesOf(fakes: FakturaceFakes) {
     let database: Database | undefined
     let app = await createFakturace(
       { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
       {
-        failsJob: (job) => job === 'bounces',
-        fakeServices: services,
+        ...fakes,
         lendDatabase: (lent) => {
           database = lent
         },
       },
     )
     try {
-      for (let { key } of JOBS) await app.runJob(key)
       let runs = createJobRunStore(database!, { newId: newRowId })
+      let outcomes: Partial<Record<JobKey, string>> = {}
       for (let { key } of JOBS) {
+        await app.runJob(key)
         let run = await runs.latest(key)
-        assert.equal(run?.outcome, key === 'bounces' ? 'failed' : 'ok', key)
+        outcomes[key] = run?.outcome === 'ok' ? 'ok' : (run?.error ?? '')
       }
+      return outcomes
     } finally {
       await app.close()
     }
+  }
 
-    assert.equal(services.exported.size, 1)
+  it('runs each background job, and fails the one it is told to', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let outcomes = await outcomesOf({
+      failsJob: (job) => job === 'session-sweep',
+      fakeServices: createFakeGasServices(),
+    })
+
+    assert.equal(outcomes['standing-orders'], 'ok')
+    assert.equal(outcomes.bounces, 'ok')
+    assert.notEqual(outcomes['session-sweep'], 'ok')
+  })
+
+  it('fails the jobs that are not set up by the name of what is missing', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let outcomes = await outcomesOf({
+      fakeServices: { ...createFakeGasServices(), bounces: null },
+    })
+
+    assert.match(outcomes.accounting ?? '', /ACCOUNTING_SPREADSHEET_ID/)
+    assert.match(outcomes.bounces ?? '', /GAS_MAIL_BOUNCES_URL/)
+    assert.equal(outcomes['standing-orders'], 'ok')
   })
 })
 
@@ -264,7 +291,9 @@ describe("the app's own router", () => {
       let person = await repository.findPersonByEmail(FAKE_ACCOUNTS.editor.email)
       let key = await createSignatureStore(app.database()).store(image)
       await repository.savePersonSignature(person!.id, { fileName: 'podpis.png', key })
-      let draft = (await repository.listInvoices(now().year)).find(({ number }) => number === null)
+      let draft = (await repository.listInvoices(today().year)).find(
+        ({ number }) => number === null,
+      )
       assert.ok(draft, 'the made-up invoices no longer hold a draft')
 
       let token = await browser.csrfToken(routes.signature.index.href())

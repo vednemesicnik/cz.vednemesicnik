@@ -2,6 +2,7 @@ import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Section } from '../../../data/sections.server.ts'
+import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToSettings, rowIdParam, type PageContext, roleLost } from '../change-steps.ts'
@@ -60,7 +61,7 @@ export function createRemoveSectionAction({ sections }: SectionActionDependencie
       let section = id === null ? null : await sections.find(id)
       if (section === null) return backToSettings()
 
-      let result = await sections.remove(context.auth.identity.email, section.id)
+      let result = await sections.remove(context.auth.identity.email, section.id, now())
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
         if (result.reason === 'keeps-content') return keeperRefused(context)

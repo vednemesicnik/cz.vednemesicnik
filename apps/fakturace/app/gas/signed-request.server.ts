@@ -1,7 +1,7 @@
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 /*
- * Calling a script that files, reads or exports for this app. The envelope is the kit's, as every
+ * Calling a script that files, reads or sends for this app. The envelope is the kit's, as every
  * app's calls are; its own are the second try and the Czech sentence a failure carries.
  *
  * A try is signed anew, so the script cannot tell a repeat by the envelope. Every write therefore
@@ -31,24 +31,11 @@ export type SignedEndpoint = {
 }
 
 /** Errors the scripts answer with that will not fix themselves by being retried. */
-const SETTLED_ERRORS = new Set([
-  'invalid_request',
-  'not_found',
-  'stale_timestamp',
-  // Retrying the same rows produces the same refusal; what fixes it is a smaller year or
-  // a bigger ceiling, and neither happens between two attempts.
-  'too_many_rows',
-  'unauthorized',
-])
+const SETTLED_ERRORS = new Set(['invalid_request', 'not_found', 'stale_timestamp', 'unauthorized'])
 
 const MESSAGES: Record<string, string> = {
   drive_unavailable: 'Doklad se teď nepodařilo uložit na Disk. Zkuste to prosím za chvíli znovu.',
   gmail_unavailable: 'Doručenky se teď nepodařilo načíst. Zkuste to prosím za chvíli znovu.',
-  // From SCRIPT__Sheets__Accounting_Export. Nobody is at a screen when this one fails —
-  // it is a background export — but the sentence still ends up in a log line somebody
-  // reads, and "Služba Google hlásí chybu" would send them to the wrong service.
-  sheets_unavailable: 'Účetní přehled se teď nepodařilo zapsat. Zkuste to prosím za chvíli znovu.',
-  too_many_rows: 'Účetní přehled je na jeden rok příliš velký. Nahlaste to prosím jako chybu.',
   invalid_request: 'Požadavek byl odmítnut jako neplatný. Nahlaste to prosím jako chybu.',
   not_found: 'Soubor už na Disku není. Doklad je potřeba vygenerovat znovu.',
   server_error: 'Služba Google hlásí chybu. Zkuste to prosím za chvíli znovu.',

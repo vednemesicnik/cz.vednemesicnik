@@ -8,15 +8,9 @@
  */
 
 /**
- * The clock alone, and **`9:05` rather than `09:05`** — `5e` writes the time *„podle cs-CZ"* and
- * that is what cs-CZ does.
- *
- * `hour: 'numeric'` is load-bearing, and `'2-digit'` is the trap it avoids. The two spellings
- * agree everywhere except here: `Temporal.PlainDateTime.toLocaleString` lets the Czech pattern
- * decline the padding, so `clock` in `domain/dates.ts` asks for `'2-digit'` and is answered
- * `9:05`, while `Intl.DateTimeFormat` over a `Date` — the only shape the browser has, since that
- * module is out of its reach — pads it to `09:05`. Asking for `'numeric'` gets the one answer out
- * of both.
+ * The clock alone, and **`9:05` rather than `09:05`** — `5e` writes the time *„podle cs-CZ"*, and
+ * so does every time the server writes (`clockTime` of the server kit, out of this module's
+ * reach). `hour: 'numeric'` is what keeps it so: `'2-digit'` pads the hour.
  */
 const CLOCK = new Intl.DateTimeFormat('cs-CZ', { hour: 'numeric', minute: '2-digit' })
 

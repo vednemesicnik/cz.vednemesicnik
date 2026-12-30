@@ -45,6 +45,7 @@ import { Document } from '../../document.tsx'
 import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
 import { KindRow } from './kind-row.tsx'
 import {
+  ACCOUNTS_TITLE,
   ADMINISTRATOR_LEAD,
   KINDS_LEAD,
   KINDS_TITLE,
@@ -208,7 +209,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               </DetailRows>
             </DetailSection>
 
-            <AccountsSection title={tied`Účty aplikace Žádosti`}>
+            <AccountsSection title={ACCOUNTS_TITLE}>
               <AppAccountCard
                 {...accountCard(account, ACCOUNT_WORDS)}
                 connectHref={routes.admin.settings.account.connect.href()}

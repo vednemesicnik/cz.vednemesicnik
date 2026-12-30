@@ -74,17 +74,20 @@ export function slotTotals(meeting: Pick<Meeting, 'slots' | 'votes'>): SlotTotal
 export function leadingSlots(totals: readonly SlotTotals[]): Set<string> {
   let best: SlotTotals | undefined
   for (let current of totals) {
-    if (best === undefined || compare(current, best) < 0) best = current
+    if (best === undefined || compareTotals(current, best) < 0) best = current
   }
   if (best === undefined || best.yes === 0) return new Set()
   let top = best
   return new Set(
-    totals.filter((current) => compare(current, top) === 0).map((current) => current.slotId),
+    totals.filter((current) => compareTotals(current, top) === 0).map((current) => current.slotId),
   )
 }
 
-/** Negative when `one` leads `other`. */
-function compare(one: SlotTotals, other: SlotTotals): number {
+/**
+ * The rule of _Nejvíc Můžu_ between two dates: negative when `one` leads `other`, 0 when they are
+ * equal.
+ */
+export function compareTotals(one: SlotTotals, other: SlotTotals): number {
   return other.yes - one.yes || one.no - other.no || other.maybe - one.maybe
 }
 
@@ -96,7 +99,10 @@ function inviteeOf(meeting: Meeting, email: string): MeetingInvitee | undefined 
 }
 
 /** The dates the invitee has not voted on since their vote: a date added after it (`13f`). */
-export function slotsWithoutVote(meeting: Meeting, invitee: MeetingInvitee): string[] {
+export function slotsWithoutVote(
+  meeting: Pick<Meeting, 'slots' | 'votes'>,
+  invitee: MeetingInvitee,
+): string[] {
   if (invitee.votedAt === null) return []
   let voted = new Set(
     meeting.votes.filter((vote) => vote.inviteeId === invitee.id).map((vote) => vote.slotId),
@@ -213,24 +219,26 @@ export type OverviewColumn = SlotTotals & {
  */
 export const CHOSEN_LABELS = { chosen: 'Vybraný termín', moved: 'Původně vybraný' }
 
+/** The votes the viewer may see. */
+export type OverviewTable = {
+  columns: OverviewColumn[]
+  /** Some cell stands in for a vote with what a calendar says, or with _nevíme_. */
+  hasEstimates: boolean
+  /** Some of them is _nevíme_ only because that person's calendar did not answer (`13j`). */
+  isCalendarSilent: boolean
+  invited: number
+  /** A date that has begun would lead without the rule that only dates ahead count (`14b`). */
+  isBegunSkipped: boolean
+  /** The votes are hidden from the others and the viewer is the organiser (`14a`). */
+  isOnlyOrganiserSees: boolean
+  kind: 'table'
+  rows: OverviewRow[]
+  voted: number
+}
+
 export type Overview =
   /** The organiser hid the votes and the viewer is not the organiser (`13e`). */
-  | { kind: 'hidden' }
-  | {
-      columns: OverviewColumn[]
-      /** Some cell stands in for a vote with what a calendar says, or with _nevíme_. */
-      hasEstimates: boolean
-      /** Some of them is _nevíme_ only because that person's calendar did not answer (`13j`). */
-      isCalendarSilent: boolean
-      invited: number
-      /** A date that has begun would lead without the rule that only dates ahead count (`14b`). */
-      isBegunSkipped: boolean
-      /** The votes are hidden from the others and the viewer is the organiser (`14a`). */
-      isOnlyOrganiserSees: boolean
-      kind: 'table'
-      rows: OverviewRow[]
-      voted: number
-    }
+  { kind: 'hidden' } | OverviewTable
 
 /**
  * One cell of the overview: the invitee's choice, or what stands in for it, their calendar's
@@ -377,7 +385,7 @@ export function overviewFor(
 }
 
 /**
- * Whether the tie sentence stands under the organiser's overview (`14a`): another date has as
+ * Whether the tie sentence stands under the organiser's dates (`40b`): another date has as
  * many _Můžu_ as a leading one but lost on _Nemůžu_ or _Když to bude nutné_. With every such date
  * leading, nothing was decided by the rule, and nothing is said.
  */
@@ -388,8 +396,11 @@ export function isTieBroken(columns: readonly OverviewColumn[]): boolean {
   return columns.some((column) => !column.isLeading && !column.hasBegun && column.yes === top.yes)
 }
 
-/** Who has not voted, for the organiser's _Bez hlasu_ (`14a`): accounts first, then guests. */
-export type WithoutVote = { domain: string[]; guests: string[] }
+/** An invitee as the organiser reads them: a name, or the address where no name is known. */
+export type NamedPerson = Pick<OverviewRow, 'isAddress' | 'name'>
+
+/** Who has not voted, for the organiser's _Bez hlasu_ (`40b`): accounts first, then guests. */
+export type WithoutVote = { domain: NamedPerson[]; guests: NamedPerson[] }
 
 /**
  * The invitees without a vote but the organiser, each by name or else by address, in the order
@@ -399,17 +410,14 @@ export function withoutVote(meeting: Pick<Meeting, 'invitees' | 'organiser'>): W
   let waiting = meeting.invitees.filter(
     (invitee) => invitee.votedAt === null && invitee.email !== meeting.organiser,
   )
-  let nameOf = (invitee: MeetingInvitee) => invitee.name ?? invitee.email
+  let nameOf = (invitee: MeetingInvitee): NamedPerson => ({
+    isAddress: invitee.name === null,
+    name: invitee.name ?? invitee.email,
+  })
   return {
     domain: waiting.filter((invitee) => invitee.kind === 'domain').map(nameOf),
     guests: waiting.filter((invitee) => invitee.kind === 'guest').map(nameOf),
   }
-}
-
-/** `A`, `A a B`, `A, B a C`: names joined as Czech joins them. */
-export function czechList(items: readonly string[]): string {
-  if (items.length <= 1) return items.join('')
-  return `${items.slice(0, -1).join(', ')} a ${items.at(-1)}`
 }
 
 /** One date of the folded _Váš hlas_ line (`14a`, `13g`). */

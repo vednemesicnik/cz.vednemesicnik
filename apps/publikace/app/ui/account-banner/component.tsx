@@ -1,8 +1,9 @@
+import { accountBannerText } from '@vednemesicnik/server-kit/app-account/connection-words.ts'
 import { AccountBanner as Banner } from '@vednemesicnik/ui/public/account-banner/component.tsx'
 import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
-import { disconnectedBanner, notConnectedBanner } from '../../domain/drive-account.ts'
+import { WITHOUT_ACCOUNT } from '../../domain/drive-account.ts'
 import { routes } from '../../routes.ts'
 
 export type AccountBannerProps = {
@@ -28,13 +29,12 @@ export function AccountBanner(handle: Handle<AccountBannerProps>) {
     let { expectedEmail, status } = handle.props
     if (status === 'connected') return null
 
-    let sentence = status === 'not-connected' ? notConnectedBanner : disconnectedBanner
     return (
       <Banner
         isByCard={hasAccountCard(getContext().url.pathname)}
         settingsHref={routes.settings.index.href()}
         status={status}
-        text={sentence(expectedEmail)}
+        text={accountBannerText(status, expectedEmail, WITHOUT_ACCOUNT)}
       />
     )
   }

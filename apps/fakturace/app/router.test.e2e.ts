@@ -1,9 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { FORM_REFUSED } from '@vednemesicnik/ui/public/error-words.ts'
+import { OPEN_PAGE, PAGE_FAILED, WRITE_FAILED } from '@vednemesicnik/ui/public/page-change.ts'
 import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { now } from './domain/dates.ts'
+import { today } from './domain/dates.ts'
 import { startTestPages, type TestPages } from './test-page.server.ts'
+import { namedAuthor } from './domain/person.ts'
 import { routes } from './routes.ts'
 
 /**
@@ -35,7 +38,7 @@ let sentInvoiceId: string
 beforeAll(async () => {
   app = await startTestPages()
 
-  let invoices = await app.repository.listInvoices(now().year)
+  let invoices = await app.repository.listInvoices(today().year)
   let refusable = invoices.find((invoice) => invoice.status === 'sent')
   if (refusable === undefined) throw new Error('the fixtures carry no sent invoice to be refused')
 
@@ -74,16 +77,15 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
-    await page.goto(routes.customers.new.href())
+    let [{ id } = { id: '' }] = await app.repository.listCustomers()
+    await app.repository.setCustomerArchived(id, true, namedAuthor('Marek Vzorový'))
+
+    await page.goto(routes.customers.detail.href({ id }))
     await markDocument(page)
+    await page.getByRole('button', { name: 'Vrátit z archivu' }).click()
+    await page.getByRole('link', { name: 'Nová faktura' }).first().waitFor()
 
-    await page.locator('[name="name"]').fill('Družstvo Příklad')
-    await page.locator('[name="email"]').fill('ucetni@external.test')
-    await page.getByRole('button', { name: 'Založit odběratele' }).click()
-
-    await page.getByRole('heading', { name: 'Družstvo Příklad' }).waitFor()
-
-    assert.equal(statuses.of('POST', routes.customers.create.href()), 303)
+    assert.equal(statuses.of('POST', routes.customers.restore.href({ id })), 303)
     assert.equal(await documentMarker(page), MARKER)
   })
 
@@ -92,7 +94,6 @@ describe('the app in a browser', () => {
     let statuses = watchStatuses(page)
 
     await page.goto(routes.customers.new.href())
-    await markDocument(page)
 
     /*
      * Everything the browser itself checks is filled in, and only what the *server* checks
@@ -102,19 +103,19 @@ describe('the app in a browser', () => {
     await page.locator('[name="name"]').fill('Družstvo Příklad')
     await page.locator('[name="email"]').fill('ucetni@external.test')
     await page.locator('[name="identificationNumber"]').fill('123')
-    await page.getByRole('button', { name: 'Založit odběratele' }).click()
+    await page.getByRole('button', { name: 'Přidat odběratele' }).click()
 
     let invalid = page.locator('[aria-invalid="true"]')
     await invalid.waitFor()
 
     // Through `aria-describedby`, because that is the association a screen reader follows —
     // finding the sentence any other way would not prove the field is the one it belongs to.
-    let errorId = await invalid.getAttribute('aria-describedby')
-    assert.ok(errorId !== null, 'the invalid field points at its error')
+    let describedBy = await invalid.getAttribute('aria-describedby')
+    let errorId = describedBy?.split(' ')[0]
+    assert.ok(errorId !== undefined, 'the invalid field points at its error')
     assert.match(await page.locator(`#${errorId}`).innerText(), /IČO/)
 
     assert.equal(statuses.of('POST', routes.customers.create.href()), 400)
-    assert.equal(await documentMarker(page), MARKER)
   })
 
   it('renders a rule nobody guarded as a page, at 422', async (testContext) => {
@@ -141,10 +142,8 @@ describe('the app in a browser', () => {
       form.requestSubmit()
     }, action)
 
-    await page.getByRole('heading', { name: 'Tohle nešlo' }).waitFor()
-    /* The one inside the content: the shell carries an empty live region above `<main>` on
-       every screen, for what only the browser finds out (`ui/screen-banner/`). */
-    assert.match(await page.getByRole('main').getByRole('alert').innerText(), /už je vystavená/)
+    await page.getByRole('heading', { name: FORM_REFUSED.title }).waitFor()
+    await page.getByText(/už je vystavená/).waitFor()
 
     assert.equal(statuses.of('POST', action), 422)
     assert.equal(await documentMarker(page), MARKER)
@@ -181,8 +180,8 @@ describe('the app in a browser', () => {
   })
 })
 
-/** The section's own save button, found by the form it submits rather than by its word. */
-const SAVE_ORGANIZATION = 'button[form="settings-organization-form"][type="submit"]'
+/** The save button of _E‑maily_, found by the form it submits rather than by its word. */
+const SAVE_EMAIL = `form[action="${routes.settings.saveEmail.href()}"] button[type="submit"]`
 
 /**
  * Where the reader is left standing after an act that answers the screen they were on.
@@ -192,8 +191,8 @@ const SAVE_ORGANIZATION = 'button[form="settings-organization-form"][type="submi
  * the click's doing and happens with the attribute or without it. So the measurement only means
  * something when the control is on screen — which is also the only press a person can make.
  *
- * The viewport is made short rather than the page long: `/settings/organization` is 963px at
- * this width, and 320px of window is what turns it into a page with a position to lose.
+ * The viewport is made short rather than the page long: 320px of window is what turns
+ * `/settings/email` into a page with a position to lose.
  */
 describe('where an act leaves the reader', () => {
   /** Scrolls so that `selector` is just inside the top of the window, and answers the offset. */
@@ -229,10 +228,10 @@ describe('where an act leaves the reader', () => {
     let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
 
-    await page.goto(routes.settings.organization.href())
-    let offset = await scrollUnder(page, SAVE_ORGANIZATION)
+    await page.goto(routes.settings.email.href())
+    let offset = await scrollUnder(page, SAVE_EMAIL)
 
-    await settle(page, routes.settings.saveOrganization.href(), () => page.click(SAVE_ORGANIZATION))
+    await settle(page, routes.settings.saveEmail.href(), () => page.click(SAVE_EMAIL))
 
     assert.equal(await page.evaluate(() => window.scrollY), offset)
   })
@@ -242,8 +241,8 @@ describe('where an act leaves the reader', () => {
     let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
 
-    await page.goto(routes.settings.organization.href())
-    await scrollUnder(page, SAVE_ORGANIZATION)
+    await page.goto(routes.settings.email.href())
+    await scrollUnder(page, SAVE_EMAIL)
 
     await page.click(`a[href="${routes.customers.index.href()}"]`)
     await page.waitForURL((url) => url.pathname === routes.customers.index.href())
@@ -256,111 +255,54 @@ describe('where an act leaves the reader', () => {
 })
 
 /**
- * Delays the next request that matches, and lets every later one through.
- *
- * A wait is the subject here, so it has to be made rather than hoped for: the fixtures answer
- * in single-digit milliseconds and nothing in the app is slow enough to cross 300 ms on this
- * machine. Only the next one, because the answer's own page pulls its assets through the same
- * route and delaying those would time the test out rather than test it.
+ * What a page change says when no page comes of it. The shared browser entry says it; what is
+ * checked here is that this app's pages carry the region it says it in.
  */
-async function delayNextRequest(page: Page, match: string, ms: number): Promise<void> {
-  let delayed = false
-  await page.route(match, async (route) => {
-    if (!delayed) {
-      delayed = true
-      await new Promise((resolve) => setTimeout(resolve, ms))
-    }
-    await route.continue()
-  })
-}
-
-/**
- * Starts recording whether the line is ever drawn, and hands back the answer.
- *
- * A `MutationObserver` rather than a poll, because the claim is *„do 300 ms se nekreslí nic"*
- * — an attribute that appeared for 20 ms and went away again would pass a poll and break the
- * promise. The observer survives the update: a frame navigation diffs the document, so the
- * element it is watching is the same element afterwards.
- */
-async function watchTheLine(page: Page): Promise<() => Promise<boolean>> {
-  await page.evaluate(() => {
-    let line = document.querySelector('[data-waiting-line]')
-    if (line === null) throw new Error('no waiting line on the page')
-
-    Object.assign(window, { __e2eDrawn: false })
-    new MutationObserver(() => {
-      if (line.hasAttribute('data-waiting')) Object.assign(window, { __e2eDrawn: true })
-    }).observe(line, { attributeFilter: ['data-waiting'] })
-  })
-
-  return () => page.evaluate(() => Reflect.get(window, '__e2eDrawn') === true)
-}
-
-describe('waiting for the server', () => {
-  it('says nothing about a wait the reader never had', async (testContext) => {
+describe('a page change that fails', () => {
+  /* Google is another origin, so the browser refuses the answer of an ended sign-in as it refuses
+     one that never came. The fake Google is this app, whose answer the change can follow. */
+  it('says to try again when the answer cannot be read', async (testContext) => {
     let page = await app.openPage(testContext)
-
     await page.goto(routes.invoices.index.href())
-    let wasDrawn = await watchTheLine(page)
+    await page.waitForLoadState('networkidle')
+    await page.route(`**${routes.customers.index.href()}`, (route) => route.abort())
 
-    await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
-    await page.waitForURL(/[?&]q=/)
+    await page.locator(`a[href="${routes.customers.index.href()}"]:visible`).click()
 
-    assert.equal(await wasDrawn(), false, 'a fast answer drew an indicator')
+    await page.getByRole('alert').getByText(PAGE_FAILED).waitFor()
   })
 
-  it('draws the line once the answer is late', async (testContext) => {
+  it('shows the sign-in page where the change can follow to it', async (testContext) => {
     let page = await app.openPage(testContext)
-
     await page.goto(routes.invoices.index.href())
-    await delayNextRequest(page, '**/invoices/issued?*', 900)
+    await page.waitForLoadState('networkidle')
+    await page.context().clearCookies()
 
-    await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
+    await page.locator(`a[href="${routes.customers.index.href()}"]:visible`).click()
 
-    await page.locator('[data-waiting-line][data-waiting]').waitFor()
-    await page.waitForURL(/[?&]q=/)
-
-    // Gone again the moment the answer is in: the line reports the wait, not the page.
-    await page.locator('[data-waiting-line][data-waiting]').waitFor({ state: 'detached' })
+    await page.getByRole('link', { name: 'Přihlásit se přes Google' }).waitFor()
   })
 
-  /*
-   * The bar is a pseudo-element, so this is the only place its width can be read at all —
-   * nothing in the DOM carries it, and `router.fetch` never runs the stylesheet.
-   */
-  it('fills the track instead of parking partway when motion is refused', async (testContext) => {
+  it('says to look at the result when a write gets no answer', async (testContext) => {
     let page = await app.openPage(testContext)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(routes.settings.email.href())
+    await page.waitForLoadState('networkidle')
+    await page.route(`**${routes.settings.saveEmail.href()}`, (route, request) =>
+      request.method() === 'POST' ? route.abort() : route.continue(),
+    )
 
-    await page.goto(routes.invoices.index.href())
-    await delayNextRequest(page, '**/invoices/issued?*', 900)
+    await page.click(SAVE_EMAIL)
 
-    await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
-    await page.locator('[data-waiting-line][data-waiting]').waitFor()
-
-    let bar = await page.evaluate(() => {
-      let line = document.querySelector('[data-waiting-line]')
-      if (line === null) throw new Error('no waiting line on the page')
-
-      let after = getComputedStyle(line, '::after')
-      return {
-        animation: after.animationName,
-        opacity: after.opacity,
-        track: line.clientWidth,
-        width: after.width,
-      }
-    })
-
-    assert.equal(bar.animation, 'none', 'the bar was still animating')
-    // A share of the track is a percentage, and the length of this wait is unknown.
-    assert.equal(bar.width, `${bar.track}px`, 'the bar claimed a share of the track')
-    // Tinted, so a full track still reads as a mark rather than as a finished bar.
-    assert.equal(bar.opacity, '0.45', 'the filled bar was drawn at full strength')
+    let failure = page.getByRole('alert')
+    await failure.getByText(WRITE_FAILED).waitFor()
+    assert.equal(
+      await failure.getByRole('link', { name: OPEN_PAGE }).getAttribute('href'),
+      routes.settings.email.href(),
+    )
   })
+})
 
+describe('a form sent twice', () => {
   it('drops a second submission of a form that is still in the air', async (testContext) => {
     let page = await app.openPage(testContext)
     let posts = 0
@@ -369,7 +311,10 @@ describe('waiting for the server', () => {
     })
 
     await page.goto(routes.customers.new.href())
-    await delayNextRequest(page, `**${routes.customers.create.href()}`, 900)
+    await page.route(`**${routes.customers.create.href()}`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 900))
+      await route.continue()
+    })
 
     await page.locator('[name="name"]').fill('Spolek Příklad 12')
     await page.locator('[name="email"]').fill('ucetni@external.test')

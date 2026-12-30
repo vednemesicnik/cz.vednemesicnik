@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createGoogleAsk } from '@vednemesicnik/server-kit/google/google-ask.server.ts'
 import { describe, it } from 'remix/test'
 
 import { createFakeRegister, type FakeRegister } from './fake-register.server.ts'
-import { createRegisterCall } from './register-call.server.ts'
 import { REGISTER_COLUMNS, type RegisterEntry } from './register-row.ts'
 import { createRegisterSheet } from './register-sheet.server.ts'
 
@@ -21,7 +21,8 @@ const ENTRY: RegisterEntry = {
 
 function sheetOn(register: FakeRegister) {
   return createRegisterSheet({
-    call: createRegisterCall({
+    call: createGoogleAsk({
+      area: 'register',
       account: {
         fetch: register.fetch,
         token: async () => ({

@@ -18,6 +18,20 @@ export function connectedToast(expectedEmail: string): string {
   return `Účet ${shortAccount(expectedEmail)} je připojený.`
 }
 
+/**
+ * The banner over the screens of whoever connects the account, while the app cannot work as it.
+ *
+ * @param withoutAccount The app's sentence for what does not work until then: _Bez něj nejde …_
+ */
+export function accountBannerText(
+  status: 'disconnected' | 'not-connected',
+  expectedEmail: string,
+  withoutAccount: string,
+): string {
+  let step = status === 'not-connected' ? 'Připojte účet' : 'Znovu připojte účet'
+  return `${step} ${shortAccount(expectedEmail)}. ${withoutAccount}`
+}
+
 export type RefusedConnection = {
   expectedEmail: string
   /** Somebody else connected the account meanwhile. */

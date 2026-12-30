@@ -48,7 +48,7 @@ export type DeliveryStore = {
    */
   recordUndelivered(
     id: InvoiceId,
-    bounce: { at: Temporal.PlainDateTime; reason: string },
+    bounce: { at: Temporal.Instant; reason: string },
   ): Promise<Invoice>
 }
 

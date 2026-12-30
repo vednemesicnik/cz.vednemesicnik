@@ -2,13 +2,14 @@ import { Session } from 'remix/session'
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { SettingsChangeStore } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { AssociationCalendarStore } from '../../data/association-calendar.server.ts'
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { JobRunStore } from '../../data/job-runs.server.ts'
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
-import type { UserStore } from '../../data/users.server.ts'
 import { now } from '../../domain/time.ts'
 import { JOBS } from '../../jobs/jobs.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
@@ -37,35 +38,45 @@ export type RenderSettings = (
 /** The page of Settings (`16a`), for every action that answers with it. */
 export function createRenderSettings({
   account,
+  administrators,
   associationCalendar,
   domain,
   groups,
   invitableGroups,
   jobRuns,
-  users,
+  settingsChanges,
 }: {
   account: AppAccount
+  administrators: AdministratorStore
   associationCalendar: Pick<AssociationCalendarStore, 'find'>
   /** Without the `@`. */
   domain: string
   groups: OrganiserGroupStore
   invitableGroups: InvitableGroupStore
   jobRuns: JobRunStore
-  users: UserStore
+  settingsChanges: SettingsChangeStore
 }): RenderSettings {
   return async (context, user, state = {}, init) => {
     /* Taken before the page is drawn: the page is a stream, and the session is written back with its
        first part. */
     let refusal = takeConnectionRefusal(context.get(Session) as Session)
-    let [administrators, organiserGroups, invitable, { status }, jobsSummary, picked] =
-      await Promise.all([
-        users.listAdministrators(),
-        groups.list(),
-        invitableGroups.list(),
-        account.store.state(),
-        readJobsSummary(jobRuns, JOBS, now()),
-        associationCalendar.find(),
-      ])
+    let [
+      administratorList,
+      organiserGroups,
+      invitable,
+      { status },
+      jobsSummary,
+      picked,
+      latestChange,
+    ] = await Promise.all([
+      administrators.list(),
+      groups.list(),
+      invitableGroups.list(),
+      account.store.state(),
+      readJobsSummary(jobRuns, JOBS, now()),
+      associationCalendar.find(),
+      settingsChanges.latest(),
+    ])
     // The banner over the page and its card say the same, also when the request itself found out
     // that the account is gone.
     context.set(AccountStatus, { expectedEmail: account.expectedEmail, status })
@@ -77,7 +88,7 @@ export function createRenderSettings({
       <SettingsPage
         account={{ expectedEmail: account.expectedEmail, refusal, status }}
         addForm={state.addForm}
-        administrators={administrators}
+        administrators={administratorList}
         calendar={{ checkLoad: isChecked ? newKey() : null, picked }}
         calendarQuestion={state.calendarQuestion}
         domain={domain}
@@ -85,6 +96,7 @@ export function createRenderSettings({
         groupsCheckLoad={isAlone && organiserGroups.length > 0 ? newKey() : null}
         invitableGroups={invitable}
         jobsSummary={jobsSummary}
+        latestChange={latestChange}
         question={state.question}
         refusedInvitable={state.refusedInvitable}
         toast={takeToast(context)}

@@ -1,6 +1,12 @@
 import type { Database } from 'remix/data-table'
 import { html } from 'remix/html-template'
 import {
+  appAccountSection,
+  changeAppAccount,
+} from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
+import { withFakeApis } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import {
   choiceList,
   fakeControlsPage,
   sentChoice,
@@ -20,9 +26,16 @@ import { createInvoiceRepository } from './data/invoice-repository.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakturace, type Fakturace } from './fakturace.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { listFakeAccess } from './fake-access.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUP, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices, type FakeGasServices } from './gas/fake-services.server.ts'
+import {
+  createFakeAccountingSheet,
+  type FakeAccountingSheet,
+  fakeCellText,
+  type FakeSheetMode,
+} from './google/fake-accounting-sheet.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createFakeRegistry } from './registry/fake-registry.server.ts'
 import { routes } from './routes.ts'
@@ -64,6 +77,14 @@ const MEMBERSHIP: readonly { key: MembershipKey; label: string }[] = [
   { key: 'unknown-group', label: 'Does not know the group' },
 ]
 
+const SHEET_MODES: readonly { key: FakeSheetMode; label: string }[] = [
+  { key: 'answers', label: 'Answers' },
+  { key: 'write-refused', label: 'Refuses a write' },
+  { key: 'refused', label: 'Refuses everything: not shared with the account, or not there' },
+  { key: 'lost', label: 'Writes, and its answer is lost' },
+  { key: 'silent', label: 'Does not answer' },
+]
+
 type GoogleSessionKey = (typeof FAKE_GOOGLE_SESSIONS)[number]['key']
 
 export type FakeApp = {
@@ -84,6 +105,8 @@ function controlsPage(
   choices: Choices,
   jobControls: FakeJobControls<JobKey>,
   services: FakeGasServices,
+  consent: FakeConsent,
+  sheet: FakeAccountingSheet,
 ): Response {
   let mail = services.sent.map(
     ({ attachment, cc, subject, to }, index) =>
@@ -99,8 +122,21 @@ function controlsPage(
     (fileId) =>
       html`<li><a href="${DOCUMENTS_PATH}/${encodeURIComponent(fileId)}">${fileId}</a></li>`,
   )
-  let exported = [...services.exported.values()].map(
-    ({ rows, year }) => html`<li>${year}: ${rows.length} rows</li>`,
+  let tabs = [...sheet.tabs].map(
+    ([name, { rows }]) =>
+      html`<li>
+        <details>
+          <summary>${name}: ${rows.length - 1} documents</summary>
+          <table>
+            ${rows.map(
+              (row) =>
+                html`<tr>
+                  ${row.map((cell) => html`<td>${fakeCellText(cell)}</td>`)}
+                </tr>`,
+            )}
+          </table>
+        </details>
+      </li>`,
   )
 
   return fakeControlsPage(
@@ -157,9 +193,19 @@ function controlsPage(
         <ul>
           ${documents.length === 0 ? html`<li>none yet</li>` : documents}
         </ul>
-        <h3>The accountant's sheet</h3>
+      </section>
+      ${appAccountSection(CONTROLS_PATH, consent)}
+      <section>
+        <h2>The accountant's sheet</h2>
+        <p>
+          Written by <em>Tabulka pro účetní</em> on the hour or below, once the app's account is
+          connected. A date stands as the number the sheet counts it by.
+        </p>
         <ul>
-          ${exported}
+          ${choiceList(`${CONTROLS_PATH}/sheet`, 'mode', SHEET_MODES, sheet.mode)}
+        </ul>
+        <ul>
+          ${tabs.length === 0 ? html`<li>nothing written yet</li>` : tabs}
         </ul>
       </section>
       ${jobControls.section(JOBS_EXAMPLE)}
@@ -210,11 +256,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let choices: Omit<Choices, 'googleSession'> = { google: 'editor', membership: 'answers' }
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
   let services = createFakeGasServices(`${origin}${DOCUMENTS_PATH}`)
+  let consent = createFakeAccountConsent(`fakturace.app@${FAKE_DOMAIN}`)
+  let sheet = createFakeAccountingSheet()
   let jobControls = createFakeJobControls(CONTROLS_PATH, JOBS)
   let database: Database | undefined
   let app: Fakturace = await createFakturace(
     {
       ...environment,
+      ACCOUNTING_SPREADSHEET_ID: 'fake-accounting-sheet',
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       DATABASE_PATH: ':memory:',
       INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.editor.email,
@@ -222,6 +271,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       checkMembership: membership.check,
       failsJob: jobControls.fails,
+      fakeConsent: withFakeApis(consent, { 'sheets.googleapis.com': sheet.fetch }),
       fakeGoogle: google,
       fakeRegistry: createFakeRegistry(),
       fakeServices: services,
@@ -247,6 +297,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       if (chosen !== null) google.answerSilentlyAs(chosen)
       return chosen !== null
     }
+    if (control === 'sheet') {
+      let chosen = await sentChoice(request, 'mode', SHEET_MODES)
+      if (chosen !== null) sheet.setMode(chosen)
+      return chosen !== null
+    }
     let chosen = await sentChoice(request, 'mode', MEMBERSHIP)
     if (chosen === null) return false
     choices.membership = chosen
@@ -262,7 +317,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
       let session = google.googleSession()
       let googleSession = session instanceof Error ? 'login_required' : session
-      return controlsPage({ ...choices, googleSession }, jobControls, services)
+      return controlsPage({ ...choices, googleSession }, jobControls, services, consent, sheet)
     }
 
     let backToControls = new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
@@ -272,8 +327,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       if (await jobControls.change(pathname, request, app.runJob)) return backToControls
     }
 
+    if (await changeAppAccount(CONTROLS_PATH, request, consent, app.refreshAccount)) {
+      return backToControls
+    }
+
     let control = pathname.slice(CONTROLS_PATH.length + 1)
-    if (!['google', 'google-session', 'membership'].includes(control)) {
+    if (!['google', 'google-session', 'membership', 'sheet'].includes(control)) {
       return new Response('Not Found', { status: 404 })
     }
     return (await change(control, request))

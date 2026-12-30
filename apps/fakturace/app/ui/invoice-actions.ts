@@ -58,9 +58,8 @@ export type InvoiceAction = {
   /**
    * Whether the act asks before it happens — the ellipsis on the label, made true.
    *
-   * Such an item is a link to the question's own address, which without a script *is* the
-   * question as a page and with one is cancelled by `public/question-dialog.tsx` and drawn as
-   * a card where the reader stands. `data-ask` on the anchor is what the island looks for.
+   * Such an item is a link to the question's own address, which the surface drawing it tells
+   * where to come back to (`question-return.ts`).
    */
   asksFirst?: boolean
   /**
@@ -356,9 +355,8 @@ export function printHref(id: string): string {
  *
  * The acts that ask first link to the question's own path, which is the same wherever the row
  * is drawn: `10a` (90 Adresy a routování) gives the address to the question rather than to the
- * screen underneath, so no surface has to say where it is. Which screen the act was chosen on
- * still reaches the server — the browser adds it to the confirmation, see
- * `public/question-dialog.tsx`.
+ * screen underneath. Which screen the act was chosen on the link adds where it is drawn
+ * (`ui/question-return.ts`).
  */
 export function invoiceActions(
   invoice: Invoice,

@@ -1,13 +1,14 @@
 import type { Database } from 'remix/data-table'
 import { getTableName } from 'remix/data-table'
+import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import {
   createListedGroupStore,
   type ListedGroup,
   type ListedGroupStore,
 } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 
+import { INVITABLE_GROUP_FIELD } from '../domain/settings-fields.ts'
 import { invitableGroups } from './schema.generated.ts'
-import { isAdministrator } from './users.server.ts'
 
 /**
  * The Google groups a meeting may invite (`16a`, `security.md` § Directory): the invitee search
@@ -21,7 +22,8 @@ export type InvitableGroupStore = ListedGroupStore
 
 export function createInvitableGroupStore(database: Database): InvitableGroupStore {
   return createListedGroupStore(database, {
-    isAdministrator,
+    changeField: INVITABLE_GROUP_FIELD,
+    isAdministrator: administers,
     table: getTableName(invitableGroups),
   })
 }

@@ -1,5 +1,4 @@
 import type { Bounce } from '../gas/mail-bounces.server.ts'
-import { pragueTimeOf } from './dates.ts'
 import type { Invoice } from './invoice.ts'
 
 /**
@@ -35,12 +34,12 @@ const NUMBER_IN_SUBJECT = /(?:faktura|doklad)\s+([A-Z]{0,3}\d{6,})/i
 const DELAYED = /\(delay\)/i
 
 /** How long a mail server goes on trying before it reports a failure, with a day to spare. */
-export const LONGEST_RETURN = Temporal.Duration.from({ days: 6 })
+export const LONGEST_RETURN = Temporal.Duration.from({ hours: 6 * 24 })
 
 /**
  * How much earlier than the recorded send a failure of it may come: the send is recorded once the
- * mail service has answered, on a clock rounded to the minute. One recorded later than that, after
- * an answer was lost and somebody pressed the button again, leaves its failure unmatched.
+ * mail service has answered. One recorded later than that, after an answer was lost and somebody
+ * pressed the button again, leaves its failure unmatched.
  */
 const RECORDED_LATE_BY = Temporal.Duration.from({ minutes: 2 })
 
@@ -76,7 +75,7 @@ export function describeBounce(snippet: string): string {
 }
 
 /** When this app last e-mailed the customer about the invoice; a send recorded by hand is not its. */
-function lastEmailedAt(invoice: Invoice): Temporal.PlainDateTime | null {
+function lastEmailedAt(invoice: Invoice): Temporal.Instant | null {
   let emailed = invoice.history.findLast(
     ({ channel, kind, occurredOn }) =>
       (kind === 'sent' || kind === 'reminded') && channel === 'email' && occurredOn === null,
@@ -85,17 +84,16 @@ function lastEmailedAt(invoice: Invoice): Temporal.PlainDateTime | null {
 }
 
 /** Whether the failure is older than the latest e-mail, whose own fate it says nothing about. */
-function isOutdated(at: Temporal.PlainDateTime, emailedAt: Temporal.PlainDateTime | null): boolean {
+function isOutdated(at: Temporal.Instant, emailedAt: Temporal.Instant | null): boolean {
   return (
-    emailedAt !== null &&
-    Temporal.PlainDateTime.compare(at, emailedAt.subtract(RECORDED_LATE_BY)) < 0
+    emailedAt !== null && Temporal.Instant.compare(at, emailedAt.subtract(RECORDED_LATE_BY)) < 0
   )
 }
 
 /** The one invoice e-mailed to that address in the days before the failure, if there is just one. */
 function invoiceByAddress(
   address: string,
-  at: Temporal.PlainDateTime,
+  at: Temporal.Instant,
   invoices: readonly Invoice[],
 ): Invoice | undefined {
   let emailed = invoices.filter((invoice) => {
@@ -104,7 +102,7 @@ function invoiceByAddress(
       emailedAt !== null &&
       isSentTo(invoice, address) &&
       !isOutdated(at, emailedAt) &&
-      Temporal.PlainDateTime.compare(emailedAt, at.subtract(LONGEST_RETURN)) >= 0
+      Temporal.Instant.compare(emailedAt, at.subtract(LONGEST_RETURN)) >= 0
     )
   })
   return emailed.length === 1 ? emailed[0] : undefined
@@ -115,7 +113,7 @@ function isSentTo(invoice: Invoice, address: string): boolean {
 }
 
 export type BounceMatch = {
-  at: Temporal.PlainDateTime
+  at: Temporal.Instant
   invoiceId: string
   reason: string
 }
@@ -141,7 +139,7 @@ export function matchBounces(
   for (let { at: instant, failedRecipient, snippet, subject } of bounces) {
     if (DELAYED.test(subject)) continue
 
-    let at = pragueTimeOf(instant)
+    let at = Temporal.Instant.from(instant)
     let number = invoiceNumberFrom(subject)
     let invoice: Invoice | undefined
     if (number !== null) invoice = byNumber.get(number)

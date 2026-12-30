@@ -2,8 +2,8 @@ import type { Database } from 'remix/data-table'
 
 import { sections } from './schema.generated.ts'
 
-/** Who asks for a change: their address and the groups the membership service answered _member_ for. */
-export type Keeper = { email: string; groups: readonly string[] }
+/** Who asks for a change: the `id` of their row and the groups the membership service answered _member_ for. */
+export type Keeper = { groups: readonly string[]; id: string }
 
 /**
  * Whether the keeper may change what is in `sectionId` (`null`: _Pro všechny_),

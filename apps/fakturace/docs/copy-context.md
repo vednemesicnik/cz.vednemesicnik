@@ -42,6 +42,18 @@ v Nastavení přidal, a otevře faktury, odběratele a svůj podpis; mezi členy
 v žádné z těch skupin není, faktury nevidí. Člověk může být obojí. Kdo je ve které skupině, mění
 _správce domény_ v Google Workspace; to je někdo jiný než správce Fakturace a věta je nesmí splést.
 
+**Účet aplikace `fakturace.app@`** je účet, pod kterým aplikace zapisuje do _tabulky pro účetní_,
+a dnes nedělá nic jiného. Připojí ho správce v Nastavení přihlášením přes Google. Stavy: _Nepřipojeno_
+(nikdy nebyl), _Připojeno_, _Odpojeno_ (Google ho přestal přijímat; proč, aplikace neví). Odpojit ho jde
+jen v Googlu. Bez něj se nezapisuje tabulka a všechno ostatní běží dál. E‑maily z něj nechodí, ty
+odcházejí ze schránky `fakturace@`. K ní se aplikace nepřihlašuje; zprávy o nedoručení v ní vyhledává
+samostatný skript a aplikace od něj dostane u každé adresu, předmět, datum a krátký úryvek.
+
+**Tabulka pro účetní** je dokument v Tabulkách Google: list pro každý rok, na něm všechny doklady roku
+a jejich platby. Účetní ji jen čte a do aplikace se nepřihlašuje. Aplikace jednou za hodinu
+porovná své doklady s tím, co do ní zapsala naposled, a rok, který se změnil, zapíše celý znovu. Co do
+listu někdo dopsal, přepíše až tehdy.
+
 ## Termíny: co se nesmí přejmenovat
 
 Tohle nejsou slova, jsou to **jména věcí**. Každé z nich pojmenovává něco, co má v aplikaci
@@ -137,9 +149,13 @@ Aplikace mluví **neosobně a bez omluv**. Nemá já a nemá osobnost.
 
 Z toho plyne zbytek:
 
+- **Jasná, dobře čitelná a srozumitelná na první přečtení, a zbytečně ne dlouhá.** Tak má znít každá
+  věta. Má svoje sloveso a nic v ní není k domyšlení: zkratka, kterou si čtenář musí doplnit, šetří
+  místo na jeho úkor.
 - **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, požadavek, server, validace, pole.
   Člověk vyplňuje _e‑mail_, ne _pole e‑mail_. Výjimka: _původní tabulka faktur_ je dokument, ve
-  kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí.
+  kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí. Stejně
+  tak _tabulka pro účetní_.
 - **Důvod patří za pomlčku**, když věc bez něj nedává smysl. Ne do závorky a ne do druhé věty.
 - **Kratší vyhrává** a věta vyhrává nad souvětím — ale nikdy za cenu tvrzení, které není pravda.
 - Chybová věta říká, co udělat, ne co se stalo špatně. **Výjimka: když udělat nejde nic.**
@@ -149,8 +165,8 @@ Z toho plyne zbytek:
 
 ## Formáty a typografie
 
-- Měna je koruna, píše se `Kč` za částkou s mezerou: `19 800 Kč`. Haléře patří na doklad a do
-  součtu, ke kterému se člověk chystá zavázat — nikdy do seznamu a do nadpisu.
+- Měna je koruna, píše se `Kč` za částkou s mezerou a **vždycky s haléři**: `19 800,00 Kč`, i v seznamu
+  a v nadpisu, aby šla částka porovnat s výpisem z banky.
 - Datum se **zobrazuje** jako `15. 8. 2026`, ale do formuláře se **zadává** jako `dd.mm.rrrr`,
   a přesně tak to říká chybová hláška. Když věta o datu radí, co napsat, drží se druhého tvaru.
 - Pomlčka ve větě je **em dash** `—` s mezerami, ne spojovník.

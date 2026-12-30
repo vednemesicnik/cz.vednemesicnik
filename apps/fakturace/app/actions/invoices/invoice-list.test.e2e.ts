@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { now, today } from '../../domain/dates.ts'
+import { today } from '../../domain/dates.ts'
 import { invoiceState } from '../../domain/invoice.ts'
 import { namedAuthor } from '../../domain/person.ts'
 import { startTestPages, type TestPages } from '../../test-page.server.ts'
@@ -36,7 +36,7 @@ let cancellableInvoiceId: string
 beforeAll(async () => {
   app = await startTestPages()
 
-  for (let summary of await app.repository.listInvoices(now().year)) {
+  for (let summary of await app.repository.listInvoices(today().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null || invoice.number === null) continue
     if (invoiceState(invoice, today()) === 'cancelled') continue
@@ -97,55 +97,19 @@ describe('an internal note written in the invoice table', () => {
   })
 })
 
-/**
- * The card `3g` (20 Seznam faktur - akce v seznamu) puts over this screen, and the two things only a browser can
- * say about it.
- *
- * Since 2 Sep 2026 the address is no longer part of it — `10a`: *„karta nepřidává nic, protože
- * není adresa"* — so the claim turned around: what must be true is that the list's own address
- * is exactly where it was, and that the table underneath has stopped being reachable. The
- * second half is `showModal()`'s doing rather than the shell's, and no response carries it.
- */
-describe('a confirmation opened from a row in the invoice table', () => {
-  it('stands over the table, which nobody can tab back into', async (testContext) => {
+/** `3g` (20 Seznam faktur - akce v seznamu): a question asked in a row leads back to the row. */
+describe('a question opened from a row in the invoice table', () => {
+  it('leads back to the list with its year', async (testContext) => {
     let page = await app.openPage(testContext)
-    let list = `${routes.invoices.index.href()}?year=${now().year}`
+    let list = `${routes.invoices.index.href()}?year=${today().year}`
     let row = `tr:has(a[href="${routes.invoices.detail.href({ id: cancellableInvoiceId })}"])`
 
     await page.goto(list)
     await page.locator(row).locator('summary').click()
     await page.locator(row).getByRole('link', { name: CANCEL }).click()
-    await page.locator('dialog[open]').waitFor()
+    await page.getByRole('main').getByRole('link', { name: 'Zpět' }).click()
 
-    assert.equal(page.url().endsWith(list), true, 'the question went into the address')
-
-    /* The table is behind a modal, so nothing in it may take focus — which is what `inert`
-       used to be asked for by hand and what the platform now guarantees. */
-    let reached = await page.evaluate(() => {
-      let link = document.querySelector<HTMLAnchorElement>('table a[href]')
-      link?.focus()
-      return document.activeElement === link
-    })
-    assert.equal(reached, false, 'the table under the card stayed reachable')
-  })
-
-  /* The row menu folds as the card opens — *„panel nikdy nestojí nad svým vlastním menu, dvě
-     vrstvy téhož ovládání vypadají jako chyba vykreslení"*. */
-  it('folds the menu the act was chosen in', async (testContext) => {
-    let page = await app.openPage(testContext)
-    let row = `tr:has(a[href="${routes.invoices.detail.href({ id: cancellableInvoiceId })}"])`
-
-    await page.goto(routes.invoices.index.href())
-    await page.locator(row).locator('summary').click()
-    assert.equal(await page.locator(`${row} details[open]`).count(), 1)
-
-    await page.locator(row).getByRole('link', { name: CANCEL }).click()
-    await page.locator('dialog[open]').waitFor()
-
-    assert.equal(
-      await page.locator(`${row} details[open]`).count(),
-      0,
-      'the menu stayed open under the card',
-    )
+    await page.locator(row).waitFor()
+    assert.ok(page.url().endsWith(list), 'the way back lost the year of the list')
   })
 })

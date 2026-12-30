@@ -1,10 +1,10 @@
 import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
+import { FailingJobs } from '@vednemesicnik/server-kit/jobs/failing-jobs.server.ts'
 import { failingJobsBanner } from '@vednemesicnik/server-kit/jobs/job.ts'
 import { JobsBanner as Banner } from '@vednemesicnik/ui/public/jobs-banner/component.tsx'
 
-import { FailingJobs } from '../../middleware/failing-jobs.server.ts'
 import { routes } from '../../routes.ts'
 
 /**

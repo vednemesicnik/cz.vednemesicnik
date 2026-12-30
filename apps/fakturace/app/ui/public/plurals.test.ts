@@ -2,6 +2,9 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import {
+  atCustomers,
+  customers,
+  customersFound,
   days,
   invoices,
   invoicesMarkedPaid,
@@ -10,6 +13,7 @@ import {
   recurrencePlansGenitive,
   recurrencePlansIssuing,
   reminders,
+  remindersSent,
 } from './plurals.ts'
 
 /*
@@ -68,6 +72,33 @@ describe('the bulk payment sentence', () => {
       '1 přeskočena',
       '2 přeskočeny',
       '5 přeskočeno',
+    ])
+  })
+})
+
+describe('the customers in a sentence', () => {
+  it('are counted in the nominative and after u', () => {
+    assert.deepEqual([0, 1, 3, 5].map(customers), [
+      '0 odběratelů',
+      '1 odběratel',
+      '3 odběratelé',
+      '5 odběratelů',
+    ])
+    assert.deepEqual([1, 2].map(atCustomers), ['u 1 odběratele', 'u 2 odběratelů'])
+  })
+})
+
+describe('a sentence with a count', () => {
+  it('agrees its verb', () => {
+    assert.deepEqual([1, 2, 5].map(remindersSent), [
+      'odešla 1 upomínka',
+      'odešly 2 upomínky',
+      'odešlo 5 upomínek',
+    ])
+    assert.deepEqual([1, 3, 5].map(customersFound), [
+      'se našel 1 odběratel',
+      'se našli 3 odběratelé',
+      'se našlo 5 odběratelů',
     ])
   })
 })

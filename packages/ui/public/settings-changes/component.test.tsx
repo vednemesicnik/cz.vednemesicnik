@@ -33,6 +33,18 @@ describe('SettingsChanges', () => {
     assert.match(html, /Záznamy nejde smazat\./)
   })
 
+  it('draws what happened to a change later as its second line', async () => {
+    let html = await renderToString(
+      <SettingsChanges
+        sections={[
+          { changes: [{ ...CHANGE, detail: 'Později jinak.' }], title: 'Vystavování faktur' },
+        ]}
+        settingsHref="/settings"
+      />,
+    )
+    assert.match(html, /<span[^>]*data-history-detail=""[^>]*>Později jinak\.<\/span>/)
+  })
+
   it('says so before the first change, with nothing that could be erased', async () => {
     let html = await renderToString(
       <SettingsChanges sections={[{ changes: [], title: 'Přístup' }]} settingsHref="/settings" />,

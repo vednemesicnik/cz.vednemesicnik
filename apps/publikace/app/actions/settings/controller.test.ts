@@ -20,9 +20,9 @@ import {
 async function editorialBoard(): Promise<TestApp> {
   let app = await createTestApp()
   await seedAdmin(app, 'marie@vednemesicnik.test')
-  await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková')
+  await app.people.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková', now())
   await app.directory.addAccount('marie@vednemesicnik.test', 'jakub@vednemesicnik.test', now())
-  await app.directory.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák')
+  await app.people.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák', now())
   await app.directory.addAccount('marie@vednemesicnik.test', 'eva@vednemesicnik.test', now())
   return app
 }
@@ -36,9 +36,9 @@ describe('settings, the page', () => {
   it('has its sections in the order of every app, each named by its heading', async () => {
     let app = await editorialBoard()
     try {
-      for (let [email, name] of [
-        ['marie@vednemesicnik.test', 'Marie Horáková'],
-        ['jakub@vednemesicnik.test', 'Jakub Novák'],
+      for (let [email, name, last] of [
+        ['marie@vednemesicnik.test', 'Marie Horáková', ['Změny Nastavení']],
+        ['jakub@vednemesicnik.test', 'Jakub Novák', []],
       ] as const) {
         let browser = app.browser()
         await browser.signInAs(email, name)
@@ -48,6 +48,7 @@ describe('settings, the page', () => {
           'Soubory na Disku',
           'Účty Publikace',
           'Úlohy na pozadí',
+          ...last,
         ])
       }
     } finally {
@@ -283,7 +284,7 @@ describe('settings, Přístup', () => {
     let app = await editorialBoard()
     try {
       let jakub = await idOf(app, 'jakub@vednemesicnik.test')
-      await app.directory.setAdmin('marie@vednemesicnik.test', jakub, true)
+      await app.directory.setAdmin('marie@vednemesicnik.test', jakub, true, now())
       let browser = app.browser()
       await browser.signInAs('jakub@vednemesicnik.test', 'Jakub Novák')
       let token =
@@ -291,7 +292,7 @@ describe('settings, Přístup', () => {
           await (await browser.get('/settings')).text(),
         )?.[1] ?? ''
 
-      await app.directory.setAdmin('marie@vednemesicnik.test', jakub, false)
+      await app.directory.setAdmin('marie@vednemesicnik.test', jakub, false, now())
       let response = await browser.post('/settings/access', {
         _csrf: token,
         email: 'jan@vednemesicnik.test',

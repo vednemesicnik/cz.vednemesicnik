@@ -1,4 +1,5 @@
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
 
 import type { Invoice, InvoiceId } from '../domain/invoice.ts'
@@ -13,7 +14,7 @@ import {
   invoices,
   payments,
 } from './schema.generated.ts'
-import { storedDay, storedTime } from './stored-time.ts'
+import { storedDay } from './stored-day.ts'
 import { writeInTurn } from './turn.server.ts'
 
 /** The columns of an invoice, but for the year, which the database derives from the date. */
@@ -57,7 +58,7 @@ function invoiceColumns(invoice: Invoice, issuerHash: string): Omit<InvoicesRow,
     series: invoice.series,
     status: invoice.status,
     total: invoice.total,
-    undelivered_at: invoice.undelivered === null ? null : storedTime(invoice.undelivered.at),
+    undelivered_at: invoice.undelivered === null ? null : stamp(invoice.undelivered.at),
     undelivered_reason: invoice.undelivered?.reason ?? null,
     write_off_key: invoice.writeOff?.actKey ?? null,
     write_off_on: storedDay(invoice.writeOff?.on ?? null),
@@ -104,7 +105,7 @@ async function addVersions(transaction: Database, invoice: Invoice): Promise<voi
   let stored = await transaction.count(documentVersions, { where: { invoice_id: invoice.id } })
   for (let version of invoice.versions.slice(stored)) {
     await transaction.create(documentVersions, {
-      created_at: storedTime(version.createdAt),
+      created_at: stamp(version.createdAt),
       created_by: version.createdBy.name,
       created_by_person_id: version.createdBy.personId,
       file_id: version.fileId,
@@ -125,7 +126,7 @@ async function addHistory(transaction: Database, invoice: Invoice): Promise<void
   for (let event of invoice.history.slice(stored)) {
     await transaction.create(invoiceEvents, {
       amount: event.amount,
-      at: storedTime(event.at),
+      at: stamp(event.at),
       by: event.by.name,
       channel: event.channel,
       detail: event.detail,

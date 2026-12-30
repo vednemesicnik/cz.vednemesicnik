@@ -32,10 +32,6 @@ export const routes = route({
 
   auth: {
     signIn: get('/sign-in'),
-    /* Leaving asks first, so the question has this address to itself — one act, one path,
-       `GET` for the question and `POST` for the answer. `10a` (90 Adresy a routování) lists it
-       beside the invoice acts. */
-    askSignOut: get('/sign-out'),
     signOut: post('/sign-out'),
     google: {
       callback: get('/sign-in/google/callback'),
@@ -55,7 +51,6 @@ export const routes = route({
     new: get('/invoices/issued/new'),
     create: post('/invoices/issued/new'),
     bulk: post('/invoices/issued/bulk'),
-    matchPayments: post('/invoices/issued/match-payments'),
 
     // Member.
     detail: get('/invoices/issued/:id'),
@@ -137,7 +132,6 @@ export const routes = route({
      */
     note: get('/invoices/issued/:id/note'),
     saveNote: post('/invoices/issued/:id/note'),
-    remind: post('/invoices/issued/:id/remind'),
     /** GET composes the message, POST records that it went. */
     compose: get('/invoices/issued/:id/send'),
     send: post('/invoices/issued/:id/send'),
@@ -165,53 +159,58 @@ export const routes = route({
      * because they are two different acts. *"Údaje se čtou častěji než mění"*, so the tab
      * lands on the reading and editing is a thing you go and do.
      */
-    details: get('/customers/:id/udaje'),
+    details: get('/customers/:id/details'),
     edit: get('/customers/:id/edit'),
+    /* The question before the archive; coming back out of it asks nothing. */
+    askArchive: get('/customers/:id/archive'),
     archive: post('/customers/:id/archive'),
+    restore: post('/customers/:id/restore'),
     /*
      * Only ever reaches a customer nobody billed — `isDeletable`. The `GET` is the question,
      * standing at the act's own address like the invoice acts above; three of its four answers
      * refuse and point at archiving instead.
      */
-    askDelete: get('/customers/:id/smazat'),
-    delete: post('/customers/:id/smazat'),
+    askDelete: get('/customers/:id/delete'),
+    delete: post('/customers/:id/delete'),
 
     /*
      * The recurrence tab. A path rather than the design's `?tab=recurring`, because this
      * file is a typed URL contract and a query string is not part of one — the tab strip
      * is the affordance, the path is the address.
      */
-    recurrence: get('/customers/:id/opakovani'),
+    recurrence: {
+      index: get('/customers/:id/recurrence'),
 
-    /*
-     * "nove" before ":planId", and it wins on specificity the same way /invoices/issued/new
-     * does — a rule being written has no id to be addressed by, because ids are minted at
-     * save and the design's `1h` is explicit that nothing exists until then.
-     *
-     * Four addresses rather than one, because starting a rule is a question before it is a
-     * form: `nove` asks it (`1f`), `nove/vyber` is the picker over the top of it (`1g`),
-     * and the two answers land on `nove/z-faktury/:invoiceId` (`1h`) or `nove/rucne` for
-     * the rule whose first invoice does not exist yet.
-     */
-    recurrenceNew: get('/customers/:id/opakovani/nove'),
-    recurrencePick: get('/customers/:id/opakovani/nove/vyber'),
-    recurrenceBlank: get('/customers/:id/opakovani/nove/rucne'),
-    recurrenceFromInvoice: get('/customers/:id/opakovani/nove/z-faktury/:invoiceId'),
-    recurrenceCreate: post('/customers/:id/opakovani/nove'),
+      /*
+       * "new" before ":planId", and it wins on specificity the same way /invoices/issued/new
+       * does — a rule being written has no id to be addressed by, because ids are minted at
+       * save and the design's `1h` is explicit that nothing exists until then.
+       *
+       * Four addresses rather than one, because starting a rule is a question before it is a
+       * form: `new` asks it (`1f`), `new/pick` is the picker over the top of it (`1g`),
+       * and the two answers land on `new/from-invoice/:invoiceId` (`1h`) or `new/manual` for
+       * the rule whose first invoice does not exist yet.
+       */
+      new: get('/customers/:id/recurrence/new'),
+      pick: get('/customers/:id/recurrence/new/pick'),
+      blank: get('/customers/:id/recurrence/new/manual'),
+      fromInvoice: get('/customers/:id/recurrence/new/from-invoice/:invoiceId'),
+      create: post('/customers/:id/recurrence/new'),
 
-    /*
-     * One address for a rule, and the design draws it as the editor — `1i` carries the same
-     * URL as the panel it sits in. There is no separate read-only view of a running rule,
-     * because every number it would show has a control above it that decides that number.
-     * A rule that is over is the exception, and `1k` is the screen for it: *"neaktivní
-     * pravidlo je historie, ne formulář"*.
-     */
-    recurrenceRule: get('/customers/:id/opakovani/:planId'),
-    recurrenceUpdate: post('/customers/:id/opakovani/:planId'),
-    recurrencePause: post('/customers/:id/opakovani/:planId/pozastavit'),
-    recurrenceResume: post('/customers/:id/opakovani/:planId/zapnout'),
-    recurrenceEnd: post('/customers/:id/opakovani/:planId/ukoncit'),
-    recurrenceDelete: post('/customers/:id/opakovani/:planId/smazat'),
+      /*
+       * One address for a rule, and the design draws it as the editor — `1i` carries the same
+       * URL as the panel it sits in. There is no separate read-only view of a running rule,
+       * because every number it would show has a control above it that decides that number.
+       * A rule that is over is the exception, and `1k` is the screen for it: *"neaktivní
+       * pravidlo je historie, ne formulář"*.
+       */
+      rule: get('/customers/:id/recurrence/:planId'),
+      update: post('/customers/:id/recurrence/:planId'),
+      pause: post('/customers/:id/recurrence/:planId/pause'),
+      resume: post('/customers/:id/recurrence/:planId/resume'),
+      end: post('/customers/:id/recurrence/:planId/end'),
+      delete: post('/customers/:id/recurrence/:planId/delete'),
+    },
   },
 
   /*
@@ -226,42 +225,36 @@ export const routes = route({
   },
 
   /*
-   * An administrator's alone, all of it (`2b`).
-   *
-   * Four sections, one address each, and `10a` decides that rather than preference: it keeps
-   * one path per screen and the screen's own state in the query, and a settings section is
-   * not the state of one screen — it has its own heading, its own content and its own way of
-   * saving. So there is no `?section=`.
+   * An administrator's alone, all of it (`2b`). What fits on a row stands on the page itself and is
+   * changed in a dialog with an address of its own over it; a longer text, a list and a table have
+   * pages under it.
    */
   settings: {
-    /*
-     * _Přístup_ and under it the rozcestník, and a screen rather than a redirect onto the first
-     * section: the panel item needs an address that lights up, `Nastavení / …` needs a first crumb
-     * that opens, and this is the only place all four are visible at once.
-     */
     index: get('/settings'),
     /* Who changed what in all of them, and when (`9o`). */
     changes: get('/settings/changes'),
-    /*
-     * The code lists — today the units the MJ column offers, tomorrow whatever else
-     * turns out to be a list somebody maintains rather than a field somebody types.
-     * Plural and its own page from the start, so the second list is a block on it
-     * rather than a second address.
-     */
-    codeLists: get('/settings/code-lists'),
-    saveCodeLists: post('/settings/code-lists'),
-    /* The default texts an invoice and a reminder go out with. */
+    /* The default texts an invoice and a reminder go out with (`9j`). */
     email: get('/settings/email'),
     saveEmail: post('/settings/email'),
-    /* What the document says about being paid: the account, the IBAN, the due days, the footer. */
-    invoicing: get('/settings/invoicing'),
-    saveInvoicing: post('/settings/invoicing'),
-    /* Who the association is — copied onto an invoice at the moment it is created. */
-    organization: get('/settings/organization'),
-    saveOrganization: post('/settings/organization'),
-    /* The QR code on an invoice, which applies on the click instead of waiting for a button.
-       `actions/preference-answer.ts` has the two answers it gives. */
-    preference: post('/settings/preference'),
+    /* What the items of an invoice may be counted in (`9k`). */
+    units: get('/settings/units'),
+    saveUnits: post('/settings/units'),
+    /* The values of _Údaje spolku_ and of _Vystavování faktur_, by their names in
+       `domain/setting.ts`. */
+    organization: {
+      ask: get('/settings/organization/:value'),
+      save: post('/settings/organization/:value'),
+    },
+    invoicing: {
+      ask: get('/settings/invoicing/:value'),
+      save: post('/settings/invoicing/:value'),
+    },
+    /* _Úlohy na pozadí_ (`9l`): every job, the runs of one, and starting one by hand. */
+    jobs: {
+      index: get('/settings/jobs'),
+      show: get('/settings/jobs/:job'),
+      start: post('/settings/jobs/:job/start'),
+    },
     /*
      * _Přístup_ (`9a`), on the page above: who administers and whose members work with invoices. A
      * removal asks at an address of its own, a dialog over the page. A row is named by its id, so
@@ -275,6 +268,12 @@ export const routes = route({
       removeGroup: post('/settings/groups/:id/remove'),
       /* Which groups the membership service does not know, asked by the page once it stands. */
       checkGroups: post('/settings/groups/check'),
+    },
+    /* Connecting the Google account the app works as, from its card on the page above: to Google's
+       consent and back. */
+    account: {
+      callback: get('/settings/account/callback'),
+      connect: post('/settings/account/connect'),
     },
     /*
      * _Podpisy_ (`9a`, `9n`), on the page above: who signs for the association, and the stored
@@ -297,8 +296,9 @@ export const routes = route({
   signature: {
     index: get('/signature'),
     save: post('/signature'),
-    /** The word before the name and the theme, which apply on the click. */
-    preference: post('/signature/preference'),
+    /* The word before the name (`Vystavil`), a dialog over the page. */
+    askIssuerLabel: get('/signature/issuer-label'),
+    saveIssuerLabel: post('/signature/issuer-label'),
     /*
      * An image, addressed by the sha256 it is stored under, so an address never answers with
      * different bytes. The preview of an invoice asks for the signature frozen onto it, which is

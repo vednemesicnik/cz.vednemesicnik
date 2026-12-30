@@ -230,6 +230,8 @@ export const routes = route({
 
   settings: {
     index: get('/settings'),
+    /* _Změny Nastavení_: who changed what, for an administrator. */
+    changes: get('/settings/changes'),
     addAccess: post('/settings/access'),
     setAdmin: post('/settings/access/accounts/:id/admin'),
     askRemoveAccount: get('/settings/access/accounts/:id/remove'),

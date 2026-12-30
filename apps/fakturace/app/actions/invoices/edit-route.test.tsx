@@ -27,17 +27,11 @@ import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { loadRepository } from '../../middleware/repository.server.ts'
-import { loadTheme } from '../../middleware/theme.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.tsx'
-import {
-  loadTestEditor,
-  onlyPerson,
-  renderPages,
-  testThemeCookie,
-} from '../../test-middleware.server.ts'
+import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
 /**
  * Editing an invoice that already has a number, through the real routes: what the band above
@@ -91,7 +85,6 @@ async function testRouter(repository: InvoiceRepository) {
       loadMail({} as MailSend),
       catchProblems(),
       takeToasts(),
-      loadTheme(testThemeCookie),
     ],
   })
 
@@ -162,7 +155,7 @@ async function seeded(
   let state = createSeedState()
   let picked = pick(state)
   let filed: DocumentVersion = {
-    createdAt: Temporal.PlainDateTime.from('2026-08-01T09:00:00'),
+    createdAt: Temporal.Instant.from('2026-08-01T09:00:00+02:00'),
     createdBy: namedAuthor(EDITOR.displayName),
     fileId: 'drive-1',
     fileName: `faktura-${picked.number ?? ''}.pdf`,

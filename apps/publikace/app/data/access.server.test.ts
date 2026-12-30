@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { now } from '../domain/time.ts'
-import { createTestApp } from '../test-app.server.ts'
+import { createTestApp, seedAdmin } from '../test-app.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import { sessions } from './schema.generated.ts'
 
@@ -26,7 +26,7 @@ describe('access directory', () => {
   it('lets only an administrator change the list, and refuses a duplicate', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
 
       assert.deepEqual(
         await app.directory.addAccount('marie@vednemesicnik.test', 'eva@vednemesicnik.test', now()),
@@ -66,33 +66,49 @@ describe('access directory', () => {
   it('keeps the last administrator and never lets anybody act on themselves', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       await app.directory.addAccount('marie@vednemesicnik.test', 'jakub@vednemesicnik.test', now())
+      await app.people.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák', now())
       let [marie, jakub] = await app.directory.listAccounts()
       assert.ok(marie !== undefined && jakub !== undefined)
 
-      assert.deepEqual(await app.directory.removeAccount('marie@vednemesicnik.test', marie.id), {
-        ok: false,
-        reason: 'self',
-      })
-      assert.deepEqual(await app.directory.setAdmin('marie@vednemesicnik.test', marie.id, false), {
-        ok: false,
-        reason: 'self',
-      })
-
-      assert.deepEqual(await app.directory.setAdmin('marie@vednemesicnik.test', jakub.id, true), {
-        ok: true,
-      })
-      // Jakub, now an administrator, takes Marie's role; Marie is then the one who is not.
-      assert.deepEqual(await app.directory.setAdmin('jakub@vednemesicnik.test', marie.id, false), {
-        ok: true,
-      })
-      assert.deepEqual(await app.directory.setAdmin('marie@vednemesicnik.test', jakub.id, false), {
-        ok: false,
-        reason: 'not-admin',
-      })
       assert.deepEqual(
-        await app.directory.removeAccount('jakub@vednemesicnik.test', testRowId(999)),
+        await app.directory.removeAccount('marie@vednemesicnik.test', marie.id, now()),
+        {
+          ok: false,
+          reason: 'self',
+        },
+      )
+      assert.deepEqual(
+        await app.directory.setAdmin('marie@vednemesicnik.test', marie.id, false, now()),
+        {
+          ok: false,
+          reason: 'self',
+        },
+      )
+
+      assert.deepEqual(
+        await app.directory.setAdmin('marie@vednemesicnik.test', jakub.id, true, now()),
+        {
+          ok: true,
+        },
+      )
+      // Jakub, now an administrator, takes Marie's role; Marie is then the one who is not.
+      assert.deepEqual(
+        await app.directory.setAdmin('jakub@vednemesicnik.test', marie.id, false, now()),
+        {
+          ok: true,
+        },
+      )
+      assert.deepEqual(
+        await app.directory.setAdmin('marie@vednemesicnik.test', jakub.id, false, now()),
+        {
+          ok: false,
+          reason: 'not-admin',
+        },
+      )
+      assert.deepEqual(
+        await app.directory.removeAccount('jakub@vednemesicnik.test', testRowId(999), now()),
         {
           ok: false,
           reason: 'not-found',
@@ -106,7 +122,7 @@ describe('access directory', () => {
   it('ends every session of a removed account in the same transaction', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       await app.directory.addAccount('marie@vednemesicnik.test', 'eva@vednemesicnik.test', now())
       await app.browser().signInAs('eva@vednemesicnik.test')
       await app.browser().signInAs('eva@vednemesicnik.test')
@@ -116,7 +132,11 @@ describe('access directory', () => {
         (account) => account.email === 'eva@vednemesicnik.test',
       )
       assert.deepEqual(
-        await app.directory.removeAccount('marie@vednemesicnik.test', eva?.id ?? testRowId(0)),
+        await app.directory.removeAccount(
+          'marie@vednemesicnik.test',
+          eva?.id ?? testRowId(0),
+          now(),
+        ),
         {
           ok: true,
         },
@@ -135,10 +155,10 @@ describe('access directory', () => {
   it('keeps the name of a named account’s last sign-in and ignores a group member', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
-      await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Nováková')
-      await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková')
-      await app.directory.recordSignIn('jan@vednemesicnik.test', 'Jan Novák')
+      await seedAdmin(app, 'marie@vednemesicnik.test')
+      await app.people.recordSignIn('marie@vednemesicnik.test', 'Marie Nováková', now())
+      await app.people.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková', now())
+      await app.people.recordSignIn('jan@vednemesicnik.test', 'Jan Novák', now())
 
       let accounts = await app.directory.listAccounts()
       assert.equal(accounts.length, 1)
@@ -151,7 +171,7 @@ describe('access directory', () => {
   it('stores a group’s name and keeps it current, never erasing it', async () => {
     let app = await createTestApp()
     try {
-      await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
+      await seedAdmin(app, 'marie@vednemesicnik.test')
       await app.directory.addGroup(
         'marie@vednemesicnik.test',
         'vybor@vednemesicnik.test',

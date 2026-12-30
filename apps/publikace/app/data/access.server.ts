@@ -3,19 +3,20 @@ import { getTableName, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { recordSettingsChangesOf } from '@vednemesicnik/server-kit/settings-changes/settings-changes.server.ts'
 import {
   createListedGroupStore,
   type ListedGroup,
 } from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 
-import { stamp } from '../domain/time.ts'
 import {
-  accessAccounts,
-  type AccessAccountsRow,
-  accessGroups,
-  sessions,
-} from './schema.generated.ts'
+  ACCESS_ACCOUNT_FIELD,
+  ACCESS_GROUP_FIELD,
+  ADMINISTRATOR_FIELD,
+} from '../domain/settings-fields.ts'
+import { stamp } from '../domain/time.ts'
+import { accessAccounts, accessGroups, sessions } from './schema.generated.ts'
 
 /**
  * The access list: named accounts and Google groups, in the app's database.
@@ -23,11 +24,13 @@ import {
  * The rules that keep the list usable hold **here**, not only in the screen that hides the
  * buttons: only an administrator changes the list, nobody removes or demotes themselves, and
  * the last administrator stays. Each write checks the one asking first, inside the same
- * transaction as the change, so a role taken away a moment earlier is already seen.
+ * transaction as the change, so a role taken away a moment earlier is already seen. The change is
+ * recorded there too, under whoever made it.
  */
 
 export type AccessAccount = {
   addedAt: Temporal.Instant
+  /** The name of the latest sign-in, from `people`; `null` for one who has not signed in. */
   displayName: string | null
   email: string
   id: string
@@ -57,30 +60,36 @@ export type AccessDirectory = {
    * a name: an answer without one never erases it, and a group not in the list is left alone.
    */
   recordGroupName(email: string, name: string): Promise<void>
-  /** Keeps the name Google gave at a named account's sign-in; does nothing for a member of a group. */
-  recordSignIn(email: string, displayName: string): Promise<void>
   /** Ends every session of the account in the same transaction. */
-  removeAccount(actor: string, id: string): Promise<ChangeResult>
+  removeAccount(actor: string, id: string, when: Temporal.Instant): Promise<ChangeResult>
   removeGroup(actor: string, id: string): Promise<ChangeResult>
   /** Adds the first administrator when the list has no named account. Answers whether it did. */
   seedInitialAdmin(email: string, when: Temporal.Instant): Promise<boolean>
-  setAdmin(actor: string, id: string, isAdmin: boolean): Promise<ChangeResult>
+  setAdmin(
+    actor: string,
+    id: string,
+    isAdmin: boolean,
+    when: Temporal.Instant,
+  ): Promise<ChangeResult>
 }
 
-function toAccount(row: AccessAccountsRow): AccessAccount {
+/** Reads a row of `access_accounts` joined with its person's name as `person_name`. */
+function toAccount(joined: Record<string, unknown>): AccessAccount {
+  let row = readRow(getTableName(accessAccounts), joined)
   return {
-    addedAt: Temporal.Instant.from(row.added_at),
-    displayName: row.display_name,
-    email: row.email,
-    id: row.id,
-    isAdmin: row.is_admin,
+    addedAt: row.stamp('added_at'),
+    displayName: row.optionalText('person_name') || null,
+    email: row.text('email'),
+    id: row.text('id'),
+    isAdmin: row.bool('is_admin'),
   }
 }
 
 const REFUSED = (reason: RefusedChange): ChangeResult => ({ ok: false, reason })
 const DONE: ChangeResult = { ok: true }
 
-async function isAdministrator(transaction: Database, email: string): Promise<boolean> {
+/** Whether that address administers the app now, for a change's own transaction. */
+export async function isAdministrator(transaction: Database, email: string): Promise<boolean> {
   let account = await transaction.findOne(accessAccounts, { where: { email } })
   return account?.is_admin === true
 }
@@ -91,6 +100,7 @@ function administratorCount(transaction: Database): Promise<number> {
 
 export function createAccessDirectory(database: Database): AccessDirectory {
   let groups = createListedGroupStore(database, {
+    changeField: ACCESS_GROUP_FIELD,
     isAdministrator,
     table: getTableName(accessGroups),
   })
@@ -109,6 +119,11 @@ export function createAccessDirectory(database: Database): AccessDirectory {
             email,
             id: newRowId(),
           })
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: when,
+            changes: [{ field: ACCESS_ACCOUNT_FIELD, newValue: email, oldValue: null }],
+          })
           return DONE
         }),
       )
@@ -117,27 +132,30 @@ export function createAccessDirectory(database: Database): AccessDirectory {
     addGroup: groups.add,
 
     async findAccount(email) {
-      let row = await database.findOne(accessAccounts, { where: { email } })
-      return row === null ? null : toAccount(row)
+      let result = await database.exec(
+        sql`SELECT access_accounts.*, people.display_name AS person_name
+          FROM access_accounts LEFT JOIN people ON people.email = access_accounts.email
+          WHERE access_accounts.email = ${email}`,
+      )
+      let row = result.rows?.[0]
+      return row === undefined ? null : toAccount(row)
     },
 
     /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
     async listAccounts() {
-      let result = await database.exec(sql`SELECT * FROM access_accounts ORDER BY added_at, rowid`)
-      return readTableRows(accessAccounts, result).map(toAccount)
+      let result = await database.exec(
+        sql`SELECT access_accounts.*, people.display_name AS person_name
+          FROM access_accounts LEFT JOIN people ON people.email = access_accounts.email
+          ORDER BY access_accounts.added_at, access_accounts.rowid`,
+      )
+      return (result.rows ?? []).map(toAccount)
     },
 
     listGroups: groups.list,
 
     recordGroupName: groups.recordName,
 
-    async recordSignIn(email, displayName) {
-      await oneAtATime(database, () =>
-        database.updateMany(accessAccounts, { display_name: displayName }, { where: { email } }),
-      )
-    },
-
-    async removeAccount(actor, id) {
+    async removeAccount(actor, id, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
@@ -152,6 +170,19 @@ export function createAccessDirectory(database: Database): AccessDirectory {
           await transaction.delete(accessAccounts, id)
           // `14b` promises the account is signed out of every device at once.
           await transaction.deleteMany(sessions, { where: { email: target.email } })
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: when,
+            changes: [
+              { field: ACCESS_ACCOUNT_FIELD, newValue: null, oldValue: target.email },
+              /* The account takes its role along, and the record says when somebody lost it. */
+              {
+                field: ADMINISTRATOR_FIELD,
+                newValue: null,
+                oldValue: target.is_admin ? target.email : null,
+              },
+            ],
+          })
           return DONE
         }),
       )
@@ -175,7 +206,7 @@ export function createAccessDirectory(database: Database): AccessDirectory {
       )
     },
 
-    async setAdmin(actor, id, makeAdmin) {
+    async setAdmin(actor, id, makeAdmin, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
@@ -188,6 +219,17 @@ export function createAccessDirectory(database: Database): AccessDirectory {
           }
 
           await transaction.update(accessAccounts, id, { is_admin: makeAdmin })
+          await recordSettingsChangesOf(transaction, {
+            actor,
+            at: when,
+            changes: [
+              {
+                field: ADMINISTRATOR_FIELD,
+                newValue: makeAdmin ? target.email : null,
+                oldValue: target.is_admin ? target.email : null,
+              },
+            ],
+          })
           return DONE
         }),
       )

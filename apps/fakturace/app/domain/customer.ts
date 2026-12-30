@@ -1,7 +1,13 @@
 import { daysBetween } from './dates.ts'
 import type { BillingParty, Invoice, InvoiceDelivery } from './invoice.ts'
-import { amountOutstanding, isOutstanding, isSettled } from './invoice.ts'
-import { settledOn } from './invoice.ts'
+import {
+  amountOutstanding,
+  invoiceState,
+  isOutstanding,
+  isOverdue,
+  isSettled,
+  settledOn,
+} from './invoice.ts'
 import type { Author } from './person.ts'
 import type { Hellers, Rounding } from './public/money.ts'
 
@@ -281,15 +287,28 @@ export type CustomerSummary = {
   customer: Customer
   /** Null when nothing has ever been invoiced — renders as "—", not "0 Kč". */
   invoicedThisYear: Hellers | null
-  invoiceCount: number
+  /** The invoices `invoicedThisYear` adds up. */
+  invoiceCountThisYear: number
   lastInvoiceOn: Temporal.PlainDate | null
   /** Whether the last invoice was cancelled, which is why the year total can be zero. */
   lastInvoiceCancelled: boolean
-  /** Days past the oldest unpaid due date, or 0 when nothing is late. */
-  overdueDays: number
   /** Issued or sent and unpaid. Zero when the customer is square. */
   outstanding: Hellers
-  reminders: number
+  /** What of it is late, or null when nothing is. */
+  overdue: OverdueDebt | null
+}
+
+/** The part of what a customer owes whose due date has passed. */
+export type OverdueDebt = {
+  amount: Hellers
+  /** Days past the oldest of the due dates. */
+  days: number
+  invoiceCount: number
+  /**
+   * The longest late invoice whose state asks for a reminder, or null: one that never arrived or
+   * was returned needs another step first.
+   */
+  toRemind: Invoice | null
 }
 
 /**
@@ -330,23 +349,22 @@ export function summariseCustomer(
   today: Temporal.PlainDate,
 ): CustomerSummary {
   let invoicedThisYear: Hellers | null = null
-  let invoiceCount = 0
+  let invoiceCountThisYear = 0
   let lastInvoiceOn: Temporal.PlainDate | null = null
   let lastInvoiceCancelled = false
   let outstanding = 0
-  let overdueDays = 0
-  let reminders = 0
 
   for (let invoice of invoices) {
     if (invoice.status === 'draft') continue
-
-    invoiceCount += 1
 
     if (invoice.issueDate.year === year) {
       // Starts at zero the moment any issued invoice exists this year, so a customer
       // whose only invoice was cancelled reads "0 Kč" rather than "—".
       invoicedThisYear ??= 0
-      if (invoice.status !== 'cancelled') invoicedThisYear += invoice.total
+      if (invoice.status !== 'cancelled') {
+        invoicedThisYear += invoice.total
+        invoiceCountThisYear += 1
+      }
     }
 
     if (
@@ -360,21 +378,32 @@ export function summariseCustomer(
     if (isOutstanding(invoice)) {
       // What is still owed, not what was invoiced — a part-paid invoice owes the rest.
       outstanding += amountOutstanding(invoice)
-      reminders += invoice.reminders
-
-      let late = daysBetween(invoice.dueDate, today)
-      if (late > overdueDays) overdueDays = late
     }
   }
 
   return {
     customer,
-    invoiceCount,
+    invoiceCountThisYear,
     invoicedThisYear,
     lastInvoiceCancelled,
     lastInvoiceOn,
     outstanding,
-    overdueDays,
-    reminders,
+    overdue: overdueDebt(invoices, today),
+  }
+}
+
+function overdueDebt(invoices: readonly Invoice[], today: Temporal.PlainDate): OverdueDebt | null {
+  let late = invoices
+    .filter((invoice) => isOutstanding(invoice) && isOverdue(invoice, today))
+    .toSorted((left, right) => Temporal.PlainDate.compare(left.dueDate, right.dueDate))
+  let [oldest] = late
+  if (oldest === undefined) return null
+
+  return {
+    amount: late.reduce((sum, invoice) => sum + amountOutstanding(invoice), 0),
+    days: daysBetween(oldest.dueDate, today),
+    invoiceCount: late.length,
+    /* Not one paid in part: the reminder asks for the whole amount of the invoice. */
+    toRemind: late.find((invoice) => invoiceState(invoice, today) === 'overdue') ?? null,
   }
 }

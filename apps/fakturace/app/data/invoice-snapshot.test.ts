@@ -22,7 +22,7 @@ function withEveryDate(): Invoice {
     returnedForCorrection: act,
     sentOn: DAY,
     undelivered: {
-      at: Temporal.PlainDateTime.from('2026-07-30T10:24'),
+      at: Temporal.Instant.from('2026-07-30T10:24+02:00'),
       reason: 'adresa neexistuje',
     },
     versions: [],

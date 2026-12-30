@@ -31,6 +31,10 @@ import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts
 import { createFakeDrive, type FakeDrive } from './drive/fake-drive.server.ts'
 import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
+import {
+  createPeopleStore,
+  type PeopleStore,
+} from '@vednemesicnik/server-kit/sign-in/people.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createFakeReplyCheck, type FakeReplyCheck } from './mail/fake-reply-check.server.ts'
@@ -120,6 +124,8 @@ export type TestApp = {
   mail: MailMessage[]
   /** What came to the mailbox the consent requests go from, as the reply checker answers it. */
   mailbox: FakeReplyCheck
+  /** Everybody who signed in, on the same database. */
+  people: PeopleStore
   /** The store of the app's account on Drive, on the same database. */
   driveAccount: DriveAccountStore
   /** The record queue on the same database and fake Drive, for a test to run a pass of. */
@@ -272,6 +278,7 @@ export async function createTestApp(
   let record = createRecordQueue(dependencies)
   let storage = createSqliteSessionStorage(opened.database)
   let sessionCookie = createSessionCookie(environment)
+  let people = createPeopleStore(opened.database)
 
   function browser(): TestBrowser {
     let shared = createTestBrowser({ fetch: answer, origin })
@@ -313,6 +320,7 @@ export async function createTestApp(
           email,
           ...roles,
         } satisfies StoredEditor)
+        await people.recordSignIn(email, displayName === email ? '' : displayName, now())
         let id = await storage.save(session)
         if (id === null) throw new Error('The test session was not saved.')
         // The session middleware wraps the id with its expiry, and reads nothing else.
@@ -335,6 +343,7 @@ export async function createTestApp(
     drive,
     driveAccount: createDriveAccountStore(opened.database, TEST_DRIVE_TOKEN_KEY),
     record,
+    people,
     failMail(failure) {
       mailFailure =
         failure === false ? null : failure === true ? 'the fake Mailer is failing' : failure
@@ -351,6 +360,7 @@ export async function createTestApp(
 
 /** Connects the Drive account straight in the database, as a return from Google would. */
 export async function connectDriveAccount(app: TestApp): Promise<void> {
+  await personOf(app, 'marie@vednemesicnik.test')
   await app.driveAccount.connect({
     at: now(),
     by: 'marie@vednemesicnik.test',
@@ -359,8 +369,17 @@ export async function connectDriveAccount(app: TestApp): Promise<void> {
   })
 }
 
-/** Adds an administrator straight to the list, as `INITIAL_ADMIN_EMAIL` does at startup. */
+/** Whoever changes Settings has signed in: gives somebody a row of `people` unless they have one. */
+async function personOf(app: TestApp, email: string): Promise<void> {
+  if ((await app.people.find(email)) === null) await app.people.recordSignIn(email, '', now())
+}
+
+/**
+ * Adds an administrator straight to the list, as `INITIAL_ADMIN_EMAIL` does at startup, who has
+ * signed in and so can change Settings.
+ */
 export async function seedAdmin(app: TestApp, email: string): Promise<void> {
+  await personOf(app, email)
   await app.directory.seedInitialAdmin(email, now())
 }
 

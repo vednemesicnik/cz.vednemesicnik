@@ -13,6 +13,7 @@ import {
   KAREL,
   keyOf,
   organiser,
+  plain,
   signedIn,
   startMeetings,
   testApp,
@@ -160,7 +161,10 @@ describe('The organiser’s results (14a, 14b, 14i, 13g)', () => {
     assert.match(page, new RegExp(`href="/m/${key}/vote"[^>]*>Hlasovat<`))
     assert.doesNotMatch(page, /name="slot-/)
     assert.match(page, />Hlasy</)
-    assert.match(page, /Bez hlasu: [^<]*\(s účtem\), [^<]*\(bez účtu\)\./)
+    assert.match(
+      plain(page).replaceAll(/<[^>]*>/g, ''),
+      /Bez hlasu: [^()]+ a [^()]+ \(s účtem\), ondra\.cerny@external\.test \(bez účtu\)\./,
+    )
     assert.match(page, />Připomenout</)
 
     let form = await textOf(jakub.get(routes.meetings.editVote.href({ key })))
