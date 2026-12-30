@@ -111,8 +111,8 @@ const screenStyle = css({
  *
  * The `z-index` holds off the frame below, which is `position: relative` — so the paper and
  * the page seams drawn over it are positioned boxes later in the tree, and between two of
- * those at `z-index: auto` the later one paints on top. `1` is the whole of it: this screen
- * has no `Layout`, so there is nothing else stacked to reckon with.
+ * those at `z-index: auto` the later one paints on top. `1` is enough: the
+ * page's toast is the only other thing stacked here, and it stands above the bar.
  */
 /* The band sits between the bar and the sheet, on the sheet's own width of desk, and is never
    printed — it talks to the person holding the paper, not to the paper. */

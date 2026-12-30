@@ -484,6 +484,8 @@ describe('the preview screen', () => {
 
     assert.match(html, /<header[\s>]/)
     assert.match(html, /<main[^>]*>[\s\S]*<h1/)
+    /* Without it a page change that fails says nothing on this screen. */
+    assert.match(html, /data-toast-slot/)
     assert.match(html, /<nav aria-label="Cesta ke stránce">/)
     /* Two assertions rather than one pattern across both attributes, which would be pinning
        the order the renderer happens to write them in. */
