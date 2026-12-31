@@ -304,7 +304,8 @@ What an action needs to know before it runs is asked in a dialog, and a small th
 `FormDialog`. There is no split button and no panel that edits in place (log 0241).
 
 `DialogSubject` is the first thing in a question's body: the name of what it asks about over its
-address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
+address. `DialogRecord` (`data-dialog-record`) stands there for a record without one: its name over
+what tells it apart, such as an amount and a day. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
 title, body and actions go between its tags.
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
