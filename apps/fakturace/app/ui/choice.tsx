@@ -4,10 +4,8 @@ import { css } from 'remix/component'
 /**
  * The design's segmented control as a real radio group, for use inside a form.
  *
- * `Segmented` next door is the same shape drawn with links, and it stays that way: it
- * filters a list at a URL, so a link says what it means. This one is answering a question
- * on a form that gets saved in one go — period, what the day produces, how the rule ends —
- * where a link would have to invent an address for a half-filled rule.
+ * It answers a question on a form that gets saved in one go: the period, what the day produces,
+ * how the rule ends.
  *
  * Native radios, no script. The chosen option is a white card because `:has(:checked)`
  * paints the label its input sits in; without that support the group still works and only

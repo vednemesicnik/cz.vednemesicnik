@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798636319-b936`** on 30 December 2026.
+**Copied from version `1798707545-b1eb`** on 31 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -67,8 +67,11 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
   which `public/waiting-count/`, `public/state-filter-style.ts` and the panel's count in
   `public/panel-item/` draw with; `.vdm-statefilter*` into
-  `public/state-filter/`, its `__item` and `__count` into `public/state-filter-style.ts`, its `__pick`, `__value`, `__panel`,
-  `__options`, `__option` and `__submit` into `public/state-filter-pick/`; `.vdm-check__input` into `public/check-input-style.ts`; `.vdm-table` into
+  `public/state-filter/`, its `__item` and `__count` into `public/state-filter-style.ts`, its `__pick`, `__value`, `__panel`
+  and `__submit` into `public/state-filter-pick/`, `__options` and `__option`, a checkbox or a link, into `public/filter-option-style.ts`, which
+  `public/state-filter-pick/` and `public/filter-menu/` draw with; `.vdm-filterbar` into `public/filter-bar/`, `__search` into `public/filter-bar-search/`;
+  `.vdm-filtermenu` with its `__trigger`, `__face`, `__name`, `__value`, `__panel` and `--set` into `public/filter-menu/`, and its rule on `__options` into
+  `public/filter-option-style.ts`; `.vdm-check__input` into `public/check-input-style.ts`; `.vdm-table` into
   `public/table/`, `--framed` into the same file and its rules for a row into `public/table-row/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
   its four modifiers, the inset of `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
@@ -113,7 +116,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   rules on that button into `public/copy-button/`, all but the value's `line-height`, which would make the
   block taller on a computer; `.vdm-paper`, `__sheet` and `--fixed` into `public/paper-photo/`; `.vdm-copybutton__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
-  `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
+  `public/required-legend/`; `.vdm-field__search`, `__search-icon`, `__input--search` and `__clear`
+  into `public/search-field/`; `.vdm-field` into `public/field/`, `__label` into
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
   with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`,
   `__input`, its `--error` and `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
@@ -160,7 +164,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/detail-row-text/`; `.vdm-dialog__subject` into `public/dialog-subject/`; `.vdm-detail`, as the container of its layout with `__grid` into `public/detail-layout/`, `__col`
   into `public/detail-column-style.ts`, which `public/detail-main/` and `public/detail-aside/` draw with, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
-  into `public/detail-row-actions/`; `.vdm-detail-list` with its 480 px container rules into
+  into `public/detail-row-actions/`; `.vdm-detail-list` with its 480 px container rules and `--short` into
   `public/detail-list/`; `.vdm-seg` into `public/segmented-choice/`, `__opt` and its
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
@@ -190,15 +194,14 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
   no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
-  `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
+  the input's `--sm`, `--bare` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the `--lg` width of `.vdm-actionmenu__trigger`, `.vdm-menu__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`,
+  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-filterbar__menus` and `__clear`, `.vdm-filtermenu__more`, `__none`, `__search`, `__panel--several` and the button without an answer, `.vdm-board__list:has(+ .vdm-board__empty)`,
   `.vdm-taskcard__people > span:last-child`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **These looks are the package's own**, with no block here to compare them with after a refresh:
-  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`), and the
-  focus ring and the forced colours of `Tab` (`public/tab/`), which `.vdm-tabs__tab` lacks.
+  the focus ring and the forced colours of `Tab` (`public/tab/`), which `.vdm-tabs__tab` lacks.

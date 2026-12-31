@@ -38,8 +38,8 @@ export function isDialogEscape(event: DialogKey): boolean {
  * Esc in a `Dialog` presses the dialog's way out, the link `DialogCancel` or `PendingSubmit`'s
  * `cancel` draws, so it goes where _Zpět_ goes, by the same page change, with focus landing as
  * after a click. Without that link, which a waiting `PendingSubmit` draws as a locked button, Esc
- * does nothing; so too from a submit of the dialog until its answer stands, since following the
- * link then would replace the write's page change. It listens on `document`, because focus may
+ * does nothing; so too from a submit of a form that writes until its answer stands, since following
+ * the link then would replace the write's page change. A search in the dialog holds nothing. It listens on `document`, because focus may
  * rest on `<body>` and the page under the dialog is `inert`. It renders a hidden `<span>` first in
  * the backdrop, the element it reaches the dialog from.
  */
@@ -66,7 +66,8 @@ export const DialogDismiss = clientEntry(import.meta.url, function DialogDismiss
         document.addEventListener(
           'submit',
           (event) => {
-            if (!event.defaultPrevented && backdrop.contains(event.target as Node)) {
+            let form = event.target as HTMLFormElement
+            if (!event.defaultPrevented && form.method !== 'get' && backdrop.contains(form)) {
               isSending = true
             }
           },

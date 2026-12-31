@@ -400,8 +400,7 @@ describe('whether a press has already been recorded', () => {
     )
   })
 
-  /* Two acts nobody confirmed are two acts — the bulk *Označit zaplacené*, the scheduler — so a
-     null matches nothing, including the null on the document in front of it. */
+  /* Two acts nobody confirmed are two acts, so a null matches nothing, including the null on the document in front of it. */
   it('recognises nothing by a key that is not there', () => {
     assert.equal(wasPressed(anInvoice({ actKey: null }), null), false)
     assert.equal(wasPressed(anInvoice({ actKey: 'press-1' }), null), false)

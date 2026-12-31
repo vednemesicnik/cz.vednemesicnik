@@ -201,7 +201,7 @@ A list whose rows can be picked is a `Selection` (`data-selection`) around `Sele
 (`data-selection-check`) is ticked, and the list. The bar holds `SelectionBarCount`,
 `SelectionBarSum`, `SelectionBarSeparator`, the actions as small outline buttons and
 `SelectionBarClear`, a reset of the form the boxes belong to. The swap is CSS
-(`public/selection-mark.ts`); the count, the sum and their words are the app's. `SelectionStatus`
+(`public/selection-mark.ts`), in one row of a grid, so the list under it stays put; the count, the sum and their words are the app's. `SelectionStatus`
 says the count to a screen reader and stands outside the bar, which is not there until a row is
 picked.
 
@@ -238,7 +238,17 @@ in `public/job-labels.ts`.
 scrolls sideways where it does not fit (`data-start` and `data-end` where it goes on, two step buttons
 with a mouse), with an optional `pick` of several values as its last item, which it draws with
 `StateFilterPick` and which sends them in a `GET` form. It stands in a plain block, not straight in a
-column that would stretch it, and what is around it may shrink (`min-width: 0`). `Pagination` over links
+column that would stretch it, and what is around it may shrink (`min-width: 0`).
+
+`FilterMenu` (`data-filter-menu`), an island over a `<details>`, asks one question about a list behind
+a button that says its answer, _Rok: 2026_, and answers it by a link. It stands in a `FilterBar`
+(`data-filter-bar`), the row of what a list is narrowed with, where a `FilterBarSearch` gives the
+`SearchField` its room. **Which control filters a list**: the one question of up to five answers that never change is a `StateFilter`; a question
+whose answers grow with the data, and every further question, is a `FilterMenu`. A `StateFilter`'s `pick` of several values is for one more
+answer to its own question, as whose tasks a board shows. Both draw their
+options with `public/filter-option-style.ts`.
+
+`Pagination` over links
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the
 table: `Table` (`data-table`, which its rows and bands select as their container, and
 `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
@@ -304,7 +314,8 @@ What an action needs to know before it runs is asked in a dialog, and a small th
 `FormDialog`. There is no split button and no panel that edits in place (log 0241).
 
 `DialogSubject` is the first thing in a question's body: the name of what it asks about over its
-address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
+address. `DialogRecord` (`data-dialog-record`) stands there for a record without one: its name over
+what tells it apart, such as an amount and a day. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
 title, body and actions go between its tags.
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
@@ -361,9 +372,10 @@ with a hint under its label, `isRow` (`data-row`) for one of a list, and the chi
 `ChipInputBox`, `ChipInputText`, `ChipInputListbox`, `ChipInputOption` (`data-create` on the last
 row that invites a typed address) and `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes
 the native `date`, `time` and `number` types too, and `FieldSelect` (`data-field-select`) is a native select drawn as
-the field's input with an arrow of its own; `SearchField`, the island of a search over a list, sent by Enter and, with
-`SEARCH_WHILE_TYPING_MARK` on its form, while it is typed into, whose `resultText` a screen reader
-hears once the list has changed.
+the field's input with an arrow of its own; `SearchField`, the island of a search over a list, with a magnifying glass before the text and a
+cross that empties it after, sent by Enter and, with `SEARCH_WHILE_TYPING_MARK` on its form, while
+it is typed into, whose `resultText` a screen reader hears once the list has changed. **Every search
+of every app is this field with that mark**, so none of them waits for Enter or has a button.
 
 ## A Settings page
 

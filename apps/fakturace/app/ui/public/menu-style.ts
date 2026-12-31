@@ -3,19 +3,8 @@ import { css } from 'remix/component'
 import { focusRing } from './focus.ts'
 
 /**
- * The panel a menu trigger opens, and the rows inside it.
- *
- * A flat style module rather than a component, for the same reason `button.ts` is one: what
- * two callers share here is the paint, not the markup. `row-actions.tsx` draws rows that
- * navigate or post to a URL of their own; `split-action/` draws rows that are submit buttons
- * in the act's one form, each carrying the variant it stands for. Those are different
- * elements with different attributes, and folding them into one component would mean a
- * component branching on which of two shapes its caller wanted.
- *
- * What is deliberately **not** here is the trigger's own tint. `Řádek tabulky → Spouštěč menu`
- * paints an open trigger `--color-control-open`, and the split button is the one trigger that
- * must not take it: *„je to krok od bílé plochy secondary, na akcentní výplni by byl krok
- * k ní."* A shared style would hand it over by default.
+ * The panel the menu of `row-actions.tsx` opens, and the rows inside it, which navigate or post to
+ * an address of their own.
  */
 
 export const menuPanel = css({

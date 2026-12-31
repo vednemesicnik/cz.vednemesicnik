@@ -268,9 +268,8 @@ export const DEFAULT_ISSUER_LABEL: IssuerLabel = 'Vystavil'
 /**
  * How a sentence names the method — `6a`, one word in the instrumental.
  *
- * Two sets, not three: this one, which prose reads (*Platba 45 000 Kč — **převodem***, and
- * the sheet's *Úhrada: Převodem*), and `paymentMethodLabel`, which the form offers because
- * `5a` names the thing being chosen rather than answering "by what".
+ * Prose reads it as it stands (*Platba 45 000 Kč — **převodem***); a form and the sheet write
+ * the same word with a capital.
  */
 const SENTENCE_METHOD_LABELS: Record<PaymentMethod, string> = {
   bank: 'převodem',
@@ -294,8 +293,7 @@ export function paymentMethodInSentence(method: PaymentMethod): string {
  * invoice cannot ask to be settled against something, only be recorded as having been.
  */
 export function paymentOnDocumentLabel(payment: InvoicePayment): string {
-  let word = SENTENCE_METHOD_LABELS[payment]
-  return `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`
+  return paymentMethodLabel(payment)
 }
 
 /**
@@ -854,8 +852,8 @@ export function isOverdue(invoice: Invoice, today: Temporal.PlainDate): boolean 
  * question. It cannot collide with the other three, because the drawing that issued a document
  * is never the drawing that later pays it or writes it off.
  *
- * A null key has recorded nothing. An act no question stands behind — the bulk mark-paid, the
- * scheduler — carries none, and two of those are two acts.
+ * A null key has recorded nothing. An act no question stands behind, such as the scheduler's,
+ * carries none, and two of those are two acts.
  */
 export function wasPressed(invoice: Invoice, key: ActKey): boolean {
   if (key === null) return false
@@ -872,6 +870,14 @@ export function wasPressed(invoice: Invoice, key: ActKey): boolean {
 /** Everything asked for has arrived. */
 export function isSettled(invoice: Invoice): boolean {
   return invoice.total > 0 && settledTotal(invoice.payments) >= invoice.total
+}
+
+/**
+ * Whether any money is recorded on this invoice. It cannot be cancelled until the payments are
+ * taken back, since a cancelled document would leave them standing on none (`9h`).
+ */
+export function hasConfirmedPayment({ payments }: Pick<Invoice, 'payments'>): boolean {
+  return payments.some((payment) => payment.confirmed)
 }
 
 /**
@@ -1318,8 +1324,8 @@ export type PaymentId = string
  * makes a repeat recognisable at all: comparing the figures would refuse two genuine payments
  * of 4 500 Kč on the same day, while the question a press answers is unique to that press.
  *
- * Null for an act no question stands behind — the bulk *Označit zaplacené*, the scheduler, a
- * fixture — and a null key matches nothing, including another null.
+ * Null for an act no question stands behind (the scheduler, a fixture), and a null key matches
+ * nothing, including another null.
  */
 export type ActKey = string | null
 
@@ -1350,15 +1356,10 @@ export type PaymentDraft = {
   on: Temporal.PlainDate
 }
 
-const METHOD_LABELS: Record<PaymentMethod, string> = {
-  bank: 'Bankovní převod',
-  card: 'Kartou',
-  cash: 'Hotově',
-  offset: 'Zápočtem',
-}
-
+/** The method as a choice in a form, _Převodem_. */
 export function paymentMethodLabel(method: PaymentMethod): string {
-  return METHOD_LABELS[method]
+  let word = SENTENCE_METHOD_LABELS[method]
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`
 }
 
 export function parsePaymentMethod(value: string): PaymentMethod | null {
@@ -1385,9 +1386,9 @@ export const OTHER_REASON = 'Jiný důvod'
  * staré záznamy a nežádá migraci"*, so what was written off under one wording keeps it.
  */
 export const WRITE_OFF_REASONS: readonly string[] = [
-  'Odběratel v likvidaci / insolvenci',
-  'Vymáhání by bylo dražší než pohledávka',
-  'Dohodou — dlužné částky se nebude vymáhat',
+  'Odběratel je v likvidaci nebo v insolvenci',
+  'Vymáhání by stálo víc než dlužná částka',
+  'Podle dohody se dlužná částka nebude vymáhat',
   OTHER_REASON,
 ]
 

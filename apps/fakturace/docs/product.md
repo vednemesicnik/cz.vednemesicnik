@@ -19,7 +19,10 @@ what has not been sent yet, and what has not been paid. How it is built is in
 
 **Issuing and sending are two acts.** Issuing spends a number, freezes the amounts and starts the
 payment term. Sending is a message that may go a day later, by post, by hand, or never. The state
-that most needs watching stands between them: issued, and not sent yet (_K odeslání_).
+that most needs watching stands between them: issued, and not sent yet (_K odeslání_). Whoever issues
+an invoice chooses what comes next: write the e-mail, print it and hand it over, download the PDF, or
+nothing more. The way of the invoice's delivery is chosen in advance. When something is missing, the
+same question says what, and sends an administrator to Nastavení and everybody else to them.
 
 A draft (_Koncept_) has no number, can be changed freely and can be deleted. Until it is issued it
 follows our own details in Nastavení: a changed bank account is on every open draft at once. The
@@ -29,10 +32,13 @@ there. No invoice to a customer from the list is issued while the address on it 
 issued invoice that nobody outside has seen can still be corrected: the number and the issue date
 stay, and the change is written into its history. Once it has gone, it is locked, and a correction
 is either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
+Cancelling and writing off ask for a reason too, which stays in the history. An invoice with any
+payment on it, in part or in full, is cancelled only after the payments are taken back.
 
 **Being paid is not a status.** Money adds up against a document, payment by payment, so it can be
 partial (_Částečně_) or more than was asked (_Přeplaceno_). Each payment can be edited or taken back
-on its own. Being overdue is worked out from the due date whenever it is shown and is stored nowhere.
+on its own. Payments of several invoices are recorded from the list at once, each for the whole of what
+is left on it; one that somebody settled meanwhile is left out. Being overdue is worked out from the due date whenever it is shown and is stored nowhere.
 
 An invoice shows one tag, the one that asks for something to be done. The order is in
 `invoiceState()` (`app/domain/invoice.ts`): sent back for correction stands above the money, the money

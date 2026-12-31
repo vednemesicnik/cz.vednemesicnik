@@ -58,7 +58,7 @@ let repeatableInvoiceId: string
  */
 let correctableInvoiceId: string
 /**
- * A fourth, because the scroll check fires *Vrátit mezi nezaplacené* a second time.
+ * A fourth, because the scroll check fires *Odebrat platbu* a second time.
  *
  * `paidInvoiceId` has had that act pressed by the check above, and an invoice is only settled
  * once: its menu no longer offers the act at all, which reads as a broken selector rather than
@@ -78,7 +78,7 @@ beforeAll(async () => {
     Temporal.Now.instant(),
   )
 
-  for (let summary of await app.repository.listInvoices(today().year)) {
+  for (let summary of await app.invoices()) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null) continue
 
@@ -178,7 +178,8 @@ describe('an act fired from the doklad', () => {
 
     /* Reached by clicking rather than by `goto`, so the list is a history entry the act can
        be asked to leave alone. */
-    await page.goto(routes.invoices.index.href())
+    let paid = await app.repository.getInvoice(paidInvoiceId)
+    await page.goto(`${routes.invoices.index.href()}?year=${paid?.issueDate.year}`)
     await page.locator(`a[href="${detail}"]`).first().click()
     await page.waitForURL((url) => url.pathname === detail)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
@@ -186,7 +187,7 @@ describe('an act fired from the doklad', () => {
     /* `<summary>` rather than a role: the menu is a `<details>`, and its trigger is not a
        button to the accessibility tree. */
     await page.locator('summary', { hasText: 'Další akce' }).click()
-    let act = page.locator('button', { hasText: 'Vrátit mezi nezaplacené' })
+    let act = page.locator('button', { hasText: 'Odebrat platbu' })
     await act.waitFor()
     await act.click()
 
@@ -215,7 +216,7 @@ describe('an act fired from the doklad', () => {
     await page.goto(routes.invoices.detail.href({ id: returnableInvoiceId }))
 
     await page.locator('summary', { hasText: 'Další akce' }).click()
-    let act = page.locator('button', { hasText: 'Vrátit mezi nezaplacené' })
+    let act = page.locator('button', { hasText: 'Odebrat platbu' })
     await act.waitFor()
 
     let offset = await act.evaluate((element) => {
@@ -243,7 +244,7 @@ describe('an act fired from the doklad', () => {
  */
 async function openTheAct(page: Page, href: string): Promise<void> {
   await page.locator('summary', { hasText: 'Další akce' }).click()
-  await page.locator(`a[href^="${href}?"]`).first().click()
+  await page.locator(`a[href="${href}"]:visible`).first().click()
   await arrivesAt(page, href)
 }
 
@@ -257,7 +258,7 @@ async function arrivesAt(page: Page, path: string): Promise<void> {
 
 /** The confirm of the question on screen, by its word. */
 function confirm(page: Page, name: string) {
-  return page.getByRole('main').getByRole('button', { exact: true, name })
+  return page.getByRole('dialog').getByRole('button', { exact: true, name })
 }
 
 describe('a question on its own address', () => {
@@ -267,7 +268,7 @@ describe('a question on its own address', () => {
 
     await page.goto(routes.invoices.detail.href({ id }))
     await openTheAct(page, routes.invoices.askMarkPaid.href({ id }))
-    await page.getByRole('main').getByRole('link', { name: 'Zpět' }).click()
+    await page.getByRole('dialog').getByRole('link', { name: 'Zpět' }).click()
 
     await arrivesAt(page, routes.invoices.detail.href({ id }))
     assert.equal((await app.repository.getInvoice(id))?.payments.length, 0)
@@ -295,16 +296,21 @@ describe('a question on its own address', () => {
       },
     )
 
-    await page.goto(routes.invoices.detail.href({ id }))
-    await openTheAct(page, question)
-    await confirm(page, 'Označit zaplacenou').click()
+    /* Over a list, whose page the runtime changes in place. Over the invoice the browser loads the
+       page itself and says so in its own words. */
+    let { issueDate, number } = (await app.repository.getInvoice(id))!
+    await page.goto(`${routes.invoices.index.href()}?year=${issueDate.year}&q=${number}`)
+    await page.locator(`summary[aria-label="Další akce ${number}"]:visible`).click()
+    await page.locator(`a[href^="${question}"]:visible`).first().click()
+    await arrivesAt(page, question)
+    await confirm(page, 'Zapsat platbu').click()
     await page.getByRole('alert').getByText(WRITE_FAILED).waitFor()
 
     assert.equal((await app.repository.getInvoice(id))?.payments.length, 1)
 
     isLosing = false
-    await confirm(page, 'Označit zaplacenou').click()
-    await arrivesAt(page, routes.invoices.detail.href({ id }))
+    await confirm(page, 'Zapsat platbu').click()
+    await arrivesAt(page, routes.invoices.index.href())
 
     let paid = await app.repository.getInvoice(id)
     assert.equal(paid?.payments.length, 1, 'the second press wrote the money again')
@@ -319,9 +325,7 @@ describe('the act that issues a document', () => {
     let id = correctableInvoiceId
     let screen = routes.invoices.creditNote.href({ id })
     let against = async () =>
-      (await app.repository.listInvoices(today().year)).filter(
-        (document) => document.corrects?.id === id,
-      )
+      (await app.invoices()).filter((document) => document.corrects?.id === id)
 
     await page.goto(routes.invoices.detail.href({ id }))
     await page.locator('summary', { hasText: 'Další akce' }).click()
@@ -370,15 +374,16 @@ describe('the direction of a corrective document', () => {
 describe('a confirmed act', () => {
   it('comes back to the list it was chosen from, filter and all', async (testContext) => {
     let page = await app.openPage(testContext)
-    let list = `${routes.invoices.index.href()}?year=${today().year}&status=unpaid`
+    let sent = await app.repository.getInvoice(sentInvoiceId)
+    let list = `${routes.invoices.index.href()}?year=${sent?.issueDate.year}&status=unpaid`
     let question = routes.invoices.askMarkPaid.href({ id: sentInvoiceId })
 
     await page.goto(list)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
 
-    await page.locator(`a[href^="${question}"]`).click()
+    await page.locator(`a[href^="${question}"]:visible`).click()
     await arrivesAt(page, question)
-    await confirm(page, 'Označit zaplacenou').click()
+    await confirm(page, 'Zapsat platbu').click()
     await arrivesAt(page, routes.invoices.index.href())
 
     assert.equal((await app.repository.getInvoice(sentInvoiceId))?.payments.length, 1)
@@ -396,7 +401,7 @@ describe('a confirmed act', () => {
 
     await page.goto(routes.invoices.detail.href({ id: draftInvoiceId }))
     await openTheAct(page, routes.invoices.askDiscard.href({ id: draftInvoiceId }))
-    await confirm(page, 'Smazat').click()
+    await confirm(page, 'Smazat koncept').click()
     await arrivesAt(page, routes.invoices.index.href())
 
     await page.getByText('smazán').first().waitFor()
@@ -414,10 +419,10 @@ describe('a confirmed act', () => {
     await page.locator('input[name="paidOn"]').fill(paidOn)
     /* "Jiná částka" with nothing in the box: the one refusal this question can produce without
        the browser catching it first — the date is prefilled and `required`. */
-    await page.locator('input[name="amountChoice"][value="other"]').check()
-    await confirm(page, 'Označit zaplacenou').click()
+    await page.getByText('Jiná částka').click()
+    await confirm(page, 'Zapsat platbu').click()
 
-    await page.getByText('Zadejte částku platby').waitFor()
+    await page.getByText('Zadejte částku vyšší než 0 Kč.').waitFor()
     await page.locator('input[name="amount"]:focus').waitFor()
 
     assert.equal((await app.repository.getInvoice(id))?.payments.length, 0)
@@ -439,7 +444,7 @@ describe('a confirmed act', () => {
     await page.locator('select[name="reason"]').selectOption('Jiný důvod')
     await confirm(page, 'Odepsat').click()
 
-    await page.getByText('Napište vlastní důvod').waitFor()
+    await page.getByText('Napište vlastní důvod odpisu.').waitFor()
     await page.locator('input[name="customReason"]:focus').waitFor()
     assert.equal(await page.locator('select[name="reason"]').inputValue(), 'Jiný důvod')
     assert.equal((await app.repository.getInvoice(id))?.writeOff, null)
@@ -469,7 +474,7 @@ describe('a confirmed act', () => {
     await page.goto(routes.invoices.detail.href({ id }))
     await page.getByText('Pokud peníze přijdou, zapište platbu a odpis se sám vrátí.').waitFor()
     await openTheAct(page, routes.invoices.askMarkPaid.href({ id }))
-    await confirm(page, 'Označit zaplacenou').click()
+    await confirm(page, 'Zapsat platbu').click()
 
     await page.getByText(/Vrácen odpis — /).waitFor()
     await page.getByText('Pohledávka je odepsaná jako nedobytná').waitFor({ state: 'detached' })
@@ -541,7 +546,7 @@ describe('one payment corrected on its own', () => {
     await page.locator(`a[href^="${question}"]`).click()
     await arrivesAt(page, question)
     await page.locator('input[name="paidOn"]').fill(moved.toString())
-    await confirm(page, 'Uložit platbu').click()
+    await confirm(page, 'Uložit změny').click()
 
     await page.getByText(/Upravena platba .+ — datum /).waitFor()
     let stored = await app.repository.getInvoice(id)

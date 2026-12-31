@@ -11,7 +11,7 @@ import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-titl
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { css, type Handle } from 'remix/component'
+import { css, type Handle, type RemixNode } from 'remix/component'
 
 import type { Customer, OverdueDebt } from '../../domain/customer.ts'
 import type { Invoice } from '../../domain/invoice.ts'
@@ -38,6 +38,8 @@ export type CustomerDetailPageProps = {
   /** Mean days from issue to payment, or null when nothing has been paid yet. */
   averageDaysToPay: number | null
   customer: Customer
+  /** The dialog over the page, at an address of its own. */
+  dialog?: RemixNode
   editor: LayoutEditor
   /** The newest first. */
   invoices: readonly Invoice[]
@@ -52,12 +54,14 @@ export type CustomerDetailPageProps = {
  */
 export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
   return () => {
-    let { averageDaysToPay, customer, editor, invoices, overdue, plans, today } = handle.props
+    let { averageDaysToPay, customer, dialog, editor, invoices, overdue, plans, today } =
+      handle.props
 
     return (
       <CustomerLayout
         current="overview"
         customer={customer}
+        dialog={dialog}
         editor={editor}
         recurrenceCount={plans.length}
         title={customer.name}

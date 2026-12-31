@@ -47,3 +47,8 @@ export function documentFileName(invoice: Invoice): string {
 export function documentHeading(invoice: Invoice): string {
   return invoice.series === 'correction' ? 'Opravný doklad' : 'Faktura'
 }
+
+/** The ending an adjective about the document takes: _faktura odepsaná_, _opravný doklad odepsaný_. */
+export function documentEnding({ series }: Invoice): 'á' | 'ý' {
+  return series === 'correction' ? 'ý' : 'á'
+}

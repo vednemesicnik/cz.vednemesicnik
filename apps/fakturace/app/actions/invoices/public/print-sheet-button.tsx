@@ -8,7 +8,7 @@ interface PrintSheetProps extends SerializableProps {
   /**
    * Whether the dialog opens on arrival, without anybody pressing anything.
    *
-   * True for one caller: *Vystavit a vytisknout* (`5d`), which issues and lands here — and the
+   * True for one caller: *Otevřít tisk* (`5d`), which issues and lands here — and the
    * landing **is** the act, so a screen that then waited to be asked again would have named
    * something it did not do. The button stays where it is for the second copy.
    */

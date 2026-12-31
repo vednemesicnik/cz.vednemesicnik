@@ -5,14 +5,14 @@ import { PICKED_SELECTION } from '../selection-mark.ts'
 
 export type SelectionFiltersProps = Omit<Props<'div'>, 'class'>
 
-/* `!important`, since an app lays its filters out by a `mix` with a `display` of its own, which may
-   stand under a selector that weighs more than this one. */
-const filtersStyle = css({ [`${PICKED_SELECTION} &`]: { display: 'none !important' } })
+/* Hidden, not taken out, so that the row keeps its height. */
+const filtersStyle = css({
+  gridArea: '1 / 1',
+  minWidth: 0,
+  [`${PICKED_SELECTION} &`]: { visibility: 'hidden' },
+})
 
-/**
- * What stands over the list of a `Selection` until a row is picked: its filters. The bar that takes
- * their place is 42 px high, as one row of filters is, so the list does not move.
- */
+/** What stands over the list of a `Selection` until a row is picked: its filters. */
 export function SelectionFilters(handle: Handle<SelectionFiltersProps>) {
   return () => {
     let { mix, ...attributes } = handle.props

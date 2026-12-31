@@ -50,7 +50,9 @@ export const routes = route({
     index: get('/invoices/issued'),
     new: get('/invoices/issued/new'),
     create: post('/invoices/issued/new'),
-    bulk: post('/invoices/issued/bulk'),
+    /** One payment for each of the invoices picked in the list, which the address names. */
+    askMarkSelectedPaid: get('/invoices/issued/mark-paid'),
+    markSelectedPaid: post('/invoices/issued/mark-paid'),
 
     // Member.
     detail: get('/invoices/issued/:id'),
@@ -77,18 +79,10 @@ export const routes = route({
     refileDocument: post('/invoices/issued/:id/refile'),
 
     /*
-     * State changes, one route each — see the note above.
-     *
-     * Six of them ask before they act, and the question stands at the act's own address:
-     * `10a` (90 Adresy a routování), *„adresu si zaslouží otázka, ne plocha, na které je
-     * nakreslená."* The `GET` draws that question and the `POST` takes its answer, the way
-     * `note` and `saveNote` share the note's address — one act, one path, whichever direction
-     * the request goes. What has no question has no `GET`: `restore`, `duplicate`, `issue` and
-     * `markUnpaid` post straight through from a menu that promises no ellipsis.
-     *
-     * The sixth is `refund`, which took the place `correct` left on 12 Sep 2026: that one
-     * issued a document rather than changing one, so it is not on this list at all — it is
-     * `creditNote` above, a screen. `3g · Seznam faktur` carries the same six.
+     * State changes, one route each. An act that asks first has its question at its own address:
+     * the `GET` draws the dialog over the page it was asked from and the `POST` takes the answer.
+     * What asks nothing has no `GET`: `restore`, `duplicate` and `markUnpaid` post straight from a
+     * menu item without an ellipsis.
      */
     askCancel: get('/invoices/issued/:id/cancel'),
     cancel: post('/invoices/issued/:id/cancel'),
@@ -100,6 +94,7 @@ export const routes = route({
     askDiscard: get('/invoices/issued/:id/discard'),
     discard: post('/invoices/issued/:id/discard'),
     duplicate: post('/invoices/issued/:id/duplicate'),
+    askIssue: get('/invoices/issued/:id/issue'),
     issue: post('/invoices/issued/:id/issue'),
     askMarkPaid: get('/invoices/issued/:id/mark-paid'),
     markPaid: post('/invoices/issued/:id/mark-paid'),
@@ -114,10 +109,9 @@ export const routes = route({
     refund: post('/invoices/issued/:id/refund'),
     markUnpaid: post('/invoices/issued/:id/mark-unpaid'),
     /*
-     * One payment's acts, and not two more of the six above: their subject is the payment, so it
-     * has a segment of its own and the act follows it — `10a`, *Platba je předmět*. None of them
-     * can be reached from a list row, where no payment is shown (`3g · Seznam faktur`). `remove`
-     * has no `GET`, because it is the word at the foot of `edit`'s card and asks nothing itself.
+     * One payment's acts: their subject is the payment, so it has a segment of its own. None of them
+     * can be reached from a list row, where no payment is shown. `remove` has no `GET`, because it is
+     * at the foot of the dialog of `edit` and asks nothing itself.
      */
     askEditPayment: get('/invoices/issued/:id/payments/:paymentId/edit'),
     editPayment: post('/invoices/issued/:id/payments/:paymentId/edit'),

@@ -6,6 +6,8 @@ import type { TestRepository } from './test-repository.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
 import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
+const REASON = 'Vystaveno omylem'
+
 describe('issueCorrection', () => {
   let correction = {
     actKey: null,
@@ -78,7 +80,7 @@ describe('issueCorrection', () => {
       { ...correction, change: 3500_00, dueDate: REFERENCE.add({ days: 14 }) },
       EDITOR,
     )
-    await repository.cancelInvoice(decrease.id, AUTHOR)
+    await repository.cancelInvoice(decrease.id, REASON, AUTHOR)
     let elsewhere = await repository.issueCorrection(other.id, correction, EDITOR)
 
     let ids = (await repository.listCorrectionsFor([invoice.id])).map((one) => one.id).sort()
@@ -214,7 +216,7 @@ describe('issueCorrection', () => {
 
   /*
    * The sharpest case of a press made twice: a payment written twice can be
-   * taken back with *Vrátit mezi nezaplacené*, and a second `ODD` number cannot. The key
+   * taken back with *Odebrat platbu*, and a second `ODD` number cannot. The key
    * sits on the document the press made rather than on the invoice it corrects, which is
    * why this is a store guarantee and belongs here.
    */
@@ -394,7 +396,7 @@ describe('recordRefund', () => {
      owed back on a document that no longer stands. */
   it('refuses a cancelled corrective document', async () => {
     let { document, repository } = await corrected()
-    await repository.cancelInvoice(document.id, AUTHOR)
+    await repository.cancelInvoice(document.id, REASON, AUTHOR)
 
     await assert.rejects(
       () => repository.recordRefund(document.id, { actKey: null, on: REFERENCE }, AUTHOR),

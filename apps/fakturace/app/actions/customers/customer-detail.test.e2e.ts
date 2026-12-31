@@ -66,7 +66,9 @@ describe('a question opened from a row on the customer’s card', () => {
     await page.evaluate(() => new Promise((settled) => requestAnimationFrame(settled)))
     await page.locator(row).locator('summary').click()
     await page.locator(row).getByRole('link', { name: CANCEL }).click()
-    await page.getByRole('main').getByRole('button', { exact: true, name: 'Stornovat' }).click()
+    let dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox').fill('Vystavená na jiného odběratele')
+    await dialog.getByRole('button', { exact: true, name: 'Stornovat' }).click()
 
     await page.waitForFunction(
       (pathname) => window.location.pathname === pathname && window.navigation.transition === null,

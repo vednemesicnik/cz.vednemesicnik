@@ -15,6 +15,20 @@ describe('SearchField', () => {
     assert.doesNotMatch(html, /role="status"/)
   })
 
+  it('stands behind a magnifying glass, with a cross that empties it at its end', async () => {
+    let html = await renderToString(<SearchField label="Hledat" name="q" query="nov" />)
+    let field = /<svg [\s\S]*<\/button>/.exec(html)?.[0] ?? ''
+    assert.match(field, /^<svg [^>]*>.*?<\/svg><input [^>]*><button [^>]*>.*<\/button>$/)
+    let button = /<button [^>]*>/.exec(field)?.[0] ?? ''
+    assert.match(button, /aria-label="Zrušit.hledání"/)
+    assert.match(button, /type="button"/)
+  })
+
+  it('has a placeholder even when none is given, which tells an empty field', async () => {
+    let html = await renderToString(<SearchField label="Hledat" name="q" query="" />)
+    assert.match(html, /<input [^>]*placeholder=" "/)
+  })
+
   it('says nothing about the result when the page opens', async () => {
     let html = await renderToString(
       <SearchField label="Hledat" name="q" query="nov" resultText="Nalezeno: 2" />,

@@ -3,6 +3,7 @@ import { css, on, ref } from 'remix/component'
 
 import { Button } from '../button/component.tsx'
 import { checkInputStyle } from '../check-input-style.ts'
+import { filterOptionsStyle, filterOptionStyle } from '../filter-option-style.ts'
 import { IconChevronDown } from '../icon-chevron-down/component.tsx'
 import { stateFilterCountStyle, stateFilterItemStyle } from '../state-filter-style.ts'
 
@@ -66,39 +67,6 @@ const panelStyle = css({
   whiteSpace: 'normal',
   width: '320px',
   zIndex: 'var(--z-nav-dropdown)',
-})
-
-/* `__options`. Positioned, so that the hidden words of the rows scrolled out of it stay in it
-   rather than lengthen the page. */
-const optionsStyle = css({
-  border: 0,
-  margin: 0,
-  maxHeight: 'min(328px, 50vh)',
-  minWidth: 0,
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
-  padding: '6px',
-  position: 'relative',
-})
-
-/* `__option`. */
-const optionStyle = css({
-  alignItems: 'start',
-  borderRadius: 'var(--radius-md)',
-  boxSizing: 'border-box',
-  cursor: 'pointer',
-  display: 'grid',
-  fontVariantNumeric: 'tabular-nums',
-  gap: '10px',
-  gridTemplateColumns: '16px minmax(0, 1fr) auto',
-  lineHeight: 1.4,
-  overflowWrap: 'anywhere',
-  padding: '8px 10px',
-
-  '&:hover': { backgroundColor: 'var(--bg-tertiary)' },
-  '&:has(:focus-visible)': { boxShadow: 'var(--focus-shadow)', position: 'relative', zIndex: 1 },
-
-  '@media (pointer: coarse)': { minHeight: '44px', paddingBlock: '12px' },
 })
 
 /* `__submit`. */
@@ -242,10 +210,10 @@ export function StateFilterPick(
             }),
           ]}
         >
-          <fieldset mix={optionsStyle}>
+          <fieldset mix={filterOptionsStyle}>
             <legend class="vdm-sr-only">{label}</legend>
             {options.map((option) => (
-              <label data-check-row="" key={option.value} mix={optionStyle}>
+              <label data-check-row="" key={option.value} mix={filterOptionStyle}>
                 <input
                   defaultChecked={option.isChosen}
                   mix={checkInputStyle}

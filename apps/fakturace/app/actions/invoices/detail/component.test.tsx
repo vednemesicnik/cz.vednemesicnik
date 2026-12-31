@@ -132,7 +132,7 @@ describe('what the invoice detail says about splatnost', () => {
     it(`says Při předání when the money changes hands — ${payment}`, async () => {
       let html = await pageFor(anIssuedInvoice(payment))
 
-      assert.match(html, /splatnost Při předání/)
+      assert.match(html, /splatnost.při.předání/)
       assert.ok(
         !/splatnost \d+\. \d+\. \d{4}/.test(html),
         'the header still dates an invoice the sheet says has no date',
@@ -219,9 +219,9 @@ describe('the band of a paper invoice', () => {
       let html = await pageFor(paper(payment, today()))
 
       assert.ok(html.includes('>Předáno osobně a zaplaceno<'))
-      assert.ok(html.includes('— bez platby'))
-      assert.match(html, /name="paid" type="radio" value="yes"/)
-      assert.match(html, /name="paid" type="radio" value="no"/)
+      assert.ok(html.includes('>Předáno osobně, bez platby<'))
+      assert.match(html, /<button[^>]*name="paid"[^>]*value="yes"/)
+      assert.match(html, /<button[^>]*name="paid"[^>]*value="no"/)
       assert.ok(!html.includes('datum splatnosti zůstává'), 'a term runs on money paid there')
     })
   }
@@ -506,7 +506,7 @@ describe('the totals of an invoice', () => {
     for (let id of ['p1', 'p2']) {
       assert.match(
         html,
-        new RegExp(`<a href="/invoices/issued/i1/payments/${id}/edit"[^>]*>Zaplaceno `),
+        new RegExp(`<a[^>]* href="/invoices/issued/i1/payments/${id}/edit"[^>]*>Zaplaceno `),
       )
     }
     assert.doesNotMatch(html, /<a[^>]*payments[^>]*>[^<]*Kč/)
@@ -1414,16 +1414,6 @@ describe('what the doklad asks of the navigation', () => {
     assert.ok(
       !copy.includes('data-rmx-reset-scroll'),
       "the copy's form would open partway down, where the doklad was left",
-    )
-  })
-
-  it('leaves it alone on Vystavit, whose landing the panel chooses', async () => {
-    let draft: Invoice = { ...anIssuedInvoice('bank'), number: null, status: 'draft' }
-    let issue = formPostingTo(await pageFor(draft), 'issue')
-
-    assert.ok(
-      !issue.includes('data-rmx-history'),
-      'three of the four landings are not the doklad, so its entry has to stand',
     )
   })
 

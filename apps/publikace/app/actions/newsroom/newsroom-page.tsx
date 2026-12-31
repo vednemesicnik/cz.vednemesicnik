@@ -9,6 +9,8 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
+import { FilterBar } from '@vednemesicnik/ui/public/filter-bar/component.tsx'
+import { FilterBarSearch } from '@vednemesicnik/ui/public/filter-bar-search/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
@@ -102,16 +104,8 @@ const phoneOnlyStyle = css({ display: 'none', [PHONE]: { display: 'block' } })
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
-const filtersStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-})
-
 /* `contents`, so the field and the filter share one row, though only the field is sent. */
 const searchFormStyle = css({ display: 'contents' })
-const searchFieldStyle = css({ flex: '1 1 240px', maxWidth: '420px', minWidth: 0 })
 
 function emptyHref(action: EmptyRosterAction['action'], view: ListView): string {
   switch (action) {
@@ -243,14 +237,14 @@ function RosterList(handle: Handle<RosterListProps>) {
     let shownCount = state === 'suggested' ? suggestions.shown.length : roster.shown.length
     return (
       <>
-        <div mix={filtersStyle}>
+        <FilterBar>
           <form
             action={routes.newsroom.index.href()}
             method="get"
             mix={searchFormStyle}
             {...SEARCH_WHILE_TYPING_MARK}
           >
-            <div mix={searchFieldStyle}>
+            <FilterBarSearch>
               <SearchField
                 label={SEARCH_LABEL}
                 name="q"
@@ -258,7 +252,7 @@ function RosterList(handle: Handle<RosterListProps>) {
                 query={query}
                 resultText={searchResultText(state, query, counts)}
               />
-            </div>
+            </FilterBarSearch>
             {/* After the field: before it, a change of the filter would draw the field anew. */}
             {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
           </form>
@@ -272,7 +266,7 @@ function RosterList(handle: Handle<RosterListProps>) {
             }))}
             label="Stav"
           />
-        </div>
+        </FilterBar>
         {shownCount === 0 ? (
           <Empty
             empty={

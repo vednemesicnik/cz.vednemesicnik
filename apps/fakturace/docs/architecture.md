@@ -34,15 +34,21 @@ Fakturace needs before the page is left, _Neuložené změny_ of an issued invoi
 form's own island, whose `navigate` listener runs in the capture phase, before the entry's
 (`app/actions/invoices/public/pending-changes-island.tsx`).
 
-**A question about an invoice or a customer has an address of its own**: `GET` draws it and `POST` on
-the same address answers it. About a customer it stands in a dialog over _Údaje_. About an invoice it
-is still a page of its own, whose address carries `from`, the page the question was asked over, and the
-answer leads back there; `app/ui/question-return.ts` takes only an address under
-`/invoices/issued` or `/customers/`. A refused form is
-drawn again at its own address with the 422
+**A question about an invoice or a customer has an address of its own**: `GET` draws it in a dialog
+over the page it was asked on, and `POST` on the same address answers it. About a customer it stands
+over _Údaje_. About an invoice it stands over the invoice, its preview, the form, the list or the
+customer, and the address says which: `from` with the list's year, filter, search and page
+(`app/ui/asked-from.ts`). A page the app does not know there is taken for the invoice's own. The
+answer leads back to it. A refused field comes back in the dialog with the 422; a question the
+invoice's state no longer offers leads back without asking, and an answer that comes too late says why
+in a toast
 ([log 0248](../../../docs/work-log/0248-a-question-in-fakturace-has-an-address-of-its-own-and-its-forms-guard-themselves-over-the-shared-entry.md)).
+The dialogs are in `app/actions/invoices/questions/`, each act in a file of its own beside them. Each
+drawing of a question carries a key, so an answer sent twice is written once.
 
-**A download that fails** leads to the invoice's detail, which says so in a banner with _Zkusit znovu_
+**Issuing with _Stáhnout PDF_ hands the file over on the page it leads to**, once: the session keeps
+the address and the page asks the browser for it (`app/middleware/waiting-download.server.ts`). **A
+download that fails** leads to the invoice's detail, which says so in a banner with _Zkusit znovu_
 and _Zavřít_ (`app/middleware/failed-download.server.ts`).
 
 ## The layers
@@ -298,7 +304,7 @@ sheet in an `iframe`.
 
 The frame of every page is drawn from `packages/ui`: the panel, the top bar, the messages, the sign-in
 and the error pages. So are Nastavení with every page under it, _Váš podpis_, the pages that refuse
-invoices, and the customers with their _Opakování_. **A screen not redrawn yet stands in
+invoices, the customers with their _Opakování_, the list of invoices and every question about one. **A screen not redrawn yet stands in
 `app/ui/old-look/`**, whose `[data-old-look]` alone carries the app's own tokens (`app/ui/tokens.ts`),
 since their names are the shared ones with other values.
 

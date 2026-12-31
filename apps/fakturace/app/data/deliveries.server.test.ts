@@ -278,6 +278,23 @@ describe('returnForCorrection', () => {
     )
   })
 
+  it('refuses another return and keeps the first one', async () => {
+    let { invoice, repository } = await sent()
+    await repository.returnForCorrection(invoice.id, returned, AUTHOR)
+
+    await assert.rejects(
+      () =>
+        repository.returnForCorrection(
+          invoice.id,
+          { ...returned, reason: 'Špatná adresa' },
+          AUTHOR,
+        ),
+      isRepositoryError,
+    )
+    let stored = await repository.getInvoice(invoice.id)
+    assert.equal(stored?.returnedForCorrection?.reason, returned.reason)
+  })
+
   /* The whole point: a sent invoice is locked, and this is the one door into it. */
   it('unlocks a sent invoice for editing', async () => {
     let { invoice, repository } = await sent()

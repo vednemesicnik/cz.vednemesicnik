@@ -6,16 +6,16 @@ import { AUTHOR, customer, draft, EDITOR, plan } from '../../../data/test-data.s
 import { today } from '../../../domain/dates.ts'
 import type { CustomerDraft } from '../../../domain/customer.ts'
 import { routes } from '../../../routes.ts'
-import { type CustomersApp, startCustomersApp } from '../customers-test.server.ts'
+import { type SignedInApp, startSignedInApp } from '../../../signed-in-app.server.ts'
 
 /* The standing orders of one customer, through the whole app. */
 
 const RECURRENCE = routes.customers.recurrence
 
-let app: CustomersApp
+let app: SignedInApp
 
 beforeAll(async () => {
-  app = await startCustomersApp()
+  app = await startSignedInApp()
 })
 
 afterAll(() => app.close())

@@ -42,6 +42,8 @@ const box = css({
   maxWidth: '1000px',
   padding: '24px 16px',
 })
+/* The form around the bar stays out of the grid of `Selection`. */
+const contents = css({ display: 'contents' })
 const row = css({
   alignItems: 'center',
   display: 'flex',
@@ -70,7 +72,7 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
           </Metric>
         </Metrics>
         <Selection>
-          <form action="/" id="bulk" method="get">
+          <form action="/" id="bulk" method="get" mix={contents}>
             <SelectionFilters mix={row}>
               <Button size="sm" variant="outline">
                 Všechny

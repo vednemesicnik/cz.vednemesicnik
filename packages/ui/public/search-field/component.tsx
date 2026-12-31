@@ -1,19 +1,25 @@
 import type { Handle, NavigationEvent } from 'remix/component'
-import { clientEntry, ref } from 'remix/component'
+import { clientEntry, css, on, ref } from 'remix/component'
 
 import { FieldInput } from '../field-input/component.tsx'
 import { FieldLabel } from '../field-label/component.tsx'
 import { Field } from '../field/component.tsx'
+import { IconSearch } from '../icon-search/component.tsx'
+import { IconX } from '../icon-x/component.tsx'
+import { PHONE } from '../page-column.ts'
 import {
   canSearchWhileTyping,
   hasSearchWhileTypingMark,
   leaveOutBlank,
   SEARCH_PAUSE_MS,
 } from '../search-form.ts'
+import { tied } from '../typography.ts'
 
 export type SearchFieldProps = {
   /** Under the label, in place of the placeholder. */
   hint?: string
+  /** The page tells an emptied search from none, so it is sent as the empty parameter it is. */
+  isBlankSent?: boolean
   isFocused?: boolean
   /** The label over the field, which otherwise only a screen reader hears. */
   isLabelShown?: boolean
@@ -26,10 +32,62 @@ export type SearchFieldProps = {
   resultText?: string
 }
 
+const CLEAR_LABEL = tied`Zrušit hledání`
+
+/* The design system's `.vdm-field__search` with its icon, its input and its `__clear`. */
+const boxStyle = css({ display: 'flex', position: 'relative' })
+
+const iconStyle = css({
+  color: 'var(--text-tertiary)',
+  left: '12px',
+  pointerEvents: 'none',
+  position: 'absolute',
+  top: '50%',
+  transform: 'translateY(-50%)',
+})
+
+const searchInputStyle = css({
+  appearance: 'none',
+  flex: 1,
+  minWidth: 0,
+  paddingInline: '36px 40px',
+
+  '&::-webkit-search-cancel-button': { appearance: 'none' },
+  '&::-webkit-search-decoration': { appearance: 'none' },
+  [PHONE]: { minHeight: '44px', paddingInlineEnd: '48px' },
+})
+
+const clearStyle = css({
+  alignItems: 'center',
+  backgroundColor: 'transparent',
+  border: 0,
+  borderRadius: 'var(--radius-full)',
+  color: 'var(--text-secondary)',
+  cursor: 'pointer',
+  display: 'inline-flex',
+  height: '32px',
+  justifyContent: 'center',
+  padding: 0,
+  position: 'absolute',
+  right: '5px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  transition: 'background-color var(--transition-fast), box-shadow var(--transition-fast)',
+  width: '32px',
+
+  '&:hover': { backgroundColor: 'var(--bg-hover)', color: 'var(--text-primary)' },
+  '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
+  [PHONE]: { height: '44px', right: 0, width: '44px' },
+  /* Nothing to clear, or no script to do it. */
+  'input:placeholder-shown + &': { display: 'none' },
+  '@media (scripting: none)': { display: 'none' },
+})
+
 /**
  * The search over a list, inside its `GET` form. It is sent by Enter, and with
  * `SEARCH_WHILE_TYPING_MARK` on the form also after a pause in the typing, or at once when the
- * field is emptied.
+ * field is emptied. The cross at its end and Esc empty it, and the cross asks for the list whole in
+ * every browser.
  *
  * What is typed belongs to the person: the answer to the field's own search never writes into it.
  * Any other page change (a filter, a link that clears the search, a step in the history) does, so
@@ -74,6 +132,29 @@ export const SearchField = clientEntry(
       /* Emptied first, so that the same number is heard again after the next search. */
       sayResult(false)
       searchAfterPause()
+    }
+
+    function clear(): void {
+      if (input === null) return
+      input.value = ''
+      input.focus()
+      followTyping()
+    }
+
+    /* Where the list does not follow the typing, the press is what asks for it whole again. */
+    function clearByPress(): void {
+      clear()
+      let form = input?.form
+      if (!form || isOtherChangeWaited || canSearchWhileTyping()) return
+      if (hasSearchWhileTypingMark(form)) search()
+    }
+
+    /* Taken from the dialog the field may stand in, which the next Esc closes. */
+    function clearByEscape(event: KeyboardEvent): void {
+      if (event.key !== 'Escape' || event.isComposing || input === null || input.value === '')
+        return
+      event.preventDefault()
+      clear()
     }
 
     function followPageChange(event: NavigationEvent): void {
@@ -122,26 +203,43 @@ export const SearchField = clientEntry(
                 <FieldLabel>{label}</FieldLabel>
               </span>
             )}
-            <FieldInput
-              autocomplete="off"
-              autofocus={isFocused === true ? true : undefined}
-              defaultValue={query}
-              mix={ref((node, signal) => {
-                input = node as HTMLInputElement
-                input.addEventListener('input', followTyping, { signal })
-                input.form?.addEventListener(
-                  'formdata',
-                  (event) => {
-                    let form = event.currentTarget as HTMLFormElement
-                    if (hasSearchWhileTypingMark(form)) leaveOutBlank(event.formData, name)
-                  },
-                  { signal },
-                )
-              })}
-              name={name}
-              placeholder={placeholder}
-              type="search"
-            />
+            <div mix={boxStyle}>
+              <IconSearch mix={iconStyle} />
+              <FieldInput
+                autocomplete="off"
+                autofocus={isFocused === true ? true : undefined}
+                defaultValue={query}
+                mix={[
+                  searchInputStyle,
+                  ref((node, signal) => {
+                    input = node as HTMLInputElement
+                    input.addEventListener('input', followTyping, { signal })
+                    input.addEventListener('keydown', clearByEscape, { signal })
+                    input.form?.addEventListener(
+                      'formdata',
+                      (event) => {
+                        let form = event.currentTarget as HTMLFormElement
+                        if (handle.props.isBlankSent !== true && hasSearchWhileTypingMark(form)) {
+                          leaveOutBlank(event.formData, name)
+                        }
+                      },
+                      { signal },
+                    )
+                  }),
+                ]}
+                name={name}
+                /* A space where the caller gives none, so that `:placeholder-shown` tells an empty field. */
+                placeholder={placeholder ?? ' '}
+                type="search"
+              />
+              <button
+                aria-label={CLEAR_LABEL}
+                mix={[clearStyle, on('click', clearByPress)]}
+                type="button"
+              >
+                <IconX />
+              </button>
+            </div>
           </Field>
           {resultText === undefined ? null : (
             <span class="vdm-sr-only" role="status">

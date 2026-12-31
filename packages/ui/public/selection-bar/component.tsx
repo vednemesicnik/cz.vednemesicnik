@@ -17,6 +17,7 @@ const barStyle = css({
   fontFamily: 'var(--font-family)',
   fontSize: 'var(--font-size-sm)',
   gap: '10px',
+  gridArea: '1 / 1',
   minHeight: '42px',
   padding: '2px 2px 2px 16px',
   [`${PICKED_SELECTION} &`]: { display: 'flex' },

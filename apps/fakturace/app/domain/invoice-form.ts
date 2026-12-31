@@ -1,5 +1,6 @@
 import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Customer } from './customer.ts'
 import { missingBillingDetails, toBillingParty, toInvoiceDelivery } from './customer.ts'
@@ -145,8 +146,8 @@ export type InvoiceFormErrors = {
  * called there — a domain that knew about `#row-0-description` would be a domain that knew
  * about the DOM.
  *
- * `invoice` is what no field owns — the `Nastavení` sentences, an invoice with no items, a
- * total that is not positive. `customerRecord` belongs to the stored customer rather than to
+ * `invoice` is what no field owns — an invoice with no items, a total that is not positive —
+ * and `supplier` what is filled in in `Nastavení`. `customerRecord` belongs to the stored customer rather than to
  * this form, so its bullet goes to the customer's card instead (`Odběratel - údaje 1m`); nothing here
  * produces it, because nothing here reads a customer.
  */
@@ -158,6 +159,7 @@ export type InvoiceFormAnchor =
   | { kind: 'invoice' }
   | { kind: 'issueDate' }
   | { column: ItemErrorField; index: number; kind: 'item' }
+  | { kind: 'supplier' }
 
 export type InvoiceFormProblem = { anchor: InvoiceFormAnchor; message: string }
 
@@ -337,17 +339,47 @@ function isBlank(item: ItemFormValues): boolean {
 
 const CZECH_LIST = new Intl.ListFormat('cs', { type: 'conjunction' })
 
+/** A field of _Údaje spolku_ in the three cases the sentences below need it in. */
+type MissingDetail = { accusative: string; genitive: string; nominative: string }
+
 /** The supplier's fields an invoice cannot go out without, besides the name and the IBAN. */
-function missingSupplierDetails(supplier: Supplier): string[] {
-  let missing: string[] = []
+function missingSupplierDetails(supplier: Supplier): MissingDetail[] {
+  let details: [value: string, name: MissingDetail][] = [
+    [supplier.ico, { accusative: 'IČO', genitive: 'IČO', nominative: 'IČO' }],
+    [
+      supplier.street,
+      { accusative: 'ulici a číslo', genitive: 'ulice a čísla', nominative: 'ulice a číslo' },
+    ],
+    [supplier.city, { accusative: 'obec', genitive: 'obce', nominative: 'obec' }],
+    [supplier.zip, { accusative: 'PSČ', genitive: 'PSČ', nominative: 'PSČ' }],
+  ]
+  return details.filter(([value]) => value.trim() === '').map(([, name]) => name)
+}
 
-  // In the accusative, after `vyplňte`, and named as the fields in Údaje spolku are labelled.
-  if (supplier.ico.trim() === '') missing.push('IČO')
-  if (supplier.street.trim() === '') missing.push('ulici a číslo')
-  if (supplier.city.trim() === '') missing.push('obec')
-  if (supplier.zip.trim() === '') missing.push('PSČ')
+/** Whoever reads why an invoice cannot be issued: only an administrator may open Settings. */
+export type InvoiceFormReader = { isAdministrator: boolean }
 
-  return missing
+/** What a member asks for instead of being sent to Settings, which they may not open. */
+function requestToAdministrator(what: string): string {
+  return tied`Požádejte správce Fakturace o doplnění ${what}.`
+}
+
+/** The same problems as `supplierProblems` names to an administrator, for a member. */
+function supplierRequests(supplier: Supplier): string[] {
+  let requests: string[] = []
+
+  if (supplier.iban === '') requests.push(requestToAdministrator('IBANu'))
+  if (supplier.name === '') requests.push(requestToAdministrator('názvu spolku'))
+  let missing = missingSupplierDetails(supplier)
+  let [only] = missing
+  if (missing.length === 1 && only !== undefined) {
+    requests.push(requestToAdministrator(only.genitive))
+  } else if (missing.length > 1) {
+    let names = CZECH_LIST.format(missing.map(({ nominative }) => nominative))
+    requests.push(requestToAdministrator(`těchto údajů: ${names}`))
+  }
+
+  return requests
 }
 
 /**
@@ -367,7 +399,9 @@ function supplierProblems(supplier: Supplier): string[] {
   }
   let missing = missingSupplierDetails(supplier)
   if (missing.length > 0) {
-    problems.push(`V Nastavení v sekci Údaje spolku vyplňte ${CZECH_LIST.format(missing)}.`)
+    problems.push(
+      `V Nastavení v sekci Údaje spolku vyplňte ${CZECH_LIST.format(missing.map(({ accusative }) => accusative))}.`,
+    )
   }
 
   return problems
@@ -407,11 +441,16 @@ export function isSupplierReadyToInvoice(settings: Settings): boolean {
  * Both halves read the same values with the same parsers, so a rule stated here and a
  * figure built there cannot disagree about what was typed.
  */
-export function checkInvoiceForm(values: InvoiceFormValues, settings: Settings): InvoiceFormErrors {
+export function checkInvoiceForm(
+  values: InvoiceFormValues,
+  settings: Settings,
+  { isAdministrator }: InvoiceFormReader = { isAdministrator: true },
+): InvoiceFormErrors {
   let errors = noErrors()
+  let tell = isAdministrator ? supplierProblems : supplierRequests
 
-  for (let message of supplierProblems(settings.supplier)) {
-    errors.form.push({ anchor: { kind: 'invoice' }, message })
+  for (let message of tell(settings.supplier)) {
+    errors.form.push({ anchor: { kind: 'supplier' }, message })
   }
 
   if (values.customer.name === '') {
