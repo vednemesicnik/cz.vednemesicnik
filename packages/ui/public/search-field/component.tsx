@@ -86,7 +86,8 @@ const clearStyle = css({
 /**
  * The search over a list, inside its `GET` form. It is sent by Enter, and with
  * `SEARCH_WHILE_TYPING_MARK` on the form also after a pause in the typing, or at once when the
- * field is emptied. The cross at its end and Esc empty it.
+ * field is emptied. The cross at its end and Esc empty it, and the cross asks for the list whole in
+ * every browser.
  *
  * What is typed belongs to the person: the answer to the field's own search never writes into it.
  * Any other page change (a filter, a link that clears the search, a step in the history) does, so
@@ -138,6 +139,14 @@ export const SearchField = clientEntry(
       input.value = ''
       input.focus()
       followTyping()
+    }
+
+    /* Where the list does not follow the typing, the press is what asks for it whole again. */
+    function clearByPress(): void {
+      clear()
+      let form = input?.form
+      if (!form || isOtherChangeWaited || canSearchWhileTyping()) return
+      if (hasSearchWhileTypingMark(form)) search()
     }
 
     /* Taken from the dialog the field may stand in, which the next Esc closes. */
@@ -223,7 +232,11 @@ export const SearchField = clientEntry(
                 placeholder={placeholder ?? ' '}
                 type="search"
               />
-              <button aria-label={CLEAR_LABEL} mix={[clearStyle, on('click', clear)]} type="button">
+              <button
+                aria-label={CLEAR_LABEL}
+                mix={[clearStyle, on('click', clearByPress)]}
+                type="button"
+              >
                 <IconX />
               </button>
             </div>
