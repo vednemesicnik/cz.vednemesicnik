@@ -20,6 +20,9 @@ filtered by more than one question are to come.
   web's filter button.
 - Both stand in a `FilterBar`, after the search.
 - The lists of the other Remix apps ask one question of a few answers, so they stay as they are.
+  Úkoly's board keeps its _Řešitelé_ too, the pick of people at the end of its `StateFilter`
+  (log 0220): it is one more answer to the same question, whose tasks. A new list that needs a pick of
+  several values gives it a `FilterMenu`.
 
 ## What follows
 

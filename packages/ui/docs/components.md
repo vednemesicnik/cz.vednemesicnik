@@ -201,7 +201,7 @@ A list whose rows can be picked is a `Selection` (`data-selection`) around `Sele
 (`data-selection-check`) is ticked, and the list. The bar holds `SelectionBarCount`,
 `SelectionBarSum`, `SelectionBarSeparator`, the actions as small outline buttons and
 `SelectionBarClear`, a reset of the form the boxes belong to. The swap is CSS
-(`public/selection-mark.ts`); the count, the sum and their words are the app's. `SelectionStatus`
+(`public/selection-mark.ts`), in one row of a grid, so the list under it stays put; the count, the sum and their words are the app's. `SelectionStatus`
 says the count to a screen reader and stands outside the bar, which is not there until a row is
 picked.
 
@@ -244,7 +244,8 @@ column that would stretch it, and what is around it may shrink (`min-width: 0`).
 a button that says its answer, _Rok: 2026_, and answers it by a link. It stands in a `FilterBar`
 (`data-filter-bar`), the row of what a list is narrowed with, where a `FilterBarSearch` gives the
 `SearchField` its room. **Which control filters a list**: the one question of up to five answers that never change is a `StateFilter`; a question
-whose answers grow with the data, and every further question, is a `FilterMenu`. Both draw their
+whose answers grow with the data, and every further question, is a `FilterMenu`. A `StateFilter`'s `pick` of several values is for one more
+answer to its own question, as whose tasks a board shows. Both draw their
 options with `public/filter-option-style.ts`.
 
 `Pagination` over links

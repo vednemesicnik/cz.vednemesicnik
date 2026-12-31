@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { draft } from '../../data/test-data.server.ts'
 import { today } from '../../domain/dates.ts'
-import { isSettled } from '../../domain/invoice.ts'
+import { hasConfirmedPayment } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
 import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { invoiceActions } from '../../ui/invoice-actions.ts'
@@ -24,8 +24,8 @@ beforeAll(async () => {
   for (let summary of await app.invoices()) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null || invoice.number === null) continue
-    /* A settled one is refused in the dialog (`9h`), though its menu has the act. */
-    if (isSettled(invoice)) continue
+    /* One with a payment is refused in the dialog (`9h`), though its menu has the act. */
+    if (hasConfirmedPayment(invoice)) continue
     let { menu } = invoiceActions(invoice, today(), 'list')
     if (menu.flat().every(({ label }) => label !== CANCEL)) continue
     cancellable = { id: invoice.id, number: invoice.number, year: invoice.issueDate.year }
@@ -73,7 +73,8 @@ describe('a question asked in a row of the list', () => {
     await dialog.getByRole('button', { name: 'Stornovat' }).click()
 
     await dialog.waitFor({ state: 'detached' })
-    assert.ok(page.url().endsWith(list), page.url())
+    /* The address follows the page, which is drawn first. */
+    await page.waitForURL((url) => url.href.endsWith(list))
     assert.equal((await app.repository.getInvoice(cancellable.id))?.status, 'cancelled')
   })
 })
@@ -108,6 +109,39 @@ describe('the year of the list', () => {
       true,
       'the focus went with the menu',
     )
+  })
+})
+
+describe('picking invoices', () => {
+  /* The filters take two rows beside the panel on a portrait tablet, and one on a computer. */
+  for (let width of [768, 834, 870, 900, 960, 1000, 1024, 1336]) {
+    it(`leaves the list where it is at ${width} px`, async (testContext) => {
+      let page = await app.openPage(testContext)
+      await page.setViewportSize({ height: 900, width })
+      await page.goto(`${routes.invoices.index.href()}?year=${cancellable.year}`)
+      let boxes = page.locator('input[type="checkbox"]:visible')
+      let before = await boxes.first().boundingBox()
+
+      await boxes.first().check()
+
+      await page.getByRole('button', { name: /^Zapsat.platbu…$/ }).waitFor()
+      assert.equal((await boxes.first().boundingBox())?.y, before?.y)
+    })
+  }
+})
+
+describe('the search', () => {
+  it('is cleared by its cross where the browser cannot search while typing', async (testContext) => {
+    let page = await app.openPage(testContext)
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(NavigateEvent.prototype, 'sourceElement')
+    })
+    await page.goto(`${routes.invoices.index.href()}?year=${cancellable.year}&q=nenajde`)
+
+    await page.getByRole('button', { name: /^Zrušit.hledání$/ }).click()
+
+    await page.waitForURL((url) => !url.searchParams.has('q'))
+    assert.equal(await page.getByRole('searchbox').inputValue(), '')
   })
 })
 

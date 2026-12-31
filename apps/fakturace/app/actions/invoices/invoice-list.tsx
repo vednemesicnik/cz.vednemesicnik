@@ -65,7 +65,11 @@ const SELECTION_FORM = 'invoice-selection'
 
 /* `contents`, so the forms' boxes are laid out by what stands around them. */
 const plainFormStyle = css({ display: 'contents' })
-const selectionStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
+const selectionStyle = css({ gap: '16px' })
+/* On a tablet the bar of the picked invoices takes two lines where the filters may take one. */
+const filtersStyle = css({
+  '@media (min-width: 768px) and (max-width: 999.98px)': { minHeight: '76px' },
+})
 
 /** The list's address with every part of it known. */
 export type ShownInvoiceListView = InvoiceListView & { year: number }
@@ -132,7 +136,7 @@ export function InvoiceListPage(handle: Handle<InvoiceListPageProps>) {
         {isEmpty ? null : <InvoiceFigures summary={summary} year={year} />}
         <Selection mix={selectionStyle}>
           {isEmpty ? null : (
-            <SelectionFilters>
+            <SelectionFilters mix={filtersStyle}>
               <FilterBar>
                 <Filters foundCount={foundCount} view={view} />
               </FilterBar>
