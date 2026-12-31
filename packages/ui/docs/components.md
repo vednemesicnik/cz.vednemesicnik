@@ -238,7 +238,16 @@ in `public/job-labels.ts`.
 scrolls sideways where it does not fit (`data-start` and `data-end` where it goes on, two step buttons
 with a mouse), with an optional `pick` of several values as its last item, which it draws with
 `StateFilterPick` and which sends them in a `GET` form. It stands in a plain block, not straight in a
-column that would stretch it, and what is around it may shrink (`min-width: 0`). `Pagination` over links
+column that would stretch it, and what is around it may shrink (`min-width: 0`).
+
+`FilterMenu` (`data-filter-menu`), an island over a `<details>`, asks one question about a list behind
+a button that says its answer, _Rok: 2026_, and answers it by a link. It stands in a `FilterBar`
+(`data-filter-bar`), the row of what a list is narrowed with, where a `FilterBarSearch` gives the
+`SearchField` its room. **Which control filters a list**: the one question of up to five answers that never change is a `StateFilter`; a question
+whose answers grow with the data, and every further question, is a `FilterMenu`. Both draw their
+options with `public/filter-option-style.ts`.
+
+`Pagination` over links
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the
 table: `Table` (`data-table`, which its rows and bands select as their container, and
 `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
