@@ -1,8 +1,10 @@
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { createAction } from 'remix/router'
 
-import { PAYMENT_GONE } from '../../data/invoice-transitions.ts'
+import { invoiceLabel, PAYMENT_GONE } from '../../data/invoice-transitions.ts'
 import { today } from '../../domain/dates.ts'
+import { documentEnding } from '../../domain/document-name.ts'
 import { type Invoice, type Payment, wasPressed } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
@@ -67,6 +69,15 @@ export const editPayment = createAction(routes.invoices.editPayment, {
     /* As in `recordPayment`, before the fields are read. */
     let actKey = pressed(context.formData)
     if (wasPressed(invoice, actKey)) return leadBack(context, invoice)
+
+    /* Written off since: the money of such an invoice is not touched before _Vrátit odpis_. */
+    if (invoice.writeOff !== null) {
+      flashToast(context, {
+        message: tied`${invoiceLabel(invoice)} je odepsan${documentEnding(invoice)}. Změny platby se neuložily. Před úpravou platby zvolte „Vrátit odpis“.`,
+        tone: 'error',
+      })
+      return leadBack(context, invoice)
+    }
 
     let draw = drawEdit(invoice, payment)
     let answer = readPaymentAnswer(context.formData, owedBeside(invoice, payment))

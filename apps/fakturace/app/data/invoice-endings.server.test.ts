@@ -172,7 +172,7 @@ describe('writeOff', () => {
 
     await assert.rejects(
       () => repository.writeOff(invoice.id, { ...reason, reason: 'Něco jiného' }, AUTHOR),
-      isRepositoryError,
+      /Faktura č\. \d+ už je odepsaná\. Vámi zadané datum a důvod se neuložily\.$/,
     )
     let stored = await repository.getInvoice(invoice.id)
     assert.equal(stored?.writeOff?.reason, reason.reason)

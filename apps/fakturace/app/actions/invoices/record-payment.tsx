@@ -4,6 +4,7 @@ import { createAction } from 'remix/router'
 
 import { invoiceLabel } from '../../data/invoice-transitions.ts'
 import { today } from '../../domain/dates.ts'
+import { documentEnding } from '../../domain/document-name.ts'
 import { type Invoice, isSettled, wasPressed } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
@@ -49,8 +50,9 @@ export const recordPayment = createAction(routes.invoices.markPaid, {
     /* Settled since the question was asked, most likely by the same transfer. The store takes an
        overpayment, so it is refused here. */
     if (isSettled(invoice)) {
+      let ending = documentEnding(invoice)
       flashToast(context, {
-        message: tied`${invoiceLabel(invoice)} už je zaplacená.`,
+        message: tied`${invoiceLabel(invoice)} už je cel${ending} zaplacen${ending}. Zadaná platba se nezapsala.`,
         tone: 'error',
       })
       return leadBack(context, invoice)

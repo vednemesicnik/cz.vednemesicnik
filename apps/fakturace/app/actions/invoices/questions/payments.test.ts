@@ -115,7 +115,8 @@ describe('recording a payment', () => {
 
     assert.equal(late.status, 303)
     assert.equal((await paymentsOf(id)).length, 1)
-    assert.ok(textIn(await app.page(routes.invoices.detail.href({ id }))).includes('zaplacená'))
+    let page = textIn(await app.page(routes.invoices.detail.href({ id })))
+    assert.ok(page.includes('už je celá zaplacená. Zadaná platba se nezapsala.'), page)
   })
 })
 
@@ -164,6 +165,20 @@ describe('one recorded payment', () => {
       assert.equal((await app.post(remove)).status, 303, `press ${press}`)
     }
     assert.deepEqual(await paymentsOf(id), [first])
+  })
+
+  it('stays as it was on an invoice written off while the dialog stood open', async () => {
+    let { id, second } = await paidInTwo()
+    let writeOff = { actKey: null, on: today(), reason: 'Odběratel v likvidaci / insolvenci' }
+    await app.repository.writeOff(id, writeOff, AUTHOR)
+
+    let address = routes.invoices.editPayment.href({ id, paymentId: second.id })
+    let answered = await app.post(address, { amountChoice: 'whole', paidOn: on })
+
+    assert.equal(answered.status, 303)
+    assert.deepEqual((await paymentsOf(id)).at(-1), second)
+    let page = textIn(await app.page(routes.invoices.detail.href({ id })))
+    assert.ok(page.includes('je odepsaná. Změny platby se neuložily.'), page)
   })
 
   it('leads back to the invoice once it was taken back, and says so to an answer', async () => {

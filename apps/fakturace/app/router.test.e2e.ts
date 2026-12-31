@@ -31,17 +31,17 @@ import { routes } from './routes.ts'
 const MARKER = 'the same document'
 
 let app: TestPages
-/** A sent invoice, which has no write-off to take back. No screen offers a control for that. */
-let sentInvoiceId: string
+/** A draft, which has no document to make again. No screen offers a control for that. */
+let draftInvoiceId: string
 
 beforeAll(async () => {
   app = await startTestPages()
 
   let invoices = await app.invoices()
-  let refusable = invoices.find((invoice) => invoice.status === 'sent')
-  if (refusable === undefined) throw new Error('the fixtures carry no sent invoice to be refused')
+  let refusable = invoices.find((invoice) => invoice.status === 'draft')
+  if (refusable === undefined) throw new Error('the fixtures carry no draft to be refused')
 
-  sentInvoiceId = refusable.id
+  draftInvoiceId = refusable.id
 })
 
 afterAll(() => app.close())
@@ -121,8 +121,8 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
-    let action = routes.invoices.restore.href({ id: sentInvoiceId })
-    await page.goto(routes.invoices.detail.href({ id: sentInvoiceId }))
+    let action = routes.invoices.refileDocument.href({ id: draftInvoiceId })
+    await page.goto(routes.invoices.detail.href({ id: draftInvoiceId }))
     await markDocument(page)
 
     /*
@@ -141,7 +141,7 @@ describe('the app in a browser', () => {
     }, action)
 
     await page.getByRole('heading', { name: FORM_REFUSED.title }).waitFor()
-    await page.getByText(/není odepsaná/).waitFor()
+    await page.getByText(/Koncept nemá PDF/).waitFor()
 
     assert.equal(statuses.of('POST', action), 422)
     assert.equal(await documentMarker(page), MARKER)

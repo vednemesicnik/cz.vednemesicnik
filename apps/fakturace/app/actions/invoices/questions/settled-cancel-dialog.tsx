@@ -27,6 +27,15 @@ export function SettledCancelDialog(handle: Handle<QuestionProps>) {
       only !== undefined && isOne
         ? tied`Platba ze dne ${formatDate(only.on)} · ${formatAmountWithCurrency(only.amount)}`
         : tied`Platby celkem · ${formatAmountWithCurrency(settledTotal(invoice.payments))}`
+    /* A written-off one stays written off when its payments go. */
+    let whatFollows =
+      invoice.writeOff !== null
+        ? isOne
+          ? tied`Odeberte platbu a pak znovu zvolte „Stornovat…“. Platba zůstane v historii.`
+          : tied`Odeberte všechny platby a pak znovu zvolte „Stornovat…“. Platby zůstanou v historii.`
+        : isOne
+          ? tied`Po odebrání platby se ${nominative} vrátí mezi nezaplacené. Platba zůstane v historii. Pak znovu zvolte „Stornovat…“.`
+          : tied`Po odebrání plateb se ${nominative} vrátí mezi nezaplacené. Platby zůstanou v historii. Pak znovu zvolte „Stornovat…“.`
 
     return (
       <ActDialog
@@ -37,11 +46,7 @@ export function SettledCancelDialog(handle: Handle<QuestionProps>) {
         title={tied`${capitalized(accusative)} ${invoice.number ?? ''} zatím nelze stornovat`}
       >
         <DialogRecord name={invoice.customer.name}>{recorded}</DialogRecord>
-        <DialogText>
-          {isOne
-            ? tied`Po odebrání platby se ${nominative} vrátí mezi nezaplacené. Platba zůstane v historii. Pak znovu zvolte „Stornovat…“.`
-            : tied`Po odebrání plateb se ${nominative} vrátí mezi nezaplacené. Platby zůstanou v historii. Pak znovu zvolte „Stornovat…“.`}
-        </DialogText>
+        <DialogText>{whatFollows}</DialogText>
         {invoice.series === 'correction' ? null : (
           <DialogText>
             {tied`Pokud chcete ${isOne ? 'platbu' : 'platby'} ponechat, můžete místo storna vystavit opravný doklad.`}

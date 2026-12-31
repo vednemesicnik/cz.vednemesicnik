@@ -18,18 +18,13 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { css, type Handle } from 'remix/component'
 
 import { formatDate } from '../../../domain/dates.ts'
-import {
-  correctionAddendum,
-  dueDateOnDocument,
-  type Invoice,
-  settledTotal,
-} from '../../../domain/invoice.ts'
+import { correctionAddendum, type Invoice, settledTotal } from '../../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
 import type { RecurrencePlan } from '../../../domain/recurrence.ts'
 import { routes } from '../../../routes.ts'
 import { InvoiceStateTag } from '../../../ui/invoice-state-tag/component.tsx'
+import { hasTermInList, InvoiceTerm } from '../../../ui/invoice-term/component.tsx'
 import { issuedInvoices } from '../../../ui/public/plurals.ts'
-import { termInSentence } from '../../../ui/term-in-sentence.ts'
 import { InvoiceNumber } from '../../../ui/invoice-number.tsx'
 import { noInvoicesText } from './rule-page-words.ts'
 import { issuedByRule, type RuleState } from './rule-state.ts'
@@ -146,7 +141,7 @@ function InvoiceTable(handle: Handle<RowsProps>) {
               )}
             </span>
             <span role="cell">
-              <TabularFigure>{dueDateOnDocument(invoice)}</TabularFigure>
+              <InvoiceTerm invoice={invoice} today={today} />
             </span>
             <span mix={cellStyle} role="cell">
               <StateOfRow all={all} invoice={invoice} today={today} />
@@ -174,9 +169,11 @@ function InvoicePhoneList(handle: Handle<RowsProps>) {
             <PhoneRowFoot>
               <PhoneRowAbout>
                 <StateOfRow all={all} invoice={invoice} today={today} />
-                {invoice.status === 'draft' ? null : (
-                  <PhoneRowFact>{termInSentence(invoice)}</PhoneRowFact>
-                )}
+                {hasTermInList(invoice) ? (
+                  <PhoneRowFact>
+                    <InvoiceTerm invoice={invoice} isInSentence today={today} />
+                  </PhoneRowFact>
+                ) : null}
               </PhoneRowAbout>
             </PhoneRowFoot>
           </PhoneRow>

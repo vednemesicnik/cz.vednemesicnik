@@ -2,7 +2,7 @@ import { CANCEL_REASON_MISSING, RETURN_REASON_MISSING } from '../domain/act-reas
 import type { Customer, CustomerId } from '../domain/customer.ts'
 import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
 import { now, today } from '../domain/dates.ts'
-import { documentHeading } from '../domain/document-name.ts'
+import { documentEnding, documentHeading } from '../domain/document-name.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import { currentVersion } from '../domain/document-version.ts'
 import {
@@ -482,6 +482,9 @@ export function buildCorrection(
     versions: [],
   }
 }
+
+/** The same act was done while its question stood open, and the first answer is the one kept. */
+const ANSWER_NOT_SAVED = 'Vámi zadané datum a důvod se neuložily.'
 
 /** The payment being edited was taken back in the meantime. */
 export const PAYMENT_GONE = 'Platba, kterou upravujete, u dokladu už není.'
@@ -1205,7 +1208,9 @@ export function applyWriteOff(
   }
   /* The first write-off keeps its date and its reason. */
   if (invoice.writeOff !== null) {
-    throw repositoryError(`${invoiceLabel(invoice)} už je odepsaná.`)
+    throw repositoryError(
+      `${invoiceLabel(invoice)} už je odepsan${documentEnding(invoice)}. ${ANSWER_NOT_SAVED}`,
+    )
   }
   if (writeOff.reason.trim() === '') {
     throw repositoryError('Vyberte důvod odpisu.', { field: 'reason' })
@@ -1295,7 +1300,7 @@ export function applyReturnForCorrection(
     throw repositoryError('Vrátit k opravě lze jen odeslanou fakturu.')
   }
   if (invoice.returnedForCorrection !== null) {
-    throw repositoryError(`${invoiceLabel(invoice)} už je vrácená k opravě.`)
+    throw repositoryError(`${invoiceLabel(invoice)} už je vrácená k opravě. ${ANSWER_NOT_SAVED}`)
   }
   /*
    * The design's reason, and it is a good one: a payment already sits against this

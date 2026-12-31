@@ -124,6 +124,17 @@ describe('a cancellation the payments stand in the way of', () => {
     assert.equal((await app.repository.getInvoice(invoice.id))?.status, 'sent')
   })
 
+  it('promises no return among the unpaid to one that is written off', async () => {
+    let invoice = await app.sent()
+    await pay(invoice, 5000)
+    let writeOff = { actKey: null, on: today(), reason: 'Odběratel v likvidaci / insolvenci' }
+    await app.repository.writeOff(invoice.id, writeOff, AUTHOR)
+
+    let question = await questionAbout(invoice)
+    assert.ok(question.includes('Odeberte platbu a pak znovu zvolte'), question)
+    assert.ok(!question.includes('mezi nezaplacené'), question)
+  })
+
   it('speaks of one payment over the total as of one', async () => {
     let invoice = await app.sent()
     await pay(invoice, 26000)
