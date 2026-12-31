@@ -29,7 +29,9 @@ export const showInvoice = createAction(routes.invoices.detail, {
         downloadOnArrival={context.url.searchParams.get('download') === '1'}
         editor={context.auth.identity}
         invoice={invoice}
-        missing={blockingIssue(invoice, customer, settings).map((problem) => problem.message)}
+        missing={blockingIssue(invoice, customer, settings, context.auth.identity).map(
+          (problem) => problem.message,
+        )}
         personNames={personNames}
         today={today()}
       />,

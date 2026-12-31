@@ -414,6 +414,27 @@ describe('a draft is built from values that are still wrong', () => {
       'V Nastavení v sekci Údaje spolku vyplňte PSČ.',
     ])
   })
+
+  it('asks a member to turn to an administrator, who alone may open Settings', () => {
+    let member = { isAdministrator: false }
+    let told = (supplier: Partial<typeof settings.supplier>) =>
+      listInvoiceFormErrors(
+        checkInvoiceForm(
+          valuesOf(),
+          { ...settings, supplier: { ...settings.supplier, ...supplier } },
+          member,
+        ),
+      ).map((text) => text.replaceAll('\u00a0', ' '))
+
+    assert.deepEqual(told({ iban: '', name: '' }), [
+      'Požádejte správce Fakturace o doplnění IBANu.',
+      'Požádejte správce Fakturace o doplnění názvu spolku.',
+    ])
+    assert.deepEqual(told({ city: '', ico: '', street: '', zip: '' }), [
+      'Požádejte správce Fakturace o doplnění těchto údajů: IČO, ulice a číslo, obec a PSČ.',
+    ])
+    assert.deepEqual(told({ city: '' }), ['Požádejte správce Fakturace o doplnění obce.'])
+  })
 })
 
 /**

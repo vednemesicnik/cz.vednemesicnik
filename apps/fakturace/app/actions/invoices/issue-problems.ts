@@ -6,7 +6,11 @@ import {
   listInvoiceFormProblems,
   toFormValues,
 } from '../../domain/invoice-form.ts'
-import type { InvoiceFormProblem, InvoiceFormValues } from '../../domain/invoice-form.ts'
+import type {
+  InvoiceFormProblem,
+  InvoiceFormReader,
+  InvoiceFormValues,
+} from '../../domain/invoice-form.ts'
 import type { Invoice, Settings } from '../../domain/invoice.ts'
 
 /**
@@ -25,10 +29,11 @@ export function blockingIssue(
   invoice: Invoice,
   customer: Customer | null,
   settings: Settings,
+  reader: InvoiceFormReader,
 ): readonly InvoiceFormProblem[] {
   if (invoice.status !== 'draft') return []
 
-  return blockingIssueValues(toFormValues(invoice), customer, settings)
+  return blockingIssueValues(toFormValues(invoice), customer, settings, reader)
 }
 
 /**
@@ -44,8 +49,9 @@ export function blockingIssueValues(
   values: InvoiceFormValues,
   customer: Customer | null,
   settings: Settings,
+  reader: InvoiceFormReader,
 ): InvoiceFormProblem[] {
-  let missing = listInvoiceFormProblems(checkInvoiceForm(values, settings))
+  let missing = listInvoiceFormProblems(checkInvoiceForm(values, settings, reader))
   if (customer !== null && !isReadyToInvoice(customer)) {
     let message = incompleteCustomerText(customer.name, missingBillingDetails(customer))
     /* The record and its copy on the document mostly lack the same, which is said once. */

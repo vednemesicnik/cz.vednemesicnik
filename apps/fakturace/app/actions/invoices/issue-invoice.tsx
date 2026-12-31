@@ -40,7 +40,7 @@ export const issueInvoice = createAction(routes.invoices.issue, {
      * The store refuses on the same rules regardless (`assertIssuable`), which is what
      * keeps the scheduler and any other caller from walking past this screen's answer.
      */
-    let missing = blockingIssue(invoice, customer, settings)
+    let missing = blockingIssue(invoice, customer, settings, context.auth.identity)
     if (missing.length > 0) {
       return context.render(
         <InvoiceDetailPage

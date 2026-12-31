@@ -61,9 +61,9 @@ export const showInvoiceForm = createAction(routes.invoices.edit, {
         customers={customers}
         orderNumbers={await orderNumbersFor(repository, invoice.customerId ?? '')}
         editor={context.auth.identity}
-        errors={checkInvoiceForm(values, settings)}
+        errors={checkInvoiceForm(values, settings, context.auth.identity)}
         invoice={invoice}
-        missing={blockingIssue(invoice, customer, settings)}
+        missing={blockingIssue(invoice, customer, settings, context.auth.identity)}
         blockers={[]}
         phase="opened"
         units={settings.units}
@@ -122,7 +122,7 @@ export const updateInvoice = createAction(routes.invoices.update, {
       )
     }
 
-    let errors = checkInvoiceForm(values, settings)
+    let errors = checkInvoiceForm(values, settings, context.auth.identity)
     let draft = buildInvoiceDraft(values, settings)
 
     /*
@@ -149,7 +149,8 @@ export const updateInvoice = createAction(routes.invoices.update, {
        through `toFormValues`, and here the values are already in hand. */
     let landing = issueIntent(intent, context.formData)
     let picked = customers.find((customer) => customer.id === values.customerId) ?? null
-    let refusals = landing === null ? [] : blockingIssueValues(values, picked, settings)
+    let refusals =
+      landing === null ? [] : blockingIssueValues(values, picked, settings, context.auth.identity)
 
     if (
       draft === null ||

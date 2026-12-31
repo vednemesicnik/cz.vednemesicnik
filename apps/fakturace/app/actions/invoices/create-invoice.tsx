@@ -107,7 +107,7 @@ export const createInvoice = createAction(routes.invoices.create, {
      * souhrn chyb a neuloží se nic; koncept s chybami ukládá Uložit jako koncept."* The
      * screen it opens is a doklad, and one drawn out of holes is a doklad nobody holds.
      */
-    let errors = checkInvoiceForm(values, settings)
+    let errors = checkInvoiceForm(values, settings, context.auth.identity)
     let draft = buildInvoiceDraft(values, settings)
 
     /*
@@ -130,7 +130,8 @@ export const createInvoice = createAction(routes.invoices.create, {
      */
     let landing = issueIntent(intent, context.formData)
     let picked = customers.find((customer) => customer.id === values.customerId) ?? null
-    let refusals = landing === null ? [] : blockingIssueValues(values, picked, settings)
+    let refusals =
+      landing === null ? [] : blockingIssueValues(values, picked, settings, context.auth.identity)
 
     if (
       draft === null ||
