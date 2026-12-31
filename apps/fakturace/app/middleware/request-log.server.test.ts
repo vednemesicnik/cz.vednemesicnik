@@ -21,6 +21,9 @@ describe('logRequests', () => {
   it('leaves out every search, the business register, the sign-in and the account’s return', async () => {
     let paths = [
       '/invoices/issued?q=tajne',
+      '/invoices/issued/mark-paid?selected=i1&q=tajne',
+      '/invoices/issued/i1/issue?from=list&q=tajne',
+      '/invoices/issued/i1/payments/p1/edit?from=list&q=tajne',
       '/customers?q=tajne',
       '/registry?q=tajne',
       '/customers/c1/recurrence/new/pick?q=tajne',
