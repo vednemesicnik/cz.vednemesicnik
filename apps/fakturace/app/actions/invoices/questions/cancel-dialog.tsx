@@ -7,6 +7,7 @@ import { isSettled } from '../../../domain/invoice.ts'
 import { routes } from '../../../routes.ts'
 import { askedOnHref } from '../../../ui/asked-from.ts'
 import { ActDialog } from './act-dialog.tsx'
+import { capitalized, documentWords } from './document-words.ts'
 import { InvoiceRecord } from './invoice-record.tsx'
 import type { QuestionProps } from './question-props.ts'
 import { ReasonField } from './reason-field.tsx'
@@ -20,7 +21,11 @@ export function CancelDialog(handle: Handle<QuestionProps>) {
     if (isSettled(invoice)) return <SettledCancelDialog from={from} invoice={invoice} />
 
     let { errorOf, typed } = readRefusal(refusal)
-    let named = invoice.series === 'correction' ? 'opravný doklad' : 'fakturu'
+    let { accusative, nominative } = documentWords(invoice)
+    let whose =
+      invoice.series === 'correction'
+        ? 'jeho číslo už žádný jiný doklad'
+        : 'její číslo už žádná jiná faktura'
     return (
       <ActDialog
         action={routes.invoices.cancel.href({ id: invoice.id })}
@@ -29,18 +34,18 @@ export function CancelDialog(handle: Handle<QuestionProps>) {
         isBodyFocused={refusal !== undefined}
         isDestructive
         submitLabel="Stornovat"
-        title={tied`Stornovat ${named} ${invoice.number ?? ''}?`}
+        title={tied`Stornovat ${accusative} ${invoice.number ?? ''}?`}
       >
         <InvoiceRecord invoice={invoice} isTermShown />
         <DialogText>
-          {tied`Doklad zůstane v přehledu se stavem Storno a nedá se vrátit. Jeho číslo zůstává zabrané navždy a odběrateli se automaticky neposílá nic.`}
+          {tied`Storno nelze vzít zpět. ${capitalized(nominative)} zůstane v seznamu se stavem „Storno“ a ${whose} nedostane. Odběrateli se nic neodešle.`}
         </DialogText>
         <RequiredLegend isOneField />
         <ReasonField
           error={errorOf('reason')}
-          hint={tied`Zůstane v historii dokladu.`}
+          hint={tied`Důvod zůstane v historii.`}
           isRequired
-          label="Důvod"
+          label="Důvod storna"
           name="reason"
           value={typed('reason', '')}
         />

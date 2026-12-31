@@ -5,6 +5,7 @@ import { SelectionBarCount } from '@vednemesicnik/ui/public/selection-bar-count/
 import { SelectionBarSeparator } from '@vednemesicnik/ui/public/selection-bar-separator/component.tsx'
 import { SelectionBarSum } from '@vednemesicnik/ui/public/selection-bar-sum/component.tsx'
 import { SelectionStatus } from '@vednemesicnik/ui/public/selection-status/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clientEntry, type Handle } from 'remix/component'
 
 import { formatAmountWithCurrency } from '../../../domain/public/money.ts'
@@ -79,11 +80,11 @@ export const InvoiceSelectionBar = clientEntry(
           <SelectionBar>
             <SelectionBarCount>{count === 0 ? 'Vybrané faktury' : text}</SelectionBarCount>
             {count === 0 ? null : (
-              <SelectionBarSum>{formatAmountWithCurrency(owed)}</SelectionBarSum>
+              <SelectionBarSum>{tied`Zbývá zaplatit ${formatAmountWithCurrency(owed)}`}</SelectionBarSum>
             )}
             <SelectionBarSeparator />
             <Button size="sm" type="submit" variant="outline">
-              Označit jako zaplacené…
+              Zapsat platbu…
             </Button>
             <SelectionBarClear />
           </SelectionBar>

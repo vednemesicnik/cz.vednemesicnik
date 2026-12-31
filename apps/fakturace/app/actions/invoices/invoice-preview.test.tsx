@@ -393,7 +393,7 @@ describe('the preview screen', () => {
     let html = await previewOf(await testRouter(seedWithVersion(invoice)), invoice)
 
     assert.ok(
-      html.includes('Označit jako zaplacenou'),
+      html.includes('Zapsat platbu…'),
       'a sent invoice’s bar does not ask for the one thing it is waiting on',
     )
   })
@@ -405,10 +405,7 @@ describe('the preview screen', () => {
     let html = await previewOf(await testRouter(seedWithVersion(invoice)), invoice)
 
     assert.ok(html.includes('>Tisknout<'), 'a cancelled invoice can still be printed')
-    assert.ok(
-      !html.includes('Označit jako zaplacenou'),
-      'a cancelled invoice’s bar asks to be paid',
-    )
+    assert.ok(!html.includes('Zapsat platbu…'), 'a cancelled invoice’s bar asks to be paid')
   })
 
   /* The write-off is the third such state, and the only one whose way back is a whole

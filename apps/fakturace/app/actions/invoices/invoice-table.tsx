@@ -26,7 +26,7 @@ import { OWED_ATTRIBUTE, SELECTED_FIELD } from './public/selected-field.ts'
  * 1024 px. There `⋯` stands under the longest act.
  */
 const COLUMNS =
-  '16px 88px minmax(110px, 2fr) minmax(104px, 1fr) 84px minmax(136px, 1.4fr) minmax(120px, 190px)'
+  '16px 104px minmax(90px, 2fr) minmax(94px, 1fr) 84px minmax(114px, 1.4fr) minmax(146px, 190px)'
 
 const amountStyle = css({ textAlign: 'right' })
 const cellStyle = css({ minWidth: 0 })

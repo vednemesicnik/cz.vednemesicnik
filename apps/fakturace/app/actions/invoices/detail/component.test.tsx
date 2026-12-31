@@ -132,7 +132,7 @@ describe('what the invoice detail says about splatnost', () => {
     it(`says Při předání when the money changes hands — ${payment}`, async () => {
       let html = await pageFor(anIssuedInvoice(payment))
 
-      assert.match(html, /splatnost Při předání/)
+      assert.match(html, /splatnost.při.předání/)
       assert.ok(
         !/splatnost \d+\. \d+\. \d{4}/.test(html),
         'the header still dates an invoice the sheet says has no date',

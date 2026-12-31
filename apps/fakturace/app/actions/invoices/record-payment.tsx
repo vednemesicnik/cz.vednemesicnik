@@ -38,7 +38,7 @@ export const recordPayment = createAction(routes.invoices.markPaid, {
     let invoice = await repository.getInvoice(context.params.id)
     if (invoice === null) return invoiceNotFound()
 
-    /* A press sent twice is answered before its fields are read: _Celá částka_ is what is owed, and
+    /* A press sent twice is answered before its fields are read: _Celý zbytek_ is what is owed, and
        the first one left nothing. */
     let actKey = pressed(context.formData)
     if (wasPressed(invoice, actKey)) return leadBack(context, invoice)

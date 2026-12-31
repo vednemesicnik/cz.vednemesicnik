@@ -79,9 +79,9 @@ describe('a cancellation', () => {
     let html = await long.text()
 
     assert.equal(missing.status, 422)
-    assert.ok(textIn(await missing.text()).includes('Napište, proč doklad stornujete.'))
+    assert.ok(textIn(await missing.text()).includes('Uveďte důvod storna.'))
     assert.equal(long.status, 422)
-    assert.ok(textIn(html).includes('Zkraťte důvod na nejvýš 1 000 znaků.'))
+    assert.ok(textIn(html).includes('Zkraťte důvod storna na nejvýše 1 000 znaků.'))
     assert.ok(html.includes(tooLong), 'what the person wrote is gone')
     assert.equal((await app.repository.getInvoice(invoice.id))?.status, 'sent')
   })
@@ -103,12 +103,11 @@ describe('a cancellation the payments stand in the way of', () => {
     let html = dialogIn(await app.page(cancelHref(invoice)))
     let question = textIn(html)
 
-    assert.ok(question.includes(`Fakturu ${invoice.number} zatím nejde stornovat`))
-    assert.ok(
-      question.includes(`U faktury je zapsaná platba 200,00 Kč přijatá ${formatDate(today())}.`),
-      question,
-    )
-    assert.ok(question.includes('Storno by ji nechalo bez dokladu.'))
+    assert.ok(question.includes(`Fakturu ${invoice.number} zatím nelze stornovat`))
+    assert.ok(question.includes(`Platba ze dne ${formatDate(today())} · 200,00 Kč`), question)
+    assert.ok(question.includes('Platba zůstane v historii.'))
+    assert.ok(question.includes('Pokud chcete platbu ponechat'))
+    assert.match(html, /<button[^>]*>(<[^>]+>)*Odebrat platbu</)
     assert.ok(html.includes(`action="${routes.invoices.markUnpaid.href({ id: invoice.id })}"`))
     assert.doesNotMatch(html, />Stornovat</)
   })
@@ -117,7 +116,9 @@ describe('a cancellation the payments stand in the way of', () => {
     let invoice = await app.sent()
     await pay(invoice, 26000)
 
-    assert.ok((await questionAbout(invoice)).includes('je zapsaná platba 260,00 Kč přijatá'))
+    assert.ok(
+      (await questionAbout(invoice)).includes(`Platba ze dne ${formatDate(today())} · 260,00 Kč`),
+    )
   })
 
   it('names several by their total', async () => {
@@ -127,8 +128,8 @@ describe('a cancellation the payments stand in the way of', () => {
 
     let question = await questionAbout(invoice)
 
-    assert.ok(question.includes('U faktury jsou zapsané platby v celkové výši 200,00 Kč.'))
-    assert.ok(question.includes('Storno by je nechalo bez dokladu.'))
+    assert.ok(question.includes('Platby celkem · 200,00 Kč'))
+    assert.ok(question.includes('Platby zůstanou v historii.'))
   })
 
   it('takes the payments back where it was asked, and a second press is done too', async () => {
@@ -151,7 +152,7 @@ describe('a cancellation the payments stand in the way of', () => {
     let answered = await app.post(cancelHref(invoice), { reason: 'Vystaveno dvakrát' })
 
     assert.equal(answered.status, 422)
-    assert.ok(textIn(await answered.text()).includes('zatím nejde stornovat'))
+    assert.ok(textIn(await answered.text()).includes('zatím nelze stornovat'))
     assert.equal((await app.repository.getInvoice(invoice.id))?.status, 'sent')
   })
 
@@ -161,8 +162,8 @@ describe('a cancellation the payments stand in the way of', () => {
 
     let question = await questionAbout(increase)
 
-    assert.ok(question.includes(`Opravný doklad ${increase.number} zatím nejde stornovat`))
-    assert.ok(question.includes('U tohoto opravného dokladu je zapsaná platba 50,00 Kč'))
-    assert.ok(!question.includes('Vystavit opravný doklad'))
+    assert.ok(question.includes(`Opravný doklad ${increase.number} zatím nelze stornovat`))
+    assert.ok(question.includes('se opravný doklad vrátí mezi nezaplacené'))
+    assert.ok(!question.includes('místo storna'))
   })
 })

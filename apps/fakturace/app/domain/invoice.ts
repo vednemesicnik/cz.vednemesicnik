@@ -268,9 +268,8 @@ export const DEFAULT_ISSUER_LABEL: IssuerLabel = 'Vystavil'
 /**
  * How a sentence names the method — `6a`, one word in the instrumental.
  *
- * Two sets, not three: this one, which prose reads (*Platba 45 000 Kč — **převodem***, and
- * the sheet's *Úhrada: Převodem*), and `paymentMethodLabel`, which the form offers because
- * `5a` names the thing being chosen rather than answering "by what".
+ * Prose reads it as it stands (*Platba 45 000 Kč — **převodem***); a form and the sheet write
+ * the same word with a capital.
  */
 const SENTENCE_METHOD_LABELS: Record<PaymentMethod, string> = {
   bank: 'převodem',
@@ -294,8 +293,7 @@ export function paymentMethodInSentence(method: PaymentMethod): string {
  * invoice cannot ask to be settled against something, only be recorded as having been.
  */
 export function paymentOnDocumentLabel(payment: InvoicePayment): string {
-  let word = SENTENCE_METHOD_LABELS[payment]
-  return `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`
+  return paymentMethodLabel(payment)
 }
 
 /**
@@ -1350,15 +1348,10 @@ export type PaymentDraft = {
   on: Temporal.PlainDate
 }
 
-const METHOD_LABELS: Record<PaymentMethod, string> = {
-  bank: 'Bankovní převod',
-  card: 'Kartou',
-  cash: 'Hotově',
-  offset: 'Zápočtem',
-}
-
+/** The method as a choice in a form, _Převodem_. */
 export function paymentMethodLabel(method: PaymentMethod): string {
-  return METHOD_LABELS[method]
+  let word = SENTENCE_METHOD_LABELS[method]
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`
 }
 
 export function parsePaymentMethod(value: string): PaymentMethod | null {
@@ -1385,9 +1378,9 @@ export const OTHER_REASON = 'Jiný důvod'
  * staré záznamy a nežádá migraci"*, so what was written off under one wording keeps it.
  */
 export const WRITE_OFF_REASONS: readonly string[] = [
-  'Odběratel v likvidaci / insolvenci',
-  'Vymáhání by bylo dražší než pohledávka',
-  'Dohodou — dlužné částky se nebude vymáhat',
+  'Odběratel je v likvidaci nebo v insolvenci',
+  'Vymáhání by stálo víc než dlužná částka',
+  'Podle dohody se dlužná částka nebude vymáhat',
   OTHER_REASON,
 ]
 

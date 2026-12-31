@@ -1,3 +1,4 @@
+import { CANCEL_REASON_MISSING, RETURN_REASON_MISSING } from '../domain/act-reason.ts'
 import type { Customer, CustomerId } from '../domain/customer.ts'
 import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
 import { now, today } from '../domain/dates.ts'
@@ -493,15 +494,14 @@ export function applyCancel(invoice: Invoice, reason: string, by: Author): Invoi
      The storno's card says so before anything is pressed (`9h`); this sentence is for whatever
      reaches the store without passing that card. */
   if (isSettled(invoice)) {
+    let named = invoice.series === 'correction' ? 'Opravný doklad' : 'Fakturu'
     throw repositoryError(
-      invoice.series === 'correction'
-        ? `Opravný doklad ${invoice.number} nelze stornovat — nejprve je nutné odebrat všechny platby. Volba „Vrátit mezi nezaplacené“ v menu opravného dokladu je odebere a zapíše odebranou částku do historie. Poté znovu zvolte „Stornovat…“.`
-        : `Fakturu ${invoice.number} nelze stornovat — je zaplacená. Volba „Vrátit mezi nezaplacené“ v menu dokladu odebere všechny platby z faktury, ale zachová je v historii; poté znovu zvolte „Stornovat…“.`,
+      `${named} ${invoice.number} zatím nelze stornovat. Nejdřív odeberte platby a pak znovu zvolte „Stornovat…“.`,
     )
   }
 
   if (reason.trim() === '') {
-    throw repositoryError('Napište, proč doklad stornujete.', { field: 'reason' })
+    throw repositoryError(CANCEL_REASON_MISSING, { field: 'reason' })
   }
 
   // The row and its number stay: an issued invoice is a tax document, so it is
@@ -1201,7 +1201,7 @@ export function applyWriteOff(
     throw repositoryError(`${invoiceLabel(invoice)} je zaplacená, není co odepisovat.`)
   }
   if (writeOff.reason.trim() === '') {
-    throw repositoryError('Vyplňte důvod odpisu — jde do historie dokladu.', { field: 'reason' })
+    throw repositoryError('Vyberte důvod odpisu.', { field: 'reason' })
   }
 
   /* The amount and the reason both, because after *Vrátit odpis* the line is all that is left of
@@ -1298,9 +1298,7 @@ export function applyReturnForCorrection(
     )
   }
   if (returned.reason.trim() === '') {
-    throw repositoryError('Vyplňte důvod vrácení — skládá se z něj věta v e‑mailu.', {
-      field: 'reason',
-    })
+    throw repositoryError(RETURN_REASON_MISSING, { field: 'reason' })
   }
 
   return {

@@ -266,15 +266,13 @@ export function invoiceActions(
   let markRefunded: InvoiceLink = {
     asksFirst: true,
     href: routes.invoices.askRefund.href({ id }),
-    label: 'Označit vrácení…',
-    short: 'Vrácení…',
+    label: 'Zapsat vrácení…',
   }
 
   let markPaid: InvoiceLink = {
     asksFirst: true,
     href: routes.invoices.askMarkPaid.href({ id }),
-    label: 'Označit jako zaplacenou…',
-    short: 'Zaplacená…',
+    label: 'Zapsat platbu…',
   }
 
   /*
@@ -292,6 +290,11 @@ export function invoiceActions(
     editPaymentHref === null
       ? null
       : { asksFirst: true, href: editPaymentHref, label: 'Upravit platbu…' }
+
+  let removePayments: InvoiceAction = {
+    label: removePaymentsLabel(invoice),
+    post: routes.invoices.markUnpaid.href({ id }),
+  }
 
   // Nothing to re-send or chase, and no number to cancel — a draft is deleted.
   let discard: InvoiceAction = {
@@ -319,13 +322,14 @@ export function invoiceActions(
     markRefunded,
     print,
     remind,
+    removePayments,
     send,
     sendAgain,
   })
 
   /*
    * An increase takes the invoice's row of the table and loses what `7d` crosses out for it —
-   * *„Označit vrácení, úprava, duplikace, další oprava, poznámka"*. Editing includes sending it
+   * *„Zapsat vrácení, úprava, duplikace, další oprava, poznámka"*. Editing includes sending it
    * back for correction, which exists to unlock the edit; an issued corrective document is only
    * ever cancelled. Filtered here rather than given a row of its own, so an increase follows the
    * invoice's states wherever those change.
@@ -361,6 +365,11 @@ export function invoiceActions(
     menu: assemble(groups, primary, surface),
     primary,
   }
+}
+
+/** _Odebrat platbu_, or _všechny platby_ where there are more: the act takes them all at once. */
+export function removePaymentsLabel({ payments }: Invoice): string {
+  return payments.length > 1 ? 'Odebrat všechny platby' : 'Odebrat platbu'
 }
 
 /** A draft has no use for a note yet, and a corrective document leaves it to its invoice. */
@@ -403,6 +412,7 @@ type Parts = {
   /** *Vytisknout*, the paper invoice's counterpart of `send`. */
   print: InvoiceLink
   remind: InvoiceLink
+  removePayments: InvoiceAction
   send: InvoiceLink
   sendAgain: InvoiceLink
 }
@@ -428,6 +438,7 @@ function partsFor(
     markRefunded,
     print,
     remind,
+    removePayments,
     returnForCorrection,
     send,
     sendAgain,
@@ -443,15 +454,14 @@ function partsFor(
    * takes the write-off away with it.
    *
    * *Vrátit odpis* stands first in its group as the act of the state (`7h`), and keeps its own
-   * name: "Vrátit mezi nezaplacené" belongs to `mark-unpaid`, which deletes payments, and a
-   * write-off reversal deletes none.
+   * name: `mark-unpaid` takes the payments back, and a write-off reversal takes none.
    */
   if (state === 'uncollectible') {
     return [
       [],
       [
         { label: 'Vrátit odpis', post: routes.invoices.restore.href({ id }) },
-        { ...markPaid, label: 'Zapsat platbu…' },
+        markPaid,
         duplicate,
         cancel,
       ],
@@ -531,7 +541,7 @@ function partsFor(
     return [
       [sendAgain, remind],
       [...(editPayment === null ? [] : [editPayment]), writeOff, duplicate, cancel],
-      { ...markPaid, label: 'Zapsat další platbu…', short: 'Zapsat platbu…' },
+      markPaid,
     ]
   }
 
@@ -541,7 +551,7 @@ function partsFor(
     /*
      * Settled. No reminder to send. Correcting the one payment stands first in its group as the
      * act of the state, the way *Vrátit odpis* does on a written-off invoice (`7h`); taking every
-     * payment back is *Vrátit mezi nezaplacené*. An overpayment sits here too — the money is in,
+     * payment back is *Odebrat všechny platby*. An overpayment sits here too — the money is in,
      * and the excess is a decision (refund it, or leave it against the next invoice), not a
      * chase. *Odeslat znovu* is here because a paid invoice is sent again as a matter of course:
      * the accountant wants a copy (`7h`).
@@ -552,13 +562,7 @@ function partsFor(
      */
     return [
       [sendAgain],
-      [
-        ...(editPayment === null ? [] : [editPayment]),
-        { label: 'Vrátit mezi nezaplacené', post: routes.invoices.markUnpaid.href({ id }) },
-        correct,
-        duplicate,
-        cancel,
-      ],
+      [...(editPayment === null ? [] : [editPayment]), removePayments, correct, duplicate, cancel],
       null,
     ]
   }

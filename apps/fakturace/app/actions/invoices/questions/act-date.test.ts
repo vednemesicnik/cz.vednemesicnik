@@ -27,7 +27,7 @@ describe('the day of an act', () => {
     assert.deepEqual(read('2026-02-30'), missing)
     assert.deepEqual(read(today().add({ days: 1 }).toString()), {
       field: 'paidOn',
-      message: 'Datum platby nemůže být v budoucnosti.',
+      message: 'Zadejte dnešní nebo dřívější datum platby.',
     })
   })
 })

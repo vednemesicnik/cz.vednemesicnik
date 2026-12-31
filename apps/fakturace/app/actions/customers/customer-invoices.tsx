@@ -26,20 +26,21 @@ import {
   type Invoice,
   settledTotal,
 } from '../../domain/invoice.ts'
-import { formatAmountWithCurrency } from '../../domain/public/money.ts'
+import { formatAmountWithCurrency, formatSigned } from '../../domain/public/money.ts'
 import { isRecurrenceSource } from '../../domain/recurrence-form.ts'
 import { routes } from '../../routes.ts'
 import { InvoiceNumber } from '../../ui/invoice-number.tsx'
 import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
 import { days, invoices as invoiceCount } from '../../ui/public/plurals.ts'
+import { termInSentence } from '../../ui/term-in-sentence.ts'
 
 /*
  * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel at
  * 1024 px. There `⋯` stands under the longest act.
  */
 const COLUMNS =
-  'minmax(88px, 1fr) minmax(104px, 1fr) 84px 84px minmax(140px, 1.6fr) minmax(150px, 200px)'
+  'minmax(104px, 1fr) minmax(104px, 1fr) 84px 84px minmax(134px, 1.6fr) minmax(150px, 200px)'
 
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
@@ -132,7 +133,7 @@ function InvoiceTable(handle: Handle<InvoicesProps>) {
               title={<InvoiceNumber invoice={invoice} />}
             />
             <span mix={amountStyle} role="cell">
-              <TabularFigure>{formatAmountWithCurrency(invoice.total)}</TabularFigure>
+              <TabularFigure>{formatSigned(invoice.total, formatAmountWithCurrency)}</TabularFigure>
             </span>
             <span role="cell">
               {invoice.status === 'draft' ? (
@@ -178,7 +179,7 @@ function InvoicePhoneList(handle: Handle<InvoicesProps>) {
               <PhoneRowTitle href={routes.invoices.detail.href({ id: invoice.id })}>
                 <InvoiceNumber invoice={invoice} />
               </PhoneRowTitle>
-              <PhoneRowValue>{formatAmountWithCurrency(invoice.total)}</PhoneRowValue>
+              <PhoneRowValue>{formatSigned(invoice.total, formatAmountWithCurrency)}</PhoneRowValue>
             </PhoneRowHead>
             <PhoneRowFoot>
               <PhoneRowAbout>
@@ -189,7 +190,7 @@ function InvoicePhoneList(handle: Handle<InvoicesProps>) {
                   today={today}
                 />
                 {invoice.status === 'draft' ? null : (
-                  <PhoneRowFact>{tied`splatnost ${dueDateOnDocument(invoice)}`}</PhoneRowFact>
+                  <PhoneRowFact>{termInSentence(invoice)}</PhoneRowFact>
                 )}
               </PhoneRowAbout>
               <PhoneRowActions>

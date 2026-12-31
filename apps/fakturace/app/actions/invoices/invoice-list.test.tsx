@@ -234,17 +234,18 @@ describe('the years over the list', () => {
       query: 'Vzorov',
       years: [year, year - 1],
     })
-    let nav = /<nav aria-label="Rok".*?<\/nav>/s.exec(html)?.[0] ?? ''
-    let [, href = ''] = new RegExp(`href="([^"]*)"[^>]*>${year - 1}<`).exec(nav) ?? []
+    let menu = /<details[^>]*data-filter-menu.*?<\/details>/s.exec(html)?.[0] ?? ''
+    let [, href = ''] = new RegExp(`href="([^"]*)"[^>]*>(?:<[^>]+>)*${year - 1}<`).exec(menu) ?? []
     let parameters = new URL(href.replaceAll('&amp;', '&'), 'http://localhost').searchParams
 
     assert.equal(parameters.get('year'), String(year - 1))
     assert.equal(parameters.get('status'), 'unpaid')
     assert.equal(parameters.get('q'), 'Vzorov')
+    assert.match(menu, new RegExp(`<summary.*Rok:.*${year}.*</summary>`, 's'))
   })
 
   it('are left out while there is one', async () => {
-    assert.ok(!(await pageFor([anInvoice()])).includes('aria-label="Rok"'))
+    assert.ok(!(await pageFor([anInvoice()])).includes('data-filter-menu'))
   })
 })
 
@@ -258,7 +259,7 @@ describe('a list with no invoice to show', () => {
 
   it('offers the first invoice on a first run, and nothing to filter', async () => {
     let html = wordsOf(await pageFor([], { years: [] }))
-    let empty = html.slice(html.indexOf('Zatím tu není žádná faktura'))
+    let empty = html.slice(html.indexOf('Zatím tu nejsou žádné faktury'))
 
     assert.match(empty, /href="[^"]*\/new"[^>]*>\s*Nová faktura/)
     assert.ok(!html.includes('Doplnit údaje'), 'the supplier is complete')
@@ -270,7 +271,7 @@ describe('a list with no invoice to show', () => {
 
     assert.match(
       wordsOf(await pageFor([], missing)),
-      /href="\/settings"[^>]*>\s*Doplnit údaje dodavatele/,
+      /href="\/settings"[^>]*>\s*Doplnit údaje spolku/,
     )
     assert.doesNotMatch(await pageFor([], { ...missing, editor: MEMBER }), /href="\/settings"/)
   })
@@ -278,30 +279,32 @@ describe('a list with no invoice to show', () => {
   it('says what the filter has none of, with the way to all of them', async () => {
     let html = wordsOf(await pageFor([], { filter: 'unpaid' }))
 
-    assert.ok(html.includes('Žádná faktura nečeká na zaplacení'))
-    assert.ok(html.includes('Zobrazit všechny'))
+    assert.ok(html.includes(`V roce ${year} nejsou žádné nezaplacené faktury`))
+    assert.ok(html.includes('Zobrazit všechny faktury'))
   })
 
   it('says where a search finds something, and leads there', async () => {
     let inYear = wordsOf(
       await pageFor([], { elsewhere: { count: 2, year }, filter: 'unpaid', query: 'Vzor' }),
     )
-    assert.ok(inYear.includes('Pro „Vzor“ se nenašla žádná nezaplacená faktura'))
-    assert.ok(inYear.includes('V celém seznamu se našly 2 faktury.'))
-    assert.match(inYear, new RegExp(`href="[^"]*year=${year}&amp;q=Vzor"[^>]*>Hledat ve všech`))
+    assert.ok(inYear.includes('Mezi nezaplacenými fakturami se nic nenašlo'))
+    assert.ok(inYear.includes(`V roce ${year} hledání odpovídají 2 faktury.`))
+    assert.match(
+      inYear,
+      new RegExp(`href="[^"]*year=${year}&amp;q=Vzor"[^>]*>Zobrazit všechny výsledky`),
+    )
 
     let inOther = wordsOf(await pageFor([], { elsewhere: { count: 1, year: 2025 }, query: 'Vzor' }))
-    assert.ok(inOther.includes(`Pro „Vzor“ se v roce ${year} nenašla žádná faktura`))
-    assert.ok(inOther.includes('V roce 2025 se našla 1 faktura.'))
-    assert.match(inOther, /href="[^"]*year=2025&amp;q=Vzor"[^>]*>Hledat v roce 2025/)
+    assert.ok(inOther.includes(`V roce ${year} se nic nenašlo`))
+    assert.ok(inOther.includes('V roce 2025 hledání odpovídá 1 faktura.'))
+    assert.match(inOther, /href="[^"]*year=2025&amp;q=Vzor"[^>]*>Zobrazit výsledky za rok 2025/)
   })
 
   it('gives the search up when it finds nothing anywhere', async () => {
-    let html = wordsOf(await pageFor([], { query: 'Vzor' }))
-    assert.ok(html.includes('Pro „Vzor“ se nenašla žádná faktura'))
-    assert.ok(html.includes('Zrušit hledání</a>'))
-
-    let filtered = wordsOf(await pageFor([], { filter: 'drafts', query: 'Vzor' }))
-    assert.ok(filtered.includes('Ani v celém seznamu se pro „Vzor“ nic nenašlo'))
+    for (let filter of ['all', 'drafts'] as const) {
+      let html = wordsOf(await pageFor([], { filter, query: 'Vzor' }))
+      assert.ok(html.includes('Žádná faktura neodpovídá hledání'), filter)
+      assert.ok(html.includes('Zrušit hledání</a>'), filter)
+    }
   })
 })

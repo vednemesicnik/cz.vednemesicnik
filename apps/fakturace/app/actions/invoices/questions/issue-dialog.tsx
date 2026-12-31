@@ -40,23 +40,23 @@ export type IssueDialogProps = QuestionProps & {
 function detailOf(landing: IssueLanding, { delivery, deliveryEmail }: Invoice): string {
   switch (landing) {
     case 'pdf':
-      return tied`PDF se uloží do počítače, faktura zůstane ve stavu K odeslání.`
+      return tied`PDF se stáhne do počítače. Faktura zůstane ve stavu „K odeslání“.`
     case 'plain':
-      return tied`Faktura zůstane ve stavu K odeslání.`
+      return tied`Faktura zůstane ve stavu „K odeslání“.`
     case 'print':
-      return tied`Otevře se tisk. Předání pak zaznamenáte u faktury.`
+      return tied`Až fakturu předáte, zapište předání u faktury.`
     case 'send':
       return delivery === 'email' && deliveryEmail !== ''
-        ? tied`Připraví se zpráva na ${deliveryEmail}. Odešlete ji až z další obrazovky.`
-        : tied`Připraví se zpráva, adresu do ní doplníte.`
+        ? tied`Otevře se e-mail pro ${deliveryEmail}. Odešlete ho až v dalším kroku.`
+        : tied`V dalším kroku doplníte e-mailovou adresu a zprávu odešlete.`
   }
 }
 
 const LANDING_LABELS: Record<IssueLanding, string> = {
   pdf: tied`Stáhnout PDF`,
   plain: 'Jen vystavit',
-  print: tied`Vytisknout a předat`,
-  send: tied`Odeslat e-mailem`,
+  print: 'Otevřít tisk',
+  send: 'Připravit e-mail',
 }
 
 /* The bare list keeps the gap of the dialog's body and its bullets inside the column. */
@@ -78,13 +78,10 @@ function MendingLink(handle: Handle<MendingLinkProps>) {
     let { customerId, id } = invoice
     let [href, label] =
       problem.anchor.kind === 'supplier'
-        ? [reader.isAdministrator ? routes.settings.index.href() : null, 'Doplnit údaje dodavatele']
+        ? [reader.isAdministrator ? routes.settings.index.href() : null, tied`Do Nastavení`]
         : problem.anchor.kind === 'customerRecord' && customerId !== null
-          ? [
-              routes.customers.edit.href({ id: customerId }),
-              tied`Doplnit údaje na kartě odběratele`,
-            ]
-          : [from.page === 'edit' ? null : routes.invoices.edit.href({ id }), 'Upravit']
+          ? [routes.customers.edit.href({ id: customerId }), 'Upravit údaje odběratele']
+          : [from.page === 'edit' ? null : routes.invoices.edit.href({ id }), 'Upravit fakturu']
 
     return href === null ? null : (
       <ButtonLink data-rmx-document href={href} size="sm">
@@ -109,7 +106,7 @@ export function IssueDialog(handle: Handle<IssueDialogProps>) {
             <MendingLink from={from} invoice={invoice} problem={sorted[0]!} reader={reader} />
           }
           backHref={backHref}
-          title="Fakturu nelze vystavit"
+          title={tied`Fakturu zatím nelze vystavit`}
         >
           <InvoiceRecord invoice={invoice} />
           {sorted.length === 1 ? (
@@ -136,9 +133,9 @@ export function IssueDialog(handle: Handle<IssueDialogProps>) {
         title="Vystavit fakturu?"
       >
         <InvoiceRecord invoice={invoice} isTermShown />
-        <DialogText>{tied`Faktura dostane další číslo v řadě a to už nejde vzít zpět.`}</DialogText>
+        <DialogText>{tied`Faktura dostane číslo, které už nepůjde použít znovu. Po vystavení už fakturu nepůjde smazat.`}</DialogText>
         <FieldGroup>
-          <FieldGroupLegend>{tied`Co s fakturou dál`}</FieldGroupLegend>
+          <FieldGroupLegend>{tied`Co se má stát po vystavení?`}</FieldGroupLegend>
           <RadioRowGroup>
             {ISSUE_LANDINGS.map((landing) => (
               <RadioRow
@@ -155,7 +152,7 @@ export function IssueDialog(handle: Handle<IssueDialogProps>) {
         </FieldGroup>
         {offersRemember(invoice.delivery, customerDelivery) ? (
           <Check name={REMEMBER_FIELD} value="email">
-            {tied`Zapamatovat u odběratele: E-mailem`}
+            {tied`Připravovat i příští faktury pro tohoto odběratele k odeslání e-mailem`}
           </Check>
         ) : null}
       </ActDialog>

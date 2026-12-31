@@ -141,7 +141,7 @@ describe('the primary action each state asks for', () => {
   let expected: [InvoiceState, string | null][] = [
     ['draft', 'Vystavit…'],
     ['issued', 'Odeslat e‑mailem'],
-    ['sent', 'Označit jako zaplacenou…'],
+    ['sent', 'Zapsat platbu…'],
     ['paid', null],
     ['cancelled', null],
     /* `7f`: *"primární tlačítko nese krok dopředu"*, and a written-off receivable has
@@ -239,8 +239,18 @@ describe('what disappears rather than greying out', () => {
 
       assert.ok(!menu.includes('Poslat upomínku'), state)
       assert.ok(menu.includes('Stornovat…'), state)
-      assert.ok(menu.includes('Vrátit mezi nezaplacené'), state)
+      assert.ok(menu.includes('Odebrat platbu'), state)
     }
+  })
+
+  it('says whether one payment is taken back or all of them', () => {
+    let paid = anInvoice('paid')
+    let [payment] = paid.payments
+    assert.ok(payment)
+    let twice = { ...paid, payments: [payment, { ...payment, id: 'another' }] }
+
+    assert.ok(labels(twice).includes('Odebrat všechny platby'))
+    assert.ok(!labels(twice).includes('Odebrat platbu'))
   })
 
   it('sets what cannot be taken back apart, last', () => {
@@ -409,13 +419,13 @@ describe('the corrective document keeps three items and loses the rest', () => {
   })
 
   /*
-   * `7d`: *„primární akcí je Označit vrácení, dokud vrácení není zapsané — jinak by faktura
+   * `7d`: *„primární akcí je Zapsat vrácení, dokud vrácení není zapsané — jinak by faktura
    * držela doplněk vrátit … napořád."* The button is the whole of what keeps that receivable
    * from sticking, so what it hangs on is worth pinning from both sides.
    */
   it('asks for the refund until one is recorded, and then asks for nothing', () => {
     let waiting = invoiceActions(aCorrection(), REFERENCE, 'detail')
-    assert.equal(waiting.primary?.label, 'Označit vrácení…')
+    assert.equal(waiting.primary?.label, 'Zapsat vrácení…')
 
     let done = aCorrection({ refund: { actKey: null, on: REFERENCE } })
     assert.equal(invoiceActions(done, REFERENCE, 'detail').primary, null)
@@ -431,7 +441,7 @@ describe('the corrective document keeps three items and loses the rest', () => {
 
   /* The menu is the whole menu minus the promoted act, so the primary must not also be in it. */
   it('does not repeat the refund in the menu', () => {
-    assert.ok(!labels(aCorrection(), 'detail').includes('Označit vrácení…'))
+    assert.ok(!labels(aCorrection(), 'detail').includes('Zapsat vrácení…'))
   })
 
   /* `7j`: a further correction is issued from the invoice, never from the minus document — and
@@ -440,7 +450,7 @@ describe('the corrective document keeps three items and loses the rest', () => {
     let menu = labels(aCorrection())
 
     assert.ok(!menu.includes('Vystavit opravný doklad'))
-    assert.ok(!menu.includes('Označit jako zaplacenou…'))
+    assert.ok(!menu.includes('Zapsat platbu…'))
   })
 })
 
@@ -452,7 +462,7 @@ describe('the corrective document keeps three items and loses the rest', () => {
  */
 /*
  * `7d`, row *ODD20260004 — zvýšení*: the invoice's acts for its state, less what the row crosses
- * out — *„Označit vrácení, úprava, duplikace, další oprava, poznámka"*.
+ * out — *„Zapsat vrácení, úprava, duplikace, další oprava, poznámka"*.
  */
 describe('a corrective document that raises the invoice', () => {
   function anIncrease(state: InvoiceState, overrides: Partial<Invoice> = {}): Invoice {
@@ -465,7 +475,7 @@ describe('a corrective document that raises the invoice', () => {
   }
 
   let crossedOut = [
-    'Označit vrácení…',
+    'Zapsat vrácení…',
     'Upravit',
     'Vrátit k opravě…',
     'Duplikovat jako nový koncept',
@@ -489,7 +499,7 @@ describe('a corrective document that raises the invoice', () => {
   it('asks for the payment and the reminder the way an invoice does', () => {
     assert.equal(
       invoiceActions(anIncrease('sent'), REFERENCE, 'detail').primary?.label,
-      'Označit jako zaplacenou…',
+      'Zapsat platbu…',
     )
     assert.equal(
       invoiceActions(anIncrease('overdue'), REFERENCE.add({ days: 30 }), 'detail').primary?.label,
@@ -527,10 +537,10 @@ describe('one name, one target', () => {
     return [...menu.flat(), ...(primary === null ? [] : [primary])]
   }
 
-  it('says "Vrátit mezi nezaplacené" only where payments are dropped', () => {
+  it('says "Odebrat platbu" only where payments are dropped', () => {
     for (let state of states) {
       for (let action of everyAction(state)) {
-        if (action.label !== 'Vrátit mezi nezaplacené') continue
+        if (action.label !== 'Odebrat platbu') continue
 
         assert.match(
           action.post ?? '',
@@ -584,7 +594,7 @@ describe('actions that promise a confirmation ask for one', () => {
      only the person entering it knows. */
   it('asks before recording a payment, because the date cannot be guessed', () => {
     let invoice = anInvoice('sent')
-    let action = find(invoice, 'Označit jako zaplacenou…')
+    let action = find(invoice, 'Zapsat platbu…')
 
     assert.equal(action?.post, undefined)
     assert.equal(action?.href, `/invoices/issued/${invoice.id}/mark-paid`)
@@ -596,10 +606,10 @@ describe('actions that promise a confirmation ask for one', () => {
     let invoice = anInvoice('sent')
     let all = invoiceActions(invoice, REFERENCE, 'list')
     let fromRow = [...all.menu.flat(), ...(all.primary === null ? [] : [all.primary])].find(
-      (action) => action.label === 'Označit jako zaplacenou…',
+      (action) => action.label === 'Zapsat platbu…',
     )
 
-    assert.equal(fromRow?.href, find(invoice, 'Označit jako zaplacenou…')?.href)
+    assert.equal(fromRow?.href, find(invoice, 'Zapsat platbu…')?.href)
   })
 
   it('leaves reversible actions posting directly', () => {
@@ -613,9 +623,7 @@ describe('a payment', () => {
   it('can be recorded wherever something is owed', () => {
     for (let state of ['issued', 'sent', 'overdue', 'undelivered', 'correcting'] as const) {
       let { menu, primary } = invoiceActions(anInvoice(state), REFERENCE)
-      let offered = [...menu.flat(), primary].filter(
-        (action) => action?.label === 'Označit jako zaplacenou…',
-      )
+      let offered = [...menu.flat(), primary].filter((action) => action?.label === 'Zapsat platbu…')
       assert.equal(offered.length, 1, state)
     }
   })

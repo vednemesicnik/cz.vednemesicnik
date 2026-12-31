@@ -183,13 +183,15 @@ describe('the year of the list', () => {
   })
 
   it('offers only the years with an invoice, the newest first', async () => {
-    let nav = /<nav aria-label="Rok".*?<\/nav>/s.exec(await listFor([before, lastYear], ''))?.[0]
-    assert.deepEqual(nav?.match(/(?<=>)\d{4}(?=<)/g), [String(year - 1), String(year - 3)])
+    let menu = /<details[^>]*data-filter-menu.*?<\/details>/s.exec(
+      await listFor([before, lastYear], ''),
+    )?.[0]
+    assert.deepEqual(menu?.match(/(?<=year=)\d{4}/g), [String(year - 1), String(year - 3)])
   })
 
   it('is left for the closest other one where the search finds something', async () => {
     let html = await listFor([before, lastYear], `${year - 1}&status=unpaid&q=${year - 3}0001`)
-    assert.match(html, new RegExp(`year=${year - 3}&amp;q=${year - 3}0001"[^>]*>Hledat`))
+    assert.match(html, new RegExp(`year=${year - 3}&amp;q=${year - 3}0001"[^>]*>Zobrazit výsledky`))
   })
 })
 
@@ -198,7 +200,7 @@ describe('the first run', () => {
     let complete = createSeedState().settings
     let incomplete = { ...complete, supplier: { ...complete.supplier, ico: '' } }
 
-    assert.ok(!(await listFor([], '', complete)).includes('Doplnit údaje dodavatele'))
-    assert.ok((await listFor([], '', incomplete)).includes('Doplnit údaje dodavatele'))
+    assert.ok(!(await listFor([], '', complete)).includes('Doplnit údaje spolku'))
+    assert.ok((await listFor([], '', incomplete)).includes('Doplnit údaje spolku'))
   })
 })

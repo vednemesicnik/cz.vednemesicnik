@@ -13,11 +13,12 @@ export type ActDateField = {
 
 /** Reads the day an act happened on. It is never later than today. */
 export function readActDate(formData: FormData, { label, name }: ActDateField): ActDate {
+  let called = `${label[0]!.toLowerCase()}${label.slice(1)}`
   let on = parseIsoDate(String(formData.get(name) ?? ''))
   if (on === null) {
-    return { field: name, message: tied`Vyplňte ${label[0]!.toLowerCase()}${label.slice(1)}.` }
+    return { field: name, message: tied`Vyplňte ${called}.` }
   }
   return Temporal.PlainDate.compare(on, today()) > 0
-    ? { field: name, message: tied`${label} nemůže být v budoucnosti.` }
+    ? { field: name, message: tied`Zadejte dnešní nebo dřívější ${called}.` }
     : { on }
 }

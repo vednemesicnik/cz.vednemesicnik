@@ -19,7 +19,6 @@ import {
   correctionAddendum,
   correctionDirection,
   correctionSize,
-  dueDateOnDocument,
   invoiceState,
   sendChannelLabel,
   settlementOf,
@@ -47,6 +46,7 @@ import { secondaryButton } from '../../../ui/public/button.ts'
 import { footRule } from '../../../ui/public/divider/component.tsx'
 import { DropdownActions } from '../../../ui/row-actions.tsx'
 import { StatusChip } from '../../../ui/status-chip.tsx'
+import { termInSentence } from '../../../ui/term-in-sentence.ts'
 import { Band } from './band.tsx'
 import { DocumentData } from './document-data.tsx'
 import { DocumentVersions } from './document-versions.tsx'
@@ -441,7 +441,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
        * variabilní symbol ani QR kód"* — and `Při předání` is what the citation would read
        * there, which is the one thing a document nobody pays must not say.
        */
-      state === 'draft' || isDecrease ? null : `splatnost ${dueDateOnDocument(invoice)}`,
+      state === 'draft' || isDecrease ? null : termInSentence(invoice),
     ]
       .filter((part) => part !== null)
       .join(' · ')

@@ -1,14 +1,9 @@
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
-
 import type { ReasonProblem } from '../../../domain/act-reason.ts'
 
-/** Why the reason of an act was refused. `missing` is the act's own sentence. */
+/** Why the reason of an act was refused, in the act's own words. */
 export function reasonRefusal(
   problem: ReasonProblem,
-  missing: string,
+  sentences: { missing: string; tooLong: string },
 ): { field: string; message: string } {
-  return {
-    field: 'reason',
-    message: problem === 'missing' ? missing : tied`Zkraťte důvod na nejvýš 1\u00a0000 znaků.`,
-  }
+  return { field: 'reason', message: problem === 'missing' ? sentences.missing : sentences.tooLong }
 }

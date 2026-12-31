@@ -29,7 +29,7 @@ describe('recording a payment', () => {
     let question = textIn(dialogIn(await app.page(address)))
 
     assert.ok(question.includes(`Zapsat platbu faktury ${number}`))
-    assert.ok(question.includes('zbývá zaplatit 200,00 Kč'), question)
+    assert.ok(question.includes('Zbývá zaplatit 200,00 Kč'), question)
 
     let answered = await app.post(address, {
       amount: '12',
@@ -44,7 +44,7 @@ describe('recording a payment', () => {
     assert.equal(payment?.method, 'cash')
   })
 
-  it('records another amount, and asks for the next payment as the next one', async () => {
+  it('records another amount, and asks for the next one with what is left', async () => {
     let { id, number } = await app.sent()
     let address = routes.invoices.markPaid.href({ id })
 
@@ -52,8 +52,8 @@ describe('recording a payment', () => {
 
     assert.equal((await paymentsOf(id))[0]?.amount, 5000)
     let question = textIn(dialogIn(await app.page(address)))
-    assert.ok(question.includes(`Zapsat další platbu faktury ${number}`))
-    assert.ok(question.includes('zbývá zaplatit 150,00 Kč'))
+    assert.ok(question.includes(`Zapsat platbu faktury ${number}`))
+    assert.ok(question.includes('Zbývá zaplatit 150,00 Kč'))
   })
 
   it('refuses an amount that is none and keeps what was filled in', async () => {
@@ -68,7 +68,7 @@ describe('recording a payment', () => {
     let html = dialogIn(await refused.text())
 
     assert.equal(refused.status, 422)
-    assert.ok(textIn(html).includes('Zadejte částku platby'))
+    assert.ok(textIn(html).includes('Zadejte částku vyšší než 0 Kč.'))
     let field = /<input[^>]*name="amount"[^>]*>/.exec(html)?.[0] ?? ''
     assert.match(field, /aria-invalid="true"/)
     assert.match(field, /value="nesmysl"/)
@@ -91,7 +91,7 @@ describe('recording a payment', () => {
     assert.equal(missing.status, 422)
     assert.ok(textIn(await missing.text()).includes('Vyplňte datum platby.'))
     assert.equal(future.status, 422)
-    assert.ok(textIn(await future.text()).includes('Datum platby nemůže být v budoucnosti.'))
+    assert.ok(textIn(await future.text()).includes('Zadejte dnešní nebo dřívější datum platby.'))
   })
 
   it('is recorded once when it is sent twice', async () => {
@@ -125,7 +125,7 @@ describe('one recorded payment', () => {
     let html = dialogIn(await app.page(address))
 
     assert.ok(textIn(html).includes('Upravit platbu faktury'))
-    assert.ok(textIn(html).includes('bez této platby zbývá 150,00 Kč'), textIn(html))
+    assert.ok(textIn(html).includes('Bez této platby zbývá zaplatit 150,00 Kč'), textIn(html))
     assert.match(html, /<input(?=[^>]*value="cash")(?=[^>]*checked)[^>]*>/)
     assert.match(html, /<input(?=[^>]*name="amount")(?=[^>]*value="20,00")[^>]*>/)
 

@@ -23,9 +23,7 @@ export function DiscardDialog(handle: Handle<QuestionProps>) {
         title="Smazat koncept?"
       >
         <InvoiceRecord invoice={invoice} />
-        <DialogText>
-          {tied`Koncept nemá číslo a nikde se nepočítá, takže po něm nic nezůstane.`}
-        </DialogText>
+        <DialogText>{tied`Smazaný koncept už nepůjde obnovit.`}</DialogText>
       </ActDialog>
     )
   }

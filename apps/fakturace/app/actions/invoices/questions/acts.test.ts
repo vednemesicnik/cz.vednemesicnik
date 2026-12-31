@@ -97,9 +97,9 @@ describe('a return for correction', () => {
     let html = await future.text()
 
     assert.equal(missing.status, 422)
-    assert.ok(textIn(await missing.text()).includes('Napište, co je na dokladu špatně.'))
+    assert.ok(textIn(await missing.text()).includes('Popište, co je na faktuře špatně.'))
     assert.equal(future.status, 422)
-    assert.ok(textIn(html).includes('Datum vrácení nemůže být v budoucnosti.'))
+    assert.ok(textIn(html).includes('Zadejte dnešní nebo dřívější datum vrácení.'))
     assert.ok(dialogIn(html).includes('Chybí číslo objednávky'), 'the reason is gone')
   })
 })
@@ -116,7 +116,7 @@ describe('a refund', () => {
 
     let refused = await app.post(address, { refundedOn: '' })
     assert.equal(refused.status, 422)
-    assert.ok(textIn(await refused.text()).includes('Vyplňte datum vrácení peněz.'))
+    assert.ok(textIn(await refused.text()).includes('Vyplňte datum vrácení.'))
 
     assert.equal((await app.post(address, { refundedOn: on })).status, 303)
     let question = await app.browser.get(address)

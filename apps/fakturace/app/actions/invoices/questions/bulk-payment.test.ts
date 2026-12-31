@@ -44,7 +44,10 @@ describe('a payment of picked invoices', () => {
     let question = dialogIn(
       await app.page(`${address}${list}&selected=${selected.join('&selected=')}`),
     )
-    assert.ok(textIn(question).includes('2 faktury · 350,00 Kč'), textIn(question))
+    assert.ok(
+      textIn(question).includes('2 faktury · Celkem zbývá zaplatit 350,00 Kč'),
+      textIn(question),
+    )
     assert.ok(textIn(question).includes(`${whole.number}, ${part.number}`))
 
     let answered = await app.post(address + list, {
@@ -70,11 +73,13 @@ describe('a payment of picked invoices', () => {
     assert.deepEqual(await paidOn(settled.id), [20000])
     assert.deepEqual(await paidOn(owed.id), [20000])
     let html = textIn(await app.page(routes.invoices.index.href()))
-    assert.ok(html.includes('1 faktura označena jako zaplacená, 1 přeskočena'))
+    assert.ok(html.includes('Platba se zapsala u 1 faktury. 1 faktura už byla zaplacená.'))
 
     let nothingLeft = await app.post(address, { paidOn: on, selected: [settled.id, owed.id] })
     assert.equal(nothingLeft.status, 422)
-    assert.ok(textIn(await nothingLeft.text()).includes('Vybrané faktury už jsou zaplacené'))
+    assert.ok(
+      textIn(await nothingLeft.text()).includes('Všechny vybrané faktury už jsou zaplacené'),
+    )
   })
 
   it('is recorded once when it is sent twice', async () => {
@@ -96,7 +101,7 @@ describe('a payment of picked invoices', () => {
     })
 
     assert.equal(refused.status, 422)
-    assert.ok(textIn(await refused.text()).includes('Datum platby nemůže být v budoucnosti.'))
+    assert.ok(textIn(await refused.text()).includes('Zadejte dnešní nebo dřívější datum platby.'))
     assert.deepEqual(await paidOn(id), [])
   })
 

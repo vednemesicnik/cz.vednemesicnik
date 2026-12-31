@@ -20,23 +20,28 @@ import { readRefusal, type Refusal } from './refusal.ts'
 export type BulkPaymentDialogProps = {
   /** The picked invoices that something is still owed on. */
   invoices: readonly Invoice[]
+  /** How many were picked, those paid meanwhile too. */
+  pickedCount: number
   refusal?: Refusal
   today: Temporal.PlainDate
   view: InvoiceListView
 }
 
-/** _Označit jako zaplacené_ over the picked invoices (`9f`): one day and one way for all of them. */
+/** _Zapsat platbu_ over the picked invoices (`9f`): one day and one way for all of them. */
 export function BulkPaymentDialog(handle: Handle<BulkPaymentDialogProps>) {
   return () => {
-    let { invoices, refusal, today, view } = handle.props
+    let { invoices, pickedCount, refusal, today, view } = handle.props
     let backHref = invoiceListHref(view)
     if (invoices.length === 0) {
       return (
-        <NoticeDialog backHref={backHref} title={tied`Vybrané faktury už jsou zaplacené`}>
-          <DialogText>
-            {tied`Žádná z nich už nemá co zaplatit. Platby najdete v historii každé faktury.`}
-          </DialogText>
-        </NoticeDialog>
+        <NoticeDialog
+          backHref={backHref}
+          title={
+            pickedCount === 1
+              ? tied`Vybraná faktura už je zaplacená`
+              : tied`Všechny vybrané faktury už jsou zaplacené`
+          }
+        />
       )
     }
 
@@ -49,24 +54,23 @@ export function BulkPaymentDialog(handle: Handle<BulkPaymentDialogProps>) {
         backHref={backHref}
         from={from}
         isBodyFocused={refusal !== undefined}
-        submitLabel="Označit jako zaplacené"
-        title={tied`Označit vybrané faktury jako zaplacené?`}
+        submitLabel="Zapsat platbu"
+        title={tied`Zapsat platbu vybraných faktur?`}
       >
         {invoices.map((invoice) => (
           <input key={invoice.id} name={SELECTED_FIELD} type="hidden" value={invoice.id} />
         ))}
         <DialogRecord
-          name={tied`${invoiceCount(invoices.length)} · ${formatAmountWithCurrency(owed)}`}
+          name={tied`${invoiceCount(invoices.length)} · Celkem zbývá zaplatit ${formatAmountWithCurrency(owed)}`}
         >
           {invoices.map((invoice) => invoice.number ?? '').join(', ')}
         </DialogRecord>
         <DialogText>
-          {tied`Každá faktura dostane platbu na celou částku, která na ní zbývá.`}
+          {tied`U každé faktury se zapíše celá zbývající částka. Datum a způsob platby budou pro všechny stejné.`}
         </DialogText>
         <RequiredLegend isOneField />
         <DateField
           error={errorOf('paidOn')}
-          hint={tied`Určuje měsíc, ve kterém se platba počítá jako zaplacená.`}
           label="Datum platby"
           max={today}
           name="paidOn"

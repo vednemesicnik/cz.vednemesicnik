@@ -1,6 +1,7 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { createAction } from 'remix/router'
 
-import { checkReason } from '../../domain/act-reason.ts'
+import { CANCEL_REASON_MISSING, checkReason } from '../../domain/act-reason.ts'
 import { type Invoice, isSettled } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
@@ -41,8 +42,11 @@ export const cancelInvoice = createAction(routes.invoices.cancel, {
 
     let checked = checkReason(String(context.formData.get('reason') ?? ''))
     if (!checked.ok) {
-      let missing = 'Napište, proč doklad stornujete.'
-      return refuseField(context, invoice, draw, reasonRefusal(checked.problem, missing))
+      let sentences = {
+        missing: CANCEL_REASON_MISSING,
+        tooLong: tied`Zkraťte důvod storna na nejvýše 1\u00a0000 znaků.`,
+      }
+      return refuseField(context, invoice, draw, reasonRefusal(checked.problem, sentences))
     }
 
     let { id } = invoice

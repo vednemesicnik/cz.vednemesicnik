@@ -1,7 +1,8 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
-import { checkReason } from '../../domain/act-reason.ts'
+import { RETURN_REASON_MISSING, checkReason } from '../../domain/act-reason.ts'
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
@@ -44,8 +45,11 @@ export const returnForCorrection = createAction(routes.invoices.returnForCorrect
     let draw = drawReturn(invoice)
     let checked = checkReason(String(context.formData.get('reason') ?? ''))
     if (!checked.ok) {
-      let missing = 'Napište, co je na dokladu špatně.'
-      return refuseField(context, invoice, draw, reasonRefusal(checked.problem, missing))
+      let sentences = {
+        missing: RETURN_REASON_MISSING,
+        tooLong: tied`Zkraťte popis na nejvýše 1\u00a0000 znaků.`,
+      }
+      return refuseField(context, invoice, draw, reasonRefusal(checked.problem, sentences))
     }
     let date = readActDate(context.formData, { label: 'Datum vrácení', name: 'returnedOn' })
     if ('field' in date) return refuseField(context, invoice, draw, date)

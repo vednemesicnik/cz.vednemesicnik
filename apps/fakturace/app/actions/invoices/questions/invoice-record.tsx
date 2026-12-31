@@ -2,13 +2,9 @@ import { DialogRecord } from '@vednemesicnik/ui/public/dialog-record/component.t
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { Handle } from 'remix/component'
 
-import { dueDateOnDocument, type Invoice } from '../../../domain/invoice.ts'
+import type { Invoice } from '../../../domain/invoice.ts'
 import { formatAmountWithCurrency, formatSigned } from '../../../domain/public/money.ts'
-
-/* _Při předání_ stands inside a sentence here. */
-function lowerFirst(text: string): string {
-  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`
-}
+import { termInSentence } from '../../../ui/term-in-sentence.ts'
 
 export type InvoiceRecordProps = {
   invoice: Invoice
@@ -22,10 +18,8 @@ export function InvoiceRecord(handle: Handle<InvoiceRecordProps>) {
     let { invoice, isTermShown = false } = handle.props
     let amount = formatSigned(invoice.total, formatAmountWithCurrency)
     return (
-      <DialogRecord name={invoice.customer.name === '' ? 'Bez odběratele' : invoice.customer.name}>
-        {isTermShown
-          ? tied`${amount} · splatnost ${lowerFirst(dueDateOnDocument(invoice))}`
-          : amount}
+      <DialogRecord name={invoice.customer.name || tied`Odběratel není uveden`}>
+        {isTermShown ? tied`${amount} · ${termInSentence(invoice)}` : amount}
       </DialogRecord>
     )
   }

@@ -20,7 +20,7 @@ export function NoticeDialog(handle: Handle<NoticeDialogProps>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{title}</DialogTitle>
-        <DialogBody>{children}</DialogBody>
+        {children === undefined ? null : <DialogBody>{children}</DialogBody>}
         <DialogActions>
           <DialogCancel autofocus href={backHref}>
             Zpět

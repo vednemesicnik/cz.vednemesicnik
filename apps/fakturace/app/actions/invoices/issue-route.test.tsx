@@ -260,9 +260,9 @@ describe('the dialog of issuing', () => {
     let router = await testRouter(state, repository)
     let dialog = await dialogOf(router, draft)
 
-    assert.ok(textIn(dialog).includes('Fakturu nelze vystavit'))
+    assert.ok(textIn(dialog).includes('Fakturu zatím nelze vystavit'))
     assert.ok(textIn(dialog).includes('vyplňte IBAN'))
-    assert.match(dialog, /<a[^>]*href="\/settings"[^>]*>Doplnit údaje dodavatele/)
+    assert.match(dialog, /<a[^>]*href="\/settings"[^>]*>Do Nastavení/)
     assert.doesNotMatch(dialog, /name="landing"/)
 
     let answered = await issue(router, draft, { landing: 'send' })
@@ -271,7 +271,7 @@ describe('the dialog of issuing', () => {
   })
 })
 
-describe('Zapamatovat u odběratele, and the one value it writes', () => {
+describe('the box for the customer’s next invoices, and the one value it writes', () => {
   async function cardAfterIssuing(delivery: CustomerDelivery, fields: Record<string, string>) {
     let state = createSeedState()
     let draft = state.invoices.find((invoice) => invoice.number === null)

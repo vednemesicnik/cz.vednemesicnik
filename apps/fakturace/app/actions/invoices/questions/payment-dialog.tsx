@@ -18,6 +18,7 @@ import { routes } from '../../../routes.ts'
 import { askedOnHref, hrefFrom } from '../../../ui/asked-from.ts'
 import { ActDialog } from './act-dialog.tsx'
 import { DateField } from './date-field.tsx'
+import { documentWords } from './document-words.ts'
 import { PaymentMethodField } from './payment-method-field.tsx'
 import type { QuestionProps } from './question-props.ts'
 import { readRefusal } from './refusal.ts'
@@ -56,9 +57,8 @@ export function PaymentDialog(handle: Handle<PaymentDialogProps>) {
     /* A refused amount is shown whatever was chosen, since the whole one may be nothing by now. */
     let isOther =
       amountError !== undefined || typed('amountChoice', isWhole ? 'whole' : 'other') === 'other'
-    let isNext = editing === undefined && invoice.payments.length > 0
-    let title =
-      editing !== undefined ? 'Upravit platbu' : isNext ? 'Zapsat další platbu' : 'Zapsat platbu'
+    let { genitive, nominative } = documentWords(invoice)
+    let title = editing === undefined ? 'Zapsat platbu' : 'Upravit platbu'
 
     return (
       <ActDialog
@@ -85,18 +85,18 @@ export function PaymentDialog(handle: Handle<PaymentDialogProps>) {
         backHref={askedOnHref(invoice, from)}
         from={from}
         isBodyFocused={refusal !== undefined}
-        submitLabel={editing === undefined ? 'Zapsat platbu' : 'Uložit platbu'}
-        title={tied`${title} faktury ${invoice.number ?? ''}`}
+        submitLabel={editing === undefined ? 'Zapsat platbu' : 'Uložit změny'}
+        title={tied`${title} ${genitive} ${invoice.number ?? ''}`}
       >
         <DialogRecord name={invoice.customer.name}>
           {editing === undefined
-            ? tied`zbývá zaplatit ${formatAmountWithCurrency(owed)}`
-            : tied`bez této platby zbývá ${formatAmountWithCurrency(owed)}`}
+            ? tied`Zbývá zaplatit ${formatAmountWithCurrency(owed)}`
+            : tied`Bez této platby zbývá zaplatit ${formatAmountWithCurrency(owed)}`}
         </DialogRecord>
         <RequiredLegend isOneField={!isOther} />
         <DateField
           error={errorOf('paidOn')}
-          hint={tied`Určuje měsíc, ve kterém se platba počítá jako zaplacená.`}
+          hint={tied`Podle tohoto data se platba započítá do příslušného měsíce v přehledu.`}
           label="Datum platby"
           max={today}
           name="paidOn"
@@ -104,10 +104,10 @@ export function PaymentDialog(handle: Handle<PaymentDialogProps>) {
         />
         <div mix={amountStyle}>
           <FieldGroup>
-            <FieldGroupLegend>Kolik přišlo</FieldGroupLegend>
+            <FieldGroupLegend>Kolik přišlo?</FieldGroupLegend>
             <RadioTileGroup>
               <RadioTile checked={!isOther} name="amountChoice" value="whole">
-                Celá částka
+                Celý zbytek
               </RadioTile>
               <RadioTile checked={isOther} name="amountChoice" value="other">
                 Jiná částka
@@ -127,7 +127,7 @@ export function PaymentDialog(handle: Handle<PaymentDialogProps>) {
         </div>
         <PaymentMethodField chosen={typed('paymentMethod', editing?.method ?? 'bank')} />
         <DialogText>
-          {tied`Když zapíšete méně, doklad dostane stav Částečně a zbytek zůstane v nezaplacených. Víc než k úhradě je Přeplaceno.`}
+          {tied`Pokud přišlo méně, ${nominative} dostane stav „Částečně“ a rozdíl zbývá doplatit. Pokud přišlo víc, dostane stav „Přeplaceno“.`}
         </DialogText>
       </ActDialog>
     )

@@ -1,4 +1,5 @@
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
@@ -38,7 +39,13 @@ export const discardDraft = createAction(routes.invoices.discard, {
       draw: drawDiscard(invoice),
       landing() {
         /* The row is gone, so the list alone does not say that the draft was deleted. */
-        flashToast(context, { message: `Koncept pro ${customer.name} smazán`, tone: 'neutral' })
+        flashToast(context, {
+          message:
+            customer.name === ''
+              ? 'Koncept smazán'
+              : tied`Koncept pro odběratele „${customer.name}“ smazán`,
+          tone: 'neutral',
+        })
         return redirect(leftHref, 303)
       },
       perform: () => repository.deleteDraft(id),

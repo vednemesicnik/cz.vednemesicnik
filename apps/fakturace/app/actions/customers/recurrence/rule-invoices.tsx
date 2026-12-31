@@ -29,6 +29,7 @@ import type { RecurrencePlan } from '../../../domain/recurrence.ts'
 import { routes } from '../../../routes.ts'
 import { InvoiceStateTag } from '../../../ui/invoice-state-tag/component.tsx'
 import { issuedInvoices } from '../../../ui/public/plurals.ts'
+import { termInSentence } from '../../../ui/term-in-sentence.ts'
 import { InvoiceNumber } from '../../../ui/invoice-number.tsx'
 import { noInvoicesText } from './rule-page-words.ts'
 import { issuedByRule, type RuleState } from './rule-state.ts'
@@ -174,7 +175,7 @@ function InvoicePhoneList(handle: Handle<RowsProps>) {
               <PhoneRowAbout>
                 <StateOfRow all={all} invoice={invoice} today={today} />
                 {invoice.status === 'draft' ? null : (
-                  <PhoneRowFact>{tied`splatnost ${dueDateOnDocument(invoice)}`}</PhoneRowFact>
+                  <PhoneRowFact>{termInSentence(invoice)}</PhoneRowFact>
                 )}
               </PhoneRowAbout>
             </PhoneRowFoot>

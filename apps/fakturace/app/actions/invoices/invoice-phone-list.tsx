@@ -46,8 +46,8 @@ export function InvoicePhoneList(handle: Handle<InvoiceRowsProps>) {
                   <NoteMark invoice={invoice} />
                   {hasTermInList(invoice) ? (
                     <>
-                      {tied` · splatnost `}
-                      <InvoiceTerm invoice={invoice} today={today} />
+                      {tied` · `}
+                      <InvoiceTerm invoice={invoice} isInSentence today={today} />
                     </>
                   ) : null}
                 </PhoneRowFact>

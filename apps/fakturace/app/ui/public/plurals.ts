@@ -39,8 +39,7 @@ export function invoices(count: number): string {
 /**
  * "1 pravidlo opakování vystavuje" · "2 pravidla vystavují" · "5 pravidel vystavuje".
  *
- * A whole clause for the reason `invoicesMarkedPaid` is one: the verb agrees with the count
- * as well, and from five up the noun goes into the genitive plural and takes the *singular*
+ * A whole clause and not a noun: the verb agrees with the count as well, and from five up the noun goes into the genitive plural and takes the *singular*
  * verb back. `recurrencePlans(n) + ' vystavují'` reads correctly for two to four and nowhere
  * else.
  */
@@ -97,11 +96,10 @@ export function customersFound(count: number): string {
   return `se našlo ${customers(count)}`
 }
 
-/** "se našla 1 faktura", "se našly 3 faktury", "se našlo 5 faktur". */
-export function invoicesFound(count: number): string {
-  if (count === 1) return `se našla ${invoices(count)}`
-  if (count >= 2 && count <= 4) return `se našly ${invoices(count)}`
-  return `se našlo ${invoices(count)}`
+/** "odpovídá 1 faktura", "odpovídají 3 faktury", "odpovídá 5 faktur": what a search finds. */
+export function invoicesMatching(count: number): string {
+  let verb = count >= 2 && count <= 4 ? 'odpovídají' : 'odpovídá'
+  return `${verb} ${invoices(count)}`
 }
 
 /** How many units an item of an invoice may be counted in, and what they are for. */
@@ -118,25 +116,16 @@ export function records(count: number): string {
   return `${count} záznamů`
 }
 
-/**
- * "1 faktura označena jako zaplacená" · "3 faktury označeny" · "6 faktur označeno".
- *
- * A whole clause rather than a noun, because in Czech the participle and the adjective
- * decline with the count too. Building it as `invoices(n) + ' označeno'` reads correctly
- * only for five and above — which is exactly the bug this replaced, and the kind that
- * survives review because the plural helper beside it looks like it did the work.
- */
-export function invoicesMarkedPaid(count: number): string {
-  if (count === 1) return '1 faktura označena jako zaplacená'
-  if (count >= 2 && count <= 4) return `${count} faktury označeny jako zaplacené`
-  return `${count} faktur označeno jako zaplacené`
+/** "u 1 faktury", "u 4 faktur". */
+export function atInvoices(count: number): string {
+  return `u ${count} ${count === 1 ? 'faktury' : 'faktur'}`
 }
 
-/** "1 přeskočena" · "2 přeskočeny" · "5 přeskočeno" — agrees with `invoicesMarkedPaid`. */
-export function invoicesSkipped(count: number): string {
-  if (count === 1) return '1 přeskočena'
-  if (count >= 2 && count <= 4) return `${count} přeskočeny`
-  return `${count} přeskočeno`
+/** "1 faktura už byla zaplacená", "2 faktury už byly zaplacené", "5 faktur už bylo zaplacených". */
+export function invoicesAlreadyPaid(count: number): string {
+  if (count === 1) return `${invoices(count)} už byla zaplacená`
+  if (count >= 2 && count <= 4) return `${invoices(count)} už byly zaplacené`
+  return `${invoices(count)} už bylo zaplacených`
 }
 
 /** "1 odběratel", "3 odběratelé", "0 odběratelů". */

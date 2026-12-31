@@ -216,7 +216,7 @@ describe('issueCorrection', () => {
 
   /*
    * The sharpest case of a press made twice: a payment written twice can be
-   * taken back with *Vrátit mezi nezaplacené*, and a second `ODD` number cannot. The key
+   * taken back with *Odebrat platbu*, and a second `ODD` number cannot. The key
    * sits on the document the press made rather than on the invoice it corrects, which is
    * why this is a store guarantee and belongs here.
    */

@@ -9,22 +9,34 @@ import {
   isOutstanding,
 } from '../../domain/invoice.ts'
 import { NoteIcon } from '../../ui/note-icon.tsx'
+import { termInSentence } from '../../ui/term-in-sentence.ts'
 
 /** Whether the row says when the invoice falls due: a draft and a cancelled one never do. */
 export function hasTermInList({ status }: Invoice): boolean {
   return status !== 'draft' && status !== 'cancelled'
 }
 
+export type InvoiceTermProps = {
+  invoice: Invoice
+  /** Inside a line, after _splatnost_, rather than alone in its column. */
+  isInSentence?: boolean
+  today: Temporal.PlainDate
+}
+
 /**
  * When the invoice falls due. A term that passed while something is still owed is red, since the
  * tag beside it may say another state.
  */
-export function InvoiceTerm(handle: Handle<{ invoice: Invoice; today: Temporal.PlainDate }>) {
+export function InvoiceTerm(handle: Handle<InvoiceTermProps>) {
   return () => {
-    let { invoice, today } = handle.props
+    let { invoice, isInSentence = false, today } = handle.props
     if (!hasTermInList(invoice)) return '—'
 
-    let term = <TabularFigure>{dueDateOnDocument(invoice)}</TabularFigure>
+    let term = (
+      <TabularFigure>
+        {isInSentence ? termInSentence(invoice) : dueDateOnDocument(invoice)}
+      </TabularFigure>
+    )
     let isLate =
       hasDueDateOnDocument(invoice) &&
       isOutstanding(invoice) &&

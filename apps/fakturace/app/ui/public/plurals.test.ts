@@ -3,13 +3,13 @@ import { describe, it } from 'remix/test'
 
 import {
   atCustomers,
+  atInvoices,
   customers,
   customersFound,
-  invoicesFound,
   days,
   invoices,
-  invoicesMarkedPaid,
-  invoicesSkipped,
+  invoicesAlreadyPaid,
+  invoicesMatching,
   records,
   recurrencePlansGenitive,
   recurrencePlansIssuing,
@@ -61,18 +61,16 @@ describe('the sentence about rules that issue', () => {
   })
 })
 
-describe('the bulk payment sentence', () => {
-  it('agrees the participle with the count, not only the noun', () => {
-    assert.equal(invoicesMarkedPaid(1), '1 faktura označena jako zaplacená')
-    assert.equal(invoicesMarkedPaid(3), '3 faktury označeny jako zaplacené')
-    assert.equal(invoicesMarkedPaid(6), '6 faktur označeno jako zaplacené')
+describe('the payment of several invoices', () => {
+  it('counts the paid ones after u', () => {
+    assert.deepEqual([1, 2, 5].map(atInvoices), ['u 1 faktury', 'u 2 faktur', 'u 5 faktur'])
   })
 
-  it('agrees the skipped tail the same way', () => {
-    assert.deepEqual([1, 2, 5].map(invoicesSkipped), [
-      '1 přeskočena',
-      '2 přeskočeny',
-      '5 přeskočeno',
+  it('agrees the verb and the adjective of those paid meanwhile', () => {
+    assert.deepEqual([1, 2, 5].map(invoicesAlreadyPaid), [
+      '1 faktura už byla zaplacená',
+      '2 faktury už byly zaplacené',
+      '5 faktur už bylo zaplacených',
     ])
   })
 })
@@ -101,10 +99,10 @@ describe('a sentence with a count', () => {
       'se našli 3 odběratelé',
       'se našlo 5 odběratelů',
     ])
-    assert.deepEqual([1, 3, 5].map(invoicesFound), [
-      'se našla 1 faktura',
-      'se našly 3 faktury',
-      'se našlo 5 faktur',
+    assert.deepEqual([1, 3, 5].map(invoicesMatching), [
+      'odpovídá 1 faktura',
+      'odpovídají 3 faktury',
+      'odpovídá 5 faktur',
     ])
   })
 })

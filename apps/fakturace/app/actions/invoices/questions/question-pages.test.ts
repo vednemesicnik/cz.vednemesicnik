@@ -36,9 +36,9 @@ const QUESTIONS: [act: string, subject: () => Promise<Invoice>, title: string, s
     'Smazat koncept',
   ],
   ['mark-paid', () => app.sent(), 'Zapsat platbu faktury', 'Zapsat platbu'],
-  ['refund', () => decreased(), 'Označit vrácení 50,00 Kč?', 'Označit vrácení'],
+  ['refund', () => decreased(), 'Zapsat vrácení peněz', 'Zapsat vrácení'],
   ['return', () => app.sent(), 'Vrátit fakturu', 'Vrátit k opravě'],
-  ['write-off', () => overdue(), 'jako nedobytnou?', 'Odepsat'],
+  ['write-off', () => overdue(), 'Odepsat nezaplacenou částku u faktury', 'Odepsat'],
 ]
 
 async function overdue(): Promise<Invoice> {
@@ -132,7 +132,7 @@ describe('the page a question was asked on', () => {
 
     assert.equal(refused.status, 422)
     assert.ok(html.includes('data-metrics'))
-    assert.ok(textIn(dialogIn(html)).includes('Napište, proč doklad stornujete.'))
+    assert.ok(textIn(dialogIn(html)).includes('Uveďte důvod storna.'))
   })
 
   it('is the customer it was asked on', async () => {

@@ -39,7 +39,7 @@ export const recordRefund = createAction(routes.invoices.refund, {
     if (invoice === null) return invoiceNotFound()
 
     let draw = drawRefund(invoice)
-    let date = readActDate(context.formData, { label: 'Datum vrácení peněz', name: 'refundedOn' })
+    let date = readActDate(context.formData, { label: 'Datum vrácení', name: 'refundedOn' })
     if ('field' in date) return refuseField(context, invoice, draw, date)
 
     let { id } = invoice

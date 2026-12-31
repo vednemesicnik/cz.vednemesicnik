@@ -1,3 +1,4 @@
+import { DialogRecord } from '@vednemesicnik/ui/public/dialog-record/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
@@ -13,6 +14,7 @@ import { routes } from '../../../routes.ts'
 import { askedOnHref } from '../../../ui/asked-from.ts'
 import { ActDialog } from './act-dialog.tsx'
 import { DateField } from './date-field.tsx'
+import { capitalized, documentWords } from './document-words.ts'
 import type { QuestionProps } from './question-props.ts'
 import { readRefusal } from './refusal.ts'
 
@@ -25,7 +27,7 @@ export function WriteOffDialog(handle: Handle<QuestionProps & { today: Temporal.
     let { from, invoice, refusal, today } = handle.props
     let { errorOf, typed } = readRefusal(refusal)
     let chosen = typed('reason', '')
-    let named = `${invoice.series === 'correction' ? 'opravný doklad' : 'fakturu'} ${invoice.number ?? ''}`
+    let { genitive, nominative } = documentWords(invoice)
     let focusedOn = (field: string) => (errorOf(field) === undefined ? undefined : true)
     return (
       <ActDialog
@@ -34,10 +36,13 @@ export function WriteOffDialog(handle: Handle<QuestionProps & { today: Temporal.
         from={from}
         isBodyFocused={refusal !== undefined}
         submitLabel="Odepsat"
-        title={tied`Odepsat ${named} jako nedobytnou?`}
+        title={tied`Odepsat nezaplacenou částku u ${genitive} ${invoice.number ?? ''}?`}
       >
+        <DialogRecord name={invoice.customer.name}>
+          {tied`Zbývá zaplatit ${formatAmountWithCurrency(amountOutstanding(invoice))}`}
+        </DialogRecord>
         <DialogText>
-          {tied`Odpis není storno: doklad, jeho číslo i částka zůstávají a nic se odběrateli neposílá. ${formatAmountWithCurrency(amountOutstanding(invoice))} odejde z nezaplacených. Vzít zpět to jde.`}
+          {tied`${capitalized(nominative)} dostane stav „Nedobytná“. Dlužná částka se přestane počítat do nezaplacených faktur. Číslo i částka na ${invoice.series === 'correction' ? 'opravném dokladu' : 'faktuře'} zůstanou stejné. Odběrateli se nic neodešle. Odpis lze vzít zpět.`}
         </DialogText>
         <RequiredLegend />
         <Field error={errorOf('reason')} id="act-reason" isRequired>
@@ -55,7 +60,7 @@ export function WriteOffDialog(handle: Handle<QuestionProps & { today: Temporal.
         </Field>
         <Field
           error={errorOf('customReason')}
-          hint={tied`Vyplňte jen u volby Jiný důvod. Do historie jde místo ní.`}
+          hint={tied`Vyplňte jen při volbě „Jiný důvod“. Do historie se pak uloží váš text.`}
           id="act-customReason"
         >
           <FieldLabel>Vlastní důvod</FieldLabel>
@@ -67,7 +72,7 @@ export function WriteOffDialog(handle: Handle<QuestionProps & { today: Temporal.
         </Field>
         <DateField
           error={errorOf('writtenOffOn')}
-          hint={tied`Určuje rok uvedený u odpisu.`}
+          hint={tied`U ${genitive} se zobrazí rok odpisu.`}
           label="Datum odpisu"
           name="writtenOffOn"
           value={typed('writtenOffOn', today.toString())}

@@ -1,4 +1,5 @@
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
@@ -10,7 +11,7 @@ import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
 import { invoiceListHref, readInvoiceListView } from '../../ui/invoice-list-address.ts'
-import { invoicesMarkedPaid, invoicesSkipped } from '../../ui/public/plurals.ts'
+import { atInvoices, invoicesAlreadyPaid } from '../../ui/public/plurals.ts'
 import type { PageContext } from '../page-context.ts'
 import { readPaymentMethod } from './payment-answer.ts'
 import { pressed } from './press-key.ts'
@@ -37,7 +38,15 @@ function renderBulkPayment(
   let view = readInvoiceListView(context.url.searchParams)
   let owed = invoices.filter(isOutstanding)
   return renderInvoices(context, view, {
-    dialog: <BulkPaymentDialog invoices={owed} refusal={refusal} today={today()} view={view} />,
+    dialog: (
+      <BulkPaymentDialog
+        invoices={owed}
+        pickedCount={invoices.length}
+        refusal={refusal}
+        today={today()}
+        view={view}
+      />
+    ),
     picked: owed.map((invoice) => invoice.id),
     status,
   })
@@ -94,8 +103,8 @@ export const markSelectedPaid = createAction(routes.invoices.markSelectedPaid, {
     flashToast(context, {
       message:
         skippedCount === 0
-          ? invoicesMarkedPaid(paidCount)
-          : `${invoicesMarkedPaid(paidCount)}, ${invoicesSkipped(skippedCount)}`,
+          ? tied`Platba se zapsala ${atInvoices(paidCount)}.`
+          : tied`Platba se zapsala ${atInvoices(paidCount)}. ${invoicesAlreadyPaid(skippedCount)}.`,
       tone: 'neutral',
     })
     return redirect(invoiceListHref(readInvoiceListView(context.url.searchParams)), 303)

@@ -11,28 +11,26 @@ import {
   type InvoiceListView,
   invoiceListHref,
 } from '../../ui/invoice-list-address.ts'
-import { invoicesFound } from '../../ui/public/plurals.ts'
+import { invoicesMatching } from '../../ui/public/plurals.ts'
 
-/** What the list has none of, by the filter that shows nothing. */
+const NO_INVOICES = tied`Zatím tu nejsou žádné faktury`
+
+/** What the year has none of, by the filter that shows nothing. */
 const NONE_LABELS: Record<InvoiceFilter, string> = {
-  all: tied`Zatím tu není žádná faktura`,
-  drafts: tied`Není tu žádný koncept`,
-  issued: tied`Žádná faktura nečeká na odeslání`,
-  unpaid: tied`Žádná faktura nečeká na zaplacení`,
+  all: 'žádné faktury',
+  drafts: 'žádné koncepty',
+  issued: tied`žádné faktury k odeslání`,
+  unpaid: 'žádné nezaplacené faktury',
 }
 
-/** What a search did not find, after _Pro „…“ se nenašel_ or _nenašla_. */
-const NOT_FOUND_LABELS: Record<InvoiceFilter, string> = {
-  all: 'nenašla žádná faktura',
-  drafts: 'nenašel žádný koncept',
-  issued: 'nenašla žádná faktura k odeslání',
-  unpaid: 'nenašla žádná nezaplacená faktura',
+/** Where a search found nothing, though among all the invoices of the year it would. */
+const NOT_FOUND_LABELS: Record<Exclude<InvoiceFilter, 'all'>, string> = {
+  drafts: tied`Mezi koncepty se nic nenašlo`,
+  issued: tied`Mezi fakturami k odeslání se nic nenašlo`,
+  unpaid: tied`Mezi nezaplacenými fakturami se nic nenašlo`,
 }
 
 const actionsStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
-
-/* What was searched for may have no place to break. */
-const typedTextStyle = css({ overflowWrap: 'anywhere' })
 
 export type NoInvoicesYetProps = {
   /** Something about the association that issuing needs is missing, and the person may fill it in. */
@@ -43,14 +41,14 @@ export type NoInvoicesYetProps = {
 export function NoInvoicesYet(handle: Handle<NoInvoicesYetProps>) {
   return () => (
     <EmptyState>
-      <EmptyStateTitle>{NONE_LABELS.all}</EmptyStateTitle>
+      <EmptyStateTitle>{NO_INVOICES}</EmptyStateTitle>
       <div mix={actionsStyle}>
         <ButtonLink href={routes.invoices.new.href()} size="sm" variant="outline">
           Nová faktura
         </ButtonLink>
         {handle.props.canFixSupplier ? (
           <ButtonLink href={routes.settings.index.href()} size="sm" variant="outline">
-            Doplnit údaje dodavatele
+            Doplnit údaje spolku
           </ButtonLink>
         ) : null}
       </div>
@@ -75,33 +73,22 @@ export function NoInvoicesShown(handle: Handle<NoInvoicesShownProps>) {
     if (query === '') {
       return (
         <EmptyState>
-          <EmptyStateTitle>{NONE_LABELS[filter]}</EmptyStateTitle>
+          <EmptyStateTitle>{tied`V roce ${String(year)} nejsou ${NONE_LABELS[filter]}`}</EmptyStateTitle>
           <ButtonLink
             href={invoiceListHref({ ...view, filter: 'all', page: 1 })}
             size="sm"
             variant="outline"
           >
-            Zobrazit všechny
+            Zobrazit všechny faktury
           </ButtonLink>
         </EmptyState>
       )
     }
 
-    let isInOtherYear = elsewhere !== null && elsewhere.year !== year
-    let isNowhere = elsewhere === null && filter !== 'all'
-
-    return (
-      <EmptyState>
-        <EmptyStateTitle>
-          <span mix={typedTextStyle}>
-            {isNowhere
-              ? tied`Ani v celém seznamu se pro „${query}“ nic nenašlo`
-              : isInOtherYear
-                ? tied`Pro „${query}“ se v roce ${String(year)} nenašla žádná faktura`
-                : tied`Pro „${query}“ se ${NOT_FOUND_LABELS[filter]}`}
-          </span>
-        </EmptyStateTitle>
-        {elsewhere === null ? (
+    if (elsewhere === null) {
+      return (
+        <EmptyState>
+          <EmptyStateTitle>{tied`Žádná faktura neodpovídá hledání`}</EmptyStateTitle>
           <ButtonLink
             href={invoiceListHref({ ...view, page: 1, query: '' })}
             size="sm"
@@ -109,22 +96,30 @@ export function NoInvoicesShown(handle: Handle<NoInvoicesShownProps>) {
           >
             Zrušit hledání
           </ButtonLink>
-        ) : (
-          <>
-            <EmptyStateText>
-              {isInOtherYear
-                ? tied`V roce ${String(elsewhere.year)} ${invoicesFound(elsewhere.count)}.`
-                : tied`V celém seznamu ${invoicesFound(elsewhere.count)}.`}
-            </EmptyStateText>
-            <ButtonLink
-              href={invoiceListHref({ filter: 'all', page: 1, query, year: elsewhere.year })}
-              size="sm"
-              variant="outline"
-            >
-              {isInOtherYear ? tied`Hledat v roce ${String(elsewhere.year)}` : 'Hledat ve všech'}
-            </ButtonLink>
-          </>
-        )}
+        </EmptyState>
+      )
+    }
+
+    let isInOtherYear = elsewhere.year !== year
+    return (
+      <EmptyState>
+        <EmptyStateTitle>
+          {isInOtherYear || filter === 'all'
+            ? tied`V roce ${String(year)} se nic nenašlo`
+            : NOT_FOUND_LABELS[filter]}
+        </EmptyStateTitle>
+        <EmptyStateText>
+          {tied`V roce ${String(elsewhere.year)} hledání ${invoicesMatching(elsewhere.count)}.`}
+        </EmptyStateText>
+        <ButtonLink
+          href={invoiceListHref({ filter: 'all', page: 1, query, year: elsewhere.year })}
+          size="sm"
+          variant="outline"
+        >
+          {isInOtherYear
+            ? tied`Zobrazit výsledky za rok ${String(elsewhere.year)}`
+            : 'Zobrazit všechny výsledky'}
+        </ButtonLink>
       </EmptyState>
     )
   }

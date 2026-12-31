@@ -1,3 +1,4 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { createAction } from 'remix/router'
 
 import { today } from '../../domain/dates.ts'
@@ -48,7 +49,7 @@ export const writeOffInvoice = createAction(routes.invoices.writeOff, {
     if (reason === null) {
       return refuseField(context, invoice, draw, {
         field: 'customReason',
-        message: 'Napište vlastní důvod — z volby Jiný důvod se věta nesloží.',
+        message: tied`Napište vlastní důvod odpisu.`,
       })
     }
     let date = readActDate(context.formData, { label: 'Datum odpisu', name: 'writtenOffOn' })

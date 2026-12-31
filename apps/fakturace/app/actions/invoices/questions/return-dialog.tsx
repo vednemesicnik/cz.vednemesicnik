@@ -11,7 +11,7 @@ import type { QuestionProps } from './question-props.ts'
 import { ReasonField } from './reason-field.tsx'
 import { readRefusal } from './refusal.ts'
 
-/** _Vrátit k opravě_ (`7f`): what is wrong, which the e-mail with the new version says too. */
+/** _Vrátit k opravě_ (`7f`): what is wrong, which the e-mail says too when the invoice is sent again. */
 export function ReturnDialog(handle: Handle<QuestionProps & { today: Temporal.PlainDate }>) {
   return () => {
     let { from, invoice, refusal, today } = handle.props
@@ -26,19 +26,20 @@ export function ReturnDialog(handle: Handle<QuestionProps & { today: Temporal.Pl
         title={tied`Vrátit fakturu ${invoice.number ?? ''} k opravě?`}
       >
         <DialogText>
-          {tied`Odeslaná faktura je jinak zamčená, protože odběratel drží kopii. Tímhle se odemkne k úpravě. Číslo a datum vystavení zůstávají a doklad zůstane v „K opravě“, dokud nepůjde znovu ven.`}
+          {tied`Fakturu budete moct upravit. Číslo i datum vystavení zůstanou stejné. Dokud fakturu znovu neodešlete, bude mít stav „K opravě“.`}
         </DialogText>
         <RequiredLegend />
         <ReasonField
           error={errorOf('reason')}
-          hint={tied`Skládá se z toho věta v e-mailu i zápis do historie.`}
+          hint={tied`Text se uloží do historie a při opětovném odeslání faktury se objeví v e-mailu odběrateli.`}
           isRequired
-          label="Co je na dokladu špatně"
+          label={tied`Co je na faktuře špatně?`}
           name="reason"
           value={typed('reason', '')}
         />
         <DateField
           error={errorOf('returnedOn')}
+          hint={tied`Uveďte den, kdy odběratel fakturu vrátil.`}
           label="Datum vrácení"
           max={today}
           name="returnedOn"
