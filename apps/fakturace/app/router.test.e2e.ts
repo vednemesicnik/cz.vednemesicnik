@@ -4,7 +4,6 @@ import { OPEN_PAGE, PAGE_FAILED, WRITE_FAILED } from '@vednemesicnik/ui/public/p
 import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { today } from './domain/dates.ts'
 import { startTestPages, type TestPages } from './test-page.server.ts'
 import { namedAuthor } from './domain/person.ts'
 import { routes } from './routes.ts'
@@ -38,7 +37,7 @@ let sentInvoiceId: string
 beforeAll(async () => {
   app = await startTestPages()
 
-  let invoices = await app.repository.listInvoices(today().year)
+  let invoices = await app.invoices()
   let refusable = invoices.find((invoice) => invoice.status === 'sent')
   if (refusable === undefined) throw new Error('the fixtures carry no sent invoice to be refused')
 

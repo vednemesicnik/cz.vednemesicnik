@@ -4,6 +4,7 @@ import type { TestContext } from 'remix/test'
 import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 
 import type { InvoiceRepository } from './data/invoice-repository.ts'
+import type { Invoice } from './domain/invoice.ts'
 import { createFakeApp, type FakeApp } from './fake-app.server.ts'
 import { FAKE_ACCOUNTS } from './fake-people.ts'
 import { routes } from './routes.ts'
@@ -20,6 +21,8 @@ const SIGN_IN_COOKIES = ['fakturace_session', 'fakturace_signed_in_until']
 export type TestPages = {
   /** Stops the server and the app; after the file's last test. */
   close(): Promise<void>
+  /** Every invoice, of any year: the fixtures count their days back from today. */
+  invoices(): Promise<Invoice[]>
   /** A browser page on the app with an editor signed in, closed after the test. */
   openPage(testContext: TestContext): Promise<Page>
   /** The app's own invoices, for the ids a flow acts on and for what it wrote. */
@@ -52,10 +55,15 @@ export async function startTestPages(): Promise<TestPages> {
     return { name, url: server.baseUrl, value }
   })
 
+  let { repository } = app
   return {
     async close() {
       await server.close()
       await app.close()
+    },
+    async invoices() {
+      let years = await repository.listYears()
+      return (await Promise.all(years.map((year) => repository.listInvoices(year)))).flat()
     },
     async openPage(testContext) {
       // The page closes with its test; the server stays for the file's next one.
@@ -63,6 +71,6 @@ export async function startTestPages(): Promise<TestPages> {
       await page.context().addCookies(cookies)
       return page
     },
-    repository: app.repository,
+    repository,
   }
 }

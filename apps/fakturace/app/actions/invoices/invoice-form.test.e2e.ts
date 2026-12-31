@@ -148,7 +148,7 @@ describe('the koncept saving itself', () => {
   }
 
   async function konceptCount(): Promise<number> {
-    let invoices = await app.repository.listInvoices(new Date().getFullYear())
+    let invoices = await app.invoices()
     return invoices.filter((invoice) => invoice.number === null).length
   }
 
@@ -228,7 +228,7 @@ describe('the koncept saving itself', () => {
     assert.match((await saved(page).textContent()) ?? '', /^Uloženo \d{1,2}:\d{2}$/)
     assert.equal(await konceptCount(), before + 1, 'the first value founded no koncept')
 
-    let written = (await app.repository.listInvoices(new Date().getFullYear())).find(
+    let written = (await app.invoices()).find(
       (invoice) => invoice.customer.name === 'Knihovna Příklad',
     )
     assert.ok(written, 'the koncept carries none of what was typed')
@@ -257,7 +257,7 @@ describe('the koncept saving itself', () => {
     await written
     await page.waitForFunction(() => window.navigation.transition === null)
 
-    let koncept = (await app.repository.listInvoices(new Date().getFullYear())).find(
+    let koncept = (await app.invoices()).find(
       (invoice) => invoice.customer.name === 'Knihovna Odchodová',
     )
     assert.ok(koncept, 'the koncept is gone')
@@ -290,7 +290,7 @@ describe('the koncept saving itself', () => {
  */
 describe('leaving the editing of an issued invoice', () => {
   async function openIssuedEdit(testContext: TestContext): Promise<Page> {
-    let invoices = await app.repository.listInvoices(new Date().getFullYear())
+    let invoices = await app.invoices()
     let issued = invoices.find((invoice) => invoice.status === 'issued')
     assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
@@ -384,7 +384,7 @@ describe('leaving the editing of an issued invoice', () => {
     assert.equal(page.url(), here)
     assert.equal(await page.locator('#field-note').inputValue(), 'Tohle se neuložilo')
 
-    let invoices = await app.repository.listInvoices(new Date().getFullYear())
+    let invoices = await app.invoices()
     assert.ok(!invoices.some((invoice) => invoice.note === 'Tohle se neuložilo'), 'it was saved')
   })
 
