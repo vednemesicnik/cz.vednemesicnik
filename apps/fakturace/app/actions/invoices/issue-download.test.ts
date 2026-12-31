@@ -27,7 +27,7 @@ describe('issuing with the PDF', () => {
     })
     assert.equal(answered.status, 303)
     let landing = new URL(answered.headers.get('Location') ?? '', 'http://localhost')
-    let handover = `content="0; url=${routes.invoices.document.href({ id: created.id })}"`
+    let handover = `content="1; url=${routes.invoices.document.href({ id: created.id })}"`
 
     let first = await (await app.browser.get(landing.pathname)).text()
     assert.ok(first.includes(handover), 'the page does not lead to the file')

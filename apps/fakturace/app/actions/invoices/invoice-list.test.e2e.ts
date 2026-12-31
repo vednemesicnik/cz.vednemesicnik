@@ -76,3 +76,21 @@ describe('a question asked in a row of the list', () => {
     assert.equal((await app.repository.getInvoice(cancellable.id))?.status, 'cancelled')
   })
 })
+
+describe('issuing with the PDF from the list', () => {
+  it('saves the file and leaves the browser at the list', async (testContext) => {
+    let page = await app.openPage(testContext)
+    let invoices = await app.repository.listInvoices(today().year)
+    let draft = invoices.find((invoice) => invoice.status === 'draft')
+    if (draft === undefined) throw new Error('the fixtures carry no draft to be issued')
+
+    await page.goto(`${routes.invoices.askIssue.href({ id: draft.id })}?from=list`)
+    let question = page.getByRole('dialog')
+    await question.getByText(/Stáhnout.PDF/).click()
+    let download = page.waitForEvent('download')
+    await question.getByRole('button', { name: 'Vystavit' }).click()
+
+    assert.equal(await (await download).failure(), null)
+    await page.waitForURL((url) => url.pathname === routes.invoices.index.href())
+  })
+})
