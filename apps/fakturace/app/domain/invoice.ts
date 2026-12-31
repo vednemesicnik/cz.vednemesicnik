@@ -852,8 +852,8 @@ export function isOverdue(invoice: Invoice, today: Temporal.PlainDate): boolean 
  * question. It cannot collide with the other three, because the drawing that issued a document
  * is never the drawing that later pays it or writes it off.
  *
- * A null key has recorded nothing. An act no question stands behind — the bulk mark-paid, the
- * scheduler — carries none, and two of those are two acts.
+ * A null key has recorded nothing. An act no question stands behind, such as the scheduler's,
+ * carries none, and two of those are two acts.
  */
 export function wasPressed(invoice: Invoice, key: ActKey): boolean {
   if (key === null) return false
@@ -870,6 +870,14 @@ export function wasPressed(invoice: Invoice, key: ActKey): boolean {
 /** Everything asked for has arrived. */
 export function isSettled(invoice: Invoice): boolean {
   return invoice.total > 0 && settledTotal(invoice.payments) >= invoice.total
+}
+
+/**
+ * Whether any money is recorded on this invoice. It cannot be cancelled until the payments are
+ * taken back, since a cancelled document would leave them standing on none (`9h`).
+ */
+export function hasConfirmedPayment({ payments }: Pick<Invoice, 'payments'>): boolean {
+  return payments.some((payment) => payment.confirmed)
 }
 
 /**
@@ -1316,8 +1324,8 @@ export type PaymentId = string
  * makes a repeat recognisable at all: comparing the figures would refuse two genuine payments
  * of 4 500 Kč on the same day, while the question a press answers is unique to that press.
  *
- * Null for an act no question stands behind — the bulk *Označit zaplacené*, the scheduler, a
- * fixture — and a null key matches nothing, including another null.
+ * Null for an act no question stands behind (the scheduler, a fixture), and a null key matches
+ * nothing, including another null.
  */
 export type ActKey = string | null
 

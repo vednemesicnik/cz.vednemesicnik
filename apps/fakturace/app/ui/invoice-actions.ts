@@ -105,9 +105,7 @@ export type ActionSurface = 'detail' | 'list' | 'preview'
 /**
  * The id of one document's internal-note panel.
  *
- * Per document rather than one name for the app: the invoice table draws a panel on every row
- * that has a menu, so a single id would be fifty elements answering to one name and a trigger
- * opening whichever the browser found first.
+ * Only the invoice's own page draws the panel.
  */
 export function internalNotePopoverId(invoiceId: string): string {
   return `internal-note-${invoiceId}`
@@ -116,9 +114,7 @@ export function internalNotePopoverId(invoiceId: string): string {
 /**
  * The name of the frame one document's note is drawn in, on the screen that draws one.
  *
- * Per document like the panel's id above, and for the same reason. The panel is on both
- * screens and the frame is only on the doklad, so the island looks this name up and takes the
- * page it is standing on when nothing answers to it.
+ * The island looks this name up and takes the page it is standing on when nothing answers to it.
  *
  * Spelled apart from the popover's id rather than shared with it: a frame name and an element
  * id are two namespaces, and one string serving both would make a rename of either look safe.
@@ -130,15 +126,8 @@ export function internalNoteFrameName(invoiceId: string): string {
 /**
  * The CSS anchor a popover is drawn under, named after the popover itself.
  *
- * `position-anchor: auto` would be enough if a popover's invoker were always the thing it
- * should hang from. In the table it is not: the invoker is an item of the row menu, and
- * `Navigace a hlášky → Popover` says the anchor there is **the row's own "⋯"** — *„Kotva v řádku
- * tabulky je «⋯» toho řádku"* — because the menu is meant to close as the panel opens, and an
- * invoker inside a closed `<details>` is not rendered at all. Anchoring by name lets the
- * trigger and the panel agree without either being the other's invoker.
- *
- * Both surfaces name it the same way, so the panel needs no prop to tell them apart: on the
- * doklad the head's row wears this name, in the table the "⋯" does.
+ * The row of the note on the invoice's page wears this name, so the panel hangs from the row and
+ * not from the button in it that opens it.
  */
 export function popoverAnchorName(popoverId: string): string {
   return `--anchor-${popoverId}`

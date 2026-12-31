@@ -20,20 +20,15 @@ import { css, type Handle } from 'remix/component'
 
 import type { Customer } from '../../domain/customer.ts'
 import { formatDate } from '../../domain/dates.ts'
-import {
-  correctionAddendum,
-  dueDateOnDocument,
-  type Invoice,
-  settledTotal,
-} from '../../domain/invoice.ts'
+import { correctionAddendum, type Invoice, settledTotal } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency, formatSigned } from '../../domain/public/money.ts'
 import { isRecurrenceSource } from '../../domain/recurrence-form.ts'
 import { routes } from '../../routes.ts'
 import { InvoiceNumber } from '../../ui/invoice-number.tsx'
 import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
+import { hasTermInList, InvoiceTerm } from '../../ui/invoice-term/component.tsx'
 import { days, invoices as invoiceCount } from '../../ui/public/plurals.ts'
-import { termInSentence } from '../../ui/term-in-sentence.ts'
 
 /*
  * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel at
@@ -143,7 +138,7 @@ function InvoiceTable(handle: Handle<InvoicesProps>) {
               )}
             </span>
             <span role="cell">
-              <TabularFigure>{dueDateOnDocument(invoice)}</TabularFigure>
+              <InvoiceTerm invoice={invoice} today={today} />
             </span>
             <span mix={cellStyle} role="cell">
               <InvoiceStateTag
@@ -189,9 +184,11 @@ function InvoicePhoneList(handle: Handle<InvoicesProps>) {
                   isNumberShown
                   today={today}
                 />
-                {invoice.status === 'draft' ? null : (
-                  <PhoneRowFact>{termInSentence(invoice)}</PhoneRowFact>
-                )}
+                {hasTermInList(invoice) ? (
+                  <PhoneRowFact>
+                    <InvoiceTerm invoice={invoice} isInSentence today={today} />
+                  </PhoneRowFact>
+                ) : null}
               </PhoneRowAbout>
               <PhoneRowActions>
                 <InvoiceRowActions

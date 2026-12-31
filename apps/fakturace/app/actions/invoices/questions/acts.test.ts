@@ -29,6 +29,26 @@ async function overdue(): Promise<Invoice> {
   return app.sent({ dueDate: issueDate.add({ days: 14 }), issueDate })
 }
 
+describe('a write-off taken back', () => {
+  it('leads back to the list it was chosen in, and a second press is done too', async () => {
+    let { id } = await overdue()
+    await app.post(routes.invoices.writeOff.href({ id }), {
+      reason: WRITE_OFF_REASONS[0] ?? '',
+      writtenOffOn: on,
+    })
+    let list = `${routes.invoices.index.href()}?year=${today().year}&page=2`
+
+    for (let press of [1, 2]) {
+      let answered = await app.post(
+        `${routes.invoices.restore.href({ id })}?from=list&year=${today().year}&page=2`,
+      )
+      assert.equal(answered.status, 303, `press ${press}`)
+      assert.equal(locationOf(answered), list)
+    }
+    assert.equal((await app.repository.getInvoice(id))?.writeOff, null)
+  })
+})
+
 describe('a write-off', () => {
   it('offers the usual reasons after an empty choice', async () => {
     let { id } = await overdue()

@@ -84,8 +84,7 @@ export type RecurrenceStore = {
    * for a person comes back as a draft that says why; any other comes back issued, with its number
    * spent. A plan that waits for the signer's check writes nothing and keeps since when it waits.
    *
-   * It sends nothing. `5d` issues through a split button where delivery is a second act chosen
-   * beside the first, so the caller delivers those that come back `issued` and then calls
+   * It sends nothing. Delivery is a second act (`5d`), so the caller delivers those that come back `issued` and then calls
    * `recordSent`, and the history says what left and not what was attempted.
    *
    * @param options.at The moment of the tick, which a wait is counted from.

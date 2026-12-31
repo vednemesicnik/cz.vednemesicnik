@@ -1,7 +1,10 @@
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { createAction } from 'remix/router'
 
+import { invoiceLabel } from '../../data/invoice-transitions.ts'
 import { today } from '../../domain/dates.ts'
-import { type Invoice, wasPressed } from '../../domain/invoice.ts'
+import { type Invoice, isSettled, wasPressed } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
@@ -42,6 +45,16 @@ export const recordPayment = createAction(routes.invoices.markPaid, {
        the first one left nothing. */
     let actKey = pressed(context.formData)
     if (wasPressed(invoice, actKey)) return leadBack(context, invoice)
+
+    /* Settled since the question was asked, most likely by the same transfer. The store takes an
+       overpayment, so it is refused here. */
+    if (isSettled(invoice)) {
+      flashToast(context, {
+        message: tied`${invoiceLabel(invoice)} už je zaplacená.`,
+        tone: 'error',
+      })
+      return leadBack(context, invoice)
+    }
 
     let draw = drawPayment(invoice)
     let answer = readPaymentAnswer(context.formData, owedBeside(invoice))

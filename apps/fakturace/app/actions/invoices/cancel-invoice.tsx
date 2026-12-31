@@ -2,7 +2,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { createAction } from 'remix/router'
 
 import { CANCEL_REASON_MISSING, checkReason } from '../../domain/act-reason.ts'
-import { type Invoice, isSettled } from '../../domain/invoice.ts'
+import { hasConfirmedPayment, type Invoice } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
@@ -37,8 +37,8 @@ export const cancelInvoice = createAction(routes.invoices.cancel, {
     if (invoice === null) return invoiceNotFound()
     let draw = drawCancel(invoice)
 
-    /* Paid since the question was asked: the dialog says what has to come first (`9h`). */
-    if (isSettled(invoice)) return renderQuestion(context, invoice, draw, { status: 422 })
+    /* Money came in since the question was asked: the dialog says what has to come first (`9h`). */
+    if (hasConfirmedPayment(invoice)) return renderQuestion(context, invoice, draw, { status: 422 })
 
     let checked = checkReason(String(context.formData.get('reason') ?? ''))
     if (!checked.ok) {

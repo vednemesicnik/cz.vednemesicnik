@@ -16,7 +16,7 @@ import { type AskedFrom, hrefFrom } from '../asked-from.ts'
 import { type InvoiceAction, invoiceActions, type InvoiceLink } from '../invoice-actions.ts'
 
 export type InvoiceRowActionsProps = {
-  /** The page with the row, which an act that asks first leads back to. */
+  /** The page with the row, which an act leads back to unless it ends on a page of its own. */
   from: AskedFrom
   invoice: Invoice
   /** Where a standing order is set up after this invoice, on the page of a customer who can have one. */
@@ -103,9 +103,9 @@ function menuItems(groups: readonly InvoiceAction[][], from: AskedFrom): ActionM
             { href: hrefOf(action, from), isDocument, isSameTab: true, label: action.label, tone },
           ]
         }
-        return action.post === undefined
-          ? []
-          : [{ action: action.post, csrfToken, label: action.label, tone }]
+        if (action.post === undefined) return []
+        let post = action.isDeparture === true ? action.post : hrefFrom(action.post, from)
+        return [{ action: post, csrfToken, label: action.label, tone }]
       }),
     )
     .filter((items) => items.length > 0)

@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
+import { DialogReturn } from '@vednemesicnik/ui/public/dialog-return/component.tsx'
 import { PAGE, PHONE, PHONE_PAGE } from '@vednemesicnik/ui/public/page-column.ts'
 import { TALLEST_FAILURE_TOAST, TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
@@ -59,7 +60,7 @@ export type InvoicePreviewProps = {
   /**
    * Whether the print dialog opens by itself, because that is what brought the reader here.
    *
-   * `5d`'s *Vystavit a vytisknout* issues and lands on this screen with the dialog open — the
+   * `5d`'s *Otevřít tisk* issues and lands on this screen with the dialog open — the
    * landing is the act finishing, not an invitation to press *Tisknout* again.
    */
   printOnArrival: boolean
@@ -292,6 +293,7 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
           </div>
           <PageToasts isUnderDialog={dialog !== undefined} tallest={TALLEST_FAILURE_TOAST} />
         </main>
+        <DialogReturn />
         {dialog}
       </Document>
     )

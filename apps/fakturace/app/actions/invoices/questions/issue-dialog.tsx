@@ -37,7 +37,7 @@ export type IssueDialogProps = QuestionProps & {
 }
 
 /** What each way on does, once the invoice is issued. */
-function detailOf(landing: IssueLanding, { delivery, deliveryEmail }: Invoice): string {
+function detailOf(landing: IssueLanding, { deliveryEmail }: Invoice): string {
   switch (landing) {
     case 'pdf':
       return tied`PDF se stáhne do počítače. Faktura zůstane ve stavu „K odeslání“.`
@@ -46,7 +46,7 @@ function detailOf(landing: IssueLanding, { delivery, deliveryEmail }: Invoice): 
     case 'print':
       return tied`Až fakturu předáte, zapište předání u faktury.`
     case 'send':
-      return delivery === 'email' && deliveryEmail !== ''
+      return deliveryEmail !== ''
         ? tied`Otevře se e-mail pro ${deliveryEmail}. Odešlete ho až v dalším kroku.`
         : tied`V dalším kroku doplníte e-mailovou adresu a zprávu odešlete.`
   }

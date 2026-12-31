@@ -34,6 +34,7 @@ import {
   correctionSize,
   DEFAULT_ISSUER_LABEL,
   editMode,
+  hasConfirmedPayment,
   isSettled,
   paymentMethodInSentence,
   settledTotal,
@@ -482,6 +483,9 @@ export function buildCorrection(
   }
 }
 
+/** The payment being edited was taken back in the meantime. */
+export const PAYMENT_GONE = 'Platba, kterou upravujete, u dokladu už není.'
+
 /** Cancels the document for good, and says why in its history. */
 export function applyCancel(invoice: Invoice, reason: string, by: Author): Invoice {
   if (invoice.status === 'cancelled') {
@@ -493,7 +497,7 @@ export function applyCancel(invoice: Invoice, reason: string, by: Author): Invoi
   /* A storno would leave the recorded money standing on no document, so the payments go first.
      The storno's card says so before anything is pressed (`9h`); this sentence is for whatever
      reaches the store without passing that card. */
-  if (isSettled(invoice)) {
+  if (hasConfirmedPayment(invoice)) {
     let named = invoice.series === 'correction' ? 'Opravný doklad' : 'Fakturu'
     throw repositoryError(
       `${named} ${invoice.number} zatím nelze stornovat. Nejdřív odeberte platby a pak znovu zvolte „Stornovat…“.`,
@@ -529,10 +533,9 @@ export function assertDeletable(invoice: Invoice): void {
  * ## The repeat is recognised before the state is looked at
  *
  * The act happened and its answer was the redirect, so what the document did afterwards is not
- * this press's business. Checking the state first would answer a second press of a payment that
- * is sitting on the invoice with *"je stornovaná, platbu k ní zapsat nelze"* — a refusal about a
- * state the press it is answering never met. The other two acts below run the check first for
- * the same reason.
+ * this press's business. Checking the state first could answer a second press of a payment that
+ * is sitting on the invoice with a refusal about a state that press never met. The acts below run
+ * the check first for the same reason.
  */
 export function applyPayment(
   invoice: Invoice,
@@ -616,7 +619,7 @@ export function applyPaymentUpdate(
   }
   let payment = invoice.payments.find((candidate) => candidate.id === paymentId)
   if (payment === undefined) {
-    throw repositoryError('Platba, kterou upravujete, u dokladu už není.')
+    throw repositoryError(PAYMENT_GONE)
   }
   if (!(draft.amount > 0)) {
     throw repositoryError('Částka platby musí být kladná.', { field: 'amount' })
@@ -1200,6 +1203,10 @@ export function applyWriteOff(
   if (isSettled(invoice)) {
     throw repositoryError(`${invoiceLabel(invoice)} je zaplacená, není co odepisovat.`)
   }
+  /* The first write-off keeps its date and its reason. */
+  if (invoice.writeOff !== null) {
+    throw repositoryError(`${invoiceLabel(invoice)} už je odepsaná.`)
+  }
   if (writeOff.reason.trim() === '') {
     throw repositoryError('Vyberte důvod odpisu.', { field: 'reason' })
   }
@@ -1286,6 +1293,9 @@ export function applyReturnForCorrection(
 
   if (invoice.status !== 'sent') {
     throw repositoryError('Vrátit k opravě lze jen odeslanou fakturu.')
+  }
+  if (invoice.returnedForCorrection !== null) {
+    throw repositoryError(`${invoiceLabel(invoice)} už je vrácená k opravě.`)
   }
   /*
    * The design's reason, and it is a good one: a payment already sits against this

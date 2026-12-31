@@ -18,7 +18,8 @@ import type { AskedFrom } from '../../ui/asked-from.ts'
 import { InvoiceNumber } from '../../ui/invoice-number.tsx'
 import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
-import { InvoiceTerm, NoteMark } from './invoice-row-parts.tsx'
+import { InvoiceTerm } from '../../ui/invoice-term/component.tsx'
+import { NoteMark } from './note-mark.tsx'
 import { OWED_ATTRIBUTE, SELECTED_FIELD } from './public/selected-field.ts'
 
 /*

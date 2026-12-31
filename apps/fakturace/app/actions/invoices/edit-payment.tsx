@@ -1,5 +1,7 @@
+import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { createAction } from 'remix/router'
 
+import { PAYMENT_GONE } from '../../data/invoice-transitions.ts'
 import { today } from '../../domain/dates.ts'
 import { type Invoice, type Payment, wasPressed } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
@@ -41,7 +43,8 @@ export const askEditPayment = createAction(routes.invoices.askEditPayment, {
     let invoice = await context.get(Repository).getInvoice(context.params.id)
     if (invoice === null) return invoiceNotFound()
     let payment = paymentOf(invoice, context.params.paymentId)
-    if (payment === null) return invoiceNotFound()
+    /* Taken back since: the browser's Back still leads to its question. */
+    if (payment === null) return leadBack(context, invoice)
 
     return paymentQuestionHref(invoice, payment, today()) === null
       ? leadBack(context, invoice)
@@ -56,7 +59,10 @@ export const editPayment = createAction(routes.invoices.editPayment, {
     let invoice = await repository.getInvoice(context.params.id)
     if (invoice === null) return invoiceNotFound()
     let payment = paymentOf(invoice, context.params.paymentId)
-    if (payment === null) return invoiceNotFound()
+    if (payment === null) {
+      flashToast(context, { message: PAYMENT_GONE, tone: 'error' })
+      return leadBack(context, invoice)
+    }
 
     /* As in `recordPayment`, before the fields are read. */
     let actKey = pressed(context.formData)

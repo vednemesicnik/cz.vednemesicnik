@@ -667,8 +667,8 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
             </div>
             {/*
               The one thing about this card that cannot be seen: the trail only ever grows.
-              It stays true after a payment is taken back — *Vrátit mezi nezaplacené* drops
-              the payments and leaves both events standing — which is why the sentence is
+              It stays true after a payment is taken back — *Odebrat všechny platby* drops
+              them and leaves both events standing — which is why the sentence is
               about the history and never about the payments.
             */}
             <footer mix={[footRule, historyFootStyle]}>Záznamy nejde smazat.</footer>

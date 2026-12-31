@@ -41,7 +41,7 @@ export function blockingIssue(
  *
  * `missingBeforeIssueProblems` is `checkInvoiceForm(toFormValues(invoice))` and nothing else,
  * so the check an invoice answers and the check a form answers were always the same check with
- * one of them reached through a stored row. Saying it once is what lets *Vystavit a …* refuse
+ * one of them reached through a stored row. Saying it once is what lets *Vystavit…* refuse
  * an unsaved form **before** writing a draft nobody asked for — a refusal that arrived after
  * the write would leave a koncept behind every time somebody pressed the button too early.
  */

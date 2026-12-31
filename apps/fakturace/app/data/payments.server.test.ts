@@ -141,8 +141,8 @@ describe('payments', () => {
       assert.equal(twice.payments.length, 2, 'two genuine payments were taken for one')
     })
 
-    /* The bulk act and the scheduler send none, and two of those are two acts — otherwise
-       a second instalment of the same size would silently vanish. */
+    /* Two acts without a key are two acts, or a second instalment of the same size would
+       silently vanish. */
     it('writes both when neither press carries a key', async () => {
       let { invoice, repository } = await issued()
       let half = Math.floor(invoice.total / 2)
@@ -157,26 +157,6 @@ describe('payments', () => {
       let twice = await repository.recordPayment(invoice.id, instalment, AUTHOR)
 
       assert.equal(twice.payments.length, 2)
-    })
-
-    /* The check runs before the state is looked at, so the answer is the one the first
-       press got rather than a refusal about a state that press never met. */
-    it('is answered even once the invoice has been cancelled since', async () => {
-      let { invoice, repository } = await issued()
-      let part = {
-        actKey: 'press-1',
-        amount: 1000,
-        method: 'bank' as const,
-        on: REFERENCE,
-      }
-
-      await repository.recordPayment(invoice.id, part, AUTHOR)
-      await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
-
-      let again = await repository.recordPayment(invoice.id, part, AUTHOR)
-
-      assert.equal(again.payments.length, 1)
-      assert.equal(again.status, 'cancelled')
     })
   })
 
@@ -425,24 +405,20 @@ describe('payments', () => {
       )
     })
 
-    it('refuses to touch a payment on a cancelled invoice', async () => {
+    it('keeps the invoice from being cancelled while it stands, and a cancelled one takes none', async () => {
       let { invoice, repository } = await issued()
-      let partly = await repository.recordPayment(
-        invoice.id,
-        { actKey: null, amount: 1000, method: 'bank', on: REFERENCE },
-        AUTHOR,
+      let part = { actKey: null, amount: 1000, method: 'bank' as const, on: REFERENCE }
+      await repository.recordPayment(invoice.id, part, AUTHOR)
+
+      await assert.rejects(
+        () => repository.cancelInvoice(invoice.id, REASON, AUTHOR),
+        isRepositoryError,
       )
-      let [payment] = partly.payments
-      assert.ok(payment !== undefined)
+      await repository.removePayments(invoice.id, AUTHOR)
       await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
       await assert.rejects(
-        () =>
-          repository.updatePayment(invoice.id, payment.id, { ...payment, amount: 2000 }, AUTHOR),
-        isRepositoryError,
-      )
-      await assert.rejects(
-        () => repository.removePayment(invoice.id, payment.id, AUTHOR),
+        () => repository.recordPayment(invoice.id, part, AUTHOR),
         isRepositoryError,
       )
     })

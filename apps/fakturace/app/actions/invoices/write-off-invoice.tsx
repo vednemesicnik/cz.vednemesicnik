@@ -8,13 +8,13 @@ import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
 import { invoiceNotFound } from './invoice-not-found.ts'
-import { toDetail } from './invoice-redirects.ts'
 import { pressed } from './press-key.ts'
 import { readActDate } from './questions/act-date.ts'
 import {
   answerQuestion,
   askAct,
   type DrawQuestion,
+  leadBack,
   refuseField,
 } from './questions/question-steps.ts'
 import { WriteOffDialog } from './questions/write-off-dialog.tsx'
@@ -72,7 +72,10 @@ export const reverseWriteOff = createAction(routes.invoices.restore, {
     let invoice = await repository.getInvoice(context.params.id)
     if (invoice === null) return invoiceNotFound()
 
-    await repository.reverseWriteOff(invoice.id, authorOf(context.auth.identity))
-    return toDetail(invoice)
+    /* With none it is a press sent twice, which is answered as done. */
+    if (invoice.writeOff !== null) {
+      await repository.reverseWriteOff(invoice.id, authorOf(context.auth.identity))
+    }
+    return leadBack(context, invoice)
   },
 })

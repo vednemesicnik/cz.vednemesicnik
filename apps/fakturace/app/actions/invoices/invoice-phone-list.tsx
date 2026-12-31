@@ -16,8 +16,9 @@ import { routes } from '../../routes.ts'
 import { InvoiceNumber } from '../../ui/invoice-number.tsx'
 import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
-import { hasTermInList, InvoiceTerm, NoteMark } from './invoice-row-parts.tsx'
+import { hasTermInList, InvoiceTerm } from '../../ui/invoice-term/component.tsx'
 import type { InvoiceRowsProps } from './invoice-table.tsx'
+import { NoteMark } from './note-mark.tsx'
 
 /** The invoices on a phone (`1p`), one by one: picking several belongs to the table. */
 export function InvoicePhoneList(handle: Handle<InvoiceRowsProps>) {

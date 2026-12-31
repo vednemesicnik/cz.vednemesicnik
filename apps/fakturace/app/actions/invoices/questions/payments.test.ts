@@ -105,6 +105,18 @@ describe('recording a payment', () => {
 
     assert.equal((await paymentsOf(id)).length, 1)
   })
+
+  it('is not recorded on an invoice that was paid while the dialog stood open', async () => {
+    let { id } = await app.sent()
+    let address = routes.invoices.markPaid.href({ id })
+    await app.post(address, { amountChoice: 'whole', paidOn: on })
+
+    let late = await app.post(address, { amount: '200', amountChoice: 'other', paidOn: on })
+
+    assert.equal(late.status, 303)
+    assert.equal((await paymentsOf(id)).length, 1)
+    assert.ok(textIn(await app.page(routes.invoices.detail.href({ id }))).includes('zaplacená'))
+  })
 })
 
 describe('one recorded payment', () => {
@@ -154,10 +166,18 @@ describe('one recorded payment', () => {
     assert.deepEqual(await paymentsOf(id), [first])
   })
 
-  it('has no dialog when the invoice does not have it', async () => {
-    let { id } = await app.sent()
-    let address = routes.invoices.askEditPayment.href({ id, paymentId: 'neni' })
+  it('leads back to the invoice once it was taken back, and says so to an answer', async () => {
+    let { id, second } = await paidInTwo()
+    let address = routes.invoices.askEditPayment.href({ id, paymentId: second.id })
+    await app.repository.removePayment(id, second.id, AUTHOR)
 
-    assert.equal((await app.browser.get(address)).status, 404)
+    let asked = await app.browser.get(address)
+    assert.equal(asked.status, 303)
+    assert.equal(asked.headers.get('location'), routes.invoices.detail.href({ id }))
+
+    let answered = await app.post(address, { amount: '30', amountChoice: 'other', paidOn: on })
+    assert.equal(answered.status, 303)
+    let page = textIn(await app.page(routes.invoices.detail.href({ id })))
+    assert.ok(page.includes('Platba, kterou upravujete, u dokladu už není.'))
   })
 })

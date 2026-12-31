@@ -3,7 +3,7 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { Handle } from 'remix/component'
 
-import { isSettled } from '../../../domain/invoice.ts'
+import { hasConfirmedPayment } from '../../../domain/invoice.ts'
 import { routes } from '../../../routes.ts'
 import { askedOnHref } from '../../../ui/asked-from.ts'
 import { ActDialog } from './act-dialog.tsx'
@@ -18,7 +18,7 @@ import { SettledCancelDialog } from './settled-cancel-dialog.tsx'
 export function CancelDialog(handle: Handle<QuestionProps>) {
   return () => {
     let { from, invoice, refusal } = handle.props
-    if (isSettled(invoice)) return <SettledCancelDialog from={from} invoice={invoice} />
+    if (hasConfirmedPayment(invoice)) return <SettledCancelDialog from={from} invoice={invoice} />
 
     let { errorOf, typed } = readRefusal(refusal)
     let { accusative, nominative } = documentWords(invoice)

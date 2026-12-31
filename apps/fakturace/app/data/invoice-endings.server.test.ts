@@ -166,6 +166,18 @@ describe('writeOff', () => {
     )
   })
 
+  it('refuses another write-off and keeps the first one', async () => {
+    let { invoice, repository } = await issued()
+    await repository.writeOff(invoice.id, reason, AUTHOR)
+
+    await assert.rejects(
+      () => repository.writeOff(invoice.id, { ...reason, reason: 'Něco jiného' }, AUTHOR),
+      isRepositoryError,
+    )
+    let stored = await repository.getInvoice(invoice.id)
+    assert.equal(stored?.writeOff?.reason, reason.reason)
+  })
+
   /* The distinction the design insists on: cancelling voids the document, writing
    off only stops chasing it. */
   it('leaves the document, its number and its amount alone', async () => {

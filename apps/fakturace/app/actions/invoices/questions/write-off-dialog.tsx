@@ -74,6 +74,7 @@ export function WriteOffDialog(handle: Handle<QuestionProps & { today: Temporal.
           error={errorOf('writtenOffOn')}
           hint={tied`U ${genitive} se zobrazí rok odpisu.`}
           label="Datum odpisu"
+          max={today}
           name="writtenOffOn"
           value={typed('writtenOffOn', today.toString())}
         />

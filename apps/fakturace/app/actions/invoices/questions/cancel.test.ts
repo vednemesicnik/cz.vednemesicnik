@@ -112,6 +112,18 @@ describe('a cancellation the payments stand in the way of', () => {
     assert.doesNotMatch(html, />Stornovat</)
   })
 
+  it('stands in the way of an invoice paid in part too', async () => {
+    let invoice = await app.sent()
+    await pay(invoice, 5000)
+
+    let question = await questionAbout(invoice)
+    assert.ok(question.includes(`Fakturu ${invoice.number} zatím nelze stornovat`), question)
+
+    let answered = await app.post(cancelHref(invoice), { reason: 'Vystaveno dvakrát' })
+    assert.equal(answered.status, 422)
+    assert.equal((await app.repository.getInvoice(invoice.id))?.status, 'sent')
+  })
+
   it('speaks of one payment over the total as of one', async () => {
     let invoice = await app.sent()
     await pay(invoice, 26000)

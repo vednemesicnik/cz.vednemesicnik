@@ -32,8 +32,8 @@ there. No invoice to a customer from the list is issued while the address on it 
 issued invoice that nobody outside has seen can still be corrected: the number and the issue date
 stay, and the change is written into its history. Once it has gone, it is locked, and a correction
 is either a return (_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
-Cancelling and writing off ask for a reason too, which stays in the history. An invoice with a payment
-is cancelled only after it goes back among the unpaid ones.
+Cancelling and writing off ask for a reason too, which stays in the history. An invoice with any
+payment on it, in part or in full, is cancelled only after the payments are taken back.
 
 **Being paid is not a status.** Money adds up against a document, payment by payment, so it can be
 partial (_Částečně_) or more than was asked (_Přeplaceno_). Each payment can be edited or taken back

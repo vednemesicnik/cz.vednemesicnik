@@ -13,7 +13,10 @@ import { ActDialog } from './act-dialog.tsx'
 import { capitalized, documentWords } from './document-words.ts'
 import type { QuestionProps } from './question-props.ts'
 
-/** _Stornovat_ on a paid invoice: a cancelled one would leave its money on no document (`9h`). */
+/**
+ * _Stornovat_ on an invoice with a payment, in part or in full: cancelled, it would leave the money on
+ * no document (`9h`).
+ */
 export function SettledCancelDialog(handle: Handle<QuestionProps>) {
   return () => {
     let { from, invoice } = handle.props
