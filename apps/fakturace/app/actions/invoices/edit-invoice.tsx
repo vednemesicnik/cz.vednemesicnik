@@ -10,7 +10,6 @@ import {
   listSaveBlockerProblems,
   noErrors,
   readInvoiceForm,
-  toFormValues,
 } from '../../domain/invoice-form.ts'
 import { editMode } from '../../domain/invoice.ts'
 import { authorOf } from '../../domain/person.ts'
@@ -29,47 +28,16 @@ import { InvoiceFormPage } from './invoice-form.tsx'
 import { invoiceNotFound } from './invoice-not-found.ts'
 import { toDetail, toPreview } from './invoice-redirects.ts'
 import { issueIntent, remembersDelivery } from './issue-answer.ts'
-import { blockingIssue, blockingIssueValues } from './issue-problems.ts'
+import { blockingIssueValues } from './issue-problems.ts'
 import { orderNumbersFor } from './order-numbers.ts'
 import { performIssue } from './perform-issue.ts'
+import { renderInvoiceForm } from './render-invoice-form.tsx'
 
 export const showInvoiceForm = createAction(routes.invoices.edit, {
   middleware: [requireMember()],
   async handler(context) {
-    let repository = context.get(Repository)
-    let invoice = await repository.getInvoice(context.params.id)
-    if (invoice === null) return invoiceNotFound()
-
-    let [settings, customers, customer] = await Promise.all([
-      repository.getSettings(),
-      repository.listCustomers(),
-      invoice.customerId === null ? null : repository.getCustomer(invoice.customerId),
-    ])
-
-    /*
-     * The form says what the record says. *Upravit* is pressed from under the doklad's
-     * band, and a screen that then drew nothing would answer the sentence that sent the
-     * reader here with silence — *„pás patří záznamu a jde s ním na každou obrazovku, kde
-     * ten záznam je"* (`9c/7`, 19. 8. 2026).
-     *
-     * `blockers` stays empty: nothing was refused, and the summary names an act.
-     */
-    let values = toFormValues(invoice)
-
-    return context.render(
-      <InvoiceFormPage
-        customers={customers}
-        orderNumbers={await orderNumbersFor(repository, invoice.customerId ?? '')}
-        editor={context.auth.identity}
-        errors={checkInvoiceForm(values, settings, context.auth.identity)}
-        invoice={invoice}
-        missing={blockingIssue(invoice, customer, settings, context.auth.identity)}
-        blockers={[]}
-        phase="opened"
-        units={settings.units}
-        values={values}
-      />,
-    )
+    let invoice = await context.get(Repository).getInvoice(context.params.id)
+    return invoice === null ? invoiceNotFound() : renderInvoiceForm(context, invoice)
   },
 })
 

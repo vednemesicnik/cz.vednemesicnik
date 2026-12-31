@@ -1,4 +1,4 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { PAGE, PHONE, PHONE_PAGE } from '@vednemesicnik/ui/public/page-column.ts'
@@ -62,6 +62,8 @@ export type InvoicePreviewProps = {
    * without it would offer to remember what is already remembered.
    */
   customerDelivery: CustomerDelivery | null
+  /** The dialog over the page, at an address of its own. */
+  dialog?: RemixNode
   invoice: Invoice
   /**
    * Whether the print dialog opens by itself, because that is what brought the reader here.
@@ -181,7 +183,7 @@ function subtitleFor(invoice: Invoice): string | null {
 
 export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
   return () => {
-    let { customerDelivery, invoice, printOnArrival, sheetHtml, today } = handle.props
+    let { customerDelivery, dialog, invoice, printOnArrival, sheetHtml, today } = handle.props
 
     /* The document's name as the sheet says it (`6d`, case 11), so the screen and the
        paper under it cannot call the same doklad two things. */
@@ -219,7 +221,7 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
 
     return (
       <Document title={title}>
-        <main mix={mainStyle}>
+        <main inert={dialog === undefined ? undefined : true} mix={mainStyle}>
           <div mix={fullWidthStyle}>
             <OldLook>
               <div mix={screenStyle}>
@@ -300,8 +302,9 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
               </div>
             </OldLook>
           </div>
-          <PageToasts tallest={TALLEST_FAILURE_TOAST} />
+          <PageToasts isUnderDialog={dialog !== undefined} tallest={TALLEST_FAILURE_TOAST} />
         </main>
+        {dialog}
       </Document>
     )
   }

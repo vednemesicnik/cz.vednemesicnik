@@ -266,6 +266,8 @@ function bullet(problem: InvoiceFormProblem, values: InvoiceFormValues): RemixNo
 
 export type InvoiceFormPageProps = {
   customers: Customer[]
+  /** The dialog over the page, at an address of its own. */
+  dialog?: RemixNode
   /** Orders this customer has already been billed under — their rules and recent invoices. */
   orderNumbers: string[]
   editor: LayoutEditor
@@ -309,6 +311,7 @@ export type InvoiceFormPageProps = {
 export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
   return () => {
     let {
+      dialog,
       customers,
       editor,
       errors,
@@ -389,6 +392,7 @@ export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
 
     return (
       <Layout
+        dialog={dialog}
         actions={
           <>
             {/*

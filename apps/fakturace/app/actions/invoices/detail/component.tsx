@@ -377,6 +377,8 @@ export type InvoiceDetailPageProps = {
   corrections: readonly Invoice[]
   /** The stored customer this belongs to, when it is not a one-off party. */
   customer: Customer | null
+  /** The dialog over the page, at an address of its own. */
+  dialog?: RemixNode
   /**
    * Whether the filed document is handed over on arrival, because that is what brought the
    * reader here — `5d`'s *Vystavit a stáhnout PDF*.
@@ -411,6 +413,7 @@ export type InvoiceDetailPageProps = {
 export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
   return () => {
     let {
+      dialog,
       corrections,
       customer,
       downloadOnArrival = false,
@@ -459,6 +462,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
 
     return (
       <Layout
+        dialog={dialog}
         /*
           Three slots, in the design's order: "Náhled" on its own because it is the most
           frequent thing anybody wants here, then everything else behind one labelled
