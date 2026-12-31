@@ -28,7 +28,7 @@ import { loadRepository } from '../../middleware/repository.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import controller from './controller.tsx'
+import controller from './controller.ts'
 import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 import { mainOf } from '../../test-html.ts'
 

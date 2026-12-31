@@ -43,7 +43,6 @@
     },
     {
       "files": [
-        "app/actions/invoices/controller.tsx",
         "app/actions/invoices/detail/component.test.e2e.ts",
         "app/actions/invoices/detail/component.test.tsx",
         "app/actions/invoices/detail/component.tsx",
