@@ -1,5 +1,8 @@
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
+import { FilterBar } from '@vednemesicnik/ui/public/filter-bar/component.tsx'
+import { FilterBarSearch } from '@vednemesicnik/ui/public/filter-bar-search/component.tsx'
+import { FilterMenu } from '@vednemesicnik/ui/public/filter-menu/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { Metric } from '@vednemesicnik/ui/public/metric/component.tsx'
@@ -60,12 +63,8 @@ const FILTER_LABELS: Record<InvoiceFilter, string> = {
 
 const SELECTION_FORM = 'invoice-selection'
 
-/* The fields and the filters in one row, which wraps on a phone (`3a`, `1p`). */
-const toolbarStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '12px' })
-
 /* `contents`, so the forms' boxes are laid out by what stands around them. */
 const plainFormStyle = css({ display: 'contents' })
-const searchFieldStyle = css({ flex: '1 1 240px', maxWidth: '420px', minWidth: 0 })
 const selectionStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /** The list's address with every part of it known. */
@@ -126,16 +125,17 @@ export function InvoiceListPage(handle: Handle<InvoiceListPageProps>) {
           </ListHeaderAction>
         </ListHeader>
         {years.length > 1 ? (
-          /* A block of its own, or the column would stretch the row of years to its width. */
-          <div>
+          <FilterBar>
             <YearFilter view={view} years={years} />
-          </div>
+          </FilterBar>
         ) : null}
         {isEmpty ? null : <InvoiceFigures summary={summary} year={year} />}
         <Selection mix={selectionStyle}>
           {isEmpty ? null : (
-            <SelectionFilters mix={toolbarStyle}>
-              <Filters foundCount={foundCount} view={view} />
+            <SelectionFilters>
+              <FilterBar>
+                <Filters foundCount={foundCount} view={view} />
+              </FilterBar>
             </SelectionFilters>
           )}
           {isEmpty ? (
@@ -175,12 +175,12 @@ export function InvoiceListPage(handle: Handle<InvoiceListPageProps>) {
   }
 }
 
-/** The year of the figures and of the list under them. */
+/** The year of the figures and of the list under them (`10b`), always one. */
 function YearFilter(handle: Handle<{ view: ShownInvoiceListView; years: readonly number[] }>) {
   return () => {
     let { view, years } = handle.props
     return (
-      <StateFilter
+      <FilterMenu
         items={years.map((year) => ({
           href: invoiceListHref({ ...view, page: 1, year }),
           isActive: year === view.year,
@@ -208,7 +208,7 @@ function Filters(handle: Handle<FiltersProps>) {
           mix={plainFormStyle}
           {...SEARCH_WHILE_TYPING_MARK}
         >
-          <div mix={searchFieldStyle}>
+          <FilterBarSearch>
             <SearchField
               label="Hledat fakturu"
               name="q"
@@ -216,7 +216,7 @@ function Filters(handle: Handle<FiltersProps>) {
               query={query}
               resultText={query === '' ? '' : invoiceCount(foundCount)}
             />
-          </div>
+          </FilterBarSearch>
           {/* After the field: before it, a change of the filter would draw the field anew. */}
           {invoiceListParameters({ ...view, page: 1, query: '' }).map(([name, value]) => (
             <input key={name} name={name} type="hidden" value={value} />

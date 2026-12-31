@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
+import { draft } from '../../data/test-data.server.ts'
 import { today } from '../../domain/dates.ts'
 import { isSettled } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
@@ -14,23 +15,23 @@ import { invoiceActions } from '../../ui/invoice-actions.ts'
 const CANCEL = 'Stornovat…'
 
 let app: TestPages
-let cancellable: { id: string; number: string }
+let cancellable: { id: string; number: string; year: number }
 let list: string
 
 beforeAll(async () => {
   app = await startTestPages()
 
-  for (let summary of await app.repository.listInvoices(today().year)) {
+  for (let summary of await app.invoices()) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null || invoice.number === null) continue
     /* A settled one is refused in the dialog (`9h`), though its menu has the act. */
     if (isSettled(invoice)) continue
     let { menu } = invoiceActions(invoice, today(), 'list')
     if (menu.flat().every(({ label }) => label !== CANCEL)) continue
-    cancellable = { id: invoice.id, number: invoice.number }
+    cancellable = { id: invoice.id, number: invoice.number, year: invoice.issueDate.year }
     break
   }
-  list = `${routes.invoices.index.href()}?year=${today().year}&q=${cancellable.number}`
+  list = `${routes.invoices.index.href()}?year=${cancellable.year}&q=${cancellable.number}`
 })
 
 afterAll(() => app.close())
@@ -77,14 +78,47 @@ describe('a question asked in a row of the list', () => {
   })
 })
 
+describe('the year of the list', () => {
+  it('is chosen from a menu, which closes on Esc and once it is answered', async (testContext) => {
+    let earlier = today().year - 2
+    let issueDate = today().with({ year: earlier })
+    let author = await app.repository.recordSignIn(
+      'eva@vednemesicnik.test',
+      'Eva Vzorová',
+      Temporal.Now.instant(),
+    )
+    await app.repository.createDraft(draft({ dueDate: issueDate, issueDate }), author)
+    let page = await app.openPage(testContext)
+    let menu = page.locator('[data-filter-menu]')
+
+    await page.goto(`${routes.invoices.index.href()}?year=${today().year}`)
+    await menu.locator('summary').click()
+    let choice = menu.getByRole('link', { name: String(earlier) })
+    await choice.waitFor()
+    await page.keyboard.press('Escape')
+    await choice.waitFor({ state: 'hidden' })
+
+    await menu.locator('summary').click()
+    await choice.click()
+    await page.waitForURL((url) => url.searchParams.get('year') === String(earlier))
+    await choice.waitFor({ state: 'hidden' })
+    assert.match((await menu.locator('summary').textContent()) ?? '', new RegExp(`${earlier}$`))
+    assert.equal(
+      await menu.locator('summary').evaluate((summary) => summary === document.activeElement),
+      true,
+      'the focus went with the menu',
+    )
+  })
+})
+
 describe('issuing with the PDF from the list', () => {
   it('saves the file and leaves the browser at the list', async (testContext) => {
     let page = await app.openPage(testContext)
-    let invoices = await app.repository.listInvoices(today().year)
-    let draft = invoices.find((invoice) => invoice.status === 'draft')
-    if (draft === undefined) throw new Error('the fixtures carry no draft to be issued')
+    let invoices = await app.invoices()
+    let unissued = invoices.find((invoice) => invoice.status === 'draft')
+    if (unissued === undefined) throw new Error('the fixtures carry no draft to be issued')
 
-    await page.goto(`${routes.invoices.askIssue.href({ id: draft.id })}?from=list`)
+    await page.goto(`${routes.invoices.askIssue.href({ id: unissued.id })}?from=list`)
     let question = page.getByRole('dialog')
     await question.getByText(/Stáhnout.PDF/).click()
     let download = page.waitForEvent('download')

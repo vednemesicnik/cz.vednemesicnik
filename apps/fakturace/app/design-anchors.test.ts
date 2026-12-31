@@ -64,6 +64,7 @@ const ANCHORS: Record<string, string[]> = {
   '13 Chybové stránky': ['13a', '13b', '13c'],
   '20 Seznam faktur': ['3a', '3b', '3c'],
   '20 Seznam faktur - akce v seznamu': ['3d', '3e', '3g', '9f'],
+  '20 Seznam faktur - filtry': ['3j'],
   '20 Seznam faktur - prázdno, mezní obsah a rok': ['3f', '9e', '10b', '10c'],
   '20 Seznam faktur - telefon': ['3h', '3i'],
   '21 Vytvoření faktury': ['2a', '5a', '5e'],
