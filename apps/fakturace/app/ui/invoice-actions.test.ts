@@ -251,6 +251,17 @@ describe('what disappears rather than greying out', () => {
     }
   })
 
+  it('sets what cannot be taken back apart, last', () => {
+    for (let state of ['draft', 'issued', 'sent', 'overdue', 'paid'] as const) {
+      let last = invoiceActions(anInvoice(state), REFERENCE).menu.at(-1) ?? []
+      assert.deepEqual(
+        last.map((action) => action.label),
+        [state === 'draft' ? 'Smazat koncept…' : 'Stornovat…'],
+        state,
+      )
+    }
+  })
+
   /* The write-off is undone from the menu, not from a button: `7f` keeps the primary for a
      step forward, and putting a receivable back is a correction of a mistake. */
   it('keeps the way out of a write-off, in the menu and first', () => {

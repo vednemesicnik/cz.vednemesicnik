@@ -31,8 +31,8 @@ import { routes } from '../routes.ts'
  * - **an ellipsis on the label means a confirmation follows**. Such an action is a
  *   link to the question's own address, not a form that posts straight through — see
  *   {@link InvoiceAction.asksFirst};
- * - the menu falls into three groups divided by rules, not headings: communication,
- *   files, the document itself;
+ * - the menu falls into four groups divided by rules, not headings: communication,
+ *   files, the document itself, and what cannot be taken back;
  * - **"Otevřít doklad" drops on the document's own page** — you are on it;
  * - the row shows a short label ("Odeslat"), the detail's button the full one
  *   ("Odeslat e-mailem"), which is what `short` is for.
@@ -42,7 +42,7 @@ import { routes } from '../routes.ts'
  */
 
 export type InvoiceAction = {
-  /** Red, and last in its group. */
+  /** Cannot be taken back: red, in the last group of its own. */
   danger?: boolean
   /** Renders as a link. Mutually exclusive with `post`. */
   href?: string
@@ -556,7 +556,12 @@ export function invoiceActions(
    */
   let inRow = surface === 'list' && primary?.variants !== undefined
   let onSurface = inRow ? { label: 'Vystavit', post: routes.invoices.issue.href({ id }) } : primary
-  let groups = [[open, ...communication], filed ? [pdf] : [], forSurface]
+  let groups = [
+    [open, ...communication],
+    filed ? [pdf] : [],
+    forSurface.filter((action) => action.danger !== true),
+    forSurface.filter((action) => action.danger === true),
+  ]
 
   return {
     internalNote: keepsNote,
