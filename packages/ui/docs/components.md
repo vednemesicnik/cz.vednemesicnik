@@ -361,9 +361,10 @@ with a hint under its label, `isRow` (`data-row`) for one of a list, and the chi
 `ChipInputBox`, `ChipInputText`, `ChipInputListbox`, `ChipInputOption` (`data-create` on the last
 row that invites a typed address) and `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes
 the native `date`, `time` and `number` types too, and `FieldSelect` (`data-field-select`) is a native select drawn as
-the field's input with an arrow of its own; `SearchField`, the island of a search over a list, sent by Enter and, with
-`SEARCH_WHILE_TYPING_MARK` on its form, while it is typed into, whose `resultText` a screen reader
-hears once the list has changed.
+the field's input with an arrow of its own; `SearchField`, the island of a search over a list, with a magnifying glass before the text and a
+cross that empties it after, sent by Enter and, with `SEARCH_WHILE_TYPING_MARK` on its form, while
+it is typed into, whose `resultText` a screen reader hears once the list has changed. **Every search
+of every app is this field with that mark**, so none of them waits for Enter or has a button.
 
 ## A Settings page
 

@@ -113,7 +113,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   rules on that button into `public/copy-button/`, all but the value's `line-height`, which would make the
   block taller on a computer; `.vdm-paper`, `__sheet` and `--fixed` into `public/paper-photo/`; `.vdm-copybutton__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
-  `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
+  `public/required-legend/`; `.vdm-field__search`, `__search-icon`, `__input--search` and `__clear`
+  into `public/search-field/`; `.vdm-field` into `public/field/`, `__label` into
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
   with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`,
   `__input`, its `--error` and `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
@@ -190,7 +191,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
   no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
-  `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
+  the input's `--sm`, `--bare` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the `--lg` width of `.vdm-actionmenu__trigger`, `.vdm-menu__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
