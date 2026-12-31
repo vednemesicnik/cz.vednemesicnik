@@ -2,12 +2,10 @@ import type { Handle } from 'remix/component'
 import { css, Fragment, unsafeHTML } from 'remix/component'
 
 import { CsrfField } from './csrf-field.tsx'
-import type { InvoiceAction, InvoiceActions } from './invoice-actions.ts'
-import { popoverAnchorName } from './invoice-actions.ts'
-import { rowActionButton, secondaryButton } from './public/button.ts'
+import type { InvoiceAction } from './invoice-actions.ts'
+import { secondaryButton } from './public/button.ts'
 import { Divider } from './public/divider/component.tsx'
 import { menuItem, menuPanel } from './public/menu-style.ts'
-import { questionHref } from './question-return.ts'
 
 /**
  * The actions on an invoice, in the two shapes the design gives them: "⋯" beside
@@ -42,17 +40,6 @@ import { questionHref } from './question-return.ts'
  * What is honoured is the shape — one action, then the ellipsis, so every row is
  * the same height.
  */
-
-const wrapStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  gap: '6px',
-  justifyContent: 'flex-end',
-  whiteSpace: 'nowrap',
-})
-
-/** Each action posts on its own, so nothing here can nest inside another form. */
-const inlineFormStyle = css({ display: 'inline-flex' })
 
 const detailsStyle = css({
   position: 'relative',
@@ -215,58 +202,6 @@ export function MenuDismiss() {
   return () => <div hidden innerHTML={unsafeHTML(DISMISS)} />
 }
 
-export type RowActionsProps = {
-  actions: InvoiceActions
-}
-
-/**
- * The popover this menu opens, if it opens one.
- *
- * Read off the menu rather than asked of the caller: the panel and the trigger have to agree
- * on one name, and the action already carries it. A menu offers at most one — `Navigace a hlášky →
- * Popover`, *"na jedné ploše nejvýš jeden"*.
- */
-function popoverOf(groups: InvoiceAction[][]): string | undefined {
-  for (let group of groups) {
-    for (let action of group) if (action.popover !== undefined) return action.popover
-  }
-
-  return undefined
-}
-
-/** A table row: the primary action, then "⋯". */
-export function RowActions(handle: Handle<RowActionsProps>) {
-  return () => {
-    let { actions } = handle.props
-
-    if (actions.primary === null && actions.menu.length === 0) return null
-
-    /* The "⋯" is what the panel hangs from and what focus comes back to when it closes — in a
-       table the item that invoked it is inside this menu, and this menu will have closed. */
-    let panel = popoverOf(actions.menu)
-
-    return (
-      <div mix={wrapStyle}>
-        {actions.primary === null ? null : <PrimaryAction action={actions.primary} />}
-
-        {actions.menu.length === 0 ? null : (
-          <details data-menu mix={detailsStyle}>
-            <summary
-              aria-label="Další akce"
-              data-anchor={panel}
-              mix={[rowActionButton, openTriggerStyle]}
-              style={panel === undefined ? undefined : { anchorName: popoverAnchorName(panel) }}
-            >
-              ⋯
-            </summary>
-            <Menu groups={actions.menu} />
-          </details>
-        )}
-      </div>
-    )
-  }
-}
-
 export type DropdownActionsProps = {
   groups: InvoiceAction[][]
   /**
@@ -353,34 +288,6 @@ function Menu(handle: Handle<{ groups: InvoiceAction[][]; keepsEntry?: boolean; 
   }
 }
 
-function PrimaryAction(handle: Handle<{ action: InvoiceAction }>) {
-  return () => {
-    let { action } = handle.props
-    let label = action.short ?? action.label
-
-    if (action.href !== undefined) {
-      return (
-        <a
-          href={action.asksFirst === true ? questionHref(action.href) : action.href}
-          mix={rowActionButton}
-          data-rmx-document={action.isDownload === true ? '' : undefined}
-        >
-          {label}
-        </a>
-      )
-    }
-
-    return (
-      <form action={action.post} method="post" mix={inlineFormStyle}>
-        <CsrfField />
-        <button mix={rowActionButton} type="submit">
-          {label}
-        </button>
-      </form>
-    )
-  }
-}
-
 function MenuItem(handle: Handle<{ action: InvoiceAction; keepsEntry?: boolean }>) {
   return () => {
     let { action, keepsEntry = false } = handle.props
@@ -388,23 +295,14 @@ function MenuItem(handle: Handle<{ action: InvoiceAction; keepsEntry?: boolean }
     /* Both attributes turn on the same fact — see `DropdownActionsProps.keepsEntry`. */
     let landsHere = keepsEntry && action.isDeparture !== true
 
-    /* The panel it opens is rendered by the page, not from here: the menu is the same
-       component on the row and on the detail, and only one of the two has anywhere to put
-       a form. */
-    if (action.popover !== undefined) {
-      return (
-        <button mix={style} popovertarget={action.popover} type="button">
-          {action.label}
-        </button>
-      )
-    }
-
     if (action.href !== undefined) {
       return (
         <a
-          href={action.asksFirst === true ? questionHref(action.href) : action.href}
+          href={action.href}
           mix={style}
-          data-rmx-document={action.isDownload === true ? '' : undefined}
+          data-rmx-document={
+            action.isDownload === true || action.asksFirst === true ? '' : undefined
+          }
         >
           {action.label}
         </a>

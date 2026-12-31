@@ -1,37 +1,21 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { today } from '../../domain/dates.ts'
-import { invoiceState } from '../../domain/invoice.ts'
-import { namedAuthor } from '../../domain/person.ts'
-import { startTestPages, type TestPages } from '../../test-page.server.ts'
+import { isSettled } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
+import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { invoiceActions } from '../../ui/invoice-actions.ts'
 
-/**
- * A note written in the table, which is the surface the panel exists for.
- *
- * `router.fetch` sees the same `204` from either screen; what differs is what the browser does
- * next, and the promise is that it does not take anybody anywhere. Until 13 Aug 2026 the row's
- * item was a link to the doklad — an item that promises an edit and delivers a page — and the
- * whole of this screen's half of the note is that it never does that again.
- *
- * The table has no region of its own to ask for, so what repaints is the page it is standing
- * on: same address, same document, the mark on the number where there was none.
- */
-
-/** Put on `window` before the act. Its survival says the document was never swapped. */
-const MARKER = 'the same document'
+/* What a question asked in a row does in a browser: it stands over the list, and every way out of
+   it leads to the list as it was. */
 
 const CANCEL = 'Stornovat…'
 
 let app: TestPages
-/** An invoice whose row offers the note — issued, so it has a number cell to mark. */
-let notableInvoiceId: string
-/** A settled one, so the status filter can be made to hide it without changing anything. */
-let paidInvoiceId: string
-/** One whose row offers the cancellation dialog — the act the card check opens. */
-let cancellableInvoiceId: string
+let cancellable: { id: string; number: string }
+let list: string
 
 beforeAll(async () => {
   app = await startTestPages()
@@ -39,80 +23,56 @@ beforeAll(async () => {
   for (let summary of await app.repository.listInvoices(today().year)) {
     let invoice = await app.repository.getInvoice(summary.id)
     if (invoice === null || invoice.number === null) continue
-    if (invoiceState(invoice, today()) === 'cancelled') continue
-
-    notableInvoiceId ??= invoice.id
-    if (invoiceState(invoice, today()) === 'paid') paidInvoiceId ??= invoice.id
-
-    /* Asked of the thing that draws the menu rather than of a list of states written here,
-       which would be a second answer to the same question and would drift from the first. */
-    let offersCancelling = invoiceActions(invoice, today())
-      .menu.flat()
-      .some((action) => action.label === CANCEL)
-    if (offersCancelling) cancellableInvoiceId ??= invoice.id
+    /* A settled one is refused in the dialog (`9h`), though its menu has the act. */
+    if (isSettled(invoice)) continue
+    let { menu } = invoiceActions(invoice, today(), 'list')
+    if (menu.flat().every(({ label }) => label !== CANCEL)) continue
+    cancellable = { id: invoice.id, number: invoice.number }
+    break
   }
-
-  if (notableInvoiceId === undefined) throw new Error('the fixtures carry no invoice with a menu')
-  if (paidInvoiceId === undefined) throw new Error('the fixtures carry no settled invoice')
-  if (cancellableInvoiceId === undefined)
-    throw new Error('the fixtures carry no cancellable invoice')
+  list = `${routes.invoices.index.href()}?year=${today().year}&q=${cancellable.number}`
 })
 
 afterAll(() => app.close())
 
-describe('an internal note written in the invoice table', () => {
-  it('marks the row without taking anybody to the doklad', async (testContext) => {
+async function askToCancel(page: Page): Promise<void> {
+  await page.goto(list)
+  await page.locator(`summary[aria-label="Další akce ${cancellable.number}"]:visible`).click()
+  await page.getByRole('link', { name: CANCEL }).click()
+  await page.getByRole('dialog').waitFor()
+}
+
+function questionPath(): string {
+  return routes.invoices.askCancel.href({ id: cancellable.id })
+}
+
+describe('a question asked in a row of the list', () => {
+  it('has an address, and both Zpět and the browser’s Back lead to the list', async (testContext) => {
     let page = await app.openPage(testContext)
-    let list = routes.invoices.index.href()
-    let row = `tr:has(a[href="${routes.invoices.detail.href({ id: notableInvoiceId })}"])`
-    await app.repository.setInternalNote(notableInvoiceId, '', namedAuthor('Marek Vzorový'))
 
-    /* Tall enough for the whole panel under its row. In a lower window the click scrolls the page
-       to the button first, and the panel follows its row a frame later, so the click can miss. */
-    await page.setViewportSize({ height: 1000, width: 1280 })
-    await page.goto(list)
-    await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
+    await askToCancel(page)
+    assert.equal(new URL(page.url()).pathname, questionPath())
+    await page.getByRole('dialog').getByRole('link', { name: 'Zpět' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    assert.ok(page.url().endsWith(list), page.url())
 
-    let mark = page.locator(`${row} [aria-label="má interní poznámku"]`)
-    assert.equal(await mark.count(), 0, 'the row was already marked')
-
-    /* `<summary>` rather than a role: the row's menu is a `<details>`, and its trigger is not
-       a button to the accessibility tree. */
-    /* Everything scoped to the row: the table draws a panel per row, so an unscoped field
-       matches every one of them. */
-    let cell = page.locator(row)
-    await cell.locator('summary').click()
-    await cell.getByRole('button', { name: 'Přidat interní poznámku' }).click()
-    await cell.locator('textarea[name="internalNote"]').fill('Volat Vzorové, platí až po komisi')
-    await cell.getByRole('button', { name: 'Hotovo' }).click()
-
-    await mark.waitFor()
-    assert.equal(new URL(page.url()).pathname, list, 'the save carried the reader off the table')
-    assert.equal(
-      await page.evaluate(() => Reflect.get(window, '__e2eDocument') ?? null),
-      MARKER,
-      'the table was thrown away for one sentence',
-    )
-    assert.equal(
-      (await app.repository.getInvoice(notableInvoiceId))?.internalNote,
-      'Volat Vzorové, platí až po komisi',
-    )
+    await askToCancel(page)
+    await page.goBack()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    assert.ok(page.url().endsWith(list), page.url())
   })
-})
 
-/** `3g` (20 Seznam faktur - akce v seznamu): a question asked in a row leads back to the row. */
-describe('a question opened from a row in the invoice table', () => {
-  it('leads back to the list with its year', async (testContext) => {
+  it('stays over the list when it is reloaded, and leads back there once answered', async (testContext) => {
     let page = await app.openPage(testContext)
-    let list = `${routes.invoices.index.href()}?year=${today().year}`
-    let row = `tr:has(a[href="${routes.invoices.detail.href({ id: cancellableInvoiceId })}"])`
 
-    await page.goto(list)
-    await page.locator(row).locator('summary').click()
-    await page.locator(row).getByRole('link', { name: CANCEL }).click()
-    await page.getByRole('main').getByRole('link', { name: 'Zpět' }).click()
+    await askToCancel(page)
+    await page.reload()
+    let dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox').fill('Vystavená na jiného odběratele')
+    await dialog.getByRole('button', { name: 'Stornovat' }).click()
 
-    await page.locator(row).waitFor()
-    assert.ok(page.url().endsWith(list), 'the way back lost the year of the list')
+    await dialog.waitFor({ state: 'detached' })
+    assert.ok(page.url().endsWith(list), page.url())
+    assert.equal((await app.repository.getInvoice(cancellable.id))?.status, 'cancelled')
   })
 })

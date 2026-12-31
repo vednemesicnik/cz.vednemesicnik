@@ -26,7 +26,6 @@ export async function renderInvoice(
       corrections={corrections}
       customer={customer}
       dialog={dialog}
-      downloadOnArrival={dialog === undefined && context.url.searchParams.get('download') === '1'}
       editor={context.auth.identity}
       invoice={invoice}
       missing={missing.map((problem) => problem.message)}

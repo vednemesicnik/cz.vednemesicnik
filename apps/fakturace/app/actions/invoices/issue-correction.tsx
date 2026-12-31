@@ -13,12 +13,12 @@ import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
 import { routes } from '../../routes.ts'
+import { type PageContext, repositoryOf } from '../page-context.ts'
 import type { CreditNoteRefusal } from './credit-note-page.tsx'
 import { CreditNotePage, creditNoteAddresses } from './credit-note-page.tsx'
 import { fileInvoiceDocument } from './document-filing.ts'
 import { renderInvoiceDocumentHtml } from './invoice-document.server.tsx'
 import { invoiceNotFound } from './invoice-not-found.ts'
-import type { QuestionContext } from './invoice-question.tsx'
 import { toDetail } from './invoice-redirects.ts'
 import { pressed } from './press-key.ts'
 
@@ -28,17 +28,14 @@ import { pressed } from './press-key.ts'
  * One helper for both because the two differ by a single argument: a fresh `actKey` is minted
  * per drawing, so the second press of a form that was answered once carries the key the store
  * already knows while a form drawn again is a new press.
- *
- * It is not `drawQuestion`'s neighbour by accident — it does the same job for a form too long
- * for a question — but it shares none of its code.
  */
 async function drawCreditNote(
-  context: QuestionContext,
+  context: PageContext,
   invoice: Invoice,
   refusal?: CreditNoteRefusal,
   init?: ResponseInit,
 ): Promise<Response> {
-  let settings = await context.get(Repository).getSettings()
+  let settings = await repositoryOf(context).getSettings()
 
   return context.render(
     <CreditNotePage
@@ -61,7 +58,7 @@ async function drawCreditNote(
  * the control it names, or the page's banner with the primary gone.
  */
 function refuseCreditNote(
-  context: QuestionContext & { formData: FormData },
+  context: PageContext & { formData: FormData },
   invoice: Invoice,
   field: string | null,
   message: string,

@@ -481,7 +481,8 @@ export function buildCorrection(
   }
 }
 
-export function applyCancel(invoice: Invoice, by: Author): Invoice {
+/** Cancels the document for good, and says why in its history. */
+export function applyCancel(invoice: Invoice, reason: string, by: Author): Invoice {
   if (invoice.status === 'cancelled') {
     throw repositoryError(`${invoiceLabel(invoice)} už je stornovaná.`)
   }
@@ -499,12 +500,16 @@ export function applyCancel(invoice: Invoice, by: Author): Invoice {
     )
   }
 
+  if (reason.trim() === '') {
+    throw repositoryError('Napište, proč doklad stornujete.', { field: 'reason' })
+  }
+
   // The row and its number stay: an issued invoice is a tax document, so it is
   // cancelled, never deleted, and its number is never handed out again.
   return {
     ...invoice,
     cancelledOn: today(),
-    history: withEvent(invoice, 'cancelled', by),
+    history: withEvent(invoice, 'cancelled', by, reason.trim()),
     status: 'cancelled',
   }
 }

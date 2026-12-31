@@ -6,7 +6,7 @@ import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
 import { InternalNoteRow } from './detail/internal-note-row.tsx'
 import { invoiceNotFound } from './invoice-not-found.ts'
-import { backFrom } from './invoice-redirects.ts'
+import { toDetail } from './invoice-redirects.ts'
 
 /**
  * The note's own region, which is what the doklad's frame asks for.
@@ -31,8 +31,7 @@ export const showNote = createAction(routes.invoices.note, {
  * Writes the note, and answers whoever asked in the terms they asked in.
  *
  * Two answers. The panel's island has a region to reload and no use for a page, so it asks
- * for JSON and gets `204`. A submitted form has to land somewhere, and where it lands is the
- * screen it was written on — see {@link backFrom}.
+ * for JSON and gets `204`. A submitted form lands on the invoice, where the panel is.
  */
 export const saveNote = createAction(routes.invoices.saveNote, {
   middleware: [requireMember()],
@@ -51,6 +50,6 @@ export const saveNote = createAction(routes.invoices.saveNote, {
       return new Response(null, { status: 204 })
     }
 
-    return backFrom(context.formData.get('from'), invoice, context.request.url)
+    return toDetail(invoice)
   },
 })

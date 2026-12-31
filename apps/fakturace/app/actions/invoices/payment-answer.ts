@@ -1,27 +1,19 @@
-import { parseIsoDate, today } from '../../domain/dates.ts'
-import type { PaymentMethod } from '../../domain/invoice.ts'
-import { parsePaymentMethod } from '../../domain/invoice.ts'
-import type { Hellers } from '../../domain/public/money.ts'
-import { parseAmount } from '../../domain/public/money.ts'
+import { type PaymentMethod, parsePaymentMethod } from '../../domain/invoice.ts'
+import { type Hellers, parseAmount } from '../../domain/public/money.ts'
+import { readActDate } from './questions/act-date.ts'
+
+export type PaymentAnswer = { amount: Hellers; method: PaymentMethod; on: Temporal.PlainDate }
 
 /**
- * What `7g`'s card answered, read the same way in both of its modes — or the control a refusal
- * stands under.
- *
- * `owed` is what *Celá částka* means. It is not read off the form, so a number left in the box
- * beside *Jiná částka* from a previous thought cannot win: the box counts only when that radio is
- * the one set.
+ * Reads a payment, or the field that is refused. `owed` is what _Celá částka_ means; the field for
+ * another amount counts only when that is chosen.
  */
 export function readPaymentAnswer(
   formData: FormData,
   owed: Hellers,
-):
-  | { amount: Hellers; method: PaymentMethod; on: Temporal.PlainDate }
-  | { field: 'amount' | 'paidOn'; message: string } {
-  // The question always sends a date, prefilled; a form posted without one means today.
-  let submitted = String(formData.get('paidOn') ?? '')
-  let on = submitted === '' ? today() : parseIsoDate(submitted)
-  if (on === null) return { field: 'paidOn', message: 'Vyplňte datum úhrady ve tvaru dd.mm.rrrr.' }
+): PaymentAnswer | { field: string; message: string } {
+  let date = readActDate(formData, { label: 'Datum platby', name: 'paidOn' })
+  if ('field' in date) return date
 
   let amount =
     formData.get('amountChoice') === 'other'
@@ -29,7 +21,9 @@ export function readPaymentAnswer(
       : owed
   if (!(amount > 0)) return { field: 'amount', message: 'Zadejte částku platby, například 4 500.' }
 
-  let method = parsePaymentMethod(String(formData.get('paymentMethod') ?? '')) ?? 'bank'
+  return { amount, method: readPaymentMethod(formData), on: date.on }
+}
 
-  return { amount, method, on }
+export function readPaymentMethod(formData: FormData): PaymentMethod {
+  return parsePaymentMethod(String(formData.get('paymentMethod') ?? '')) ?? 'bank'
 }

@@ -5,22 +5,40 @@ import { amountOutstanding, invoiceState, isOutstanding } from '../domain/invoic
 import { isRepositoryError } from './invoice-repository.ts'
 import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
+const REASON = 'Vystaveno omylem'
+
 describe('cancelInvoice', () => {
   it('marks it cancelled without removing it', async () => {
     let { invoice, repository } = await issued()
 
-    let cancelled = await repository.cancelInvoice(invoice.id, AUTHOR)
+    let cancelled = await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
     assert.equal(cancelled.status, 'cancelled')
 
     let stored = await repository.getInvoice(invoice.id)
     assert.equal(stored?.status, 'cancelled')
   })
 
+  it('says why in the history', async () => {
+    let { invoice, repository } = await issued()
+    let cancelled = await repository.cancelInvoice(invoice.id, ` ${REASON} `, AUTHOR)
+    let event = cancelled.history.at(-1)
+    assert.deepEqual([event?.kind, event?.detail], ['cancelled', REASON])
+  })
+
+  it('refuses to cancel without a reason', async () => {
+    let { invoice, repository } = await issued()
+    await assert.rejects(
+      () => repository.cancelInvoice(invoice.id, '  ', AUTHOR),
+      (error: unknown) => isRepositoryError(error) && error.field === 'reason',
+    )
+    assert.equal((await repository.getInvoice(invoice.id))?.status, 'issued')
+  })
+
   /* A cancelled invoice keeps its number — that is the whole point of cancelling
    rather than deleting. */
   it('does not release the number', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, AUTHOR)
+    await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
     let second = await issued(repository)
     assert.equal(second.invoice.number, '20260002')
@@ -35,10 +53,13 @@ describe('cancelInvoice', () => {
       AUTHOR,
     )
 
-    await assert.rejects(() => repository.cancelInvoice(invoice.id, AUTHOR), isRepositoryError)
+    await assert.rejects(
+      () => repository.cancelInvoice(invoice.id, REASON, AUTHOR),
+      isRepositoryError,
+    )
 
     await repository.removePayments(invoice.id, AUTHOR)
-    let cancelled = await repository.cancelInvoice(invoice.id, AUTHOR)
+    let cancelled = await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
     assert.equal(cancelled.status, 'cancelled')
   })
 
@@ -51,19 +72,25 @@ describe('cancelInvoice', () => {
     let repository = await emptyRepository()
     let invoice = await repository.createDraft(draft(), EDITOR)
 
-    await assert.rejects(() => repository.cancelInvoice(invoice.id, AUTHOR), isRepositoryError)
+    await assert.rejects(
+      () => repository.cancelInvoice(invoice.id, REASON, AUTHOR),
+      isRepositoryError,
+    )
   })
 
   it('refuses to cancel twice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, AUTHOR)
+    await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
-    await assert.rejects(() => repository.cancelInvoice(invoice.id, AUTHOR), isRepositoryError)
+    await assert.rejects(
+      () => repository.cancelInvoice(invoice.id, REASON, AUTHOR),
+      isRepositoryError,
+    )
   })
 
   it('refuses to edit a cancelled invoice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, AUTHOR)
+    await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
     await assert.rejects(
       () => repository.updateInvoice(invoice.id, draft(), AUTHOR),
@@ -73,7 +100,7 @@ describe('cancelInvoice', () => {
 
   it('makes a draft without a number out of a cancelled invoice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, AUTHOR)
+    await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
     let copy = await repository.duplicateInvoice(invoice.id, EDITOR)
     assert.equal(copy.status, 'draft')

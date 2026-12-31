@@ -5,6 +5,7 @@ import {
   atCustomers,
   customers,
   customersFound,
+  invoicesFound,
   days,
   invoices,
   invoicesMarkedPaid,
@@ -99,6 +100,11 @@ describe('a sentence with a count', () => {
       'se našel 1 odběratel',
       'se našli 3 odběratelé',
       'se našlo 5 odběratelů',
+    ])
+    assert.deepEqual([1, 3, 5].map(invoicesFound), [
+      'se našla 1 faktura',
+      'se našly 3 faktury',
+      'se našlo 5 faktur',
     ])
   })
 })

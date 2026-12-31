@@ -1,0 +1,163 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import { after, before, describe, it } from 'remix/test'
+
+import { AUTHOR } from '../../../data/test-data.server.ts'
+import { today } from '../../../domain/dates.ts'
+import { routes } from '../../../routes.ts'
+import { dialogIn, type QuestionsApp, startQuestionsApp, textIn } from './questions-test.server.ts'
+
+let app: QuestionsApp
+let on = today().toString()
+
+before(async () => {
+  app = await startQuestionsApp()
+})
+
+after(async () => {
+  await app.close()
+})
+
+function paymentsOf(id: string) {
+  return app.repository.getInvoice(id).then((invoice) => invoice?.payments ?? [])
+}
+
+describe('recording a payment', () => {
+  it('names what is owed and records the whole of it', async () => {
+    let { id, number } = await app.sent()
+    let address = routes.invoices.markPaid.href({ id })
+    let question = textIn(dialogIn(await app.page(address)))
+
+    assert.ok(question.includes(`Zapsat platbu faktury ${number}`))
+    assert.ok(question.includes('zbývá zaplatit 200,00 Kč'), question)
+
+    let answered = await app.post(address, {
+      amount: '12',
+      amountChoice: 'whole',
+      paidOn: on,
+      paymentMethod: 'cash',
+    })
+    assert.equal(answered.status, 303)
+    let [payment, ...others] = await paymentsOf(id)
+    assert.deepEqual(others, [])
+    assert.equal(payment?.amount, 20000, 'an amount nobody chose was read')
+    assert.equal(payment?.method, 'cash')
+  })
+
+  it('records another amount, and asks for the next payment as the next one', async () => {
+    let { id, number } = await app.sent()
+    let address = routes.invoices.markPaid.href({ id })
+
+    await app.post(address, { amount: '50', amountChoice: 'other', paidOn: on })
+
+    assert.equal((await paymentsOf(id))[0]?.amount, 5000)
+    let question = textIn(dialogIn(await app.page(address)))
+    assert.ok(question.includes(`Zapsat další platbu faktury ${number}`))
+    assert.ok(question.includes('zbývá zaplatit 150,00 Kč'))
+  })
+
+  it('refuses an amount that is none and keeps what was filled in', async () => {
+    let { id } = await app.sent()
+
+    let refused = await app.post(routes.invoices.markPaid.href({ id }), {
+      amount: 'nesmysl',
+      amountChoice: 'other',
+      paidOn: on,
+      paymentMethod: 'cash',
+    })
+    let html = dialogIn(await refused.text())
+
+    assert.equal(refused.status, 422)
+    assert.ok(textIn(html).includes('Zadejte částku platby'))
+    let field = /<input[^>]*name="amount"[^>]*>/.exec(html)?.[0] ?? ''
+    assert.match(field, /aria-invalid="true"/)
+    assert.match(field, /value="nesmysl"/)
+    assert.match(field, /autofocus/)
+    assert.match(html, /<input(?=[^>]*value="other")(?=[^>]*checked)[^>]*>/)
+    assert.match(html, /<input(?=[^>]*value="cash")(?=[^>]*checked)[^>]*>/)
+    assert.deepEqual(await paymentsOf(id), [])
+  })
+
+  it('refuses no day and one that has not come', async () => {
+    let { id } = await app.sent()
+    let address = routes.invoices.markPaid.href({ id })
+
+    let missing = await app.post(address, { amountChoice: 'whole', paidOn: '' })
+    let future = await app.post(address, {
+      amountChoice: 'whole',
+      paidOn: today().add({ days: 1 }).toString(),
+    })
+
+    assert.equal(missing.status, 422)
+    assert.ok(textIn(await missing.text()).includes('Vyplňte datum platby.'))
+    assert.equal(future.status, 422)
+    assert.ok(textIn(await future.text()).includes('Datum platby nemůže být v budoucnosti.'))
+  })
+
+  it('is recorded once when it is sent twice', async () => {
+    let { id } = await app.sent()
+    let fields = { actKey: newKey(), amount: '50', amountChoice: 'other', paidOn: on }
+
+    for (let press of [1, 2]) {
+      let answered = await app.post(routes.invoices.markPaid.href({ id }), fields)
+      assert.equal(answered.status, 303, `press ${press}`)
+    }
+
+    assert.equal((await paymentsOf(id)).length, 1)
+  })
+})
+
+describe('one recorded payment', () => {
+  async function paidInTwo() {
+    let { id } = await app.sent()
+    let record = (amount: number, method: 'bank' | 'cash') =>
+      app.repository.recordPayment(id, { actKey: null, amount, method, on: today() }, AUTHOR)
+    await record(5000, 'bank')
+    let { payments } = await record(2000, 'cash')
+    let [first, second] = payments
+    assert.ok(first !== undefined && second !== undefined)
+    return { first, id, second }
+  }
+
+  it('is corrected in a dialog filled in from it, the other one left alone', async () => {
+    let { first, id, second } = await paidInTwo()
+    let address = routes.invoices.editPayment.href({ id, paymentId: second.id })
+    let html = dialogIn(await app.page(address))
+
+    assert.ok(textIn(html).includes('Upravit platbu faktury'))
+    assert.ok(textIn(html).includes('bez této platby zbývá 150,00 Kč'), textIn(html))
+    assert.match(html, /<input(?=[^>]*value="cash")(?=[^>]*checked)[^>]*>/)
+    assert.match(html, /<input(?=[^>]*name="amount")(?=[^>]*value="20,00")[^>]*>/)
+
+    let answered = await app.post(address, {
+      amount: '30',
+      amountChoice: 'other',
+      paidOn: on,
+      paymentMethod: 'bank',
+    })
+    assert.equal(answered.status, 303)
+    let [kept, changed] = await paymentsOf(id)
+    assert.deepEqual(kept, first)
+    assert.equal(changed?.amount, 3000)
+    assert.equal(changed?.method, 'bank')
+  })
+
+  it('is taken back from its dialog, and a second press is done too', async () => {
+    let { first, id, second } = await paidInTwo()
+    let remove = routes.invoices.removePayment.href({ id, paymentId: second.id })
+    let html = await app.page(routes.invoices.askEditPayment.href({ id, paymentId: second.id }))
+    assert.match(html, new RegExp(`<button[^>]*formaction="${remove}"`, 'i'))
+
+    for (let press of [1, 2]) {
+      assert.equal((await app.post(remove)).status, 303, `press ${press}`)
+    }
+    assert.deepEqual(await paymentsOf(id), [first])
+  })
+
+  it('has no dialog when the invoice does not have it', async () => {
+    let { id } = await app.sent()
+    let address = routes.invoices.askEditPayment.href({ id, paymentId: 'neni' })
+
+    assert.equal((await app.browser.get(address)).status, 404)
+  })
+})

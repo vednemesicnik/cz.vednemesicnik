@@ -80,7 +80,7 @@ async function testRouter(invoices: Invoice[], settings = createSeedState().sett
 
 async function listFor(
   invoices: Invoice[],
-  year: number,
+  year: number | string,
   settings = createSeedState().settings,
 ): Promise<string> {
   let router = await testRouter(invoices, settings)
@@ -129,16 +129,17 @@ function anInvoice(number: string, total: number, issuedOn: string, paidOn: stri
   }
 }
 
-/** The *Zaplaceno* tile's heading, figure and count, in that order. */
-function paidTile(html: string): [string, string, string] {
-  let tile =
-    /(Zaplaceno v [^<]+)<\/div>\s*<div[^>]*>([^<]*)<\/div>\s*<div[^>]*>([^<]*)<\/div>/.exec(html)
-  assert.ok(tile, 'the page draws no Zaplaceno tile')
-
-  return [tile[1]!, tile[2]!, tile[3]!]
+/** The words of _Zaplaceno_: what it covers, the amount and the count. */
+function paidFigure(html: string): [string, string, string] {
+  let figure = /<dt[^>]*>(Zaplaceno v[^<]*)<\/dt>(.*?)<\/div>/s.exec(html)
+  assert.ok(figure, 'the page draws no Zaplaceno')
+  let [amount = '', count = ''] = [...figure[2]!.matchAll(/<dd[^>]*>(.*?)<\/dd>/gs)].map(
+    ([, part]) => part!.replace(/<[^>]*>/g, ''),
+  )
+  return [figure[1]!, amount, count]
 }
 
-describe('the list of invoices and its Zaplaceno tile', () => {
+describe('the list of invoices and its Zaplaceno', () => {
   it('lists by the day of issue and counts money by the day it arrived', async () => {
     let paidInThisYear = anInvoice('20240007', 450_000, '2024-12-15', '2025-01-10')
     let paidInTheNext = anInvoice('20250031', 120_000, '2025-11-01', '2026-01-05')
@@ -148,7 +149,7 @@ describe('the list of invoices and its Zaplaceno tile', () => {
     assert.ok(html.includes('20250031'), 'the invoice issued in 2025 is missing from its year')
     assert.ok(!html.includes('20240007'), 'a payment moved an invoice into another year’s list')
 
-    assert.deepEqual(paidTile(html), [
+    assert.deepEqual(paidFigure(html), [
       'Zaplaceno v roce 2025',
       formatAmountWithCurrency(paidInThisYear.total),
       '1 faktura',
@@ -160,7 +161,7 @@ describe('the list of invoices and its Zaplaceno tile', () => {
     let issuedOn = reference.with({ day: 1 }).toString()
     let paid = anInvoice(`${reference.year}0001`, 450_000, issuedOn, reference.toString())
 
-    let [heading, figure, count] = paidTile(await listFor([paid], reference.year))
+    let [heading, figure, count] = paidFigure(await listFor([paid], reference.year))
 
     assert.doesNotMatch(heading, /v roce/, 'the current year is counted as a whole year')
     assert.equal(figure, formatAmountWithCurrency(paid.total))
@@ -168,28 +169,36 @@ describe('the list of invoices and its Zaplaceno tile', () => {
   })
 })
 
-/*
- * The empty year through the real routes: the controller is what knows whether any year has an
- * invoice and whether Nastavení is complete, and the page only draws what it is told.
- */
-describe('a year with no invoice, through the routes', () => {
-  let year = today().year
+describe('the year of the list', () => {
+  let { year } = today()
+  let lastYear = anInvoice(`${year - 1}0001`, 100_000, `${year - 1}-06-01`, `${year - 1}-06-10`)
+  let before = anInvoice(`${year - 3}0001`, 100_000, `${year - 3}-06-01`, `${year - 3}-06-10`)
 
-  it('treats an empty store as a first run and a year beside others as a quiet one', async () => {
-    let first = await listFor([], year)
-    assert.ok(first.includes('>Zatím tu není žádná faktura<'))
-
-    let lastYear = anInvoice(`${year - 1}0001`, 100000, `${year - 1}-06-01`, `${year - 1}-06-10`)
-    let quiet = await listFor([lastYear], year)
-    assert.ok(quiet.includes(`>Za rok ${year} tu není žádná faktura<`))
-    assert.ok(quiet.includes(`Přejít na ${year - 1}`))
+  it('is the newest one with an invoice when the address names none that has', async () => {
+    for (let named of ['', 'abcd', year, year - 2]) {
+      let html = await listFor([before, lastYear], named)
+      assert.ok(html.includes(`${year - 1}0001`), `year=${named}`)
+      assert.ok(!html.includes(`${year - 3}0001`), `year=${named}`)
+    }
   })
 
-  it('offers Doplnit údaje dodavatele only while issuing would be refused', async () => {
+  it('offers only the years with an invoice, the newest first', async () => {
+    let nav = /<nav aria-label="Rok".*?<\/nav>/s.exec(await listFor([before, lastYear], ''))?.[0]
+    assert.deepEqual(nav?.match(/(?<=>)\d{4}(?=<)/g), [String(year - 1), String(year - 3)])
+  })
+
+  it('is left for the closest other one where the search finds something', async () => {
+    let html = await listFor([before, lastYear], `${year - 1}&status=unpaid&q=${year - 3}0001`)
+    assert.match(html, new RegExp(`year=${year - 3}&amp;q=${year - 3}0001"[^>]*>Hledat`))
+  })
+})
+
+describe('the first run', () => {
+  it('leads to the supplier’s details only while issuing would be refused', async () => {
     let complete = createSeedState().settings
     let incomplete = { ...complete, supplier: { ...complete.supplier, ico: '' } }
 
-    assert.ok(!(await listFor([], year, complete)).includes('Doplnit údaje dodavatele'))
-    assert.ok((await listFor([], year, incomplete)).includes('Doplnit údaje dodavatele'))
+    assert.ok(!(await listFor([], '', complete)).includes('Doplnit údaje dodavatele'))
+    assert.ok((await listFor([], '', incomplete)).includes('Doplnit údaje dodavatele'))
   })
 })

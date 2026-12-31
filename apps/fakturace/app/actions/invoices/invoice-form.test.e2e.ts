@@ -126,16 +126,6 @@ describe('picking a customer on a new invoice', () => {
     assert.equal(await page.locator('#field-dueDays').inputValue(), '30')
     assert.ok(await sameDocument(page), 'picking a customer reloaded the page')
   })
-
-  it('names the act by the customer’s delivery, and the panel submits that act', async (testContext) => {
-    let page = await openNewInvoice(testContext)
-    assert.equal(await page.locator('button[value="issue"]').textContent(), 'Vystavit a odeslat')
-
-    await pick(page, 'Jana Vzorová')
-
-    assert.equal(await page.locator('button[value="issue"]').textContent(), 'Vystavit a vytisknout')
-    assert.equal(await page.locator('input[name="landing"]:checked').getAttribute('value'), 'print')
-  })
 })
 
 /**

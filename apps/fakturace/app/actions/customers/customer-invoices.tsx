@@ -29,10 +29,10 @@ import {
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
 import { isRecurrenceSource } from '../../domain/recurrence-form.ts'
 import { routes } from '../../routes.ts'
+import { InvoiceNumber } from '../../ui/invoice-number.tsx'
 import { InvoiceRowActions } from '../../ui/invoice-row-actions/component.tsx'
 import { InvoiceStateTag } from '../../ui/invoice-state-tag/component.tsx'
 import { days, invoices as invoiceCount } from '../../ui/public/plurals.ts'
-import { InvoiceNumber } from './invoice-number.tsx'
 
 /*
  * With the gaps of 12 px and the row's 2 × 8 px, the minimums fit the page beside the panel at
@@ -154,6 +154,7 @@ function InvoiceTable(handle: Handle<InvoicesProps>) {
             </span>
             <span mix={actionsStyle} role="cell">
               <InvoiceRowActions
+                from={{ page: 'customer' }}
                 invoice={invoice}
                 repeatHref={repeatHref(invoice, customer)}
                 today={today}
@@ -193,6 +194,7 @@ function InvoicePhoneList(handle: Handle<InvoicesProps>) {
               </PhoneRowAbout>
               <PhoneRowActions>
                 <InvoiceRowActions
+                  from={{ page: 'customer' }}
                   invoice={invoice}
                   repeatHref={repeatHref(invoice, customer)}
                   today={today}

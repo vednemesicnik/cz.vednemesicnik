@@ -243,7 +243,7 @@ describe('an act fired from the doklad', () => {
  */
 async function openTheAct(page: Page, href: string): Promise<void> {
   await page.locator('summary', { hasText: 'Další akce' }).click()
-  await page.locator(`a[href^="${href}?"]`).first().click()
+  await page.locator(`a[href="${href}"]:visible`).first().click()
   await arrivesAt(page, href)
 }
 
@@ -257,7 +257,7 @@ async function arrivesAt(page: Page, path: string): Promise<void> {
 
 /** The confirm of the question on screen, by its word. */
 function confirm(page: Page, name: string) {
-  return page.getByRole('main').getByRole('button', { exact: true, name })
+  return page.getByRole('dialog').getByRole('button', { exact: true, name })
 }
 
 describe('a question on its own address', () => {
@@ -267,7 +267,7 @@ describe('a question on its own address', () => {
 
     await page.goto(routes.invoices.detail.href({ id }))
     await openTheAct(page, routes.invoices.askMarkPaid.href({ id }))
-    await page.getByRole('main').getByRole('link', { name: 'Zpět' }).click()
+    await page.getByRole('dialog').getByRole('link', { name: 'Zpět' }).click()
 
     await arrivesAt(page, routes.invoices.detail.href({ id }))
     assert.equal((await app.repository.getInvoice(id))?.payments.length, 0)
@@ -295,16 +295,21 @@ describe('a question on its own address', () => {
       },
     )
 
-    await page.goto(routes.invoices.detail.href({ id }))
-    await openTheAct(page, question)
-    await confirm(page, 'Označit zaplacenou').click()
+    /* Over a list, whose page the runtime changes in place. Over the invoice the browser loads the
+       page itself and says so in its own words. */
+    let { number } = (await app.repository.getInvoice(id))!
+    await page.goto(`${routes.invoices.index.href()}?q=${number}`)
+    await page.locator(`summary[aria-label="Další akce ${number}"]:visible`).click()
+    await page.locator(`a[href^="${question}"]:visible`).first().click()
+    await arrivesAt(page, question)
+    await confirm(page, 'Zapsat platbu').click()
     await page.getByRole('alert').getByText(WRITE_FAILED).waitFor()
 
     assert.equal((await app.repository.getInvoice(id))?.payments.length, 1)
 
     isLosing = false
-    await confirm(page, 'Označit zaplacenou').click()
-    await arrivesAt(page, routes.invoices.detail.href({ id }))
+    await confirm(page, 'Zapsat platbu').click()
+    await arrivesAt(page, routes.invoices.index.href())
 
     let paid = await app.repository.getInvoice(id)
     assert.equal(paid?.payments.length, 1, 'the second press wrote the money again')
@@ -376,9 +381,9 @@ describe('a confirmed act', () => {
     await page.goto(list)
     await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
 
-    await page.locator(`a[href^="${question}"]`).click()
+    await page.locator(`a[href^="${question}"]:visible`).click()
     await arrivesAt(page, question)
-    await confirm(page, 'Označit zaplacenou').click()
+    await confirm(page, 'Zapsat platbu').click()
     await arrivesAt(page, routes.invoices.index.href())
 
     assert.equal((await app.repository.getInvoice(sentInvoiceId))?.payments.length, 1)
@@ -396,7 +401,7 @@ describe('a confirmed act', () => {
 
     await page.goto(routes.invoices.detail.href({ id: draftInvoiceId }))
     await openTheAct(page, routes.invoices.askDiscard.href({ id: draftInvoiceId }))
-    await confirm(page, 'Smazat').click()
+    await confirm(page, 'Smazat koncept').click()
     await arrivesAt(page, routes.invoices.index.href())
 
     await page.getByText('smazán').first().waitFor()
@@ -414,8 +419,8 @@ describe('a confirmed act', () => {
     await page.locator('input[name="paidOn"]').fill(paidOn)
     /* "Jiná částka" with nothing in the box: the one refusal this question can produce without
        the browser catching it first — the date is prefilled and `required`. */
-    await page.locator('input[name="amountChoice"][value="other"]').check()
-    await confirm(page, 'Označit zaplacenou').click()
+    await page.getByText('Jiná částka').click()
+    await confirm(page, 'Zapsat platbu').click()
 
     await page.getByText('Zadejte částku platby').waitFor()
     await page.locator('input[name="amount"]:focus').waitFor()
@@ -469,7 +474,7 @@ describe('a confirmed act', () => {
     await page.goto(routes.invoices.detail.href({ id }))
     await page.getByText('Pokud peníze přijdou, zapište platbu a odpis se sám vrátí.').waitFor()
     await openTheAct(page, routes.invoices.askMarkPaid.href({ id }))
-    await confirm(page, 'Označit zaplacenou').click()
+    await confirm(page, 'Zapsat platbu').click()
 
     await page.getByText(/Vrácen odpis — /).waitFor()
     await page.getByText('Pohledávka je odepsaná jako nedobytná').waitFor({ state: 'detached' })

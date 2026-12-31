@@ -5,6 +5,8 @@ import { amountOutstanding, invoiceState, isOutstanding } from '../domain/invoic
 import { isRepositoryError } from './invoice-repository.ts'
 import { AUTHOR, draft, EDITOR, emptyRepository, issued, REFERENCE } from './test-data.server.ts'
 
+const REASON = 'Vystaveno omylem'
+
 describe('payments', () => {
   /**
    * The whole invoice, arriving on one day by bank transfer.
@@ -169,7 +171,7 @@ describe('payments', () => {
       }
 
       await repository.recordPayment(invoice.id, part, AUTHOR)
-      await repository.cancelInvoice(invoice.id, AUTHOR)
+      await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
       let again = await repository.recordPayment(invoice.id, part, AUTHOR)
 
@@ -225,7 +227,7 @@ describe('payments', () => {
 
   it('refuses a payment against a cancelled invoice', async () => {
     let { invoice, repository } = await issued()
-    await repository.cancelInvoice(invoice.id, AUTHOR)
+    await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
     await assert.rejects(
       () => repository.recordPayment(invoice.id, inFull(invoice), AUTHOR),
@@ -432,7 +434,7 @@ describe('payments', () => {
       )
       let [payment] = partly.payments
       assert.ok(payment !== undefined)
-      await repository.cancelInvoice(invoice.id, AUTHOR)
+      await repository.cancelInvoice(invoice.id, REASON, AUTHOR)
 
       await assert.rejects(
         () =>

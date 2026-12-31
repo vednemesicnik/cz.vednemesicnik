@@ -22,15 +22,13 @@ import { routes } from '../../routes.ts'
 import { AUTOSAVE_INTENT } from '../../ui/invoice-actions.ts'
 import { saved } from './autosave-answer.ts'
 import { fileInvoiceDocument } from './document-filing.ts'
-import { SAVE_AND_PREVIEW, applyNonSavingIntent } from './form-intents.ts'
+import { ISSUE, SAVE_AND_PREVIEW, applyNonSavingIntent } from './form-intents.ts'
 import { renderInvoiceDocumentHtml } from './invoice-document.server.tsx'
 import { InvoiceFormPage } from './invoice-form.tsx'
 import { invoiceNotFound } from './invoice-not-found.ts'
-import { toDetail, toPreview } from './invoice-redirects.ts'
-import { issueIntent, remembersDelivery } from './issue-answer.ts'
+import { toDetail, toIssueQuestion, toPreview } from './invoice-redirects.ts'
 import { blockingIssueValues } from './issue-problems.ts'
 import { orderNumbersFor } from './order-numbers.ts'
-import { performIssue } from './perform-issue.ts'
 import { renderInvoiceForm } from './render-invoice-form.tsx'
 
 export const showInvoiceForm = createAction(routes.invoices.edit, {
@@ -115,10 +113,11 @@ export const updateInvoice = createAction(routes.invoices.update, {
      */
     /* The same act as on the doklad, refused on the same list — `blockingIssue` reaches it
        through `toFormValues`, and here the values are already in hand. */
-    let landing = issueIntent(intent, context.formData)
+    let isIssuing = intent === ISSUE
     let picked = customers.find((customer) => customer.id === values.customerId) ?? null
-    let refusals =
-      landing === null ? [] : blockingIssueValues(values, picked, settings, context.auth.identity)
+    let refusals = isIssuing
+      ? blockingIssueValues(values, picked, settings, context.auth.identity)
+      : []
 
     if (
       draft === null ||
@@ -145,20 +144,8 @@ export const updateInvoice = createAction(routes.invoices.update, {
     let by = authorOf(context.auth.identity)
     let updated = await repository.updateInvoice(invoice.id, draft, by)
 
-    /* The saved koncept's own `Vystavit a …`, which is the same button the unsaved form
-       carries — one act with one home per surface, whatever state the koncept is in. */
-    if (landing !== null) {
-      return await performIssue({
-        customer: picked,
-        identity: context.auth.identity,
-        invoice: updated,
-        landing,
-        pdf: context.get(Documents),
-        remembers: remembersDelivery(context.formData),
-        repository,
-        signatures: context.get(Signatures),
-      })
-    }
+    /* The draft is saved, and _Vystavit…_ asks its question over the form. */
+    if (isIssuing) return toIssueQuestion(updated)
 
     /*
      * A save that changed what the document prints files a new version, and one that did

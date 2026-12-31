@@ -15,6 +15,9 @@ import type { Registry as BusinessRegistry } from '../../registry/registry.serve
 /** The form's `Náhled`, read by both handlers that save one. */
 export const SAVE_AND_PREVIEW = 'save-and-preview'
 
+/** The form's _Vystavit…_, which saves the draft and asks how to go on. */
+export const ISSUE = 'issue'
+
 const REMOVE_ITEM_PREFIX = 'remove-item:'
 
 /** The form back on screen after an act that saves nothing. */

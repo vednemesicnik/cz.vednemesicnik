@@ -67,6 +67,7 @@ import { watchedJobs } from './jobs/watched-jobs.server.ts'
 import { isAdministrator, loadEditor, refusedForm } from './middleware/auth.server.ts'
 import { loadDocuments } from './middleware/documents.server.ts'
 import { takeFailedDownload } from './middleware/failed-download.server.ts'
+import { takeWaitingDownload } from './middleware/waiting-download.server.ts'
 import { loadMail } from './middleware/mail.server.ts'
 import { loadOrigin } from './middleware/origin.server.ts'
 import { catchProblems } from './middleware/problems.server.tsx'
@@ -98,6 +99,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof catchProblems>,
     ReturnType<typeof takeToasts>,
     ReturnType<typeof takeFailedDownload>,
+    ReturnType<typeof takeWaitingDownload>,
   ]
 >
 
@@ -218,6 +220,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       // message is cleared while the session can still be written back.
       takeToasts(),
       takeFailedDownload(),
+      takeWaitingDownload(),
     ],
   })
 

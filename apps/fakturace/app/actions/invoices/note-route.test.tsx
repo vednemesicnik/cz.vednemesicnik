@@ -124,13 +124,12 @@ async function anInvoice(overrides: Partial<Invoice> = {}) {
 async function saveNote(
   router: Awaited<ReturnType<typeof testRouter>>,
   invoice: Invoice,
-  { accept, from, note }: { accept?: string; from?: string; note: string },
+  { accept, note }: { accept?: string; note: string },
 ) {
   let cookie = await browserWithSession(router)
   let body = new FormData()
   body.set('_csrf', await tokenFor(router, cookie, invoice))
   body.set('internalNote', note)
-  if (from !== undefined) body.set('from', from)
 
   let headers: Record<string, string> = { cookie }
   if (accept !== undefined) headers['Accept'] = accept
@@ -192,7 +191,7 @@ describe('what a saved note answers', () => {
     assert.equal((await repository.getInvoice(invoice.id))?.internalNote, 'Platí až po komisi')
   })
 
-  it('sends a submitted form back to the doklad when nothing says otherwise', async () => {
+  it('sends a submitted form back to the doklad', async () => {
     let { invoice, router } = await anInvoice({ internalNote: '' })
 
     let response = await saveNote(router, invoice, { note: 'Platí až po komisi' })
@@ -200,41 +199,4 @@ describe('what a saved note answers', () => {
     assert.equal(response.status, 303)
     assert.equal(response.headers.get('Location'), routes.invoices.detail.href({ id: invoice.id }))
   })
-
-  /*
-   * The half design asked for by name: *„aby uložení ze seznamu neodneslo člověka na detail"*.
-   * The filter travels with the address, because a table that answers a save by forgetting
-   * what it was showing is the same loss in a different place.
-   */
-  it('sends it back to the table it was written in, filter and all', async () => {
-    let { invoice, router } = await anInvoice({ internalNote: '' })
-    let list = `${routes.invoices.index.href()}?year=2026&status=unpaid`
-
-    let response = await saveNote(router, invoice, { from: list, note: 'Platí až po komisi' })
-
-    assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), list)
-  })
-
-  /*
-   * The address travelled through the browser, so it is a claim and not a destination until it
-   * has been checked. Anything that is not one of this section's own screens is not one.
-   */
-  for (let [name, from] of [
-    ['another origin', 'https://external.test/invoices/issued'],
-    ['a protocol-relative address', '//external.test/invoices/issued'],
-    ['a screen outside the section', '/settings/units'],
-  ] as const) {
-    it(`refuses ${name} and lands on the doklad`, async () => {
-      let { invoice, router } = await anInvoice({ internalNote: '' })
-
-      let response = await saveNote(router, invoice, { from, note: 'Platí až po komisi' })
-
-      assert.equal(response.status, 303)
-      assert.equal(
-        response.headers.get('Location'),
-        routes.invoices.detail.href({ id: invoice.id }),
-      )
-    })
-  }
 })

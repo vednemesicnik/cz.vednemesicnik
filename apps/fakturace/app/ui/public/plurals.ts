@@ -55,6 +55,13 @@ export function recurrencePlansGenitive(count: number): string {
   return `${count} ${count === 1 ? 'pravidla' : 'pravidel'} opakování`
 }
 
+/** "Vybrána 1 faktura", "Vybrány 2 faktury", "Vybráno 5 faktur". */
+export function invoicesPicked(count: number): string {
+  if (count === 1) return `Vybrána ${invoices(count)}`
+  if (count >= 2 && count <= 4) return `Vybrány ${invoices(count)}`
+  return `Vybráno ${invoices(count)}`
+}
+
 /** "1 vystavená faktura", "2 vystavené faktury", "5 vystavených faktur". */
 export function issuedInvoices(count: number): string {
   if (count === 1) return '1 vystavená faktura'
@@ -88,6 +95,13 @@ export function customersFound(count: number): string {
   if (count === 1) return `se našel ${customers(count)}`
   if (count >= 2 && count <= 4) return `se našli ${customers(count)}`
   return `se našlo ${customers(count)}`
+}
+
+/** "se našla 1 faktura", "se našly 3 faktury", "se našlo 5 faktur". */
+export function invoicesFound(count: number): string {
+  if (count === 1) return `se našla ${invoices(count)}`
+  if (count >= 2 && count <= 4) return `se našly ${invoices(count)}`
+  return `se našlo ${invoices(count)}`
 }
 
 /** How many units an item of an invoice may be counted in, and what they are for. */

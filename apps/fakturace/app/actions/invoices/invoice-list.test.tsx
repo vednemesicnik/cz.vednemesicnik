@@ -12,8 +12,9 @@ import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
-import type { InvoiceListFilter } from './invoice-list.tsx'
+import type { InvoiceFilter } from '../../ui/invoice-list-address.ts'
 import { InvoiceListPage } from './invoice-list.tsx'
+import type { FoundElsewhere } from './no-invoices-listed.tsx'
 import { renderPages } from '../../test-middleware.server.ts'
 
 const EDITOR = {
@@ -38,6 +39,7 @@ async function pageFor(
   {
     corrections = [],
     editor = EDITOR,
+    elsewhere = null,
     filter = 'all',
     isSupplierReady = true,
     query = '',
@@ -45,7 +47,8 @@ async function pageFor(
   }: {
     corrections?: Invoice[]
     editor?: typeof EDITOR
-    filter?: InvoiceListFilter
+    elsewhere?: FoundElsewhere | null
+    filter?: InvoiceFilter
     isSupplierReady?: boolean
     query?: string
     years?: number[]
@@ -66,15 +69,14 @@ async function pageFor(
       <InvoiceListPage
         corrections={corrections}
         editor={editor}
-        filter={filter}
-        orgName="Vedneměsíčník, z. s."
+        elsewhere={elsewhere}
+        foundCount={invoices.length}
         invoices={invoices}
         isSupplierReady={isSupplierReady}
-        query={query}
+        pages={1}
         summary={{ paidCount: 0, paidMonth: null, paidTotal: 0, unpaidCount: 0, unpaidTotal: 0 }}
         today={today()}
-        totalForYear={invoices.length}
-        year={today().year}
+        view={{ filter, page: 1, query, year: today().year }}
         years={years}
       />,
     ),
@@ -86,84 +88,30 @@ async function pageFor(
   return await response.text()
 }
 
-/**
- * The mark that says a row's document carries an internal note.
- *
- * `3a`/`3d`, decided 13 Aug 2026, and it is the only thing on this screen that says a document
- * has something written on it that the document itself does not carry. What these pin is the
- * two halves of that: it appears exactly where a note is, and it stays a **sign** — a row has
- * nowhere to anchor the panel that edits one, so the way to change a note is the doklad.
- */
+/* A sign and nothing more: the note is written on the invoice's own page. */
 describe('the internal note in the invoice table', () => {
   it('marks the number of a document that carries one, and says so out loud', async () => {
     let html = await pageFor([anInvoice({ internalNote: 'Volat Vzorové, platí až po komisi' })])
 
     assert.ok(html.includes('aria-label="má interní poznámku"'), 'the mark is announced')
     assert.ok(
-      html.includes('title="Interní poznámka: Volat Vzorové, platí až po komisi"'),
+      html.includes('title="Volat Vzorové, platí až po komisi"'),
       'and the note itself is the tooltip',
     )
   })
 
-  /*
-   * A cell with nothing to say carries nothing: no icon and no tooltip. The mark follows the
-   * note because the server draws the cell each time the note is written — a save reloads this
-   * page, so there is no state a script would have to light up in an element kept in reserve.
-   */
   it('marks nothing where there is no note', async () => {
     let html = await pageFor([anInvoice({ internalNote: '' })])
 
     assert.ok(!html.includes('aria-label="má interní poznámku"'), 'a sign for a note nobody wrote')
-    assert.ok(!html.includes('title="Interní poznámka'))
+    assert.ok(!html.includes('title="Volat'))
   })
 
-  /*
-   * `Upravit interní poznámku` in a row's menu **edits the note where it stands**. Until
-   * 13 Aug 2026 it was a link to the doklad — an item that promises an edit and delivers a
-   * page — and the panel that replaces it anchors to that row's `⋯`.
-   */
-  it('edits the note from the row instead of sending anybody to the doklad', async () => {
-    let html = await pageFor([anInvoice({ id: 'i-42', internalNote: '' })])
-    let menu = html.slice(html.indexOf('Přidat interní poznámku') - 400)
-
-    assert.ok(
-      menu.includes('popovertarget="internal-note-i-42"'),
-      'the item opens this row’s own panel',
-    )
-    assert.match(html, /id="internal-note-i-42" popover/)
-    assert.ok(html.includes('name="internalNote"'), 'and the field is on the page, not a page away')
-    assert.ok(html.includes('Faktura'), 'the panel says which row it belongs to')
-  })
-
-  /*
-   * One panel posts to one address from two screens, so the address has to be told which one —
-   * *„aby uložení ze seznamu neodneslo člověka na detail"*. Only a submission the browser makes
-   * on its own ever reads this; the island reloads the region and never lands anywhere. The
-   * filter travels with it, because a table that answers a save by forgetting what it was
-   * showing is the same loss in another place.
-   */
-  it('tells the note’s route which screen it was written on', async () => {
-    let html = await pageFor([anInvoice({ internalNote: '' })], {
-      filter: 'unpaid',
-      query: 'Vzorové',
-    })
-    let from = /name="from"[^>]*value="([^"]+)"/.exec(html)
-
-    assert.ok(from, 'the panel carries no way back to the table')
-    assert.ok(from[1]!.startsWith('/invoices/issued?'), 'and it is this section’s own address')
-    assert.ok(from[1]!.includes('status=unpaid'), 'the filter did not travel with it')
-  })
-
-  /*
-   * A sign, not a control. Anything clickable here would sit inside a row whose own actions are
-   * the thing being clicked, and there is nowhere to hang the editing panel that would not
-   * collide with them.
-   */
   it('is a sign rather than a control', async () => {
     let html = await pageFor([anInvoice({ internalNote: 'Volat Vzorové' })])
     let mark = html.slice(html.indexOf('aria-label="má interní poznámku"'))
 
-    assert.ok(!html.includes('popovertarget="internal-note"'), 'nothing on a row opens the panel')
+    assert.ok(!html.includes('interní poznámku</'), 'a row offers to write the note')
     assert.ok(!/^[^<]*<\/(button|a)>/.test(mark), 'and the mark is not wrapped in a control')
   })
 })
@@ -243,53 +191,117 @@ describe('an invoice with an open corrective document', () => {
   })
 })
 
-/**
- * A year with no invoice in it — `2a` (21 Vytvoření faktury) and, for a year that has
- * none while others do, `10c` (20 Seznam faktur - prázdno, mezní obsah a rok), case 3.
- *
- * Two cases the heading tells apart with no sentence under it: an installation that has never
- * had an invoice, and a year that has none while others do. Each gets its own way on, and
- * Nastavení is offered only while issuing would still be refused.
- */
-describe('a year with no invoice', () => {
+describe('the due date in the list', () => {
+  let past = today().subtract({ days: 12 })
+  let owed = { payments: [], sentOn: past, status: 'sent' as const, writeOff: null }
+
+  it('says it has passed while something is owed, whatever the state', async () => {
+    let late = anInvoice({ ...owed, dueDate: past })
+
+    assert.ok((await pageFor([late])).includes('po splatnosti'))
+    assert.ok(!(await pageFor([{ ...late, dueDate: today() }])).includes(' po splatnosti'))
+  })
+
+  it('is a dash where the invoice waits for no money', async () => {
+    let html = await pageFor([anInvoice({ ...owed, dueDate: past, status: 'cancelled' })])
+
+    assert.ok(html.includes('>—<'))
+    assert.ok(!html.includes(' po splatnosti'))
+  })
+})
+
+describe('picking invoices', () => {
+  it('is offered only where something is owed', async () => {
+    let owed = anInvoice({ id: 'owed', payments: [], status: 'sent', writeOff: null })
+    let cancelled = anInvoice({ id: 'cancelled', status: 'cancelled' })
+    let html = await pageFor([owed, cancelled])
+
+    assert.deepEqual(
+      [...html.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)].map(
+        ([input]) => /value="([^"]*)"/.exec(input)?.[1],
+      ),
+      ['owed'],
+    )
+  })
+})
+
+describe('the years over the list', () => {
   let year = today().year
 
-  it('on a first run, offers the first invoice and nothing that is already in order', async () => {
-    let html = await pageFor([])
+  it('are links that keep the filter and the search', async () => {
+    let html = await pageFor([anInvoice()], {
+      filter: 'unpaid',
+      query: 'Vzorov',
+      years: [year, year - 1],
+    })
+    let nav = /<nav aria-label="Rok".*?<\/nav>/s.exec(html)?.[0] ?? ''
+    let [, href = ''] = new RegExp(`href="([^"]*)"[^>]*>${year - 1}<`).exec(nav) ?? []
+    let parameters = new URL(href.replaceAll('&amp;', '&'), 'http://localhost').searchParams
 
-    let empty = html.slice(html.indexOf('>Zatím tu není žádná faktura<'), html.indexOf('</main>'))
+    assert.equal(parameters.get('year'), String(year - 1))
+    assert.equal(parameters.get('status'), 'unpaid')
+    assert.equal(parameters.get('q'), 'Vzorov')
+  })
 
-    assert.ok(empty.startsWith('>Zatím tu není žádná faktura<'), 'the first run drew no heading')
+  it('are left out while there is one', async () => {
+    assert.ok(!(await pageFor([anInvoice()])).includes('aria-label="Rok"'))
+  })
+})
+
+describe('a list with no invoice to show', () => {
+  let year = today().year
+
+  /** The page's words with its non-breaking spaces as plain ones. */
+  function wordsOf(html: string): string {
+    return html.replaceAll('\u00a0', ' ')
+  }
+
+  it('offers the first invoice on a first run, and nothing to filter', async () => {
+    let html = wordsOf(await pageFor([], { years: [] }))
+    let empty = html.slice(html.indexOf('Zatím tu není žádná faktura'))
+
     assert.match(empty, /href="[^"]*\/new"[^>]*>\s*Nová faktura/)
-    assert.ok(
-      !html.includes('Doplnit údaje'),
-      'the supplier is complete, so there is nothing to fill in',
+    assert.ok(!html.includes('Doplnit údaje'), 'the supplier is complete')
+    assert.ok(!html.includes('type="search"'))
+  })
+
+  it('leads an administrator to the supplier’s missing details, and nobody else', async () => {
+    let missing = { isSupplierReady: false, years: [] }
+
+    assert.match(
+      wordsOf(await pageFor([], missing)),
+      /href="\/settings"[^>]*>\s*Doplnit údaje dodavatele/,
     )
-    assert.ok(!html.includes('Vystavte první'), 'the sentence the heading replaced came back')
+    assert.doesNotMatch(await pageFor([], { ...missing, editor: MEMBER }), /href="\/settings"/)
   })
 
-  it('in a quiet year, leads to the nearest year that has invoices, the newer on a tie', async () => {
-    let html = await pageFor([], { years: [year, year - 1, year - 3] })
+  it('says what the filter has none of, with the way to all of them', async () => {
+    let html = wordsOf(await pageFor([], { filter: 'unpaid' }))
 
-    assert.ok(html.includes(`>Za rok ${year} tu není žádná faktura<`))
-    assert.match(html, new RegExp(`href="[^"]*year=${year - 1}"[^>]*>\\s*Přejít na ${year - 1}`))
-
-    let tie = await pageFor([], { years: [year + 1, year, year - 1] })
-    assert.ok(tie.includes(`Přejít na ${year + 1}`))
+    assert.ok(html.includes('Žádná faktura nečeká na zaplacení'))
+    assert.ok(html.includes('Zobrazit všechny'))
   })
 
-  it('adds Doplnit údaje dodavatele in either case while the supplier is incomplete', async () => {
-    for (let years of [[year], [year, year - 1]]) {
-      let html = await pageFor([], { isSupplierReady: false, years })
+  it('says where a search finds something, and leads there', async () => {
+    let inYear = wordsOf(
+      await pageFor([], { elsewhere: { count: 2, year }, filter: 'unpaid', query: 'Vzor' }),
+    )
+    assert.ok(inYear.includes('Pro „Vzor“ se nenašla žádná nezaplacená faktura'))
+    assert.ok(inYear.includes('V celém seznamu se našly 2 faktury.'))
+    assert.match(inYear, new RegExp(`href="[^"]*year=${year}&amp;q=Vzor"[^>]*>Hledat ve všech`))
 
-      assert.match(html, /href="\/settings"[^>]*>\s*Doplnit údaje dodavatele/)
-    }
+    let inOther = wordsOf(await pageFor([], { elsewhere: { count: 1, year: 2025 }, query: 'Vzor' }))
+    assert.ok(inOther.includes(`Pro „Vzor“ se v roce ${year} nenašla žádná faktura`))
+    assert.ok(inOther.includes('V roce 2025 se našla 1 faktura.'))
+    assert.match(inOther, /href="[^"]*year=2025&amp;q=Vzor"[^>]*>Hledat v roce 2025/)
   })
 
-  it('offers no way to Nastavení to somebody who may not open them', async () => {
-    let html = await pageFor([], { editor: MEMBER, isSupplierReady: false })
+  it('gives the search up when it finds nothing anywhere', async () => {
+    let html = wordsOf(await pageFor([], { query: 'Vzor' }))
+    assert.ok(html.includes('Pro „Vzor“ se nenašla žádná faktura'))
+    assert.ok(html.includes('Zrušit hledání</a>'))
 
-    assert.ok(html.includes('Zatím tu není žádná faktura'))
-    assert.doesNotMatch(html, /href="\/settings"/)
+    let filtered = wordsOf(await pageFor([], { filter: 'drafts', query: 'Vzor' }))
+    assert.ok(filtered.includes('Ani v celém seznamu se pro „Vzor“ nic nenašlo'))
   })
 })

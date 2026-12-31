@@ -32,7 +32,7 @@ import { routes } from './routes.ts'
 const MARKER = 'the same document'
 
 let app: TestPages
-/** A `sent` invoice, which `assertIssuable` refuses — a rule no screen offers a control for. */
+/** A sent invoice, which has no write-off to take back. No screen offers a control for that. */
 let sentInvoiceId: string
 
 beforeAll(async () => {
@@ -122,14 +122,13 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
-    let action = routes.invoices.issue.href({ id: sentInvoiceId })
+    let action = routes.invoices.restore.href({ id: sentInvoiceId })
     await page.goto(routes.invoices.detail.href({ id: sentInvoiceId }))
     await markDocument(page)
 
     /*
      * Built here rather than clicked, because the point is a refusal no screen offers a
-     * control for — the detail page offers no *Vystavit* on an invoice that already carries
-     * a number. The CSRF field is copied off the page: `csrf()` compares it against the
+     * control for. The CSRF field is copied off the page: `csrf()` compares it against the
      * session, and a form without one would be refused before the rule under test ever ran.
      */
     await page.evaluate((formAction) => {
@@ -143,7 +142,7 @@ describe('the app in a browser', () => {
     }, action)
 
     await page.getByRole('heading', { name: FORM_REFUSED.title }).waitFor()
-    await page.getByText(/už je vystavená/).waitFor()
+    await page.getByText(/není odepsaná/).waitFor()
 
     assert.equal(statuses.of('POST', action), 422)
     assert.equal(await documentMarker(page), MARKER)
@@ -156,7 +155,6 @@ describe('the app in a browser', () => {
     await markDocument(page)
 
     await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
 
     await page.waitForURL(/[?&]q=/)
     assert.equal(await documentMarker(page), MARKER)
@@ -166,16 +164,15 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.index.href())
-    await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
-    await page.waitForURL(/[?&]q=/)
+    await page.getByRole('link', { name: 'Koncepty' }).click()
+    await page.waitForURL(/[?&]status=/)
 
-    // After the search, so the marker proves the whole round trip was one document rather
+    // After the filter, so the marker proves the whole round trip was one document rather
     // than only the leg back.
     await markDocument(page)
     await page.goBack()
 
-    await page.waitForURL((url) => url.searchParams.get('q') === null)
+    await page.waitForURL((url) => url.searchParams.get('status') === null)
     assert.equal(await documentMarker(page), MARKER)
   })
 })

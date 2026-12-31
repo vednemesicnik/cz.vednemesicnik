@@ -11,21 +11,17 @@ import {
   noErrors,
   readInvoiceForm,
 } from '../../domain/invoice-form.ts'
-import { Documents } from '../../middleware/documents.server.ts'
 import { requireMember } from '../../middleware/member.server.tsx'
 import { Registry } from '../../middleware/registry.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
-import { Signatures } from '../../middleware/signatures.server.ts'
 import { routes } from '../../routes.ts'
 import { AUTOSAVE_INTENT } from '../../ui/invoice-actions.ts'
 import { saved } from './autosave-answer.ts'
-import { SAVE_AND_PREVIEW, applyNonSavingIntent } from './form-intents.ts'
+import { ISSUE, SAVE_AND_PREVIEW, applyNonSavingIntent } from './form-intents.ts'
 import { InvoiceFormPage } from './invoice-form.tsx'
-import { toDetail, toPreview } from './invoice-redirects.ts'
-import { issueIntent, remembersDelivery } from './issue-answer.ts'
+import { toDetail, toIssueQuestion, toPreview } from './invoice-redirects.ts'
 import { blockingIssueValues } from './issue-problems.ts'
 import { orderNumbersFor } from './order-numbers.ts'
-import { performIssue } from './perform-issue.ts'
 
 export const showNewInvoice = createAction(routes.invoices.new, {
   middleware: [requireMember()],
@@ -128,10 +124,11 @@ export const createInvoice = createAction(routes.invoices.create, {
      * refuse afterwards because the koncept it refuses for already exists; from an unsaved
      * form the same order would leave a draft behind on every press that came too early.
      */
-    let landing = issueIntent(intent, context.formData)
+    let isIssuing = intent === ISSUE
     let picked = customers.find((customer) => customer.id === values.customerId) ?? null
-    let refusals =
-      landing === null ? [] : blockingIssueValues(values, picked, settings, context.auth.identity)
+    let refusals = isIssuing
+      ? blockingIssueValues(values, picked, settings, context.auth.identity)
+      : []
 
     if (
       draft === null ||
@@ -156,20 +153,8 @@ export const createInvoice = createAction(routes.invoices.create, {
 
     let invoice = await repository.createDraft(draft, context.auth.identity)
 
-    /* One POST that saves and issues, because a koncept is a koncept whether or not it has been saved — and the
-       reason the draft is written first regardless: `issueInvoice` moves a stored row. */
-    if (landing !== null) {
-      return await performIssue({
-        customer: picked,
-        identity: context.auth.identity,
-        invoice,
-        landing,
-        pdf: context.get(Documents),
-        remembers: remembersDelivery(context.formData),
-        repository,
-        signatures: context.get(Signatures),
-      })
-    }
+    /* The draft is saved, and _Vystavit…_ asks its question over the form. */
+    if (isIssuing) return toIssueQuestion(invoice)
 
     /*
      * `Náhled` is one act and the button names it — the saving underneath is the machine's

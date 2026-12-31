@@ -371,7 +371,12 @@ function buildHistory(
   }
 
   if (seed.cancelledDaysAgo !== undefined) {
-    events.push({ day: seed.cancelledDaysAgo, detail: '', hour: 15, kind: 'cancelled' })
+    events.push({
+      day: seed.cancelledDaysAgo,
+      detail: 'Vystavená na jiného odběratele',
+      hour: 15,
+      kind: 'cancelled',
+    })
   }
 
   return events

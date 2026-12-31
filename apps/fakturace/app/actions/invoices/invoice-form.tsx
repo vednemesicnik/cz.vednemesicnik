@@ -11,12 +11,7 @@ import type {
 } from '../../domain/invoice-form.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import type { RegistryNote } from '../../domain/public/registry.ts'
-import {
-  editMode,
-  invoiceDeliveryLabel,
-  paymentMethodLabel,
-  readInvoiceDelivery,
-} from '../../domain/invoice.ts'
+import { editMode, invoiceDeliveryLabel, paymentMethodLabel } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
 import { Choice } from '../../ui/choice.tsx'
 import { CsrfField } from '../../ui/csrf-field.tsx'
@@ -28,23 +23,14 @@ import {
   gridStyle,
   stackStyle,
 } from '../../ui/field.tsx'
-import {
-  AUTOSAVE_INTENT,
-  ISSUE_INTENT,
-  ISSUE_LANDING_FIELD,
-  ISSUE_VARIANTS_LABEL,
-  issueAction,
-  issueVariantRows,
-  offersRemember,
-  REMEMBER_ROW,
-} from '../../ui/invoice-actions.ts'
+import { AUTOSAVE_INTENT } from '../../ui/invoice-actions.ts'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { bandLinkStyle } from '../../ui/public/band-style.ts'
 import { primaryButton, secondaryButton } from '../../ui/public/button.ts'
 import { inputStyle } from '../../ui/public/input-style.ts'
 import { errors as errorCount } from '../../ui/public/plurals.ts'
-import { SplitAction } from '../../ui/public/split-action-island.tsx'
+import { ISSUE } from './form-intents.ts'
 import { AutosaveIsland } from './public/autosave-island.tsx'
 import { BillingPartyIsland } from './public/billing-party-island.tsx'
 import { DueDateIsland } from './public/due-date-island.tsx'
@@ -63,7 +49,7 @@ import { PendingChangesIsland } from './public/pending-changes-island.tsx'
  * still works with scripting off.
  *
  * `5e` orders the koncept's head by degree of commitment: *Uloženo 14:22 · Náhled ·
- * Vystavit a… ▾*. The two buttons are the same POST with a different intent, and
+ * Vystavit…*. The two buttons are the same POST with a different intent, and
  * `Náhled` opens a screen that shows a stored doklad, so there is no preview of figures
  * the store has never seen. It is one verb because it is one act: the saving beside it
  * belongs to the machine. Verb + verb holds where two acts really are named — `5d`, and
@@ -73,7 +59,7 @@ import { PendingChangesIsland } from './public/pending-changes-island.tsx'
  *
  * It did not until then: saving produced a **draft** and issuing was a separate act on
  * the detail page. A koncept is a koncept whether or not it has been saved, so the act
- * stands here too, and one POST saves and issues.
+ * stands here too: its POST saves the draft and leads to the question of issuing over this form.
  * What it is **not** is a side effect of saving: it is its own button, naming its own
  * act, and the save beside it still only saves.
  *
@@ -245,6 +231,7 @@ function anchorHref(anchor: InvoiceFormAnchor, values: InvoiceFormValues): strin
     case 'issueDate':
       return `#field-${anchor.kind}`
     case 'invoice':
+    case 'supplier':
       return undefined
     case 'item':
       return `#${itemFieldId(rowKey(anchor.index), anchor.column)}`
@@ -335,12 +322,6 @@ export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
     let issued = invoice !== undefined && editMode(invoice) === 'recorded'
     /** Whether the save writes a koncept — the one save `9c` lets be incomplete. */
     let savesAKoncept = invoice === undefined || invoice.status === 'draft'
-
-    /* Read off the picked card rather than the invoice's copy: what `5d`'s row asks is whether
-       the two still differ, and on an unsaved form the invoice's copy is this select. */
-    let picked = customers.find((customer) => customer.id === values.customerId)
-    let delivery = readInvoiceDelivery(values.delivery)
-    let remembers = offersRemember(delivery, picked?.delivery ?? null)
 
     let action =
       id === undefined ? routes.invoices.create.href() : routes.invoices.update.href({ id })
@@ -454,19 +435,13 @@ export function InvoiceFormPage(handle: Handle<InvoiceFormPageProps>) {
               The act itself, and only where there is a koncept to perform it on: an invoice
               already issued has spent its number, and `5b`'s screen is about re-filing its PDF.
 
-              `5e` orders the head by degree of commitment — *Uloženo 14:22 · Náhled · Vystavit
-              a… ▾* — which is also why nothing beside it takes the primary: `button.ts` allows
+              `5e` orders the head by degree of commitment — *Uloženo 14:22 · Náhled · Vystavit…* — which is also why nothing beside it takes the primary: `button.ts` allows
               one to a screen, and the act that spends a number outranks every other.
             */}
             {savesAKoncept ? (
-              <SplitAction
-                field={ISSUE_LANDING_FIELD}
-                form={FORM_ID}
-                intent={{ name: 'intent', value: ISSUE_INTENT }}
-                menuLabel={ISSUE_VARIANTS_LABEL}
-                remember={remembers ? REMEMBER_ROW : undefined}
-                variants={issueVariantRows(issueAction(delivery).value ?? '')}
-              />
+              <button form={FORM_ID} mix={primaryButton} name="intent" type="submit" value={ISSUE}>
+                Vystavit…
+              </button>
             ) : null}
           </>
         }

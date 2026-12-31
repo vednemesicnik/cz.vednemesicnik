@@ -39,7 +39,7 @@ import { authorName } from '../../../ui/author-name.ts'
 import { DetailCardTitle } from '../../../ui/detail-card-title/component.tsx'
 import { DetailCard } from '../../../ui/detail-card/component.tsx'
 import { InternalNotePanel } from '../../../ui/internal-note.tsx'
-import { invoiceActions, offersRemember, paymentQuestionHref } from '../../../ui/invoice-actions.ts'
+import { invoiceActions, paymentQuestionHref } from '../../../ui/invoice-actions.ts'
 import type { LayoutEditor } from '../../../ui/layout-editor.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { PrimaryActionButton } from '../../../ui/primary-action/component.tsx'
@@ -379,11 +379,6 @@ export type InvoiceDetailPageProps = {
   customer: Customer | null
   /** The dialog over the page, at an address of its own. */
   dialog?: RemixNode
-  /**
-   * Whether the filed document is handed over on arrival, because that is what brought the
-   * reader here — `5d`'s *Vystavit a stáhnout PDF*.
-   */
-  downloadOnArrival?: boolean
   editor: LayoutEditor
   invoice: Invoice
   /** What still stands between this draft and its number — `9g`, announced before the act. */
@@ -412,17 +407,8 @@ export type InvoiceDetailPageProps = {
  */
 export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
   return () => {
-    let {
-      dialog,
-      corrections,
-      customer,
-      downloadOnArrival = false,
-      editor,
-      invoice,
-      missing,
-      personNames,
-      today,
-    } = handle.props
+    let { dialog, corrections, customer, editor, invoice, missing, personNames, today } =
+      handle.props
 
     let state = invoiceState(invoice, today)
     let isDecrease = correctionDirection(invoice) === 'decrease'
@@ -484,11 +470,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
             </span>
             {hasInternalNote ? <InternalNotePanel invoice={invoice} /> : null}
             {actions.primary === null ? null : (
-              <PrimaryActionButton
-                action={actions.primary}
-                keepsEntry
-                remember={offersRemember(invoice.delivery, customer?.delivery ?? null)}
-              />
+              <PrimaryActionButton action={actions.primary} from={{ page: 'detail' }} />
             )}
           </>
         }
@@ -511,24 +493,6 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
         title={title}
         underSubtitle={hasInternalNote ? <InternalNoteFrame invoice={invoice} /> : null}
       >
-        {/*
-          `5d`'s *Vystavit a stáhnout PDF* — *„přidělí číslo a uloží soubor do počítače"*, and
-          it ends *„Detail dokladu, stav K odeslání"*. Both halves at once need this frame: the
-          file is served with `Content-Disposition: attachment`, so a browser saves it without
-          navigating, and a redirect straight to it would leave the reader on the form they
-          pressed the button from rather than on the doklad.
-
-          Hidden and empty on purpose — the response is never rendered, only saved — and it
-          needs no script, so the act completes with JavaScript off as well.
-        */}
-        {downloadOnArrival ? (
-          <iframe
-            hidden
-            src={routes.invoices.document.href({ id: invoice.id })}
-            title="Stahování dokladu"
-          />
-        ) : null}
-
         <Band
           isAddressMissing={customer !== null && !isReadyToInvoice(customer)}
           invoice={invoice}
@@ -611,7 +575,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
                           {href === null ? (
                             label
                           ) : (
-                            <a href={href} mix={inlineLinkStyle}>
+                            <a data-rmx-document href={href} mix={inlineLinkStyle}>
                               {label}
                             </a>
                           )}

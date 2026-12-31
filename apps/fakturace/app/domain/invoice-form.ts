@@ -146,8 +146,8 @@ export type InvoiceFormErrors = {
  * called there — a domain that knew about `#row-0-description` would be a domain that knew
  * about the DOM.
  *
- * `invoice` is what no field owns — the `Nastavení` sentences, an invoice with no items, a
- * total that is not positive. `customerRecord` belongs to the stored customer rather than to
+ * `invoice` is what no field owns — an invoice with no items, a total that is not positive —
+ * and `supplier` what is filled in in `Nastavení`. `customerRecord` belongs to the stored customer rather than to
  * this form, so its bullet goes to the customer's card instead (`Odběratel - údaje 1m`); nothing here
  * produces it, because nothing here reads a customer.
  */
@@ -159,6 +159,7 @@ export type InvoiceFormAnchor =
   | { kind: 'invoice' }
   | { kind: 'issueDate' }
   | { column: ItemErrorField; index: number; kind: 'item' }
+  | { kind: 'supplier' }
 
 export type InvoiceFormProblem = { anchor: InvoiceFormAnchor; message: string }
 
@@ -449,7 +450,7 @@ export function checkInvoiceForm(
   let tell = isAdministrator ? supplierProblems : supplierRequests
 
   for (let message of tell(settings.supplier)) {
-    errors.form.push({ anchor: { kind: 'invoice' }, message })
+    errors.form.push({ anchor: { kind: 'supplier' }, message })
   }
 
   if (values.customer.name === '') {

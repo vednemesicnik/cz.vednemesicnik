@@ -8,12 +8,8 @@ import { session } from 'remix/middleware/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { createSeedState } from '../data/fixtures.server.ts'
-import { today } from '../domain/dates.ts'
 import { Document } from './document.tsx'
-import { InternalNotePanel } from './internal-note.tsx'
-import { invoiceActions } from './invoice-actions.ts'
-import { DropdownActions, MenuDismiss, RowActions } from './row-actions.tsx'
+import { DropdownActions, MenuDismiss } from './row-actions.tsx'
 import { renderPages } from '../test-middleware.server.ts'
 
 /**
@@ -130,21 +126,12 @@ describe('the way out of an open menu', () => {
     return await response.text()
   }
 
-  it('marks both surfaces with the attribute the script looks for', async () => {
-    let row = await pageWith(
-      <RowActions actions={{ internalNote: false, menu: GROUPS, primary: null }} />,
-    )
-    let head = await pageWith(<DropdownActions groups={GROUPS} />)
+  it('carries the attribute the script looks for', async () => {
+    let page = await pageWith(<DropdownActions groups={GROUPS} />)
+    let menus = [...page.matchAll(/<details[^>]*>/g)].map(([tag]) => tag)
 
-    for (let [page, surface] of [
-      [row, 'the row'],
-      [head, 'the page head'],
-    ] as const) {
-      let menus = [...page.matchAll(/<details[^>]*>/g)].map(([tag]) => tag)
-
-      assert.equal(menus.length, 1, `${surface} drew no menu to mark`)
-      assert.ok(menus[0]!.includes('data-menu'), `${surface}'s menu is invisible to the script`)
-    }
+    assert.equal(menus.length, 1, 'no menu was drawn')
+    assert.ok(menus[0]!.includes('data-menu'), 'the menu is invisible to the script')
   })
 
   /* One listener on `document` serves every menu, and the table draws one per row — so the
@@ -152,7 +139,7 @@ describe('the way out of an open menu', () => {
   it('is not carried by the menus themselves', async () => {
     let page = await pageWith(
       <>
-        <RowActions actions={{ internalNote: false, menu: GROUPS, primary: null }} />
+        <DropdownActions groups={GROUPS} />
         <DropdownActions groups={GROUPS} />
       </>,
     )
@@ -192,68 +179,6 @@ describe('the way out of an open menu', () => {
       rules.every((rule) => !rule.includes('aria-hidden')),
       'the only line in the app that carries a grouping was hidden from the reader of it',
     )
-  })
-})
-
-/**
- * The one name three elements have to agree on.
- *
- * `Navigace a hlášky → Popover` puts the panel's anchor on the row's own "⋯" and not on the item that
- * opened it, because the menu closes as the panel opens and an invoker inside a closed
- * `<details>` is not rendered — measured in Chrome, the panel goes from under its trigger to
- * `x=0 y=6` the moment the menu shuts. The `<summary>` therefore declares the anchor, the panel
- * points at it, and `data-anchor` carries the same relationship for the script that hands focus
- * back. Nothing in a type connects the three; this does.
- */
-describe('what the note panel hangs from', () => {
-  async function rowWithNote(): Promise<string> {
-    let invoice = createSeedState().invoices.find((candidate) => candidate.number !== null)
-    assert.ok(invoice)
-    let actions = invoiceActions(invoice, today())
-    assert.ok(actions.internalNote, 'the fixture keeps no note, so there is no panel to place')
-
-    /* The panel carries a form, and a form carries `CsrfField`, which reads the session. */
-    let router = createRouter({
-      middleware: [
-        renderPages(),
-        session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
-        asyncContext(),
-        csrf(),
-      ],
-    })
-    router.get('/page', (context) =>
-      context.render(
-        <Document title="Kotva">
-          <RowActions actions={actions} />
-          <InternalNotePanel invoice={invoice} />
-        </Document>,
-      ),
-    )
-
-    let response = await router.fetch(new Request('http://localhost/page'))
-    assert.equal(response.status, 200)
-
-    return await response.text()
-  }
-
-  it('names the trigger as the anchor the panel points at', async () => {
-    let page = await rowWithNote()
-    let declared = /<summary[^>]*style="[^"]*anchor-name:\s*([^;"]+)/.exec(page)
-    let pointed = /<div[^>]*popover[^>]*style="[^"]*position-anchor:\s*([^;"]+)/.exec(page)
-
-    assert.ok(declared, 'the trigger declares no anchor')
-    assert.ok(pointed, 'the panel points at no anchor')
-    assert.equal(declared[1]!.trim(), pointed[1]!.trim())
-  })
-
-  it('points the focus hand-back at the panel it belongs to', async () => {
-    let page = await rowWithNote()
-    let named = /<summary[^>]*data-anchor="([^"]+)"/.exec(page)
-    let panel = /<div id="([^"]+)"[^>]*popover=/.exec(page)
-
-    assert.ok(named, 'the trigger carries no data-anchor for the script to find it by')
-    assert.ok(panel, 'no panel was drawn')
-    assert.equal(named[1], panel[1], 'the script would hand focus back to the wrong row')
   })
 })
 
@@ -306,18 +231,6 @@ describe('what a menu asks of the navigation', () => {
     let form = actFormOf(await menuPage(<DropdownActions groups={ACT} keepsEntry />))
 
     assert.match(form, /data-rmx-reset-scroll="false"/)
-  })
-
-  it('asks for nothing on a row, where the act opens the doklad', async () => {
-    let form = actFormOf(
-      await menuPage(<RowActions actions={{ internalNote: false, menu: ACT, primary: null }} />),
-    )
-
-    assert.ok(!form.includes('data-rmx-history'), 'a real navigation was told to replace its entry')
-    assert.ok(
-      !form.includes('data-rmx-reset-scroll'),
-      'a new screen was told to open where the last one was left',
-    )
   })
 
   /* A form posting to the address it was rendered at already
