@@ -38,6 +38,12 @@
     color: var(--text-tertiary);
     transition: color var(--transition-fast);
 
+    /* The card on /links is white in both schemes, so the icons take the
+       violets that do not lighten in the dark one. */
+    &:visited {
+      color: var(--primary-active);
+    }
+
     &:hover {
       color: var(--primary-hover);
     }
