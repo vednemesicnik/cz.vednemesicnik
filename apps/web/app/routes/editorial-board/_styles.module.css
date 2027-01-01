@@ -30,3 +30,18 @@
     }
   }
 }
+
+/* Ruled off in grey: the gradient line of NextSteps closes the page and stays
+   the only one on it (15a). */
+.contact {
+  @layer route {
+    margin-block-start: 24px;
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--border);
+
+    @media all and (width > 768px) {
+      margin-block-start: 40px;
+      padding-block-start: 40px;
+    }
+  }
+}
