@@ -15,7 +15,12 @@ Vedneměsíčník, z. s. Na webu jsou články, podcasty s epizodami, archiv ti�
 stránka redakce, spolku, podpory a dotací. V administraci redakce obsah píše, schvaluje,
 zveřejňuje a archivuje.
 
-Pro čtenáře je hlavní **tištěné číslo**, studenti ho čtou nejraději. Vychází **zpravidla
+**Časopis dělají studenti, ale je pro širokou veřejnost.** Čtenáře neděl na skupiny (studenti,
+rodiče, učitelé…) a nic z takového dělení nevyvozuj: ani koho věta osloví, ani kdo spíš daruje
+nebo se přihlásí. Věta na webu, která předpokládá, že čtenář je student nebo rodič, je nepravda
+(rozhodnuto 1. 1. 2027).
+
+Pro čtenáře je hlavní **tištěné číslo**. Vychází **zpravidla
 čtyřikrát ročně** — redakci dělají studenti, takže někdy vyjdou jen tři, jindy i pět. **Web ho
 doplňuje**: nese tytéž články a občas i další, které v čísle nejsou (rozhodnuto 3. 10. 2026).
 **Archiv** je proto záznam toho, co se vytisklo, ne další čtení navíc. **Podcast byl vždycky vedlejší a dnes skoro nežije.** Text, který staví na poslechu, slibuje
@@ -26,11 +31,11 @@ nevysvětluje a hesla na něm nestaví. Na tištěném záhlaví stálo pod jmé
 nekritické noviny**. Je to kus historie časopisu, ne nápad z webu, a na úvodu webu pod jménem
 zůstává.
 
-Texty nečte jeden druh člověka:
+Jaký má text být, určuje místo, kde stojí:
 
 | Kde                 | Kdo to čte                          | Jaký je to text                                   |
 | ------------------- | ----------------------------------- | ------------------------------------------------- |
-| veřejný web         | čtenář — studenti, rodiče, veřejnost | časopis — smí mít hlas redakce                    |
+| veřejný web         | čtenář — široká veřejnost           | časopis — smí mít hlas redakce                    |
 | administrace        | redakce — autoři, koordinátoři       | nástroj — stručný a věcný                         |
 | e‑mail a formulář   | kdo se přihlašuje nebo nás podporuje | zpráva — lidská, krátká                           |
 
