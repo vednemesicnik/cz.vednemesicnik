@@ -77,13 +77,13 @@
 /* The ArticleHeroTitle takes the link colour while the card is hovered. */
 .container:hover [data-article-hero-title] {
   @layer variant {
-    color: var(--primary-hover);
+    color: var(--link-hover);
   }
 }
 
 .cta {
   @layer component {
-    color: var(--primary);
+    color: var(--link);
     font-weight: var(--font-weight-medium);
     text-decoration: underline;
     white-space: nowrap;

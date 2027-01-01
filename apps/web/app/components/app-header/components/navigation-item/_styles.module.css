@@ -24,7 +24,7 @@
       bottom: 0;
       width: 100%;
       height: 2px;
-      background-color: var(--app-header-underline, var(--primary-hover));
+      background-color: var(--app-header-underline, var(--link-strong));
       transform: scaleX(0);
       transform-origin: center;
       transition: transform var(--transition-base);
@@ -49,14 +49,14 @@
 
 .active {
   @layer variant {
-    color: var(--primary-hover);
+    color: var(--link-strong);
 
     &::after {
       transform: scaleX(1);
     }
 
     &:hover {
-      color: var(--primary-hover);
+      color: var(--link-strong);
     }
   }
 }

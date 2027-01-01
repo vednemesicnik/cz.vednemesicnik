@@ -94,7 +94,7 @@
 
     &:hover:not(:focus-visible) {
       background-color: var(--bg-accent);
-      color: var(--primary);
+      color: var(--link);
     }
 
     &:active {
@@ -103,7 +103,7 @@
 
     &:focus-visible {
       background-color: var(--bg-accent);
-      color: var(--primary);
+      color: var(--link);
       box-shadow: var(--focus-shadow);
       outline: none;
     }

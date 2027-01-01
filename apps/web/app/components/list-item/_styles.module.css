@@ -6,7 +6,7 @@
   }
 
   &::marker {
-    color: var(--primary);
+    color: var(--link);
   }
 
   p {
