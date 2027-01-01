@@ -128,10 +128,10 @@ CSS nesting is supported. Write nested selectors and pseudo-classes inside the `
 ```css
 .link {
   @layer component {
-    color: var(--primary);
+    color: var(--link);
 
     &:hover {
-      color: var(--primary-hover);
+      color: var(--link-hover);
     }
 
     &:focus-visible {
