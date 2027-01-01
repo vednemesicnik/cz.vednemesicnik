@@ -45,7 +45,7 @@
       --content-link-veil-opacity: 0.2;
 
       & :is(h2, h3) {
-        color: var(--primary-hover);
+        color: var(--link-hover);
       }
     }
 

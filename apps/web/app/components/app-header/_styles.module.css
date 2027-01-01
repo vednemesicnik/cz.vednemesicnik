@@ -88,7 +88,7 @@
   to {
     --app-header-text-primary: var(--text-primary);
     --app-header-text-secondary: var(--text-secondary);
-    --app-header-underline: var(--primary-hover);
+    --app-header-underline: var(--link-strong);
     --app-header-logo-filter: none;
   }
 }
