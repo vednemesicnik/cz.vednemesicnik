@@ -27,9 +27,7 @@
   }
 }
 
-/* variant: overrides BaseHyperlink's colours. The card on /links is white in
-   both schemes, so the icons take the violets that do not lighten in the dark
-   one. */
+/* variant: overrides BaseHyperlink, whose sheet may load after this one. */
 .link {
   @layer variant {
     display: flex;
@@ -38,16 +36,7 @@
     font-size: inherit;
     line-height: inherit;
     cursor: pointer;
-    color: var(--primary);
     transition: color var(--transition-fast);
-
-    &:visited {
-      color: var(--primary-active);
-    }
-
-    &:hover {
-      color: var(--primary-hover);
-    }
   }
 }
 
