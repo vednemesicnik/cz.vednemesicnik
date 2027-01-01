@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798707545-b1eb`** on 31 December 2026.
+**Copied from version `1798822401-c55a`** on 1 January 2027.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -202,6 +202,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-filterbar__menus` and `__clear`, `.vdm-filtermenu__more`, `__none`, `__search`, `__panel--several` and the button without an answer, `.vdm-board__list:has(+ .vdm-board__empty)`,
   `.vdm-taskcard__people > span:last-child`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+  `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note`, `__create-note` and `.vdm-nextsteps*`.
 - **These looks are the package's own**, with no block here to compare them with after a refresh:
   the focus ring and the forced colours of `Tab` (`public/tab/`), which `.vdm-tabs__tab` lacks.

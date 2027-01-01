@@ -28,7 +28,7 @@ const lineStyle = css({
 
   '&::after': {
     animation: 'vdm-wait-line-slide 1.6s ease-in-out infinite',
-    backgroundColor: 'var(--primary)',
+    backgroundColor: 'var(--link)',
     bottom: 0,
     content: '""',
     left: 0,

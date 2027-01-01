@@ -15,7 +15,7 @@ const headStyle = css({
   '[data-lands-first] > &': { position: 'relative' },
   '[data-lands-first] > &::after': {
     borderRadius: '1px',
-    borderTop: '2px solid var(--primary)',
+    borderTop: '2px solid var(--link)',
     bottom: 0,
     content: '""',
     insetInline: '10px',

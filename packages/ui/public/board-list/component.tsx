@@ -18,7 +18,7 @@ const listStyle = css({
   '& > [data-lands-after]': { position: 'relative' },
   '& > [data-lands-after]::after': {
     borderRadius: '1px',
-    borderTop: '2px solid var(--primary)',
+    borderTop: '2px solid var(--link)',
     bottom: '-5px',
     content: '""',
     insetInline: '2px',

@@ -49,7 +49,7 @@ const barStyle = css({
     to: { transform: 'translateX(334%)' },
   },
   animation: 'vdm-upload-status-slide 1.6s ease-in-out infinite',
-  background: 'var(--primary)',
+  background: 'var(--link)',
   borderRadius: 'inherit',
   bottom: 0,
   left: 0,
