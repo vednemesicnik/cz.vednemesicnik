@@ -58,7 +58,7 @@ const tones = {
     '--vdm-btn-ink': 'var(--error-text)',
     '--vdm-btn-ink-quiet': 'var(--error-text)',
     '--vdm-btn-line': 'var(--danger)',
-    '--vdm-btn-line-hover': 'var(--danger-hover)',
+    '--vdm-btn-line-hover': 'var(--error-text)',
     '--vdm-btn-on-fill': 'var(--danger-text)',
     '--vdm-btn-tint': 'var(--error-bg)',
   },
@@ -80,7 +80,7 @@ const tones = {
     '--vdm-btn-ink': 'var(--link-strong)',
     '--vdm-btn-ink-quiet': 'var(--link-strong)',
     '--vdm-btn-line': 'var(--primary)',
-    '--vdm-btn-line-hover': 'var(--primary-hover)',
+    '--vdm-btn-line-hover': 'var(--link-strong)',
     '--vdm-btn-on-fill': 'var(--text-on-accent)',
     '--vdm-btn-tint': 'var(--bg-accent)',
   },
@@ -292,7 +292,7 @@ export const buttonStyle = css({
   /* The page scrolls to the button with focus in it, and the neighbours of its moved row stay in sight. */
   '[data-order-row-moves] &': { scrollMarginBlock: '120px' },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
-     the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
+     the value's box sets its own (28e, 29c), and its tap area is 44 px high without moving
      anything, the 8 px gap keeping it off the value (17b). The button of a `CopyLinkHeader` is the
      same one without a value beside it. */
   '[data-copy-button] > &, &[data-copy-link]': {

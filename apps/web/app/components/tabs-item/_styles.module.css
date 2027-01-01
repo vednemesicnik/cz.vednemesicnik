@@ -39,7 +39,7 @@
   @layer variant {
     color: var(--link-strong);
     font-weight: var(--font-weight-semibold);
-    border-block-end-color: var(--primary-hover);
+    border-block-end-color: var(--link-strong);
 
     &:hover {
       color: var(--link-strong);
