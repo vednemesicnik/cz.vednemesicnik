@@ -1,5 +1,6 @@
 /* Two columns from 648 px of its own width. auto-fill, not auto-fit, which would
-   stretch a lone way on across the page (15a). */
+   stretch a lone way on across the page (15a). 25 px is half the gap and a pixel
+   to spare for rounding. */
 .steps {
   @layer component {
     container: next-steps / inline-size;
