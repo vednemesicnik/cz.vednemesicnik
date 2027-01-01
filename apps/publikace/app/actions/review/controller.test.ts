@@ -9,6 +9,8 @@ import { issues } from '../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
 import { REPLY_CHECK_JOB, type ReportedArchive } from '../../domain/reply-check.ts'
+import { discardedBatchText } from '../../domain/review.ts'
+import { formatMoment, now } from '../../domain/time.ts'
 import {
   createTestApp,
   seedArticle,
@@ -17,7 +19,7 @@ import {
   type TestApp,
 } from '../../test-app.server.ts'
 import { seedReplyToReview } from '../../seed-approval-runs.server.ts'
-import { REPLY_UNDER_QUOTE, replyTo } from '../../seed-replies.server.ts'
+import { RECEIVED, REPLY_UNDER_QUOTE, replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 
@@ -107,9 +109,10 @@ describe('Ke kontrole', () => {
       await replyTo(app, batch, 'Můžu se zeptat, kde přesně fotka vyjde?')
       let html = await (await browser.get('/review')).text()
       assert.match(html, /Obrazová díla · 2 díla · VDM_2026_5/)
-      assert.match(
-        html,
-        /Klára Šimková · klara\.simkova@external\.test · přijato 14\. 11\. (2026 )?v\u00a07:12/,
+      assert.ok(
+        html.includes(
+          `Klára Šimková · klara.simkova@external.test · přijato ${formatMoment(RECEIVED, now())}`,
+        ),
       )
       assert.match(
         html,
@@ -185,11 +188,12 @@ describe('Ke kontrole', () => {
   it('tells the editors a batch is discarded, and offers no menu for it', async () => {
     let { app, batch, browser, store } = await setup()
     try {
-      await store.discardBatch(batch.id, Temporal.Instant.from('2026-11-18T10:00:00Z'))
+      let discardedAt = Temporal.Instant.from('2026-11-18T10:00:00Z')
+      await store.discardBatch(batch.id, discardedAt)
       await replyTo(app, batch, 'Souhlasím', { isExact: true })
       let html = await (await browser.get('/review')).text()
-      assert.match(html, /dávka zahozena 18\. 11\.( 2026)?</)
-      assert.match(html, /Dávka je od 18\. 11\. (2026 )?zahozená\./)
+      assert.match(html, /dávka zahozena 18\. 11\./)
+      assert.ok(html.includes(discardedBatchText(discardedAt, now())))
       assert.doesNotMatch(html, /Další akce pro odpověď/)
     } finally {
       await app.close()

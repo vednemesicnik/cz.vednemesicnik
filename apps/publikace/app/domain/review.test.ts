@@ -248,5 +248,12 @@ describe('the queue’s lines', () => {
       discardedBatchText(Temporal.Instant.from('2026-11-18T10:00:00Z'), TODAY),
       /^Dávka je od 18\. 11\. zahozená\. /,
     )
+    assert.match(
+      discardedBatchText(
+        Temporal.Instant.from('2026-11-18T10:00:00Z'),
+        Temporal.Instant.from('2027-01-01T09:00:00Z'),
+      ),
+      /^Dávka je od 18\. 11\. 2026 zahozená\. /,
+    )
   })
 })
