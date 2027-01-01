@@ -27,16 +27,23 @@
   }
 }
 
+/* variant: overrides BaseHyperlink's colours. The card on /links is white in
+   both schemes, so the icons take the violets that do not lighten in the dark
+   one. */
 .link {
-  @layer component {
+  @layer variant {
     display: flex;
     position: relative;
     font-weight: var(--font-weight-medium);
     font-size: inherit;
     line-height: inherit;
     cursor: pointer;
-    color: var(--text-tertiary);
+    color: var(--primary);
     transition: color var(--transition-fast);
+
+    &:visited {
+      color: var(--primary-active);
+    }
 
     &:hover {
       color: var(--primary-hover);
