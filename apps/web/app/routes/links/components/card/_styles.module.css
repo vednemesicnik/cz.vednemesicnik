@@ -1,6 +1,7 @@
 .container {
   @layer route {
-    /* Inherited text would keep the colour <body> resolved for the page. */
-    color: var(--text-primary);
+    /* The page sets no text colour, so the card would inherit the browser's
+       default for the page's scheme; here it resolves for the card's. */
+    color: CanvasText;
   }
 }
