@@ -266,13 +266,19 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   soupiska a v administraci se nemění; bio, profilový obrázek a autorská role patří webu
   a soupiska na ně nesahá. Takového autora nelze v administraci smazat, ani když u ničeho není
   uveden. Autoři, které soupiska nezná, jsou hlavně hosté časopisu.
-- **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Na konci každého článku
-  a stránky *Redakce* stojí výzva *Přidejte se k redakci* s větou *Chcete s námi psát, fotit
-  nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku*, které otevře formulář v Žádostech; tutéž
-  přihlášku otevírá QR kód z letáku (rozhodnuto 17. 12. 2026). Přihlášku do spolku web nikde
+- **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Výzva *Přidejte se k redakci*
+  s větou *Chcete s námi psát, fotit nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku* otevře
+  formulář v Žádostech; tutéž přihlášku otevírá QR kód z letáku (rozhodnuto 17. 12. 2026). Kde
+  výzva stojí, říká bod o konci stránky. Přihlášku do spolku web nikde
   neodkazuje, vede na ni odkaz od vedení. Kdo by chtěl do spolku, napíše na `clenstvi@vednemesicnik.cz` (rozhodnuto
   2. 10. 2026); věta, která na webu zve k vyplnění přihlášky do spolku, je nepravda.
   Vyhledávače neindexují ani jednu.
+- **Konec stránky vede dál.** Každý článek, i v náhledu, končí dvěma výzvami stejné váhy: *Přidejte se
+  k redakci* a *Podpořte nás* s větou *I díky darům tiskneme Vedneměsíčník a provozujeme web.*
+  a tlačítkem *Darovat*, které vede na stránku darů. Věta jmenuje časopis tomu, kdo přišel rovnou na
+  článek, a *I* nechává místo dotacím. Stránka *Redakce* končí jen přihláškou. *O spolku* končí výzvami
+  *Členství ve spolku* a *Podpořte nás* s vlastní větou i s dotacemi: *Dary a dotace nám pomáhají platit
+  tisk časopisu a provoz webu.* Epizody podcastu výzvu nemají (rozhodnuto 1. 1. 2027).
 - **Značky povinnosti.** Povinné pole má za popiskem hvězdičku, nepovinné `(nepovinné)`; popisek
   sám to neříká. Před prvním polem formuláře stojí doslova `Pole označená * jsou povinná.`, jako
   v aplikacích na Remixu; čtečka místo hvězdičky přečte *hvězdičkou*. V textu se tedy píše *pole*,

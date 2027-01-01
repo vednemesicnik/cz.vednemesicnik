@@ -10,15 +10,20 @@ type Props = {
 }
 
 /**
- * A `NextStepArea`'s way on, an outline button that is a link opened in the
- * same tab (design 15c).
+ * A `NextStep`'s link, opened in the same tab. Always an outline button, since a
+ * solid one would make its way on the page's main action (design 12a).
  *
  * @param props.children - The button's label, e.g. „Vyplnit přihlášku“
  * @param props.to - The page it leads to, a whole address outside the website
  * @returns The link
  */
-export const NextStepAreaLink = ({ children, to }: Props) => (
-  <LinkButton className={styles.link} to={to} variant={'outline'}>
+export const NextStepLink = ({ children, to }: Props) => (
+  <LinkButton
+    className={styles.link}
+    to={to}
+    tone={'primary'}
+    variant={'outline'}
+  >
     {children}
   </LinkButton>
 )
