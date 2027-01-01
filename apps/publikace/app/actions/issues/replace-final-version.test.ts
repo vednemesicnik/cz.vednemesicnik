@@ -5,7 +5,7 @@ import { createArticleApprovalsStore } from '../../data/article-approvals.server
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { articleAuthors, articleClauses } from '../../data/schema.generated.ts'
-import { stamp } from '../../domain/time.ts'
+import { formatMoment, now, stamp } from '../../domain/time.ts'
 import { textOf } from '../../plain-text.ts'
 import { replyToClause, sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
@@ -144,10 +144,12 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       assert.ok(dialog.includes('Jména v doložkách „Tereza Vlková“ „Ondřej Beneš“'))
       assert.ok(
         dialog.includes(
-          'Žádosti k verzi z 21. 11. v 10:12 přestanou platit. Dosavadní souhlasy se do nové verze nezapočítají.',
+          `Žádosti k verzi z ${textOf(formatMoment(MARKED_AT, now()))} přestanou platit. Dosavadní souhlasy se do nové verze nezapočítají.`,
         ),
       )
-      assert.ok(dialog.includes('Zrušením se obnoví verze z 21. 11. v 10:12.'))
+      assert.ok(
+        dialog.includes(`Zrušením se obnoví verze z ${textOf(formatMoment(MARKED_AT, now()))}.`),
+      )
       assert.ok(dialog.includes('Označit novou verzi'))
     } finally {
       await app.close()
@@ -203,7 +205,10 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
         ?.pdfFileId
       await editor.post(undo, {}, DETAIL)
       let after = await (await editor.get(DETAIL)).text()
-      assert.equal(statusText(after), 'Znovu platí finální verze z 21. 11. v 10:12.')
+      assert.equal(
+        statusText(after),
+        `Znovu platí finální verze z ${textOf(formatMoment(MARKED_AT, now()))}.`,
+      )
 
       let article = await createArticleStore(app.database).findById(articleId)
       assert.equal(article?.finalVersion?.at.toString(), MARKED_AT.toString())
@@ -370,7 +375,7 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       assert.equal((await articles.findById(articleId))?.finalVersion?.clauses.verified, 0)
 
       let row = textOf(await (await editor.get(`${DETAIL}?article=${articleId}`)).text())
-      assert.ok(row.includes('Nahrazená verze z 21. 11. v 10:12'), row)
+      assert.ok(row.includes(`Nahrazená verze z ${textOf(formatMoment(MARKED_AT, now()))}`), row)
       assert.ok(row.includes(`Označení: ${LENKA.name} · nahrazena`))
       assert.ok(row.includes('Stav doložek při nahrazení verze'))
       assert.ok(row.includes('Jiná odpověď'))

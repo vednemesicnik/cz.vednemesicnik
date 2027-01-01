@@ -109,7 +109,7 @@ describe('Ke kontrole', () => {
       assert.match(html, /Obrazová díla · 2 díla · VDM_2026_5/)
       assert.match(
         html,
-        /Klára Šimková · klara\.simkova@external\.test · přijato 14\. 11\. v\u00a07:12/,
+        /Klára Šimková · klara\.simkova@external\.test · přijato 14\. 11\. (2026 )?v\u00a07:12/,
       )
       assert.match(
         html,
@@ -188,8 +188,8 @@ describe('Ke kontrole', () => {
       await store.discardBatch(batch.id, Temporal.Instant.from('2026-11-18T10:00:00Z'))
       await replyTo(app, batch, 'Souhlasím', { isExact: true })
       let html = await (await browser.get('/review')).text()
-      assert.match(html, /dávka zahozena 18\. 11\./)
-      assert.match(html, /Dávka je od 18\. 11\. zahozená\./)
+      assert.match(html, /dávka zahozena 18\. 11\.( 2026)?</)
+      assert.match(html, /Dávka je od 18\. 11\. (2026 )?zahozená\./)
       assert.doesNotMatch(html, /Další akce pro odpověď/)
     } finally {
       await app.close()
