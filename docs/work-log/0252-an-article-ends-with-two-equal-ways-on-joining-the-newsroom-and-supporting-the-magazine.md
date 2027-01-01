@@ -23,8 +23,9 @@ outlined and look the same.
 `12d`), with no box and no fill. The line and the buttons carry the colour. It is louder than the
 panel, and still neither a coloured block nor anything that sticks or opens by itself.
 
-**One component draws the end of a public page**, `NextSteps`, after the design system's component of
-that name. `/organization` (`15c`) and `/editorial-board` (`15a`) end with it too, with their own ways on.
+**Where a public page ends with ways on, one component draws them**, `NextSteps`, after the design
+system's component of that name: under an article, on `/organization` (`15c`) and on `/editorial-board`
+(`15a`), each with its own ways on.
 
 ## What follows
 
