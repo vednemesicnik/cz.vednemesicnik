@@ -8,16 +8,18 @@
  * the pre-redesign aliases aside); the active value follows color-scheme
  * (global.css). An alpha value is color-mix() of a primitive.
  *
- * The roles are declared again on [data-color-scheme="dark"], a subtree that
- * stays dark on the light site (the image viewer, 12b): the build lowers
- * light-dark() and resolves each role where it is declared, so a role
- * inherited from :root would keep the page's scheme.
+ * The roles are declared again on [data-color-scheme], a subtree that keeps
+ * one scheme whatever the page has (the image viewer is dark, 12b; the card on
+ * /links is light, 16a): the build lowers light-dark() and resolves each role
+ * where it is declared, so a role inherited from :root would keep the page's
+ * scheme.
  *
  * Requires primitive-tokens.css to be loaded first.
  * Imported globally in app/root.tsx.
  */
 
 :root,
+[data-color-scheme="light"],
 [data-color-scheme="dark"] {
   @layer base {
     /* ========================================

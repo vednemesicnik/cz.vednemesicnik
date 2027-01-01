@@ -97,8 +97,12 @@
   --radius-full: 9999px;
 }
 
-/* A subtree that stays dark on the light site; semantic-tokens.css declares
-   the roles on it again. Written in CSS so the build lowers it. */
+/* A subtree that keeps one scheme whatever the page has; semantic-tokens.css
+   declares the roles on it again. Written in CSS so the build lowers it. */
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+
 [data-color-scheme="dark"] {
   color-scheme: dark;
 }
