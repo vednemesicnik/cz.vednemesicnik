@@ -1,0 +1,10 @@
+/* Across the page where the ways on stand under each other. */
+.link {
+  @layer variant {
+    margin-block-start: 4px;
+
+    @container next-steps (width < 648px) {
+      justify-self: stretch;
+    }
+  }
+}

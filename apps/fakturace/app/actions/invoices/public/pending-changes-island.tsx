@@ -9,7 +9,7 @@ import {
   cardSurfaceStyle,
   questionBodyStyle,
   questionTitleStyle,
-} from '../../../ui/public/question.ts'
+} from './pending-card-style.ts'
 
 /**
  * *Neuložené změny* — the only question this app asks on the way out (`5f`).

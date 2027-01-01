@@ -22,8 +22,9 @@ import { RadioRowGroup } from '@vednemesicnik/ui/public/radio-row-group/componen
 import { RadioRowTag } from '@vednemesicnik/ui/public/radio-row-tag/component.tsx'
 import { RadioRow } from '@vednemesicnik/ui/public/radio-row/component.tsx'
 import { SearchField } from '@vednemesicnik/ui/public/search-field/component.tsx'
+import { SEARCH_WHILE_TYPING_MARK } from '@vednemesicnik/ui/public/search-form.ts'
 import { summaryTitle } from '../../domain/public/article-form.ts'
-import { STATE_LABELS } from '../../domain/roster-list.ts'
+import { peopleCount, STATE_LABELS } from '../../domain/roster-list.ts'
 import type { RosterPerson } from '../../domain/roster.ts'
 import {
   ASSIGN_PENDING_LABEL,
@@ -115,16 +116,20 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
               <EmailAddress email={email} />
               {ASSIGN_TEXT.after}
             </DialogText>
-            <form action={searchAction} method="get">
+            <form action={searchAction} method="get" {...SEARCH_WHILE_TYPING_MARK}>
               {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
               {query === '' ? null : <input name="q" type="hidden" value={query} />}
               <SearchField
                 hint={FIND_HINT}
+                isBlankSent
                 isFocused={!isMissing}
                 isLabelShown
                 label={FIND_LABEL}
                 name={FIND_PARAM}
                 query={find}
+                resultText={
+                  people.length === 0 ? NOBODY_FOUND_TEXT : `${peopleCount(people.length + more)}.`
+                }
               />
             </form>
             <FieldGroup

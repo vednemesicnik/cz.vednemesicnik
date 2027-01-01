@@ -1,7 +1,8 @@
+import { CANCEL_REASON_MISSING, RETURN_REASON_MISSING } from '../domain/act-reason.ts'
 import type { Customer, CustomerId } from '../domain/customer.ts'
 import { toBillingParty, toInvoiceDelivery } from '../domain/customer.ts'
 import { now, today } from '../domain/dates.ts'
-import { documentHeading } from '../domain/document-name.ts'
+import { documentEnding, documentHeading } from '../domain/document-name.ts'
 import type { DocumentVersionDraft } from '../domain/document-version.ts'
 import { currentVersion } from '../domain/document-version.ts'
 import {
@@ -33,6 +34,7 @@ import {
   correctionSize,
   DEFAULT_ISSUER_LABEL,
   editMode,
+  hasConfirmedPayment,
   isSettled,
   paymentMethodInSentence,
   settledTotal,
@@ -49,7 +51,7 @@ import type {
   RecurrencePlan,
   RecurrencePlanDraft,
 } from '../domain/recurrence.ts'
-import { recurringItems } from '../domain/recurrence.ts'
+import { recurringItems, rescheduled } from '../domain/recurrence.ts'
 import { repositoryError } from './invoice-repository.ts'
 
 /**
@@ -481,7 +483,14 @@ export function buildCorrection(
   }
 }
 
-export function applyCancel(invoice: Invoice, by: Author): Invoice {
+/** The same act was done while its question stood open, and the first answer is the one kept. */
+const ANSWER_NOT_SAVED = 'Vámi zadané datum a důvod se neuložily.'
+
+/** The payment being edited was taken back in the meantime. */
+export const PAYMENT_GONE = 'Platba, kterou upravujete, u dokladu už není.'
+
+/** Cancels the document for good, and says why in its history. */
+export function applyCancel(invoice: Invoice, reason: string, by: Author): Invoice {
   if (invoice.status === 'cancelled') {
     throw repositoryError(`${invoiceLabel(invoice)} už je stornovaná.`)
   }
@@ -491,12 +500,15 @@ export function applyCancel(invoice: Invoice, by: Author): Invoice {
   /* A storno would leave the recorded money standing on no document, so the payments go first.
      The storno's card says so before anything is pressed (`9h`); this sentence is for whatever
      reaches the store without passing that card. */
-  if (isSettled(invoice)) {
+  if (hasConfirmedPayment(invoice)) {
+    let named = invoice.series === 'correction' ? 'Opravný doklad' : 'Fakturu'
     throw repositoryError(
-      invoice.series === 'correction'
-        ? `Opravný doklad ${invoice.number} nelze stornovat — nejprve je nutné odebrat všechny platby. Volba „Vrátit mezi nezaplacené“ v menu opravného dokladu je odebere a zapíše odebranou částku do historie. Poté znovu zvolte „Stornovat…“.`
-        : `Fakturu ${invoice.number} nelze stornovat — je zaplacená. Volba „Vrátit mezi nezaplacené“ v menu dokladu odebere všechny platby z faktury, ale zachová je v historii; poté znovu zvolte „Stornovat…“.`,
+      `${named} ${invoice.number} zatím nelze stornovat. Nejdřív odeberte platby a pak znovu zvolte „Stornovat…“.`,
     )
+  }
+
+  if (reason.trim() === '') {
+    throw repositoryError(CANCEL_REASON_MISSING, { field: 'reason' })
   }
 
   // The row and its number stay: an issued invoice is a tax document, so it is
@@ -504,7 +516,7 @@ export function applyCancel(invoice: Invoice, by: Author): Invoice {
   return {
     ...invoice,
     cancelledOn: today(),
-    history: withEvent(invoice, 'cancelled', by),
+    history: withEvent(invoice, 'cancelled', by, reason.trim()),
     status: 'cancelled',
   }
 }
@@ -524,10 +536,9 @@ export function assertDeletable(invoice: Invoice): void {
  * ## The repeat is recognised before the state is looked at
  *
  * The act happened and its answer was the redirect, so what the document did afterwards is not
- * this press's business. Checking the state first would answer a second press of a payment that
- * is sitting on the invoice with *"je stornovaná, platbu k ní zapsat nelze"* — a refusal about a
- * state the press it is answering never met. The other two acts below run the check first for
- * the same reason.
+ * this press's business. Checking the state first could answer a second press of a payment that
+ * is sitting on the invoice with a refusal about a state that press never met. The acts below run
+ * the check first for the same reason.
  */
 export function applyPayment(
   invoice: Invoice,
@@ -611,7 +622,7 @@ export function applyPaymentUpdate(
   }
   let payment = invoice.payments.find((candidate) => candidate.id === paymentId)
   if (payment === undefined) {
-    throw repositoryError('Platba, kterou upravujete, u dokladu už není.')
+    throw repositoryError(PAYMENT_GONE)
   }
   if (!(draft.amount > 0)) {
     throw repositoryError('Částka platby musí být kladná.', { field: 'amount' })
@@ -857,12 +868,13 @@ export function applyRecurrenceSource(invoice: Invoice, plan: RecurrencePlan): I
   return { ...invoice, recurrenceId: plan.id }
 }
 
-/** A plan as it stands the moment it is switched on: running, and owing everything. */
+/** A plan as it stands the moment it is set up on `on`: running, and owing everything from then. */
 export function buildRecurrencePlan(
   customerId: CustomerId,
   id: RecurrenceId,
   draft: RecurrencePlanDraft,
   by: PersonAuthor,
+  on: Temporal.PlainDate,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
   let stamp = { at: now(), by }
@@ -877,6 +889,7 @@ export function buildRecurrencePlan(
     issued: 0,
     items: positionedPlanItems(draft),
     lastIssuedOn: null,
+    owesFrom: on,
     paused: null,
     updated: stamp,
     waitingSince: null,
@@ -889,11 +902,14 @@ export function buildRecurrencePlan(
  * The counters and the pause survive: raising a price is not a reason for "zbývá 9 z 12"
  * to start again at twelve, and it is certainly not a reason for a plan somebody
  * deliberately switched off to start sending invoices again.
+ *
+ * Another schedule changes from which day the plan owes anything (`rescheduled`).
  */
 export function applyRecurrencePlanEdit(
   plan: RecurrencePlan,
   draft: RecurrencePlanDraft,
   by: PersonAuthor,
+  on: Temporal.PlainDate,
 ): RecurrencePlan {
   assertRecurrencePlan(draft)
 
@@ -902,6 +918,7 @@ export function applyRecurrencePlanEdit(
     ...draft,
     end: copiedEnd(draft.end),
     items: positionedPlanItems(draft),
+    ...rescheduled(plan, draft, on),
     updated: { at: now(), by },
   }
 }
@@ -942,18 +959,22 @@ export function applyRecurrenceEnd(plan: RecurrencePlan, by: Author): Recurrence
 /**
  * Puts the plan back to work.
  *
- * Nothing is caught up: `dueIssueDate` reads the months of the pause as gone, not as a
- * backlog, so the next invoice is the next scheduled one. The pause goes with whoever made it, so
+ * Nothing is caught up: the plan owes from `on`, so the next invoice is the next scheduled one,
+ * never the one the pause swallowed. The pause goes with whoever made it, so
  * whoever ended it stands as the one who last changed the plan.
  */
-export function applyRecurrenceResume(plan: RecurrencePlan, by: PersonAuthor): RecurrencePlan {
+export function applyRecurrenceResume(
+  plan: RecurrencePlan,
+  by: PersonAuthor,
+  on: Temporal.PlainDate,
+): RecurrencePlan {
   // The whole point of the distinction the design draws: a pause is the reversible one.
   if (plan.ended !== null) {
     throw repositoryError('Ukončené opakování už nejde zapnout — založte nové.')
   }
   if (plan.paused === null) return plan
 
-  return { ...plan, paused: null, updated: { at: now(), by } }
+  return { ...plan, owesFrom: on, paused: null, updated: { at: now(), by } }
 }
 
 /** The plan after the scheduler has written the invoice for `on`. */
@@ -1185,8 +1206,14 @@ export function applyWriteOff(
   if (isSettled(invoice)) {
     throw repositoryError(`${invoiceLabel(invoice)} je zaplacená, není co odepisovat.`)
   }
+  /* The first write-off keeps its date and its reason. */
+  if (invoice.writeOff !== null) {
+    throw repositoryError(
+      `${invoiceLabel(invoice)} už je odepsan${documentEnding(invoice)}. ${ANSWER_NOT_SAVED}`,
+    )
+  }
   if (writeOff.reason.trim() === '') {
-    throw repositoryError('Vyplňte důvod odpisu — jde do historie dokladu.', { field: 'reason' })
+    throw repositoryError('Vyberte důvod odpisu.', { field: 'reason' })
   }
 
   /* The amount and the reason both, because after *Vrátit odpis* the line is all that is left of
@@ -1272,6 +1299,9 @@ export function applyReturnForCorrection(
   if (invoice.status !== 'sent') {
     throw repositoryError('Vrátit k opravě lze jen odeslanou fakturu.')
   }
+  if (invoice.returnedForCorrection !== null) {
+    throw repositoryError(`${invoiceLabel(invoice)} už je vrácená k opravě. ${ANSWER_NOT_SAVED}`)
+  }
   /*
    * The design's reason, and it is a good one: a payment already sits against this
    * number in the bank, so editing the amount would break the match with the
@@ -1283,9 +1313,7 @@ export function applyReturnForCorrection(
     )
   }
   if (returned.reason.trim() === '') {
-    throw repositoryError('Vyplňte důvod vrácení — skládá se z něj věta v e‑mailu.', {
-      field: 'reason',
-    })
+    throw repositoryError(RETURN_REASON_MISSING, { field: 'reason' })
   }
 
   return {

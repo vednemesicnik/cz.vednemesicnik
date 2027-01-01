@@ -5,15 +5,15 @@ import { afterAll, beforeAll, describe, it } from 'remix/test'
 import { AUTHOR, customer, draft, EDITOR } from '../../data/test-data.server.ts'
 import { today } from '../../domain/dates.ts'
 import { routes } from '../../routes.ts'
-import { type CustomersApp, startCustomersApp } from './customers-test.server.ts'
+import { type SignedInApp, startSignedInApp } from '../../signed-in-app.server.ts'
 
 /* The list of the customers (`4a`) and the form that adds and changes one (`1m`), through the
    whole app. */
 
-let app: CustomersApp
+let app: SignedInApp
 
 beforeAll(async () => {
-  app = await startCustomersApp()
+  app = await startSignedInApp()
 })
 
 afterAll(() => app.close())

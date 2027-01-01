@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { issues } from '../../data/schema.generated.ts'
-import { now, stamp } from '../../domain/time.ts'
+import { formatMoment, now, stamp } from '../../domain/time.ts'
 import { textOf } from '../../plain-text.ts'
 import {
   createTestApp,
@@ -148,7 +148,7 @@ describe('handing an article over to proofreading (12k, 12l)', () => {
       let html = await (await browser.get(DETAIL)).text()
       assert.equal(
         statusText(html),
-        'Článek už je předaný ke korektuře. 21. 11. v 9:40 · Jana Veselá',
+        `Článek už je předaný ke korektuře. ${textOf(formatMoment(at, now()))} · Jana Veselá`,
       )
       assert.match(html, /korektuře\.<span class="[^"]+">21\./)
       assert.equal(undoAction(html), null)

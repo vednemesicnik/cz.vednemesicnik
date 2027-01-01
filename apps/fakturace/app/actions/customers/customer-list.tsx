@@ -3,6 +3,8 @@ import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
+import { FilterBar } from '@vednemesicnik/ui/public/filter-bar/component.tsx'
+import { FilterBarSearch } from '@vednemesicnik/ui/public/filter-bar-search/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { Metric } from '@vednemesicnik/ui/public/metric/component.tsx'
@@ -56,12 +58,8 @@ const NOT_FOUND_LABELS: Record<CustomerFilter, string> = {
   'without-ico': 'mezi odběrateli bez IČO nikdo nenašel',
 }
 
-/* The field first and the filter after it in one row, which wraps on a phone (`4a`, `1w`). */
-const toolbarStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '12px' })
-
 /* `contents`, so the field and the filter share one row, though only the field is sent. */
 const searchFormStyle = css({ display: 'contents' })
-const searchFieldStyle = css({ flex: '1 1 240px', maxWidth: '420px', minWidth: 0 })
 
 /* What was searched for may have no place to break. */
 const typedTextStyle = css({ overflowWrap: 'anywhere' })
@@ -100,14 +98,14 @@ export function CustomerListPage(handle: Handle<CustomerListPageProps>) {
         ) : (
           <>
             <CustomerFigures summaries={summaries} year={year} />
-            <div mix={toolbarStyle}>
+            <FilterBar>
               <form
                 action={routes.customers.index.href()}
                 method="get"
                 mix={searchFormStyle}
                 {...SEARCH_WHILE_TYPING_MARK}
               >
-                <div mix={searchFieldStyle}>
+                <FilterBarSearch>
                   <SearchField
                     label="Hledat odběratele"
                     name="q"
@@ -115,7 +113,7 @@ export function CustomerListPage(handle: Handle<CustomerListPageProps>) {
                     query={query}
                     resultText={query === '' ? '' : customers(shown.length)}
                   />
-                </div>
+                </FilterBarSearch>
                 {/* After the field: before it, a change of the filter would draw the field anew. */}
                 {filter === 'all' ? null : <input name="filter" type="hidden" value={filter} />}
               </form>
@@ -127,7 +125,7 @@ export function CustomerListPage(handle: Handle<CustomerListPageProps>) {
                 }))}
                 label="Odběratelé"
               />
-            </div>
+            </FilterBar>
             {shown.length === 0 ? (
               <NobodyShown
                 everywhereCount={customersInView(summaries, { filter: 'all', query }).length}

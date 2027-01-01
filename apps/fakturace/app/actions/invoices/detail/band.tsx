@@ -22,7 +22,6 @@ import {
 } from '../../../ui/public/band-style.ts'
 import { secondaryButton } from '../../../ui/public/button.ts'
 import { days, errors as errorCount } from '../../../ui/public/plurals.ts'
-import { SplitAction } from '../../../ui/public/split-action-island.tsx'
 import { signerInBand, signerWithoutAddress } from './signer-words.ts'
 
 const warningBandStyle = css({
@@ -36,6 +35,8 @@ const bandBodyStyle = css({
   marginTop: '3px',
   opacity: 0.85,
 })
+
+const handoverActsStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
 const bandActionStyle = css({ marginLeft: 'auto', whiteSpace: 'nowrap' })
 
@@ -279,16 +280,6 @@ export function Band(handle: Handle<BandProps>) {
   }
 }
 
-/** The arrow half's name — the panel has no visible one. */
-const HANDOVER_VARIANTS_LABEL = 'Další varianty předání'
-
-/* `7c`: one act, one parameter — the payment — so it is the split button's to carry
-   (`Řádek tabulky → Rozdělené tlačítko`: *„Pod šipkou stojí jen varianty téhož aktu"*). */
-const HANDOVER_ROWS = [
-  { label: 'Předáno osobně a zaplaceno', value: 'yes' },
-  { label: 'Předáno osobně', note: '— bez platby', value: 'no' },
-]
-
 /**
  * The band after printing: the paper went to the print dialog, and the app waits to be told it was
  * handed over.
@@ -305,8 +296,8 @@ const HANDOVER_ROWS = [
  * pruhu je vždy secondary"*).
  *
  * Where the money changes hands at the handover — cash or card — the sentence about the term goes
- * (`7c`) and the act splits: paid is the usual case, and *bez platby* stands under the arrow for the
- * customer who pays later, because the button sees the payment method and not the money.
+ * (`7c`) and there are two acts: paid is the usual case, and *bez platby* is for the customer who
+ * pays later, because the app sees the payment method and not the money.
  */
 export function HandoverBand(handle: Handle<{ invoice: Invoice }>) {
   return () => {
@@ -337,12 +328,14 @@ export function HandoverBand(handle: Handle<{ invoice: Invoice }>) {
             <input name="handover" type="hidden" value="yes" />
             <input name="via" type="hidden" value="in-person" />
             {offersPaidHandover(invoice) ? (
-              <SplitAction
-                field="paid"
-                menuLabel={HANDOVER_VARIANTS_LABEL}
-                tone="secondary"
-                variants={HANDOVER_ROWS}
-              />
+              <div mix={handoverActsStyle}>
+                <button mix={secondaryButton} name="paid" type="submit" value="yes">
+                  Předáno osobně a zaplaceno
+                </button>
+                <button mix={secondaryButton} name="paid" type="submit" value="no">
+                  Předáno osobně, bez platby
+                </button>
+              </div>
             ) : (
               <button mix={secondaryButton} type="submit">
                 Předáno osobně

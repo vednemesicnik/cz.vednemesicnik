@@ -19,7 +19,6 @@ import {
   correctionAddendum,
   correctionDirection,
   correctionSize,
-  dueDateOnDocument,
   invoiceState,
   sendChannelLabel,
   settlementOf,
@@ -39,7 +38,7 @@ import { authorName } from '../../../ui/author-name.ts'
 import { DetailCardTitle } from '../../../ui/detail-card-title/component.tsx'
 import { DetailCard } from '../../../ui/detail-card/component.tsx'
 import { InternalNotePanel } from '../../../ui/internal-note.tsx'
-import { invoiceActions, offersRemember, paymentQuestionHref } from '../../../ui/invoice-actions.ts'
+import { invoiceActions, paymentQuestionHref } from '../../../ui/invoice-actions.ts'
 import type { LayoutEditor } from '../../../ui/layout-editor.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { PrimaryActionButton } from '../../../ui/primary-action/component.tsx'
@@ -47,6 +46,7 @@ import { secondaryButton } from '../../../ui/public/button.ts'
 import { footRule } from '../../../ui/public/divider/component.tsx'
 import { DropdownActions } from '../../../ui/row-actions.tsx'
 import { StatusChip } from '../../../ui/status-chip.tsx'
+import { termInSentence } from '../../../ui/term-in-sentence.ts'
 import { Band } from './band.tsx'
 import { DocumentData } from './document-data.tsx'
 import { DocumentVersions } from './document-versions.tsx'
@@ -377,11 +377,8 @@ export type InvoiceDetailPageProps = {
   corrections: readonly Invoice[]
   /** The stored customer this belongs to, when it is not a one-off party. */
   customer: Customer | null
-  /**
-   * Whether the filed document is handed over on arrival, because that is what brought the
-   * reader here — `5d`'s *Vystavit a stáhnout PDF*.
-   */
-  downloadOnArrival?: boolean
+  /** The dialog over the page, at an address of its own. */
+  dialog?: RemixNode
   editor: LayoutEditor
   invoice: Invoice
   /** What still stands between this draft and its number — `9g`, announced before the act. */
@@ -410,16 +407,8 @@ export type InvoiceDetailPageProps = {
  */
 export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
   return () => {
-    let {
-      corrections,
-      customer,
-      downloadOnArrival = false,
-      editor,
-      invoice,
-      missing,
-      personNames,
-      today,
-    } = handle.props
+    let { dialog, corrections, customer, editor, invoice, missing, personNames, today } =
+      handle.props
 
     let state = invoiceState(invoice, today)
     let isDecrease = correctionDirection(invoice) === 'decrease'
@@ -452,13 +441,14 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
        * variabilní symbol ani QR kód"* — and `Při předání` is what the citation would read
        * there, which is the one thing a document nobody pays must not say.
        */
-      state === 'draft' || isDecrease ? null : `splatnost ${dueDateOnDocument(invoice)}`,
+      state === 'draft' || isDecrease ? null : termInSentence(invoice),
     ]
       .filter((part) => part !== null)
       .join(' · ')
 
     return (
       <Layout
+        dialog={dialog}
         /*
           Three slots, in the design's order: "Náhled" on its own because it is the most
           frequent thing anybody wants here, then everything else behind one labelled
@@ -480,11 +470,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
             </span>
             {hasInternalNote ? <InternalNotePanel invoice={invoice} /> : null}
             {actions.primary === null ? null : (
-              <PrimaryActionButton
-                action={actions.primary}
-                keepsEntry
-                remember={offersRemember(invoice.delivery, customer?.delivery ?? null)}
-              />
+              <PrimaryActionButton action={actions.primary} from={{ page: 'detail' }} />
             )}
           </>
         }
@@ -507,24 +493,6 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
         title={title}
         underSubtitle={hasInternalNote ? <InternalNoteFrame invoice={invoice} /> : null}
       >
-        {/*
-          `5d`'s *Vystavit a stáhnout PDF* — *„přidělí číslo a uloží soubor do počítače"*, and
-          it ends *„Detail dokladu, stav K odeslání"*. Both halves at once need this frame: the
-          file is served with `Content-Disposition: attachment`, so a browser saves it without
-          navigating, and a redirect straight to it would leave the reader on the form they
-          pressed the button from rather than on the doklad.
-
-          Hidden and empty on purpose — the response is never rendered, only saved — and it
-          needs no script, so the act completes with JavaScript off as well.
-        */}
-        {downloadOnArrival ? (
-          <iframe
-            hidden
-            src={routes.invoices.document.href({ id: invoice.id })}
-            title="Stahování dokladu"
-          />
-        ) : null}
-
         <Band
           isAddressMissing={customer !== null && !isReadyToInvoice(customer)}
           invoice={invoice}
@@ -607,7 +575,7 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
                           {href === null ? (
                             label
                           ) : (
-                            <a href={href} mix={inlineLinkStyle}>
+                            <a data-rmx-document href={href} mix={inlineLinkStyle}>
                               {label}
                             </a>
                           )}
@@ -699,8 +667,8 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
             </div>
             {/*
               The one thing about this card that cannot be seen: the trail only ever grows.
-              It stays true after a payment is taken back — *Vrátit mezi nezaplacené* drops
-              the payments and leaves both events standing — which is why the sentence is
+              It stays true after a payment is taken back — *Odebrat všechny platby* drops
+              them and leaves both events standing — which is why the sentence is
               about the history and never about the payments.
             */}
             <footer mix={[footRule, historyFootStyle]}>Záznamy nejde smazat.</footer>

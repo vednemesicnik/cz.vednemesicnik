@@ -1,6 +1,6 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { Customer } from '../../domain/customer.ts'
+import { type Customer, isReadyToInvoice } from '../../domain/customer.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { firingPlans, resumablePlans } from '../../ui/recurrence-labels.ts'
 import { capitalized } from './capitalized.ts'
@@ -25,7 +25,7 @@ export function recurrenceImpact(
     let count = resumablePlans(plans, today).length
     if (count === 0) return null
     return {
-      text: kept(count),
+      text: kept(customer, count),
       title:
         count === 1
           ? tied`Pravidlo opakování je pozastavené. Až ho znovu zapnete, použije při prvním vystavení faktury ${READ}.`
@@ -38,7 +38,7 @@ export function recurrenceImpact(
   if (next === null) return null
 
   return {
-    text: tied`${capitalized(next)}. ${kept(firing.length)}`,
+    text: tied`${capitalized(next)}. ${kept(customer, firing.length)}`,
     title:
       firing.length === 1
         ? tied`Při každém vystavení faktury použije pravidlo opakování ${READ}.`
@@ -46,7 +46,11 @@ export function recurrenceImpact(
   }
 }
 
-function kept(planCount: number): string {
+/** While the address is not whole, the drafts that lack it take the change over, so nothing says they stay. */
+function kept(customer: Customer, planCount: number): string {
   let which = planCount === 1 ? 'Pravidlo' : 'Každé pravidlo'
-  return tied`${which} má vlastní ceny, položky a číslo objednávky. Stávající koncepty ani vystavené faktury se nezmění.`
+  let own = tied`${which} má vlastní ceny, položky a číslo objednávky.`
+  return isReadyToInvoice(customer)
+    ? tied`${own} Stávající koncepty ani vystavené faktury se nezmění.`
+    : own
 }

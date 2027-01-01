@@ -1,10 +1,10 @@
 // noinspection JSUnusedGlobalSymbols
-import { Divider } from '~/components/divider'
-import { EditorialBoardInvitation } from '~/components/editorial-board-invitation'
+import { EditorialBoardNextStep } from '~/components/editorial-board-next-step'
 import { Heading } from '~/components/heading'
 import { Headline } from '~/components/headline'
 import { HeadlineGroup } from '~/components/headline-group'
 import { MailHyperlink } from '~/components/mail-hyperlink'
+import { NextSteps } from '~/components/next-steps'
 import { Page } from '~/components/page'
 import { Paragraph } from '~/components/paragraph'
 import { Subheadline } from '~/components/subheadline'
@@ -43,18 +43,21 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
           </div>
         )}
 
-        <Divider variant={'primary'} />
-
-        <Paragraph>Máte nějaký nápad nebo nám chcete něco sdělit?</Paragraph>
-        <Paragraph>
-          Napište nám na{' '}
-          <MailHyperlink address={EMAIL_ADDRESS}>{EMAIL_ADDRESS}</MailHyperlink>
-          .
-        </Paragraph>
+        <div className={styles.contact}>
+          <Paragraph>Máte nějaký nápad nebo nám chcete něco sdělit?</Paragraph>
+          <Paragraph>
+            Napište nám na{' '}
+            <MailHyperlink address={EMAIL_ADDRESS}>
+              {EMAIL_ADDRESS}
+            </MailHyperlink>
+            .
+          </Paragraph>
+        </div>
       </div>
 
-      {/* Outside the text column, at the width it has under an article (15a). */}
-      <EditorialBoardInvitation />
+      <NextSteps element={'aside'}>
+        <EditorialBoardNextStep />
+      </NextSteps>
     </Page>
   )
 }

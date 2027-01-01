@@ -72,13 +72,6 @@ const panelStyle = css({
   },
 })
 
-const headingStyle = css({
-  color: 'var(--color-ink-soft)',
-  fontSize: 'var(--font-size-2xs)',
-  lineHeight: 'var(--line-height-2xs)',
-  marginBottom: '7px',
-})
-
 const fieldStyle = css({ display: 'flex', flexDirection: 'column', gap: '6px' })
 
 /*
@@ -107,11 +100,9 @@ const actionsStyle = css({
   marginTop: '11px',
 })
 
-export function InternalNotePanel(
-  handle: Handle<{ from?: string; heading?: string; invoice: Invoice }>,
-) {
+export function InternalNotePanel(handle: Handle<{ invoice: Invoice }>) {
   return () => {
-    let { from, heading, invoice } = handle.props
+    let { invoice } = handle.props
     let id = internalNotePopoverId(invoice.id)
     let fieldId = `${id}-field`
 
@@ -132,9 +123,7 @@ export function InternalNotePanel(
           method="post"
         >
           <CsrfField />
-          {from === undefined ? null : <input name="from" type="hidden" value={from} />}
           <InternalNoteIsland frame={internalNoteFrameName(invoice.id)} />
-          {heading === undefined ? null : <div mix={headingStyle}>{heading}</div>}
           <div mix={fieldStyle}>
             <label for={fieldId} mix={labelStyle}>
               Interní poznámka <span mix={mutedStyle}>— odběratel ji nevidí</span>

@@ -85,6 +85,17 @@
   }
 }
 
+.outline.tonePrimary {
+  @layer variant {
+    color: var(--link-strong);
+    border-color: var(--primary);
+
+    &:hover:not(:disabled):not(:focus-visible) {
+      border-color: var(--link-strong);
+    }
+  }
+}
+
 .ghost {
   @layer variant {
     background-color: transparent;

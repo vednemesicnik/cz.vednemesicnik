@@ -15,7 +15,12 @@ Vedneměsíčník, z. s. Na webu jsou články, podcasty s epizodami, archiv ti�
 stránka redakce, spolku, podpory a dotací. V administraci redakce obsah píše, schvaluje,
 zveřejňuje a archivuje.
 
-Pro čtenáře je hlavní **tištěné číslo**, studenti ho čtou nejraději. Vychází **zpravidla
+**Časopis dělají studenti, ale je pro širokou veřejnost.** Čtenáře neděl na skupiny (studenti,
+rodiče, učitelé…) a nic z takového dělení nevyvozuj: ani koho věta osloví, ani kdo spíš daruje
+nebo se přihlásí. Věta na webu, která předpokládá, že čtenář je student nebo rodič, je nepravda
+(rozhodnuto 1. 1. 2027).
+
+Pro čtenáře je hlavní **tištěné číslo**. Vychází **zpravidla
 čtyřikrát ročně** — redakci dělají studenti, takže někdy vyjdou jen tři, jindy i pět. **Web ho
 doplňuje**: nese tytéž články a občas i další, které v čísle nejsou (rozhodnuto 3. 10. 2026).
 **Archiv** je proto záznam toho, co se vytisklo, ne další čtení navíc. **Podcast byl vždycky vedlejší a dnes skoro nežije.** Text, který staví na poslechu, slibuje
@@ -26,11 +31,11 @@ nevysvětluje a hesla na něm nestaví. Na tištěném záhlaví stálo pod jmé
 nekritické noviny**. Je to kus historie časopisu, ne nápad z webu, a na úvodu webu pod jménem
 zůstává.
 
-Texty nečte jeden druh člověka:
+Jaký má text být, určuje místo, kde stojí:
 
 | Kde                 | Kdo to čte                          | Jaký je to text                                   |
 | ------------------- | ----------------------------------- | ------------------------------------------------- |
-| veřejný web         | čtenář — studenti, rodiče, veřejnost | časopis — smí mít hlas redakce                    |
+| veřejný web         | čtenář — široká veřejnost           | časopis — smí mít hlas redakce                    |
 | administrace        | redakce — autoři, koordinátoři       | nástroj — stručný a věcný                         |
 | e‑mail a formulář   | kdo se přihlašuje nebo nás podporuje | zpráva — lidská, krátká                           |
 
@@ -261,13 +266,19 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   soupiska a v administraci se nemění; bio, profilový obrázek a autorská role patří webu
   a soupiska na ně nesahá. Takového autora nelze v administraci smazat, ani když u ničeho není
   uveden. Autoři, které soupiska nezná, jsou hlavně hosté časopisu.
-- **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Na konci každého článku
-  a stránky *Redakce* stojí výzva *Přidejte se k redakci* s větou *Chcete s námi psát, fotit
-  nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku*, které otevře formulář v Žádostech; tutéž
-  přihlášku otevírá QR kód z letáku (rozhodnuto 17. 12. 2026). Přihlášku do spolku web nikde
+- **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Výzva *Přidejte se k redakci*
+  s větou *Chcete s námi psát, fotit nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku* otevře
+  formulář v Žádostech; tutéž přihlášku otevírá QR kód z letáku (rozhodnuto 17. 12. 2026). Kde
+  výzva stojí, říká bod o konci stránky. Přihlášku do spolku web nikde
   neodkazuje, vede na ni odkaz od vedení. Kdo by chtěl do spolku, napíše na `clenstvi@vednemesicnik.cz` (rozhodnuto
   2. 10. 2026); věta, která na webu zve k vyplnění přihlášky do spolku, je nepravda.
   Vyhledávače neindexují ani jednu.
+- **Konec stránky vede dál.** Každý článek, i v náhledu, končí dvěma výzvami stejné váhy: *Přidejte se
+  k redakci* a *Podpořte nás* s větou *I díky darům tiskneme Vedneměsíčník a provozujeme web.*
+  a tlačítkem *Darovat*, které vede na stránku darů. Věta jmenuje časopis tomu, kdo přišel rovnou na
+  článek, a *I* nechává místo dotacím. Stránka *Redakce* končí jen přihláškou. *O spolku* končí výzvami
+  *Členství ve spolku* a *Podpořte nás* s vlastní větou i s dotacemi: *Dary a dotace nám pomáhají platit
+  tisk časopisu a provoz webu.* Epizody podcastu výzvu nemají (rozhodnuto 1. 1. 2027).
 - **Značky povinnosti.** Povinné pole má za popiskem hvězdičku, nepovinné `(nepovinné)`; popisek
   sám to neříká. Před prvním polem formuláře stojí doslova `Pole označená * jsou povinná.`, jako
   v aplikacích na Remixu; čtečka místo hvězdičky přečte *hvězdičkou*. V textu se tedy píše *pole*,

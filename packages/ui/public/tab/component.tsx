@@ -21,7 +21,7 @@ const tabStyle = css({
   '@media (forced-colors: active)': { borderBottomColor: 'Canvas' },
   '&:hover': { color: 'var(--text-primary)' },
   '&[aria-current="page"]': {
-    borderBottomColor: 'var(--primary-hover)',
+    borderBottomColor: 'var(--link-strong)',
     color: 'var(--link-strong)',
     fontWeight: 'var(--font-weight-semibold)',
   },

@@ -1,0 +1,22 @@
+/* The rows are shared, so two buttons stand on one line when only one sentence
+   wraps (12d). */
+.step {
+  @layer component {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    justify-items: start;
+    min-width: 0;
+
+    @container next-steps (width < 648px) {
+      /* Without a link, the third row would leave an empty gap. */
+      &:not(:has(> a)) {
+        grid-row: span 2;
+      }
+
+      & + & {
+        margin-block-start: 24px;
+      }
+    }
+  }
+}

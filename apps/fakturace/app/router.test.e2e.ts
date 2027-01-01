@@ -4,7 +4,6 @@ import { OPEN_PAGE, PAGE_FAILED, WRITE_FAILED } from '@vednemesicnik/ui/public/p
 import type { Page } from 'playwright'
 import { afterAll, beforeAll, describe, it } from 'remix/test'
 
-import { today } from './domain/dates.ts'
 import { startTestPages, type TestPages } from './test-page.server.ts'
 import { namedAuthor } from './domain/person.ts'
 import { routes } from './routes.ts'
@@ -32,17 +31,17 @@ import { routes } from './routes.ts'
 const MARKER = 'the same document'
 
 let app: TestPages
-/** A `sent` invoice, which `assertIssuable` refuses — a rule no screen offers a control for. */
-let sentInvoiceId: string
+/** A draft, which has no document to make again. No screen offers a control for that. */
+let draftInvoiceId: string
 
 beforeAll(async () => {
   app = await startTestPages()
 
-  let invoices = await app.repository.listInvoices(today().year)
-  let refusable = invoices.find((invoice) => invoice.status === 'sent')
-  if (refusable === undefined) throw new Error('the fixtures carry no sent invoice to be refused')
+  let invoices = await app.invoices()
+  let refusable = invoices.find((invoice) => invoice.status === 'draft')
+  if (refusable === undefined) throw new Error('the fixtures carry no draft to be refused')
 
-  sentInvoiceId = refusable.id
+  draftInvoiceId = refusable.id
 })
 
 afterAll(() => app.close())
@@ -122,14 +121,13 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
-    let action = routes.invoices.issue.href({ id: sentInvoiceId })
-    await page.goto(routes.invoices.detail.href({ id: sentInvoiceId }))
+    let action = routes.invoices.refileDocument.href({ id: draftInvoiceId })
+    await page.goto(routes.invoices.detail.href({ id: draftInvoiceId }))
     await markDocument(page)
 
     /*
      * Built here rather than clicked, because the point is a refusal no screen offers a
-     * control for — the detail page offers no *Vystavit* on an invoice that already carries
-     * a number. The CSRF field is copied off the page: `csrf()` compares it against the
+     * control for. The CSRF field is copied off the page: `csrf()` compares it against the
      * session, and a form without one would be refused before the rule under test ever ran.
      */
     await page.evaluate((formAction) => {
@@ -143,7 +141,7 @@ describe('the app in a browser', () => {
     }, action)
 
     await page.getByRole('heading', { name: FORM_REFUSED.title }).waitFor()
-    await page.getByText(/už je vystavená/).waitFor()
+    await page.getByText(/Koncept nemá PDF/).waitFor()
 
     assert.equal(statuses.of('POST', action), 422)
     assert.equal(await documentMarker(page), MARKER)
@@ -156,7 +154,6 @@ describe('the app in a browser', () => {
     await markDocument(page)
 
     await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
 
     await page.waitForURL(/[?&]q=/)
     assert.equal(await documentMarker(page), MARKER)
@@ -166,16 +163,15 @@ describe('the app in a browser', () => {
     let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.index.href())
-    await page.locator('[name="q"]').fill('Příklad')
-    await page.getByRole('button', { name: 'Zobrazit' }).click()
-    await page.waitForURL(/[?&]q=/)
+    await page.getByRole('link', { name: 'Koncepty' }).click()
+    await page.waitForURL(/[?&]status=/)
 
-    // After the search, so the marker proves the whole round trip was one document rather
+    // After the filter, so the marker proves the whole round trip was one document rather
     // than only the leg back.
     await markDocument(page)
     await page.goBack()
 
-    await page.waitForURL((url) => url.searchParams.get('q') === null)
+    await page.waitForURL((url) => url.searchParams.get('status') === null)
     assert.equal(await documentMarker(page), MARKER)
   })
 })

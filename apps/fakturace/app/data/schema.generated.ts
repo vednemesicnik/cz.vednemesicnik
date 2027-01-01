@@ -339,6 +339,7 @@ export const recurrencePlans = table({
     updated_at: column.text().nullable(),
     updated_by_person_id: column.text().nullable(),
     waiting_since: column.text().nullable(),
+    owes_from: column.text().nullable(),
   },
 })
 

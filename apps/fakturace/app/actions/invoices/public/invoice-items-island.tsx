@@ -11,7 +11,7 @@ import {
   readRounding,
   readsAsNumber,
 } from '../../../domain/public/money.ts'
-import { NO_UNIT_LABEL, unitOptions } from '../../../domain/public/units.ts'
+import { NO_UNIT_LABEL, startingUnit, unitOptions } from '../../../domain/public/units.ts'
 import {
   destructiveRowActionButton,
   ghostButton,
@@ -250,8 +250,15 @@ function rowErrors(row: ItemRow): [ItemErrorField, string][] {
   })
 }
 
-function emptyRow(key: string): ItemRow {
-  return { description: '', errors: {}, key, quantity: '1', unit: 'ks', unitPrice: '' }
+function emptyRow(key: string, units: readonly string[]): ItemRow {
+  return {
+    description: '',
+    errors: {},
+    key,
+    quantity: '1',
+    unit: startingUnit(units),
+    unitPrice: '',
+  }
 }
 
 export const InvoiceItemsIsland = clientEntry(
@@ -342,7 +349,7 @@ export const InvoiceItemsIsland = clientEntry(
      * nowhere — the row is added and then waits.
      */
     function addRow(): void {
-      let row = emptyRow(`row-${nextKey++}`)
+      let row = emptyRow(`row-${nextKey++}`, handle.props.units)
       rows.push(row)
       focusKey = row.key
       ghostNumber = nextKey
@@ -365,7 +372,7 @@ export const InvoiceItemsIsland = clientEntry(
 
       if (row === undefined) {
         if (description.trim() === '') return
-        row = emptyRow(key)
+        row = emptyRow(key, handle.props.units)
         rows.push(row)
         nextKey = Math.max(nextKey, number + 1)
         ghostNumber = nextKey

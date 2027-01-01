@@ -97,3 +97,8 @@ export function unitOptions(units: string[], current: string): string[] {
 
   return [...units, unit]
 }
+
+/** The unit a new item starts with: `ks` while Settings offer it, otherwise none. */
+export function startingUnit(units: readonly string[]): string {
+  return units.includes('ks') ? 'ks' : ''
+}

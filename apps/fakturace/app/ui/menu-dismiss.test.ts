@@ -50,27 +50,6 @@ function menu(name: string, count: number, open: boolean): Node {
   return details
 }
 
-/**
- * The other panel this script serves: the split button's, whose rows are a radio group.
- *
- * `checked` on the row given, because the whole question is where focus goes when the panel
- * is a **choice** rather than a list of acts.
- */
-function chooser(name: string, count: number, checked: number): Node {
-  let details = node('details', name, { 'data-menu': '' })
-  details.open = true
-  details.children.push(node('summary', `${name}:trigger`))
-
-  let panel = node('div', `${name}:panel`)
-  for (let index = 0; index < count; index++) {
-    let attrs: Record<string, string> = index === checked ? { checked: '' } : {}
-    panel.children.push(node('input', `${name}:item${index}`, attrs))
-  }
-  details.children.push(panel)
-
-  return details
-}
-
 function descendants(root: Node): Node[] {
   return root.children.flatMap((child) => [child, ...descendants(child)])
 }
@@ -98,24 +77,13 @@ function run(script: string, roots: Node[]): Stub {
     }
     element['getAttribute'] = (name: string) => self.attrs[name] ?? null
     element['querySelector'] = (selector: string) => {
-      if (selector === 'input:checked') {
-        return descendants(self).find((child) => child.attrs['checked'] !== undefined) ?? null
-      }
-
       assert.equal(selector, 'summary', `the stub does not implement ${selector}`)
       return descendants(self).find((child) => child.tag === 'summary') ?? null
     }
     element['querySelectorAll'] = (selector: string) => {
-      assert.equal(
-        selector,
-        'a[href],button,input:not([type=hidden])',
-        `the stub does not implement ${selector}`,
-      )
+      assert.equal(selector, 'a[href],button', `the stub does not implement ${selector}`)
       return descendants(self).filter(
-        (child) =>
-          (child.tag === 'a' && 'href' in child.attrs) ||
-          child.tag === 'button' ||
-          (child.tag === 'input' && child.attrs['type'] !== 'hidden'),
+        (child) => (child.tag === 'a' && 'href' in child.attrs) || child.tag === 'button',
       )
     }
     return element
@@ -131,11 +99,6 @@ function run(script: string, roots: Node[]): Stub {
     body,
     addEventListener(type: string, listener: (event: Record<string, unknown>) => void) {
       ;(listeners[type] ??= []).push(listener)
-    },
-    querySelector(selector: string) {
-      let anchor = /^\[data-anchor="(.*)"\]$/.exec(selector)
-      assert.ok(anchor, `the stub does not implement ${selector}`)
-      return all.find((element) => element.attrs['data-anchor'] === anchor[1]) ?? null
     },
     querySelectorAll(selector: string) {
       assert.equal(selector, '[data-menu][open]', `the stub does not implement ${selector}`)
@@ -260,21 +223,6 @@ describe('the script behind an open menu', () => {
     assert.equal(page.focused(), 'only:item0')
   })
 
-  /* Asked for on 20 Aug 2026 alongside the arrows: Space and Enter open the panel and both
-     arrive here as the same `detail === 0` click, so the picked row answers for all three. */
-  it('lands on the picked row when a choice was opened from the keyboard', () => {
-    let only = chooser('only', 4, 3)
-    only.open = false
-    let page = run(source, [only])
-    page.focusOn('only:trigger')
-
-    page.fire('click', { detail: 0, target: only.children[0] })
-    only.open = true
-    page.fire('toggle', { newState: 'open', target: only })
-
-    assert.equal(page.focused(), 'only:item3')
-  })
-
   it('leaves focus on the trigger when the mouse opened it', () => {
     let only = menu('only', 3, false)
     let page = run(source, [only])
@@ -298,22 +246,6 @@ describe('the script behind an open menu', () => {
     assert.equal(page.focused(), 'only:item0')
   })
 
-  /* The popover branch repairs dropped focus; it does not have opinions about focus the
-     browser placed itself. */
-  it('leaves a closing popover alone when the browser kept focus somewhere real', () => {
-    let only = menu('only', 2, false)
-    only.children[0]!.attrs['data-anchor'] = 'note-1'
-    let panel = node('div', 'panel', { popover: 'auto' })
-    panel.id = 'note-1'
-    let elsewhere = node('button', 'elsewhere')
-    let page = run(source, [only, panel, elsewhere])
-    page.focusOn('elsewhere')
-
-    page.fire('toggle', { newState: 'closed', target: panel })
-
-    assert.equal(page.focused(), 'elsewhere')
-  })
-
   /*
    * Tab is the page's, not the menu's. `Seznam faktur - akce v seznamu → 3e` puts the actions in the tab order
    * rather than in a ring of their own, so tabbing past the last item leaves — and leaving is
@@ -331,28 +263,8 @@ describe('the script behind an open menu', () => {
     assert.equal(only.open, false, 'the menu stayed open behind the reader')
   })
 
-  /*
-   * A popover hands focus back to whatever invoked it, and in a table that invoker is a menu
-   * item inside a `<details>` that has since closed — so the browser has nowhere to put it.
-   * Measured in Chrome: the panel's own trigger is the `<summary>`, and this is what puts the
-   * reader back on it.
-   */
-  it('puts focus on the trigger a closing popover cannot give it back to', () => {
-    let only = menu('only', 2, false)
-    only.children[0]!.attrs['data-anchor'] = 'note-1'
-    let panel = node('div', 'panel', { popover: 'auto' })
-    panel.id = 'note-1'
-    let page = run(source, [only, panel])
-
-    page.fire('toggle', { newState: 'closed', target: panel })
-
-    assert.equal(page.focused(), 'only:trigger')
-  })
-
-  /* A `<details>` fires `toggle` too, and it is not a popover asking for anything. */
-  it('ignores the toggle a details fires on its own account', () => {
+  it('ignores the toggle a menu fires as it closes', () => {
     let only = menu('only', 2, true)
-    only.children[0]!.attrs['data-anchor'] = 'note-1'
     let page = run(source, [only])
     page.focusOn('only:item0')
 
@@ -369,31 +281,6 @@ describe('the script behind an open menu', () => {
     page.fire('keydown', { key: 'ArrowDown', preventDefault: () => {} })
 
     assert.equal(page.focused(), 'only:item0')
-  })
-
-  /*
-   * Asked for on 20 Aug 2026: an arrow pressed on the trigger should land where Tab lands — on
-   * the row that is picked. A list of acts has no such row and keeps the ends it always had,
-   * which is the case above and below this one.
-   */
-  it('lands on the picked row rather than the first, where the panel is a choice', () => {
-    let only = chooser('only', 4, 2)
-    let page = run(source, [only])
-    page.focusOn('only:trigger')
-
-    page.fire('keydown', { key: 'ArrowDown', preventDefault: () => {} })
-
-    assert.equal(page.focused(), 'only:item2')
-  })
-
-  it('lands on the picked row from either arrow', () => {
-    let only = chooser('only', 4, 1)
-    let page = run(source, [only])
-    page.focusOn('only:trigger')
-
-    page.fire('keydown', { key: 'ArrowUp', preventDefault: () => {} })
-
-    assert.equal(page.focused(), 'only:item1', 'Up from the trigger went to the last row')
   })
 
   it('walks on down the items and wraps at the end', () => {

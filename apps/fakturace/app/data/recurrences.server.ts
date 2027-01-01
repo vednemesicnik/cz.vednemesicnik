@@ -3,6 +3,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import type { CustomerId } from '../domain/customer.ts'
+import { today } from '../domain/dates.ts'
 import type { Invoice, Settings } from '../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL } from '../domain/invoice.ts'
 import type { Author, Person, PersonAuthor } from '../domain/person.ts'
@@ -54,7 +55,7 @@ export type RecurrenceStore = {
    */
   endRecurrence(id: RecurrenceId, by: Author): Promise<RecurrencePlan>
   getRecurrencePlan(id: RecurrenceId): Promise<RecurrencePlan | null>
-  /** One customer's standing orders, in name order: the panel down the left of their tab. */
+  /** One customer's standing orders, in name order. */
   listCustomerRecurrencePlans(id: CustomerId): Promise<RecurrencePlan[]>
   /** Every plan there is, in the order of the customers' names. */
   listRecurrencePlans(): Promise<RecurrencePlan[]>
@@ -83,8 +84,7 @@ export type RecurrenceStore = {
    * for a person comes back as a draft that says why; any other comes back issued, with its number
    * spent. A plan that waits for the signer's check writes nothing and keeps since when it waits.
    *
-   * It sends nothing. `5d` issues through a split button where delivery is a second act chosen
-   * beside the first, so the caller delivers those that come back `issued` and then calls
+   * It sends nothing. Delivery is a second act (`5d`), so the caller delivers those that come back `issued` and then calls
    * `recordSent`, and the history says what left and not what was attempted.
    *
    * @param options.at The moment of the tick, which a wait is counted from.
@@ -142,12 +142,16 @@ async function findSigner(
   return signingPersonId === null ? null : findPerson(database, signingPersonId)
 }
 
-export function createRecurrenceStore(database: Database): RecurrenceStore {
+/** @param readToday The day a plan set up, changed or switched on now owes from. */
+export function createRecurrenceStore(
+  database: Database,
+  readToday: () => Temporal.PlainDate = today,
+): RecurrenceStore {
   return {
     createRecurrencePlan(id, draft, by) {
       return writeInTurn(database, async (transaction) => {
         await requireCustomer(transaction, id)
-        let plan = buildRecurrencePlan(id, newRowId(), draft, by)
+        let plan = buildRecurrencePlan(id, newRowId(), draft, by, readToday())
         await writePlan(transaction, plan)
         return plan
       })
@@ -220,7 +224,7 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
     },
 
     resumeRecurrence(id, by) {
-      return changePlan(database, id, (plan) => applyRecurrenceResume(plan, by))
+      return changePlan(database, id, (plan) => applyRecurrenceResume(plan, by, readToday()))
     },
 
     /* One transaction over the whole tick: it can spend several numbers in one pass. */
@@ -278,7 +282,9 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
     },
 
     updateRecurrencePlan(id, draft, by) {
-      return changePlan(database, id, (plan) => applyRecurrencePlanEdit(plan, draft, by))
+      return changePlan(database, id, (plan) =>
+        applyRecurrencePlanEdit(plan, draft, by, readToday()),
+      )
     },
   }
 }

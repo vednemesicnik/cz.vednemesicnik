@@ -74,6 +74,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     name: 'Vedení kroužku školních médií',
     orderNumber: '',
     outcome: 'issued',
+    owesFrom: null,
     paused: null,
     period: 'monthly',
     startsOn: day('2026-05-01'),
@@ -97,6 +98,8 @@ function aState(state: Partial<RepositoryState> = {}): RepositoryState {
 function aRepository(state: Partial<RepositoryState> = {}): Promise<InvoiceRepository> {
   return createTestRepository(aState(state))
 }
+
+const REASON = 'Vystaveno omylem'
 
 describe('runRecurrenceTick', () => {
   it('vystaví fakturu, kterou pravidlo na dnešek slíbilo', async () => {
@@ -325,7 +328,7 @@ describe('a run of the standing orders', () => {
     })
     let { drafted, issued } = await runRecurrenceTick(repository, REFERENCE)
     await repository.issueInvoice(drafted[0]!.id, { displayName: 'Petr Vzorový', id: 'a1' })
-    await repository.cancelInvoice(issued[0]!.id, namedAuthor('Petr Vzorový'))
+    await repository.cancelInvoice(issued[0]!.id, REASON, namedAuthor('Petr Vzorový'))
     let { pdf, rendered } = aConverter()
 
     assert.equal((await run(pdf)).error, null)

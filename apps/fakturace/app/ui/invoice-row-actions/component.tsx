@@ -1,11 +1,9 @@
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import {
   ActionMenu,
   type ActionMenuItem,
   type ActionMenuItemTone,
 } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
@@ -13,10 +11,18 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 
 import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
-import { type InvoiceAction, invoiceActions } from '../invoice-actions.ts'
-import { questionHref } from '../question-return.ts'
+import { routes } from '../../routes.ts'
+import { type AskedFrom, hrefFrom } from '../asked-from.ts'
+import { type InvoiceAction, invoiceActions, type InvoiceLink } from '../invoice-actions.ts'
 
-export type InvoiceRowActionsProps = { invoice: Invoice; today: Temporal.PlainDate }
+export type InvoiceRowActionsProps = {
+  /** The page with the row, which an act leads back to unless it ends on a page of its own. */
+  from: AskedFrom
+  invoice: Invoice
+  /** Where a standing order is set up after this invoice, on the page of a customer who can have one. */
+  repeatHref?: string
+  today: Temporal.PlainDate
+}
 
 /**
  * What an invoice's state asks for as a button, then `⋯` with everything else, in every row and
@@ -24,8 +30,19 @@ export type InvoiceRowActionsProps = { invoice: Invoice; today: Temporal.PlainDa
  */
 export function InvoiceRowActions(handle: Handle<InvoiceRowActionsProps>) {
   return () => {
-    let { invoice, today } = handle.props
+    let { from, invoice, repeatHref, today } = handle.props
     let { menu, primary } = invoiceActions(invoice, today, 'list')
+    let duplicateHref = routes.invoices.duplicate.href({ id: invoice.id })
+    let groups =
+      repeatHref === undefined
+        ? menu
+        : menu.map((group) =>
+            group.flatMap((action) =>
+              action.post === duplicateHref
+                ? [action, { href: repeatHref, label: tied`Nastavit opakování podle této faktury` }]
+                : [action],
+            ),
+          )
     let draftName = tied`koncept na ${formatAmountWithCurrency(invoice.total)}`
 
     return (
@@ -33,11 +50,12 @@ export function InvoiceRowActions(handle: Handle<InvoiceRowActionsProps>) {
         {primary === null ? null : (
           <MainAction
             action={primary}
+            from={from}
             name={invoice.number === null ? ` ${draftName}` : `: ${invoice.number}`}
           />
         )}
         <ActionMenu
-          items={menuItems(menu)}
+          items={menuItems(groups, from)}
           label={`Další akce ${invoice.number ?? `pro ${draftName}`}`}
           size="sm"
         />
@@ -46,42 +64,34 @@ export function InvoiceRowActions(handle: Handle<InvoiceRowActionsProps>) {
   }
 }
 
-function hrefOf(action: InvoiceAction & { href: string }): string {
-  return action.asksFirst === true ? questionHref(action.href) : action.href
+function hrefOf(action: InvoiceLink, from: AskedFrom): string {
+  return action.asksFirst === true ? hrefFrom(action.href, from) : action.href
 }
 
-function hasHref(action: InvoiceAction): action is InvoiceAction & { href: string } {
+function hasHref(action: InvoiceAction): action is InvoiceLink {
   return action.href !== undefined
 }
 
 /** `name` is what the act is about, joined as it follows the label. */
-function MainAction(handle: Handle<{ action: InvoiceAction; name: string }>) {
+function MainAction(handle: Handle<{ action: InvoiceLink; from: AskedFrom; name: string }>) {
   return () => {
-    let { action, name } = handle.props
+    let { action, from, name } = handle.props
     let label = action.short ?? action.label
-    let accessibleLabel = `${label}${name}`
-
-    return hasHref(action) ? (
-      <ButtonLink aria-label={accessibleLabel} href={hrefOf(action)} size="sm" variant="outline">
+    return (
+      <ButtonLink
+        aria-label={`${label}${name}`}
+        href={hrefOf(action, from)}
+        size="sm"
+        variant="outline"
+      >
         {label}
       </ButtonLink>
-    ) : (
-      <form action={action.post} method="post">
-        <CsrfField />
-        <PendingSubmit
-          accessibleLabel={accessibleLabel}
-          isLabelKept
-          label={label}
-          pendingLabel="Zpracovává se…"
-          variant="outline"
-        />
-      </form>
     )
   }
 }
 
 /** The groups of the menu with a line between them. An item with a panel of its own has no place here. */
-function menuItems(groups: readonly InvoiceAction[][]): ActionMenuItem[] {
+function menuItems(groups: readonly InvoiceAction[][], from: AskedFrom): ActionMenuItem[] {
   let csrfToken = getCsrfToken(getContext())
   return groups
     .map((group) =>
@@ -89,11 +99,13 @@ function menuItems(groups: readonly InvoiceAction[][]): ActionMenuItem[] {
         let tone: ActionMenuItemTone | undefined = action.danger === true ? 'danger' : undefined
         if (hasHref(action)) {
           let isDocument = action.isDownload === true
-          return [{ href: hrefOf(action), isDocument, isSameTab: true, label: action.label, tone }]
+          return [
+            { href: hrefOf(action, from), isDocument, isSameTab: true, label: action.label, tone },
+          ]
         }
-        return action.post === undefined
-          ? []
-          : [{ action: action.post, csrfToken, label: action.label, tone }]
+        if (action.post === undefined) return []
+        let post = action.isDeparture === true ? action.post : hrefFrom(action.post, from)
+        return [{ action: post, csrfToken, label: action.label, tone }]
       }),
     )
     .filter((items) => items.length > 0)

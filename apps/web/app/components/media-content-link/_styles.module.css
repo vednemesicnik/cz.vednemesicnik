@@ -42,7 +42,7 @@
       border-color: var(--border-hover);
 
       & :is(h2, h3) {
-        color: var(--primary-hover);
+        color: var(--link-hover);
       }
     }
 

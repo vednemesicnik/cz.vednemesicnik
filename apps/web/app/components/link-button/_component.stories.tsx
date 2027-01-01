@@ -11,6 +11,10 @@ const meta: Meta<typeof LinkButton> = {
       control: 'inline-radio',
       options: ['sm', 'md', 'lg'],
     },
+    tone: {
+      control: 'inline-radio',
+      options: ['neutral', 'primary'],
+    },
     variant: {
       control: 'select',
       options: ['primary', 'secondary', 'outline', 'ghost', 'danger'],
@@ -67,6 +71,9 @@ export const Overview: Story = {
               {variant}
             </LinkButton>
           ))}
+          <LinkButton size={size} to={'/'} tone={'primary'} variant={'outline'}>
+            outline primary
+          </LinkButton>
         </div>
       ))}
       <div style={{ alignItems: 'center', display: 'flex', gap: '8px' }}>
@@ -75,6 +82,9 @@ export const Overview: Story = {
             {variant}
           </LinkButton>
         ))}
+        <LinkButton disabled to={'/'} tone={'primary'} variant={'outline'}>
+          outline primary
+        </LinkButton>
       </div>
     </div>
   ),

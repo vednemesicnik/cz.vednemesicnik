@@ -34,7 +34,8 @@ export const REPLY_UNDER_QUOTE = [
   'Ale bez třetího obrázku.',
 ].join('\n')
 
-const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
+/** When each reply of `replyTo` was received. */
+export const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
 
 /**
  * What a run of the reply check leaves behind: the reply, and its archive if any. `messageId` is

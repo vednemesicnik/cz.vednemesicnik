@@ -27,20 +27,16 @@
   }
 }
 
+/* variant: overrides BaseHyperlink, whose sheet may load after this one. */
 .link {
-  @layer component {
+  @layer variant {
     display: flex;
     position: relative;
     font-weight: var(--font-weight-medium);
     font-size: inherit;
     line-height: inherit;
     cursor: pointer;
-    color: var(--text-tertiary);
     transition: color var(--transition-fast);
-
-    &:hover {
-      color: var(--primary-hover);
-    }
   }
 }
 

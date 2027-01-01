@@ -22,6 +22,10 @@ describe('parseIsoDate', () => {
     assert.equal(parseIsoDate('2025-02-29'), null)
   })
 
+  it('refuses a year of six digits, which no calendar counts on from', () => {
+    assert.equal(parseIsoDate('+275760-01-01'), null)
+  })
+
   it('accepts a real leap day', () => {
     assert.equal(parseIsoDate('2028-02-29')?.toString(), '2028-02-29')
   })

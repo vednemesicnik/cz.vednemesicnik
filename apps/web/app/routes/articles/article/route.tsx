@@ -5,12 +5,17 @@ import { href } from 'react-router'
 import { Badge } from '~/components/badge'
 import { BadgeList } from '~/components/badge-list'
 import { ContentRenderer } from '~/components/content-renderer'
-import { EditorialBoardInvitation } from '~/components/editorial-board-invitation'
+import { EditorialBoardNextStep } from '~/components/editorial-board-next-step'
 import { FeaturedImage } from '~/components/featured-image'
 import { FeaturedImageCaption } from '~/components/featured-image-caption'
 import { Headline } from '~/components/headline'
 import { HeadlineGroup } from '~/components/headline-group'
 import { ImageGallery } from '~/components/image-gallery'
+import { NextStep } from '~/components/next-step'
+import { NextStepHeading } from '~/components/next-step-heading'
+import { NextStepLink } from '~/components/next-step-link'
+import { NextStepText } from '~/components/next-step-text'
+import { NextSteps } from '~/components/next-steps'
 import { Page } from '~/components/page'
 import { ParentLink } from '~/components/parent-link'
 import { StatusTag } from '~/components/status-tag'
@@ -131,7 +136,17 @@ export default function ArticleRoute({
         </footer>
       )}
 
-      <EditorialBoardInvitation />
+      {/* The same under every article, in previews too (design 12d). */}
+      <NextSteps element={'aside'}>
+        <EditorialBoardNextStep />
+        <NextStep>
+          <NextStepHeading>Podpořte nás</NextStepHeading>
+          <NextStepText>
+            I díky darům tiskneme Vedneměsíčník a&nbsp;provozujeme web.
+          </NextStepText>
+          <NextStepLink to={href('/donate')}>Darovat</NextStepLink>
+        </NextStep>
+      </NextSteps>
     </Page>
   )
 }

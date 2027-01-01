@@ -2,22 +2,15 @@ import type { Handle } from 'remix/component'
 import { css, Fragment, unsafeHTML } from 'remix/component'
 
 import { CsrfField } from './csrf-field.tsx'
-import type { InvoiceAction, InvoiceActions } from './invoice-actions.ts'
-import { popoverAnchorName } from './invoice-actions.ts'
-import { rowActionButton, secondaryButton } from './public/button.ts'
+import type { InvoiceAction } from './invoice-actions.ts'
+import { secondaryButton } from './public/button.ts'
 import { Divider } from './public/divider/component.tsx'
 import { menuItem, menuPanel } from './public/menu-style.ts'
-import { questionHref } from './question-return.ts'
 
 /**
- * The actions on an invoice, in the two shapes the design gives them: "⋯" beside
- * the one action a table row is asking for, and a labelled "Další akce" dropdown on
- * the document's own page.
- *
- * Both draw the same list from `invoiceActions`, in the same order, with the same
- * rules between the same three groups. That is the point of 12b — the detail is not
- * a second, longer inventory of what can be done, it is the same menu with the
- * primary action lifted out and "Otevřít doklad" dropped.
+ * The actions on an invoice in a labelled _Další akce_ dropdown on the document's own page. It
+ * draws the list of `invoiceActions`, as the menu of a table row does (12b), with the primary
+ * action lifted out and _Otevřít doklad_ dropped.
  *
  * ## Why `<details>` and not a menu widget
  *
@@ -35,24 +28,7 @@ import { questionHref } from './question-return.ts'
  * meaning anything, and putting the panel back under its trigger needs anchor positioning,
  * which the floor in `.browserslistrc` does not reach. Worth revisiting when it does; the
  * markup change is small and `MenuDismiss` goes away.
- *
- * The design has a row's menu appear only on hover. It is drawn permanently here on
- * purpose: a hover-only control is unreachable by keyboard and invisible on a
- * tablet, and the design's own keyboard note asks for exactly that not to happen.
- * What is honoured is the shape — one action, then the ellipsis, so every row is
- * the same height.
  */
-
-const wrapStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  gap: '6px',
-  justifyContent: 'flex-end',
-  whiteSpace: 'nowrap',
-})
-
-/** Each action posts on its own, so nothing here can nest inside another form. */
-const inlineFormStyle = css({ display: 'inline-flex' })
 
 const detailsStyle = css({
   position: 'relative',
@@ -121,9 +97,6 @@ const dropdownMenuStyle = css({ minWidth: '266px' })
  * way this leaves it alone and the browser does the toggling. Listening on `mousedown` or in
  * the capture phase would break exactly that.
  *
- * A click on another row's trigger is outside the first menu, which closes it without needing
- * any `<details name>` grouping.
- *
  * **Focus is handed back exactly when it would otherwise be lost**, which is the one condition
  * worth testing rather than guessing at from the gesture: `c` restores only if the menu it is
  * closing still holds `activeElement`. A click that landed on something focusable has already
@@ -131,40 +104,21 @@ const dropdownMenuStyle = css({ minWidth: '266px' })
  * background has not, and without this the `<details>` would close around the focused item and
  * the next Tab would restart at the top of the document.
  *
- * `i` collects what the arrows walk. Every item is an anchor, a button or — in the split
- * button's panel, where `5d` puts *Zapamatovat u odběratele* — a checkbox, and the `<summary>`
- * is none of the three, so no marking is needed. Hidden inputs are excluded by hand: the act's
- * form carries one for the CSRF token, and `focus()` on it would do nothing, leaving an arrow
- * press that visibly did not move. Starting at `-1` when focus is still on the trigger is what
- * makes the first Down land on the first item.
- *
- * `b` is the row a panel with a **choice** in it should start on, and it is why arriving from
- * the trigger is not always the first item: the split button's panel is a radio group, and an
- * arrow pressed on it should land where Tab lands — on what is picked, not at the top. A menu
- * with nothing checked has no such row and keeps the old ends, which is the row menu's own
- * contract (`Řádek tabulky → Menu řádku`: Down from the trigger to the first item, Up to the last).
+ * `i` collects what the arrows walk. Every item is an anchor or a button, and the `<summary>`
+ * is neither, so no marking is needed. Starting at `-1` when focus is still on the trigger is what
+ * makes the first Down land on the first item, and the first Up on the last.
  *
  * `o` finds the menu the arrows belong to. It prefers the one holding focus and falls back to
  * the only one open, because Safari does not focus a `<summary>` a mouse clicked: without the
  * fallback the arrows would simply do nothing there on a menu opened by hand.
  *
  * **`k` is how a keyboard-opened menu is told from a clicked one**, so that only the first
- * takes focus into itself, as `Řádek tabulky → Menu řádku` asks — onto the picked row where there
- * is one, and onto the first item otherwise. A keyboard activation reaches the listener as a
+ * takes focus into itself, as `Řádek tabulky → Menu řádku` asks. A keyboard activation reaches the listener as a
  * click with `detail === 0` — there is no other honest signal, since the summary takes focus
- * either way.
- *
- * **The popover branch is a repair, not a policy.** A popover hands focus back to its invoker,
- * and in the table that invoker is a menu item inside a `<details>` this script has since
- * closed — so the browser gives focus to nothing. `data-anchor` names the trigger the panel
- * belongs to. It only steps in where focus really was dropped: anywhere the browser managed it,
- * `activeElement` is neither `body` nor inside the closing panel, and this leaves it alone. A
- * `<details>` fires `toggle` too, which is why the attribute decides which branch runs, and
- * `toggle` does not bubble, which is why this listens in the capture phase.
+ * either way. `toggle` does not bubble, which is why this listens in the capture phase.
  */
 const DISMISS = `<script>(function(){
-function i(m){return m.querySelectorAll("a[href],button,input:not([type=hidden])")}
-function b(m){return m.querySelector("input:checked")}
+function i(m){return m.querySelectorAll("a[href],button")}
 function f(m){var s=m.querySelector("summary");if(s)s.focus()}
 function c(t){var m=document.querySelectorAll("[data-menu][open]");
 for(var j=0;j<m.length;j++)if(!m[j].contains(t)){
@@ -174,17 +128,13 @@ for(var j=0;j<m.length;j++)if(m[j].contains(document.activeElement))return m[j];
 return m.length===1?m[0]:null}
 function w(m,d){var it=i(m),n=it.length;if(!n)return;var at=-1;
 for(var j=0;j<n;j++)if(it[j]===document.activeElement)at=j;
-if(at<0){var s=b(m);if(s){s.focus();return}}
 it[at<0?(d>0?0:n-1):(at+d+n)%n].focus()}
 var k=false;
 document.addEventListener("click",function(e){k=e.detail===0;c(e.target)});
 document.addEventListener("focusin",function(e){c(e.target)});
 document.addEventListener("toggle",function(e){var t=e.target;if(!t.getAttribute)return;
-if(t.getAttribute("data-menu")!==null){
-if(e.newState==="open"&&k){var s=b(t)||i(t)[0];if(s)s.focus()}return}
-if(e.newState!=="closed"||t.getAttribute("popover")===null)return;
-var a=document.activeElement;if(a&&a!==document.body&&!t.contains(a))return;
-var s=document.querySelector('[data-anchor="'+t.id+'"]');if(s)s.focus()},true);
+if(t.getAttribute("data-menu")!==null&&e.newState==="open"&&k){
+var s=i(t)[0];if(s)s.focus()}},true);
 document.addEventListener("keydown",function(e){
 if(e.key==="Escape"){c(null);return}
 if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
@@ -198,73 +148,18 @@ e.preventDefault();w(m,e.key==="ArrowDown"?1:-1)})
  * Three of them close it — a click outside, focus leaving it, Escape from anywhere — and two
  * move inside it. `Řádek tabulky → Menu řádku` carries the contract: the arrows walk the items and
  * **wrap at either end**, opening from the keyboard lands on the first item, the rules are
- * skipped, and Escape returns focus **to the trigger the menu was opened from** — the row's
- * "⋯" in a table, *Další akce* in the doklad's head. That last part is phrased around the
- * trigger and not around "⋯" on purpose, and so is the code: `summary` is what it looks for.
+ * skipped, and Escape returns focus to the trigger, the menu's `summary`.
  *
  * **Once per document, not once per menu.** One listener on `document` serves every open menu
- * on the page, and `invoice-list.tsx` draws a `RowActions` per invoice — which is why this is
- * the layout's to render, beside `<ToastStack />`, rather than something each menu carries.
+ * on the page, which is why this is the layout's to render rather than something each menu carries.
  *
- * Not an island: `clientEntry` would hydrate a component per table row for a gesture that
+ * Not an island: `clientEntry` would hydrate a component per menu for a gesture that
  * belongs to the document, and would pull this file into a scan for controlled inputs it has
  * none of. With scripting off nothing changes — the menu still opens, still closes on a second
  * click, and Tab still walks the items in order.
  */
 export function MenuDismiss() {
   return () => <div hidden innerHTML={unsafeHTML(DISMISS)} />
-}
-
-export type RowActionsProps = {
-  actions: InvoiceActions
-}
-
-/**
- * The popover this menu opens, if it opens one.
- *
- * Read off the menu rather than asked of the caller: the panel and the trigger have to agree
- * on one name, and the action already carries it. A menu offers at most one — `Navigace a hlášky →
- * Popover`, *"na jedné ploše nejvýš jeden"*.
- */
-function popoverOf(groups: InvoiceAction[][]): string | undefined {
-  for (let group of groups) {
-    for (let action of group) if (action.popover !== undefined) return action.popover
-  }
-
-  return undefined
-}
-
-/** A table row: the primary action, then "⋯". */
-export function RowActions(handle: Handle<RowActionsProps>) {
-  return () => {
-    let { actions } = handle.props
-
-    if (actions.primary === null && actions.menu.length === 0) return null
-
-    /* The "⋯" is what the panel hangs from and what focus comes back to when it closes — in a
-       table the item that invoked it is inside this menu, and this menu will have closed. */
-    let panel = popoverOf(actions.menu)
-
-    return (
-      <div mix={wrapStyle}>
-        {actions.primary === null ? null : <PrimaryAction action={actions.primary} />}
-
-        {actions.menu.length === 0 ? null : (
-          <details data-menu mix={detailsStyle}>
-            <summary
-              aria-label="Další akce"
-              data-anchor={panel}
-              mix={[rowActionButton, openTriggerStyle]}
-              style={panel === undefined ? undefined : { anchorName: popoverAnchorName(panel) }}
-            >
-              ⋯
-            </summary>
-            <Menu groups={actions.menu} />
-          </details>
-        )}
-      </div>
-    )
-  }
 }
 
 export type DropdownActionsProps = {
@@ -280,8 +175,7 @@ export type DropdownActionsProps = {
    * the same URL in the history twice and Back appears to do nothing.
    *
    * `data-rmx-history="replace"` is the one thing only the caller knows to ask for, because only
-   * the caller knows where the act answers. On a table the same act lands on the doklad,
-   * which is a different screen and a real navigation — so `RowActions` asks for nothing.
+   * the caller knows where the act answers.
    *
    * It is the surface's half of the answer and not the whole of it: an act carrying
    * `isDeparture` leaves this screen even when the screen is the doklad, and keeps its own
@@ -306,8 +200,8 @@ export type DropdownActionsProps = {
 /**
  * The page head's "Další akce ▾".
  *
- * The same menu as the row's "⋯", under a label — on a page with room for one, an
- * ellipsis makes the reader guess.
+ * Under a label rather than the row's "⋯": on a page with room for one, an ellipsis makes the
+ * reader guess.
  */
 export function DropdownActions(handle: Handle<DropdownActionsProps>) {
   return () => {
@@ -353,34 +247,6 @@ function Menu(handle: Handle<{ groups: InvoiceAction[][]; keepsEntry?: boolean; 
   }
 }
 
-function PrimaryAction(handle: Handle<{ action: InvoiceAction }>) {
-  return () => {
-    let { action } = handle.props
-    let label = action.short ?? action.label
-
-    if (action.href !== undefined) {
-      return (
-        <a
-          href={action.asksFirst === true ? questionHref(action.href) : action.href}
-          mix={rowActionButton}
-          data-rmx-document={action.isDownload === true ? '' : undefined}
-        >
-          {label}
-        </a>
-      )
-    }
-
-    return (
-      <form action={action.post} method="post" mix={inlineFormStyle}>
-        <CsrfField />
-        <button mix={rowActionButton} type="submit">
-          {label}
-        </button>
-      </form>
-    )
-  }
-}
-
 function MenuItem(handle: Handle<{ action: InvoiceAction; keepsEntry?: boolean }>) {
   return () => {
     let { action, keepsEntry = false } = handle.props
@@ -388,23 +254,14 @@ function MenuItem(handle: Handle<{ action: InvoiceAction; keepsEntry?: boolean }
     /* Both attributes turn on the same fact — see `DropdownActionsProps.keepsEntry`. */
     let landsHere = keepsEntry && action.isDeparture !== true
 
-    /* The panel it opens is rendered by the page, not from here: the menu is the same
-       component on the row and on the detail, and only one of the two has anywhere to put
-       a form. */
-    if (action.popover !== undefined) {
-      return (
-        <button mix={style} popovertarget={action.popover} type="button">
-          {action.label}
-        </button>
-      )
-    }
-
     if (action.href !== undefined) {
       return (
         <a
-          href={action.asksFirst === true ? questionHref(action.href) : action.href}
+          href={action.href}
           mix={style}
-          data-rmx-document={action.isDownload === true ? '' : undefined}
+          data-rmx-document={
+            action.isDownload === true || action.asksFirst === true ? '' : undefined
+          }
         >
           {action.label}
         </a>

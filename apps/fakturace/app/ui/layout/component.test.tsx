@@ -81,8 +81,7 @@ describe('Layout', () => {
     assert.ok(html.indexOf('role="dialog"') > html.indexOf('</main>'))
   })
 
-  /* Once per document is why it is here rather than on `RowActions`, which the invoice table
-     draws for every row. */
+  /* One listener serves every menu of the page. */
   it("binds the menus' way out once", async () => {
     let scripts = [...(await page()).matchAll(/<script>(.*?)<\/script>/gs)].filter(([, body]) =>
       body!.includes('[data-menu][open]'),

@@ -14,8 +14,12 @@ import { createSettingsStore } from './settings.server.ts'
  * The store over an opened database, put together from its parts.
  *
  * @param database Migrated and prepared (`prepareDatabase`), since the store reads its settings.
+ * @param readToday The day standing orders are set up on, for a test that lives on another one.
  */
-export function createInvoiceRepository(database: Database): InvoiceRepository {
+export function createInvoiceRepository(
+  database: Database,
+  readToday?: () => Temporal.PlainDate,
+): InvoiceRepository {
   return {
     ...createCustomerStore(database),
     ...createDeliveryStore(database),
@@ -23,7 +27,7 @@ export function createInvoiceRepository(database: Database): InvoiceRepository {
     ...createInvoiceStore(database),
     ...createPaymentStore(database),
     ...createPeopleStore(database),
-    ...createRecurrenceStore(database),
+    ...createRecurrenceStore(database, readToday),
     ...createSettingsStore(database),
   }
 }

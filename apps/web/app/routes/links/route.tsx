@@ -3,6 +3,7 @@
 import { href } from 'react-router'
 import { SocialSites } from '~/components/social-sites'
 import type { Route } from './+types/route'
+import { Card } from './components/card'
 import { Content } from './components/content'
 import { Footer } from './components/footer'
 import { GraphicLink } from './components/graphic-link'
@@ -36,7 +37,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
       : undefined
 
   return (
-    <>
+    <Card>
       <Header>
         <HeaderLogo>
           <VdmLogoClip />
@@ -87,6 +88,6 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
       <Footer>
         <SocialSites />
       </Footer>
-    </>
+    </Card>
   )
 }

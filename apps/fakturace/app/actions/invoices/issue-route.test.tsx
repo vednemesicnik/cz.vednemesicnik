@@ -28,17 +28,11 @@ import { loadRepository } from '../../middleware/repository.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
-import controller from './controller.tsx'
+import controller from './controller.ts'
+import { dialogIn, textIn } from './questions/questions-test.server.ts'
 import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
-/**
- * `5d`'s act, driven through the real routes.
- *
- * The accounting half is the same for all four — number, PDF, payment term — so what is worth
- * holding down here is everything around it: **where each one lands**, that the remember row
- * writes only what somebody said, and that the form can save and issue in one POST without
- * leaving a koncept behind when it refuses.
- */
+/* Issuing through the real routes: where each way on leads, what is remembered, and the form. */
 
 const EDITOR = {
   displayName: 'Marek Vzorový',
@@ -116,7 +110,7 @@ async function tokenFor(router: Awaited<ReturnType<typeof testRouter>>, cookie: 
   return token[1]!
 }
 
-/** The doklad's own split button: one POST to `/issue` carrying the pressed half's value. */
+/** The answer of the dialog: one POST to `/issue` with the chosen way on. */
 async function issue(
   router: Awaited<ReturnType<typeof testRouter>>,
   invoice: Invoice,
@@ -136,31 +130,24 @@ async function issue(
   )
 }
 
-/** The form's split button: the same act, submitting the whole form with an `issue-` intent. */
-async function submitIssue(
+/** The form's _Vystavit…_: the whole form, saved before the question is asked. */
+async function submitForm(
   router: Awaited<ReturnType<typeof testRouter>>,
-  {
-    action,
-    invoice,
-    landing,
-    remember = false,
-  }: {
-    action: string
-    invoice: Invoice
-    /** Left out where the point is a submission whose radios never reached the browser. */
-    landing?: string
-    remember?: boolean
-  },
+  invoice: Invoice,
+  overrides: Record<string, string> = {},
 ) {
   let cookie = await browserWithSession(router)
   let body = toFormData(toFormValues(invoice))
   body.set('_csrf', await tokenFor(router, cookie))
   body.set('intent', 'issue')
-  if (landing !== undefined) body.set('landing', landing)
-  if (remember) body.set('remember', 'email')
+  for (let [name, value] of Object.entries(overrides)) body.set(name, value)
 
   return await router.fetch(
-    new Request(`http://localhost${action}`, { body, headers: { cookie }, method: 'POST' }),
+    new Request(`http://localhost${routes.invoices.update.href({ id: invoice.id })}`, {
+      body,
+      headers: { cookie },
+      method: 'POST',
+    }),
   )
 }
 
@@ -180,16 +167,10 @@ async function aDraft(overrides: Partial<Invoice> = {}) {
 }
 
 describe('where each of the four acts lands', () => {
-  /*
-   * `5d`'s table *Kam tlačítko vede*. The e-mail half stops at `8b` rather than sending, because
-   * that screen is where the message *„se přepisuje pro tuhle jednu fakturu"* — and the print
-   * half can only open a dialog, since *„Tisk aplikace nevidí"*. One of them performing and the
-   * other merely offering is the thing the design refuses.
-   */
   let landings: [string, (id: string) => string][] = [
     ['send', (id) => routes.invoices.compose.href({ id })],
     ['print', (id) => `${routes.invoices.preview.href({ id })}?print=1`],
-    ['pdf', (id) => `${routes.invoices.detail.href({ id })}?download=1`],
+    ['pdf', (id) => routes.invoices.detail.href({ id })],
     ['plain', (id) => routes.invoices.detail.href({ id })],
   ]
 
@@ -234,7 +215,63 @@ describe('where each of the four acts lands', () => {
   })
 })
 
-describe('Zapamatovat u odběratele, and the one value it writes', () => {
+describe('the dialog of issuing', () => {
+  async function dialogOf(
+    router: Awaited<ReturnType<typeof testRouter>>,
+    invoice: Invoice,
+  ): Promise<string> {
+    let response = await router.fetch(
+      new Request(`http://localhost${routes.invoices.askIssue.href({ id: invoice.id })}`, {
+        headers: { cookie: await browserWithSession(router) },
+      }),
+    )
+    assert.equal(response.status, 200)
+    return dialogIn(await response.text())
+  }
+
+  it('offers the four ways on, the one of the delivery chosen', async () => {
+    let { invoice, router } = await aDraft({ delivery: 'print' })
+    let dialog = await dialogOf(router, invoice)
+
+    assert.ok(textIn(dialog).includes('Vystavit fakturu?'))
+    assert.deepEqual(
+      [...dialog.matchAll(/<input[^>]*name="landing"[^>]*>/g)].map(([input]) => [
+        /value="([^"]+)"/.exec(input)?.[1],
+        /\bchecked\b/.test(input),
+      ]),
+      [
+        ['send', false],
+        ['print', true],
+        ['pdf', false],
+        ['plain', false],
+      ],
+    )
+  })
+
+  it('says what is missing instead, and leads to where it is mended', async () => {
+    let state = createSeedState()
+    let draft = state.invoices.find((invoice) => invoice.number === null)
+    assert.ok(draft)
+    let supplier = { ...state.settings.supplier, iban: '' }
+    let repository = await createTestRepository({
+      ...state,
+      settings: { ...state.settings, supplier },
+    })
+    let router = await testRouter(state, repository)
+    let dialog = await dialogOf(router, draft)
+
+    assert.ok(textIn(dialog).includes('Fakturu zatím nelze vystavit'))
+    assert.ok(textIn(dialog).includes('vyplňte IBAN'))
+    assert.match(dialog, /<a[^>]*href="\/settings"[^>]*>Do Nastavení/)
+    assert.doesNotMatch(dialog, /name="landing"/)
+
+    let answered = await issue(router, draft, { landing: 'send' })
+    assert.equal(answered.status, 422)
+    assert.equal((await repository.getInvoice(draft.id))?.number, null)
+  })
+})
+
+describe('the box for the customer’s next invoices, and the one value it writes', () => {
   async function cardAfterIssuing(delivery: CustomerDelivery, fields: Record<string, string>) {
     let state = createSeedState()
     let draft = state.invoices.find((invoice) => invoice.number === null)
@@ -293,54 +330,20 @@ describe('Zapamatovat u odběratele, and the one value it writes', () => {
   })
 })
 
-describe('saving and issuing in one POST', () => {
-  /*
-   * A koncept is a koncept whether or not it has been saved, so the act stands on the form's
-   * head too.
-   */
-  it('issues a koncept from its own edit form', async () => {
+describe('Vystavit… in the form', () => {
+  it('saves the draft and asks over the form, spending no number', async () => {
     let { invoice, repository, router } = await aDraft()
 
-    let response = await submitIssue(router, {
-      action: routes.invoices.update.href({ id: invoice.id }),
-      invoice,
-      landing: 'send',
-    })
+    let response = await submitForm(router, invoice, { orderNumber: 'OBJ-7' })
 
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), routes.invoices.compose.href({ id: invoice.id }))
-    assert.notEqual((await repository.getInvoice(invoice.id))?.number, null)
-  })
-
-  /*
-   * The panel chooses and the button acts, so what runs is the row that was picked — never the
-   * delivery the head happened to be drawn from. `5d`: *„Jednorázová výjimka."*
-   */
-  it('runs the variant that was picked, not the one the delivery would have chosen', async () => {
-    let { invoice, router } = await aDraft({ delivery: 'email' })
-
-    let response = await submitIssue(router, {
-      action: routes.invoices.update.href({ id: invoice.id }),
-      invoice,
-      landing: 'print',
-    })
-
     assert.equal(
       response.headers.get('Location'),
-      `${routes.invoices.preview.href({ id: invoice.id })}?print=1`,
+      `${routes.invoices.askIssue.href({ id: invoice.id })}?from=edit`,
     )
-  })
-
-  /* A form whose radios never reached the browser names the act and no variant. */
-  it('does the least when the act arrives without a variant', async () => {
-    let { invoice, router } = await aDraft({ delivery: 'email' })
-
-    let response = await submitIssue(router, {
-      action: routes.invoices.update.href({ id: invoice.id }),
-      invoice,
-    })
-
-    assert.equal(response.headers.get('Location'), routes.invoices.detail.href({ id: invoice.id }))
+    let stored = await repository.getInvoice(invoice.id)
+    assert.equal(stored?.orderNumber, 'OBJ-7')
+    assert.equal(stored?.number, null)
   })
 
   it('writes nothing at all when the form cannot be issued', async () => {
@@ -356,7 +359,6 @@ describe('saving and issuing in one POST', () => {
     let cookie = await browserWithSession(router)
     body.set('_csrf', await tokenFor(router, cookie))
     body.set('intent', 'issue')
-    body.set('landing', 'send')
     body.set('customer.name', '')
 
     let response = await router.fetch(

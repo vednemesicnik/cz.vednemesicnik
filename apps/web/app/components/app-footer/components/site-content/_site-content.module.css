@@ -82,7 +82,7 @@
     }
 
     &:hover {
-      color: var(--primary-hover);
+      color: var(--link-hover);
     }
 
     /* The page links are BaseLink, which draws no ring: the system's Link ring

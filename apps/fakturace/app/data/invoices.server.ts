@@ -4,7 +4,6 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import type { CustomerId } from '../domain/customer.ts'
-import { today } from '../domain/dates.ts'
 import type { ActKey, Invoice, InvoiceDraft, InvoiceId } from '../domain/invoice.ts'
 import { compareByNewest } from '../domain/invoice.ts'
 import { type Actor, type Author, authorOf } from '../domain/person.ts'
@@ -32,8 +31,8 @@ import { readSettings } from './settings.server.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type InvoiceStore = {
-  /** Marks an invoice cancelled. Its number stays reserved forever. */
-  cancelInvoice(id: InvoiceId, by: Author): Promise<Invoice>
+  /** Marks an invoice cancelled, for a reason. Its number stays reserved forever. */
+  cancelInvoice(id: InvoiceId, reason: string, by: Author): Promise<Invoice>
   /** Stores a new draft. No number is allocated and nothing is signed: see `issueInvoice`. */
   createDraft(draft: InvoiceDraft, by: Actor): Promise<Invoice>
   /** Discards a draft outright. Only ever a draft: an issued invoice is cancelled. */
@@ -79,7 +78,7 @@ export type InvoiceStore = {
   listInvoices(year: number): Promise<Invoice[]>
   /** Newest first, all years: the history table of a customer's detail. */
   listInvoicesForCustomer(id: CustomerId): Promise<Invoice[]>
-  /** Years that have invoices, plus the current one, descending. */
+  /** The years with an invoice, drafts too, the newest first. */
   listYears(): Promise<number[]>
   /**
    * Records that the customer sent it back, which is what unlocks editing.
@@ -104,8 +103,8 @@ function draftingBy(by: Actor): Drafting {
 
 export function createInvoiceStore(database: Database): InvoiceStore {
   return {
-    cancelInvoice(id, by) {
-      return changeInvoice(database, id, (invoice) => applyCancel(invoice, by))
+    cancelInvoice(id, reason, by) {
+      return changeInvoice(database, id, (invoice) => applyCancel(invoice, reason, by))
     },
 
     createDraft(draft, by) {
@@ -217,14 +216,9 @@ export function createInvoiceStore(database: Database): InvoiceStore {
 
     async listYears() {
       let result = await readInTurn(database, () =>
-        database.exec(sql`SELECT DISTINCT issue_year FROM invoices`),
+        database.exec(sql`SELECT DISTINCT issue_year FROM invoices ORDER BY issue_year DESC`),
       )
-      // The current year is offered even before it has an invoice, or nobody could reach it.
-      let years = new Set([
-        today().year,
-        ...(result.rows ?? []).map((row) => Number(row['issue_year'])),
-      ])
-      return [...years].sort((left, right) => right - left)
+      return (result.rows ?? []).map((row) => Number(row['issue_year']))
     },
 
     returnForCorrection(id, returned, by) {

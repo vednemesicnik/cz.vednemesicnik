@@ -1,7 +1,15 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { atTime, formatDate, formatDay, formatPlainDate, parseStamp, stamp } from './time.ts'
+import {
+  atTime,
+  formatDate,
+  formatDay,
+  formatMoment,
+  formatPlainDate,
+  parseStamp,
+  stamp,
+} from './time.ts'
 
 function prague(text: string): Temporal.Instant {
   return Temporal.ZonedDateTime.from(`${text}[Europe/Prague]`).toInstant()
@@ -34,5 +42,12 @@ describe('time', () => {
     assert.equal(formatDay(prague('2026-11-10T12:00'), today), '10. 11. 2026')
     assert.equal(formatDate(prague('2026-11-10T00:30')), '10. 11. 2026')
     assert.equal(formatPlainDate(Temporal.PlainDate.from('2026-11-10')), '10. 11. 2026')
+  })
+
+  it('gives a moment its year only when it was in another year', () => {
+    let moment = prague('2026-11-21T10:12')
+
+    assert.equal(formatMoment(moment, prague('2026-12-31T23:59')), '21. 11. v\u00a010:12')
+    assert.equal(formatMoment(moment, prague('2027-01-01T00:00')), '21. 11. 2026 v\u00a010:12')
   })
 })

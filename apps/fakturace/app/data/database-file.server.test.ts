@@ -10,7 +10,7 @@ import { migrateDatabase, openDatabase } from './database.server.ts'
 import { createSeedState, type RepositoryState } from './fixtures.server.ts'
 import { createInvoiceRepository } from './invoice-repository.server.ts'
 import { prepareDatabase } from './seed.server.ts'
-import { addTestPerson } from './test-repository.server.ts'
+import { addTestPerson, TEST_TODAY } from './test-repository.server.ts'
 import {
   AUGUST,
   AUTHOR,
@@ -37,7 +37,7 @@ async function start(database: Database, seed: RepositoryState | null = emptySta
   await migrateDatabase(database)
   await prepareDatabase(database, seed)
   await addTestPerson(database)
-  return createInvoiceRepository(database)
+  return createInvoiceRepository(database, () => TEST_TODAY)
 }
 
 /** What the server does when it starts over a file. */

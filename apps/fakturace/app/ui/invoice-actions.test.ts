@@ -5,13 +5,8 @@ import { createSeedSettings } from '../data/fixtures.server.ts'
 import type { DocumentVersion } from '../domain/document-version.ts'
 import type { Invoice, InvoiceDelivery, InvoiceState } from '../domain/invoice.ts'
 import { previewInvoice, toIssuingParty } from '../domain/invoice.ts'
-import {
-  invoiceActions,
-  issueVariantRows,
-  offersRemember,
-  paymentQuestionHref,
-  readIssueLanding,
-} from './invoice-actions.ts'
+import { routes } from '../routes.ts'
+import { invoiceActions, paymentQuestionHref } from './invoice-actions.ts'
 
 /**
  * The design's mapping table (12c), as a test.
@@ -144,12 +139,9 @@ function labels(invoice: Invoice, surface: 'detail' | 'list' = 'list'): string[]
 
 describe('the primary action each state asks for', () => {
   let expected: [InvoiceState, string | null][] = [
-    /* Plainly, because this table asks the **list** surface: `Seznam faktur 3a` draws a bare
-       *Vystavit* on the row. The composed act belongs to the doklad, the preview and the form,
-       and has its own describe below. */
-    ['draft', 'Vystavit'],
+    ['draft', 'Vystavit…'],
     ['issued', 'Odeslat e‑mailem'],
-    ['sent', 'Označit jako zaplacenou'],
+    ['sent', 'Zapsat platbu…'],
     ['paid', null],
     ['cancelled', null],
     /* `7f`: *"primární tlačítko nese krok dopředu"*, and a written-off receivable has
@@ -247,7 +239,28 @@ describe('what disappears rather than greying out', () => {
 
       assert.ok(!menu.includes('Poslat upomínku'), state)
       assert.ok(menu.includes('Stornovat…'), state)
-      assert.ok(menu.includes('Vrátit mezi nezaplacené'), state)
+      assert.ok(menu.includes('Odebrat platbu'), state)
+    }
+  })
+
+  it('says whether one payment is taken back or all of them', () => {
+    let paid = anInvoice('paid')
+    let [payment] = paid.payments
+    assert.ok(payment)
+    let twice = { ...paid, payments: [payment, { ...payment, id: 'another' }] }
+
+    assert.ok(labels(twice).includes('Odebrat všechny platby'))
+    assert.ok(!labels(twice).includes('Odebrat platbu'))
+  })
+
+  it('sets what cannot be taken back apart, last', () => {
+    for (let state of ['draft', 'issued', 'sent', 'overdue', 'paid'] as const) {
+      let last = invoiceActions(anInvoice(state), REFERENCE).menu.at(-1) ?? []
+      assert.deepEqual(
+        last.map((action) => action.label),
+        [state === 'draft' ? 'Smazat koncept…' : 'Stornovat…'],
+        state,
+      )
     }
   })
 
@@ -257,7 +270,7 @@ describe('what disappears rather than greying out', () => {
     let menu = labels(anInvoice('uncollectible'), 'detail')
 
     assert.equal(menu[0], 'Vrátit odpis', 'the act of the state is not at the top of its menu')
-    assert.ok(menu.includes('Zapsat platbu'), 'money that came anyway has nowhere to go')
+    assert.ok(menu.includes('Zapsat platbu…'), 'money that came anyway has nowhere to go')
     assert.ok(!menu.includes('Poslat upomínku'), 'a written-off receivable is still chased')
   })
 
@@ -406,13 +419,13 @@ describe('the corrective document keeps three items and loses the rest', () => {
   })
 
   /*
-   * `7d`: *„primární akcí je Označit vrácení, dokud vrácení není zapsané — jinak by faktura
+   * `7d`: *„primární akcí je Zapsat vrácení, dokud vrácení není zapsané — jinak by faktura
    * držela doplněk vrátit … napořád."* The button is the whole of what keeps that receivable
    * from sticking, so what it hangs on is worth pinning from both sides.
    */
   it('asks for the refund until one is recorded, and then asks for nothing', () => {
     let waiting = invoiceActions(aCorrection(), REFERENCE, 'detail')
-    assert.equal(waiting.primary?.label, 'Označit vrácení…')
+    assert.equal(waiting.primary?.label, 'Zapsat vrácení…')
 
     let done = aCorrection({ refund: { actKey: null, on: REFERENCE } })
     assert.equal(invoiceActions(done, REFERENCE, 'detail').primary, null)
@@ -428,7 +441,7 @@ describe('the corrective document keeps three items and loses the rest', () => {
 
   /* The menu is the whole menu minus the promoted act, so the primary must not also be in it. */
   it('does not repeat the refund in the menu', () => {
-    assert.ok(!labels(aCorrection(), 'detail').includes('Označit vrácení…'))
+    assert.ok(!labels(aCorrection(), 'detail').includes('Zapsat vrácení…'))
   })
 
   /* `7j`: a further correction is issued from the invoice, never from the minus document — and
@@ -437,7 +450,7 @@ describe('the corrective document keeps three items and loses the rest', () => {
     let menu = labels(aCorrection())
 
     assert.ok(!menu.includes('Vystavit opravný doklad'))
-    assert.ok(!menu.includes('Označit jako zaplacenou'))
+    assert.ok(!menu.includes('Zapsat platbu…'))
   })
 })
 
@@ -449,7 +462,7 @@ describe('the corrective document keeps three items and loses the rest', () => {
  */
 /*
  * `7d`, row *ODD20260004 — zvýšení*: the invoice's acts for its state, less what the row crosses
- * out — *„Označit vrácení, úprava, duplikace, další oprava, poznámka"*.
+ * out — *„Zapsat vrácení, úprava, duplikace, další oprava, poznámka"*.
  */
 describe('a corrective document that raises the invoice', () => {
   function anIncrease(state: InvoiceState, overrides: Partial<Invoice> = {}): Invoice {
@@ -462,7 +475,7 @@ describe('a corrective document that raises the invoice', () => {
   }
 
   let crossedOut = [
-    'Označit vrácení…',
+    'Zapsat vrácení…',
     'Upravit',
     'Vrátit k opravě…',
     'Duplikovat jako nový koncept',
@@ -486,7 +499,7 @@ describe('a corrective document that raises the invoice', () => {
   it('asks for the payment and the reminder the way an invoice does', () => {
     assert.equal(
       invoiceActions(anIncrease('sent'), REFERENCE, 'detail').primary?.label,
-      'Označit jako zaplacenou',
+      'Zapsat platbu…',
     )
     assert.equal(
       invoiceActions(anIncrease('overdue'), REFERENCE.add({ days: 30 }), 'detail').primary?.label,
@@ -524,10 +537,10 @@ describe('one name, one target', () => {
     return [...menu.flat(), ...(primary === null ? [] : [primary])]
   }
 
-  it('says "Vrátit mezi nezaplacené" only where payments are dropped', () => {
+  it('says "Odebrat platbu" only where payments are dropped', () => {
     for (let state of states) {
       for (let action of everyAction(state)) {
-        if (action.label !== 'Vrátit mezi nezaplacené') continue
+        if (action.label !== 'Odebrat platbu') continue
 
         assert.match(
           action.post ?? '',
@@ -581,7 +594,7 @@ describe('actions that promise a confirmation ask for one', () => {
      only the person entering it knows. */
   it('asks before recording a payment, because the date cannot be guessed', () => {
     let invoice = anInvoice('sent')
-    let action = find(invoice, 'Označit jako zaplacenou')
+    let action = find(invoice, 'Zapsat platbu…')
 
     assert.equal(action?.post, undefined)
     assert.equal(action?.href, `/invoices/issued/${invoice.id}/mark-paid`)
@@ -593,10 +606,10 @@ describe('actions that promise a confirmation ask for one', () => {
     let invoice = anInvoice('sent')
     let all = invoiceActions(invoice, REFERENCE, 'list')
     let fromRow = [...all.menu.flat(), ...(all.primary === null ? [] : [all.primary])].find(
-      (action) => action.label === 'Označit jako zaplacenou',
+      (action) => action.label === 'Zapsat platbu…',
     )
 
-    assert.equal(fromRow?.href, find(invoice, 'Označit jako zaplacenou')?.href)
+    assert.equal(fromRow?.href, find(invoice, 'Zapsat platbu…')?.href)
   })
 
   it('leaves reversible actions posting directly', () => {
@@ -606,188 +619,45 @@ describe('actions that promise a confirmation ask for one', () => {
   })
 })
 
-/**
- * `7k`: the note is edited in a popover by the document, so the item that opens it can only
- * be a button where that popover exists. From a row it is still a route to the doklad — the
- * one place the panel is drawn.
- */
-describe('the internal note opens where the panel is', () => {
-  function noteOn(surface: 'detail' | 'list', note = '') {
-    return invoiceActions(anInvoice('sent', { internalNote: note }), REFERENCE, surface)
-      .menu.flat()
-      .find((action) => action.label.endsWith('interní poznámku'))
-  }
-
-  /*
-   * From 13 Aug 2026 the detail's menu does not carry it: the note has a row of its own in the
-   * head, and one field has one trigger per surface. The fact that the document *keeps* a note
-   * survives as its own answer, because the head's row hangs on it.
-   */
-  it('is not in the detail’s menu, which has the row instead', () => {
-    let all = invoiceActions(anInvoice('sent'), REFERENCE, 'detail')
-
-    assert.equal(noteOn('detail'), undefined)
-    assert.equal(all.internalNote, true, 'the document still keeps a note — the head draws it')
-  })
-
-  /* Where the note does not belong, neither does the row: `Opravný doklad` on a minus
-     document, and a cancelled invoice, which keeps only its file and a fresh start. */
-  it('says where a document keeps no note at all', () => {
-    assert.equal(invoiceActions(anInvoice('cancelled'), REFERENCE, 'detail').internalNote, false)
-  })
-
-  /*
-   * From 13 Aug 2026 a row edits in place. Until then the item navigated to the doklad, which
-   * is the thing an item called *Upravit* must not do: it promises an edit and delivers a page.
-   */
-  it('edits from a row rather than sending anybody to the doklad', () => {
-    let note = noteOn('list')
-
-    assert.ok(note?.popover?.startsWith('internal-note-'), 'the row opens a panel of its own')
-    assert.equal(note?.href, undefined, 'and goes nowhere')
-  })
-
-  /*
-   * Answered 13 Aug 2026. A document with no note has nothing to edit, and the same
-   * distinction decides whether the detail's head draws the note at all — so the two must be
-   * read off one fact rather than each off its own.
-   */
-  it('says which of the two it is about to do', () => {
-    assert.equal(noteOn('list')?.label, 'Přidat interní poznámku')
-    assert.equal(noteOn('list', 'Volat Vzorové')?.label, 'Upravit interní poznámku')
-  })
-})
-
-/**
- * `5d`, the act that names itself whole.
- *
- * The two things this holds down are the two the design is most explicit about: the label is
- * the *document's* delivery and never a fixed word, and no label anywhere carries an ellipsis —
- * *„mezi stiskem a vystavením nestojí nic"*, and `6d` drew one for a while by mistake.
- */
-describe('the issuing act and its one-off variants', () => {
-  function draft(delivery: InvoiceDelivery): Invoice {
-    return anInvoice('draft', { delivery })
-  }
-
-  it('names the act after the way this document leaves', () => {
-    assert.equal(
-      invoiceActions(draft('email'), REFERENCE, 'detail').primary?.label,
-      'Vystavit a odeslat',
-    )
-    assert.equal(
-      invoiceActions(draft('print'), REFERENCE, 'detail').primary?.label,
-      'Vystavit a vytisknout',
-    )
-  })
-
-  it('offers all four acts under the arrow, in the order 5d draws them', () => {
-    let primary = invoiceActions(draft('email'), REFERENCE, 'detail').primary
-
-    assert.deepEqual(
-      primary?.variants?.map((variant) => variant.label),
-      ['Vystavit a odeslat', 'Vystavit a vytisknout', 'Vystavit a stáhnout PDF', 'Vystavit'],
-    )
-    assert.deepEqual(
-      primary?.variants?.map((variant) => variant.value),
-      ['send', 'print', 'pdf', 'plain'],
-    )
-  })
-
-  /* The act is the panel's picked row, so the two can never name different things. */
-  it('points the act at the variant the delivery already chose', () => {
-    assert.equal(invoiceActions(draft('email'), REFERENCE, 'detail').primary?.value, 'send')
-    assert.equal(invoiceActions(draft('print'), REFERENCE, 'detail').primary?.value, 'print')
-  })
-
-  /* `5d` draws the current act picked out, and the panel says so by putting it first. */
-  it('puts the chosen row at the top of the panel', () => {
-    assert.deepEqual(
-      issueVariantRows('print').map((row) => row.value),
-      ['print', 'send', 'pdf', 'plain'],
-    )
-    assert.equal(issueVariantRows('send')[0]?.value, 'send')
-  })
-
-  it('writes the state beside the one act whose name does not say it', () => {
-    let variants = invoiceActions(draft('email'), REFERENCE, 'detail').primary?.variants ?? []
-    let plain = variants.find((variant) => variant.value === 'plain')
-
-    assert.equal(plain?.label, 'Vystavit')
-    assert.equal(plain?.note, '— zůstane K odeslání')
-  })
-
-  /* `Řádek tabulky → Menu řádku`, widened on 20 Aug 2026: three dots mean a confirmation dialog,
-     on an item and on a button alike, and a screen where work happens is not marked with one. */
-  it('puts an ellipsis on nothing', () => {
-    let actions = invoiceActions(draft('email'), REFERENCE, 'detail')
-    let labels = [
-      actions.primary?.label ?? '',
-      ...(actions.primary?.variants ?? []).map((variant) => variant.label),
-    ]
-
-    for (let label of labels) assert.ok(!label.includes('…'), `${label} promises a dialog`)
-  })
-
-  /*
-   * `Seznam faktur - akce v seznamu 3d`: *„Jedna akce podle stavu + «⋯»"*, and *„Dvě akce vedle sebe v řádku
-   * nikdy."* So a row gets neither the composed name nor the arrow — it issues plainly, and the
-   * doklad stays `K odeslání`, which is the state the list is watching for.
-   */
-  it('issues plainly from a row, with no arrow and no exceptions in the menu', () => {
-    for (let delivery of ['email', 'print'] as InvoiceDelivery[]) {
-      let actions = invoiceActions(draft(delivery), REFERENCE, 'list')
-
-      assert.equal(actions.primary?.label, 'Vystavit')
-      assert.equal(actions.primary?.variants, undefined, 'the row drew an arrow')
-      assert.deepEqual(
-        actions.menu.flat().map((action) => action.label),
-        ['Otevřít doklad', 'Upravit', 'Duplikovat jako nový koncept', 'Smazat koncept…'],
-      )
+describe('a payment', () => {
+  it('can be recorded wherever something is owed', () => {
+    for (let state of ['issued', 'sent', 'overdue', 'undelivered', 'correcting'] as const) {
+      let { menu, primary } = invoiceActions(anInvoice(state), REFERENCE)
+      let offered = [...menu.flat(), primary].filter((action) => action?.label === 'Zapsat platbu…')
+      assert.equal(offered.length, 1, state)
     }
   })
 })
 
-/**
- * `5d`'s last panel row, and the one value it can ever write.
- *
- * The card has three deliveries and the invoice two, so remembering paper would mean choosing
- * *Osobně* or *Poštou* on somebody's behalf — *„Za jednu ušetřenou otázku si aplikace do
- * adresáře napíše větu, kterou nikdo neřekl."*
- */
-describe('what Zapamatovat u odběratele is drawn under', () => {
-  it('offers to remember e-mail where the card still says something else', () => {
-    assert.equal(offersRemember('email', 'in-person'), true)
-    assert.equal(offersRemember('email', 'post'), true)
+/* The note is written on the invoice's own page, which draws it as a row of its own. */
+describe('the internal note', () => {
+  it('is in no menu, and the document says whether it keeps one', () => {
+    let detail = invoiceActions(anInvoice('sent'), REFERENCE, 'detail')
+    let list = invoiceActions(anInvoice('sent'), REFERENCE, 'list')
+
+    for (let { menu } of [detail, list]) {
+      assert.ok(!menu.flat().some(({ label }) => label.endsWith('interní poznámku')))
+    }
+    assert.equal(detail.internalNote, true)
   })
 
-  it('says nothing where the card already agrees', () => {
-    assert.equal(offersRemember('email', 'email'), false)
-  })
-
-  it('never stands above a print act, whatever the card says', () => {
-    assert.equal(offersRemember('print', 'email'), false)
-    assert.equal(offersRemember('print', 'in-person'), false)
-  })
-
-  /* An invoice whose customer was typed inline has no card to write to. */
-  it('says nothing when there is no card at all', () => {
-    assert.equal(offersRemember('email', null), false)
+  it('is not kept by a cancelled invoice', () => {
+    assert.equal(invoiceActions(anInvoice('cancelled'), REFERENCE, 'detail').internalNote, false)
   })
 })
 
-/** A landing arriving from outside the set does the least, never the most. */
-describe('reading the landing off a form', () => {
-  it('takes the four the design draws', () => {
-    assert.equal(readIssueLanding('send'), 'send')
-    assert.equal(readIssueLanding('print'), 'print')
-    assert.equal(readIssueLanding('pdf'), 'pdf')
-    assert.equal(readIssueLanding('plain'), 'plain')
-  })
+/* `5d`: how to go on is chosen in the dialog, so the button is the same for every draft. */
+describe('issuing a draft', () => {
+  it('asks first, on the invoice and in a row alike', () => {
+    for (let delivery of ['email', 'print'] as InvoiceDelivery[]) {
+      for (let surface of ['detail', 'list'] as const) {
+        let draft = anInvoice('draft', { delivery })
+        let { primary } = invoiceActions(draft, REFERENCE, surface)
 
-  /* Every `Vystavit` posted before this field existed carries none of it. */
-  it('falls back to the act that only issues', () => {
-    assert.equal(readIssueLanding(''), 'plain')
-    assert.equal(readIssueLanding('odeslat'), 'plain')
+        assert.equal(primary?.label, 'Vystavit…')
+        assert.equal(primary?.href, routes.invoices.askIssue.href({ id: draft.id }))
+        assert.equal(primary?.post, undefined, 'a number is taken with no question')
+      }
+    }
   })
 })

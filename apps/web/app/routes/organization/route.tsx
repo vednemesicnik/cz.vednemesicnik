@@ -6,11 +6,11 @@ import { Headline } from '~/components/headline'
 import { HeadlineGroup } from '~/components/headline-group'
 import { Link } from '~/components/link'
 import { MailHyperlink } from '~/components/mail-hyperlink'
-import { NextStepArea } from '~/components/next-step-area'
-import { NextStepAreaHeading } from '~/components/next-step-area-heading'
-import { NextStepAreaLink } from '~/components/next-step-area-link'
-import { NextStepAreaText } from '~/components/next-step-area-text'
-import { NextStepAreas } from '~/components/next-step-areas'
+import { NextStep } from '~/components/next-step'
+import { NextStepHeading } from '~/components/next-step-heading'
+import { NextStepLink } from '~/components/next-step-link'
+import { NextStepText } from '~/components/next-step-text'
+import { NextSteps } from '~/components/next-steps'
 import { Page } from '~/components/page'
 import { Paragraph } from '~/components/paragraph'
 import styles from './_styles.module.css'
@@ -44,29 +44,29 @@ export default function RouteComponent() {
           společenské akce pro studenty.
         </Paragraph>
       </div>
-      <NextStepAreas className={styles.areas}>
-        <NextStepArea>
-          <NextStepAreaHeading>Členství ve spolku</NextStepAreaHeading>
-          <NextStepAreaText>
+      <NextSteps>
+        <NextStep>
+          <NextStepHeading>Členství ve spolku</NextStepHeading>
+          <NextStepText>
             Chcete se stát členem? Napište nám na{' '}
             <MailHyperlink
               address={MEMBERSHIP_EMAIL_ADDRESS}
-              className={styles.areaAddress}
+              className={styles.address}
             >
               {MEMBERSHIP_EMAIL_ADDRESS}
             </MailHyperlink>
             .
-          </NextStepAreaText>
-        </NextStepArea>
-        <NextStepArea>
-          <NextStepAreaHeading>Podpořte nás</NextStepAreaHeading>
-          <NextStepAreaText>
+          </NextStepText>
+        </NextStep>
+        <NextStep>
+          <NextStepHeading>Podpořte nás</NextStepHeading>
+          <NextStepText>
             Dary a <Link to={href('/grants')}>dotace</Link> nám pomáhají platit
             tisk časopisu a provoz webu.
-          </NextStepAreaText>
-          <NextStepAreaLink to={href('/donate')}>Darovat</NextStepAreaLink>
-        </NextStepArea>
-      </NextStepAreas>
+          </NextStepText>
+          <NextStepLink to={href('/donate')}>Darovat</NextStepLink>
+        </NextStep>
+      </NextSteps>
     </Page>
   )
 }

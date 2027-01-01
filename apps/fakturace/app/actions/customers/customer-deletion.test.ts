@@ -25,6 +25,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     name: 'Předplatné periodik',
     orderNumber: '',
     outcome: 'issued',
+    owesFrom: null,
     paused: null,
     period: 'monthly',
     startsOn: day('2026-09-01'),
@@ -87,6 +88,13 @@ describe('the standing orders that hold a customer', () => {
     assert.match(
       plain(plansHeld([aPlan({ issued: 2, lastIssuedOn: day('2026-07-01') })], TODAY)),
       / · další faktura se vystaví/,
+    )
+  })
+
+  it('say of one that leaves drafts when the draft comes', () => {
+    assert.match(
+      plain(plansHeld([aPlan({ outcome: 'draft' })], TODAY)),
+      / · první koncept vznikne 1\. 9\. 2026$/,
     )
   })
 

@@ -12,6 +12,7 @@ import type { Crumb } from '../breadcrumbs/component.tsx'
 import { Breadcrumbs } from '../breadcrumbs/component.tsx'
 import { Document } from '../document.tsx'
 import { FailedDownload } from '../failed-download/component.tsx'
+import { WaitingDownload } from '../waiting-download/component.tsx'
 import { JobsBanner } from '../jobs-banner/component.tsx'
 import type { LayoutEditor } from '../layout-editor.ts'
 import { OldLook } from '../old-look/component.tsx'
@@ -102,7 +103,7 @@ const subtitleStyle = css({
 
 /*
  * Wraps, the way `headingRowStyle` above it already does. The invoice form's head is the fullest
- * in the app (`5e`: *Uloženo 14:22 · Náhled · Vystavit a… ▾*), and below about 900 px it no
+ * in the app (`5e`: *Uloženo 14:22 · Náhled · Vystavit…*), and below about 900 px it no
  * longer fits beside the title — without this the head pushed the whole page sideways instead,
  * which is the one failure a reader cannot work around. A head that fits is unaffected: `wrap`
  * only ever takes effect once a line is full.
@@ -191,6 +192,7 @@ export function Layout(handle: Handle<LayoutProps>) {
             <AccountBanner />
             <JobsBanner />
             <FailedDownload />
+            <WaitingDownload />
             {hasOwnHead ? (
               children
             ) : (

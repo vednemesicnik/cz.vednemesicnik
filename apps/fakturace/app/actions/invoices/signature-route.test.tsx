@@ -23,7 +23,7 @@ import { loadSignatures } from '../../middleware/signatures.server.ts'
 import { takeToasts } from '../../middleware/toasts.server.ts'
 import type { AppContext } from '../../router.ts'
 import { routes } from '../../routes.ts'
-import controller from './controller.tsx'
+import controller from './controller.ts'
 import { loadTestEditor, renderPages } from '../../test-middleware.server.ts'
 
 const EDITOR = {

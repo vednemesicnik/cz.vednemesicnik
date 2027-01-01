@@ -10,6 +10,10 @@ const meta: Meta<typeof Button> = {
       control: 'inline-radio',
       options: ['sm', 'md', 'lg'],
     },
+    tone: {
+      control: 'inline-radio',
+      options: ['neutral', 'primary'],
+    },
     variant: {
       control: 'select',
       options: ['primary', 'secondary', 'outline', 'ghost', 'danger'],
@@ -59,6 +63,9 @@ export const Overview: Story = {
               {variant}
             </Button>
           ))}
+          <Button size={size} tone={'primary'} variant={'outline'}>
+            outline primary
+          </Button>
         </div>
       ))}
       <div style={{ alignItems: 'center', display: 'flex', gap: '8px' }}>
@@ -67,6 +74,9 @@ export const Overview: Story = {
             {variant}
           </Button>
         ))}
+        <Button disabled tone={'primary'} variant={'outline'}>
+          outline primary
+        </Button>
       </div>
     </div>
   ),

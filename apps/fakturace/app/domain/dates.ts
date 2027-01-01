@@ -40,11 +40,14 @@ export function dayOf(instant: Temporal.Instant): Temporal.PlainDate {
 /**
  * Parses what `<input type="date">` submits (`yyyy-MM-dd`), or `null` if it is not
  * a real date. `Temporal.PlainDate.from` rejects 2026-02-30 with a `RangeError`
- * instead of rolling it over into March, which is what `new Date` would do.
+ * instead of rolling it over into March, which is what `new Date` would do. Its other spellings,
+ * a year of six digits among them, are no day anybody invoices for.
  */
 export function parseIsoDate(value: string): Temporal.PlainDate | null {
+  let text = String(value ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null
   try {
-    return Temporal.PlainDate.from(String(value ?? '').trim(), { overflow: 'reject' })
+    return Temporal.PlainDate.from(text, { overflow: 'reject' })
   } catch {
     return null
   }

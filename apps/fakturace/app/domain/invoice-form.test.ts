@@ -15,6 +15,7 @@ import {
   readInvoiceForm,
   toFormData,
 } from './invoice-form.ts'
+import { DEFAULT_UNITS } from './public/units.ts'
 
 /**
  * `toFormData` is what the preview page emits as hidden inputs and `readInvoiceForm`
@@ -78,7 +79,7 @@ describe('toFormData', () => {
   it('round-trips through readInvoiceForm', () => {
     let values = valuesOf()
 
-    assert.deepEqual(readInvoiceForm(toFormData(values)), values)
+    assert.deepEqual(readInvoiceForm(toFormData(values), DEFAULT_UNITS), values)
   })
 
   it('keeps item rows paired across several rows', () => {
@@ -90,7 +91,7 @@ describe('toFormData', () => {
       ],
     })
 
-    assert.deepEqual(readInvoiceForm(toFormData(values)).items, values.items)
+    assert.deepEqual(readInvoiceForm(toFormData(values), DEFAULT_UNITS).items, values.items)
   })
 
   it('round-trips a form that is still mostly empty', () => {
@@ -115,13 +116,13 @@ describe('toFormData', () => {
       rounding: 'none' as const,
     })
 
-    assert.deepEqual(readInvoiceForm(toFormData(values)), values)
+    assert.deepEqual(readInvoiceForm(toFormData(values), DEFAULT_UNITS), values)
   })
 
   it('round-trips a table with no rows as no rows', () => {
     let values = valuesOf({ items: [] })
 
-    assert.deepEqual(readInvoiceForm(toFormData(values)), values)
+    assert.deepEqual(readInvoiceForm(toFormData(values), DEFAULT_UNITS), values)
   })
 })
 
@@ -134,17 +135,24 @@ describe('the ghost row at the foot of the items table', () => {
     )
     formData.set('item.new', 'Tisk letáků')
 
-    assert.deepEqual(readInvoiceForm(formData).items, [
+    assert.deepEqual(readInvoiceForm(formData, DEFAULT_UNITS).items, [
       { description: 'Inzerce', quantity: '2', unit: 'hod', unitPrice: '350' },
       { description: 'Tisk letáků', quantity: '1', unit: 'ks', unitPrice: '' },
     ])
+  })
+
+  it('starts with no unit where Settings offer no ks', () => {
+    let formData = toFormData(valuesOf({ items: [] }))
+    formData.set('item.new', 'Tisk letáků')
+
+    assert.equal(readInvoiceForm(formData, ['hod']).items[0]?.unit, '')
   })
 
   it('adds nothing while it is empty', () => {
     let formData = toFormData(valuesOf({ items: [] }))
     formData.set('item.new', '  ')
 
-    assert.deepEqual(readInvoiceForm(formData).items, [])
+    assert.deepEqual(readInvoiceForm(formData, DEFAULT_UNITS).items, [])
   })
 })
 
@@ -406,6 +414,27 @@ describe('a draft is built from values that are still wrong', () => {
       'V Nastavení v sekci Údaje spolku vyplňte PSČ.',
     ])
   })
+
+  it('asks a member to turn to an administrator, who alone may open Settings', () => {
+    let member = { isAdministrator: false }
+    let told = (supplier: Partial<typeof settings.supplier>) =>
+      listInvoiceFormErrors(
+        checkInvoiceForm(
+          valuesOf(),
+          { ...settings, supplier: { ...settings.supplier, ...supplier } },
+          member,
+        ),
+      ).map((text) => text.replaceAll('\u00a0', ' '))
+
+    assert.deepEqual(told({ iban: '', name: '' }), [
+      'Požádejte správce Fakturace o doplnění IBANu.',
+      'Požádejte správce Fakturace o doplnění názvu spolku.',
+    ])
+    assert.deepEqual(told({ city: '', ico: '', street: '', zip: '' }), [
+      'Požádejte správce Fakturace o doplnění těchto údajů: IČO, ulice a číslo, obec a PSČ.',
+    ])
+    assert.deepEqual(told({ city: '' }), ['Požádejte správce Fakturace o doplnění obce.'])
+  })
 })
 
 /**
@@ -565,7 +594,7 @@ describe('the customer proposes the payment method and the route', () => {
   it('carries both through the trip out to the preview and back', () => {
     let values = valuesOf({ delivery: 'print', payment: 'cash' })
 
-    assert.deepEqual(readInvoiceForm(toFormData(values)), values)
+    assert.deepEqual(readInvoiceForm(toFormData(values), DEFAULT_UNITS), values)
   })
 
   it('puts them on the draft it builds', () => {

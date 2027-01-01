@@ -1,10 +1,10 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
+import { DialogReturn } from '@vednemesicnik/ui/public/dialog-return/component.tsx'
 import { PAGE, PHONE, PHONE_PAGE } from '@vednemesicnik/ui/public/page-column.ts'
 import { TALLEST_FAILURE_TOAST, TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
-import type { CustomerDelivery } from '../../domain/customer.ts'
 import { currentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { awaitsHandover, invoiceState } from '../../domain/invoice.ts'
@@ -13,7 +13,7 @@ import type { Crumb } from '../../ui/breadcrumbs/component.tsx'
 import { Breadcrumbs } from '../../ui/breadcrumbs/component.tsx'
 import { Document } from '../../ui/document.tsx'
 import { HandoverBand } from './detail/band.tsx'
-import { invoiceActions, offersRemember, printHref } from '../../ui/invoice-actions.ts'
+import { invoiceActions, printHref } from '../../ui/invoice-actions.ts'
 import { PrimaryActionButton } from '../../ui/primary-action/component.tsx'
 import { secondaryButton } from '../../ui/public/button.ts'
 import { StatusTag } from '../../ui/status-chip.tsx'
@@ -54,19 +54,13 @@ const fullWidthStyle = css({
 })
 
 export type InvoicePreviewProps = {
-  /**
-   * How the customer's card says their invoices leave, or null where there is no card.
-   *
-   * The one thing the bar needs that the invoice cannot answer: `5d`'s *Zapamatovat*
-   * row is drawn only where it differs from this document's own delivery, so a screen
-   * without it would offer to remember what is already remembered.
-   */
-  customerDelivery: CustomerDelivery | null
+  /** The dialog over the page, at an address of its own. */
+  dialog?: RemixNode
   invoice: Invoice
   /**
    * Whether the print dialog opens by itself, because that is what brought the reader here.
    *
-   * `5d`'s *Vystavit a vytisknout* issues and lands on this screen with the dialog open — the
+   * `5d`'s *Otevřít tisk* issues and lands on this screen with the dialog open — the
    * landing is the act finishing, not an invitation to press *Tisknout* again.
    */
   printOnArrival: boolean
@@ -181,7 +175,7 @@ function subtitleFor(invoice: Invoice): string | null {
 
 export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
   return () => {
-    let { customerDelivery, invoice, printOnArrival, sheetHtml, today } = handle.props
+    let { dialog, invoice, printOnArrival, sheetHtml, today } = handle.props
 
     /* The document's name as the sheet says it (`6d`, case 11), so the screen and the
        paper under it cannot call the same doklad two things. */
@@ -219,7 +213,7 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
 
     return (
       <Document title={title}>
-        <main mix={mainStyle}>
+        <main inert={dialog === undefined ? undefined : true} mix={mainStyle}>
           <div mix={fullWidthStyle}>
             <OldLook>
               <div mix={screenStyle}>
@@ -277,10 +271,7 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
                       <PrintSheetButton isPrimary onArrival={printOnArrival} />
                     ) : null}
                     {primary === null || printsAsPrimary ? null : (
-                      <PrimaryActionButton
-                        action={primary}
-                        remember={offersRemember(invoice.delivery, customerDelivery)}
-                      />
+                      <PrimaryActionButton action={primary} from={{ page: 'preview' }} />
                     )}
                   </div>
                 </header>
@@ -300,8 +291,10 @@ export function InvoicePreviewPage(handle: Handle<InvoicePreviewProps>) {
               </div>
             </OldLook>
           </div>
-          <PageToasts tallest={TALLEST_FAILURE_TOAST} />
+          <PageToasts isUnderDialog={dialog !== undefined} tallest={TALLEST_FAILURE_TOAST} />
         </main>
+        <DialogReturn />
+        {dialog}
       </Document>
     )
   }

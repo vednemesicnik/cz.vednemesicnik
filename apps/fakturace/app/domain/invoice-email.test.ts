@@ -2,12 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createSeedSettings, createSeedState } from '../data/fixtures.server.ts'
-import {
-  fillTemplate,
-  paymentLines,
-  renderInvoiceEmail,
-  renderReminderEmail,
-} from './invoice-email.ts'
+import { paymentLines, renderInvoiceEmail, renderReminderEmail } from './invoice-email.ts'
 import type { Invoice } from './invoice.ts'
 import { namedAuthor } from './person.ts'
 
@@ -20,18 +15,6 @@ function anInvoice(): Invoice {
   assert.ok(invoice !== undefined, 'the fixture set must contain a sent invoice')
   return invoice
 }
-
-describe('fillTemplate', () => {
-  it('substitutes every occurrence', () => {
-    assert.equal(fillTemplate('{a} a zas {a}', { a: 'X' }), 'X a zas X')
-  })
-
-  /* A settings field with a typo in it should show the typo, not silently swallow
-     a sentence. */
-  it('leaves an unknown placeholder exactly as it was typed', () => {
-    assert.equal(fillTemplate('{cislo} {neco}', { cislo: '20260009' }), '20260009 {neco}')
-  })
-})
 
 describe('renderInvoiceEmail', () => {
   it('fills the number, the amount and the due date into the body', () => {

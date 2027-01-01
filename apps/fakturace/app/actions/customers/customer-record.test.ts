@@ -6,15 +6,15 @@ import type { Customer, CustomerDraft } from '../../domain/customer.ts'
 import { today } from '../../domain/dates.ts'
 import type { InvoiceDraft } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
-import { type CustomersApp, startCustomersApp } from './customers-test.server.ts'
+import { type SignedInApp, startSignedInApp } from '../../signed-in-app.server.ts'
 
 /* The pages of one customer, _Přehled_ and _Údaje_, and the questions over them, through the
    whole app. */
 
-let app: CustomersApp
+let app: SignedInApp
 
 beforeAll(async () => {
-  app = await startCustomersApp()
+  app = await startSignedInApp()
 })
 
 afterAll(() => app.close())

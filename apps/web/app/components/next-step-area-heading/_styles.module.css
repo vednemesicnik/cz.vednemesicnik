@@ -1,6 +1,0 @@
-/* The area's gap spaces the parts. */
-.heading {
-  @layer variant {
-    margin-block: 0;
-  }
-}

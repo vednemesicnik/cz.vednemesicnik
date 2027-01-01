@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { articleAuthors, finalVersions, issues } from '../../data/schema.generated.ts'
 import { CHECK_RELOAD_COOKIE, TOAST_CLOSED_COOKIE } from '../../ui/public/detail-checks.ts'
-import { stamp } from '../../domain/time.ts'
+import { formatMoment, now, stamp } from '../../domain/time.ts'
 import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
@@ -191,10 +191,10 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       let open = textOf(openHtml)
       assert.ok(
         open.includes(
-          'Text dokumentu byl po uložení PDF upraven Poslední úprava textu 22. 11. v 8:12. Autoři souhlasili s verzí z 21. 11. v 10:12. Až bude text hotový, označte novou finální verzi.',
+          `Text dokumentu byl po uložení PDF upraven Poslední úprava textu ${textOf(formatMoment(EDITED_AT, now()))}. Autoři souhlasili s verzí z ${textOf(formatMoment(MARKED_AT, now()))}. Až bude text hotový, označte novou finální verzi.`,
         ),
       )
-      assert.ok(open.includes('Souhlasí s verzí z 21. 11. v 10:12'))
+      assert.ok(open.includes(`Souhlasí s verzí z ${textOf(formatMoment(MARKED_AT, now()))}`))
       /* Nothing on the row speaks of the material for print: only its own section does (`12t`). */
       assert.ok(
         !open
@@ -265,7 +265,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       )
       assert.ok(
         dialog.includes(
-          'Souhlasy s verzí z 21. 11. v 10:12 zůstanou v Licencích. Do nové verze se nezapočítají.',
+          `Souhlasy s verzí z ${textOf(formatMoment(MARKED_AT, now()))} zůstanou v Licencích. Do nové verze se nezapočítají.`,
         ),
       )
       assert.ok(
@@ -288,7 +288,10 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       assert.ok(undo !== null)
       await editor.post(undo, {}, DETAIL)
       let restored = await (await editor.get(DETAIL)).text()
-      assert.equal(statusText(restored), 'Verze z 21. 11. v 10:12 je obnovená i se souhlasy.')
+      assert.equal(
+        statusText(restored),
+        `Verze z ${textOf(formatMoment(MARKED_AT, now()))} je obnovená i se souhlasy.`,
+      )
       assert.ok(textOf(restored).includes('Upraveno po schválení poslední úprava 22. 11.'))
 
       /* Marked again and taken by a run: both authors had agreed to the earlier version. */

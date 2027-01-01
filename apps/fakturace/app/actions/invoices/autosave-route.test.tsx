@@ -28,7 +28,7 @@ import { takeToasts } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import { AUTOSAVE_INTENT } from '../../ui/invoice-actions.ts'
-import controller from './controller.tsx'
+import controller from './controller.ts'
 import { loadTestEditor, onlyPerson, renderPages } from '../../test-middleware.server.ts'
 
 /**

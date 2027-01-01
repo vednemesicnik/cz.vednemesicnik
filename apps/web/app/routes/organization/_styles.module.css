@@ -8,18 +8,8 @@
   }
 }
 
-.areas {
-  @layer route {
-    margin-block-start: 28px;
-
-    @media all and (width > 768px) {
-      margin-block-start: 40px;
-    }
-  }
-}
-
 /* Never broken, with room above and below for a finger. */
-.areaAddress {
+.address {
   @layer route {
     display: inline-block;
     padding-block: 6px;

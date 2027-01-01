@@ -52,7 +52,7 @@ export type PaymentStore = {
    */
   removePayment(id: InvoiceId, paymentId: PaymentId, by: Author): Promise<Invoice>
   /**
-   * Drops every payment of the invoice, the design's "Vrátit mezi nezaplacené". All of them, since
+   * Drops every payment of the invoice, _Odebrat všechny platby_. All of them, since
    * it is for a payment that turns out to be somebody else's; one alone is `removePayment`.
    */
   removePayments(id: InvoiceId, by: Author): Promise<Invoice>
