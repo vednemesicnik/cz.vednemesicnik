@@ -83,7 +83,10 @@ export function calendarNotice(
   return null
 }
 
-export const CALENDAR_LEAD = tied`Do vybraného kalendáře aplikace zapisuje potvrzené schůzky. Kdo spravuje Google Workspace, kalendář založí, celé doméně umožní čtení a účtu aplikace zápis.`
+/** Under the part's title: which calendar to pick, the own one of the app's mailbox, and why. */
+export function calendarLead(mailboxEmail: string): string {
+  return tied`Do vybraného kalendáře aplikace zapisuje potvrzené schůzky. Vyberte kalendář účtu ${mailboxEmail}. Jinak bude Google posílat pozvánky z jiné adresy.`
+}
 
 export const NO_CALENDAR = tied`Zatím žádný. Bez něj nejde potvrdit termín schůzky.`
 

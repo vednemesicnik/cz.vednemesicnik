@@ -12,6 +12,7 @@ import {
   cancelledDateText,
   cancelUnknownText,
 } from './cancel-text.ts'
+import { guestsSentText } from './guest-news-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import {
   assertSays,
@@ -19,6 +20,7 @@ import {
   confirmDate,
   create,
   endEvent,
+  eventually,
   eventRowOf,
   GUEST,
   guestBrowser,
@@ -94,6 +96,7 @@ describe('Cancelling a confirmed meeting (14q–14v)', () => {
     let dialog = html.slice(html.indexOf('<dialog')).replaceAll(/<[^>]+>/g, '')
     assertSays(dialog, `${longDay(Temporal.PlainDate.from(inDays(7)))}, 18:00–19:30`)
     assertSays(dialog, 'Událost se smaže z kalendáře Schůzky spolku. Kalendář Google pošle zrušení')
+    assertSays(dialog, 'včetně 1 hosta. Hostovi pošlou e-mail i Schůzky.')
     assertSays(dialog, CANCEL_TEXT.final)
     assert.doesNotMatch(plain(dialog), /Aplikace pošle/)
 
@@ -102,18 +105,21 @@ describe('Cancelling a confirmed meeting (14q–14v)', () => {
     assert.equal((await eva.get(ask)).status, 403)
   })
 
-  it('deletes the event, sends nothing from the app and says who tells people (14t)', async () => {
+  it('deletes the event, writes to the guest alone and says who tells people (14t)', async () => {
     let sent = testApp.notices.outbox.length
     let answer = await cancel()
     assert.equal(answer.status, 303)
     assert.equal(answer.headers.get('Location'), show)
     assert.equal(testApp.calendar.events[0]!.isDeleted, true)
     assert.equal(await stateOf(key), 'cancelled')
-    assert.equal(testApp.notices.outbox.length, sent)
+    assert.deepEqual(
+      testApp.notices.outbox.slice(sent).map(({ kind, to }) => [kind, to]),
+      [['cancellation', GUEST]],
+    )
 
     let page = await textOf(jakub.get(show))
     assertSays(page, CANCEL_TEXT.done)
-    assertSays(page, CANCEL_TEXT.byCalendar)
+    assertSays(page, `${CANCEL_TEXT.byCalendar} ${guestsSentText(1)}`)
     let day = Temporal.PlainDate.from(inDays(7))
     for (let browser of [jakub, await signedIn(EVA), await guestBrowser(key)]) {
       let drawn = await textOf(browser.get(show))
@@ -154,7 +160,7 @@ describe('Cancelling a confirmed meeting (14q–14v)', () => {
     assertSays(page, CANCEL_TEXT.done)
     assertSays(page, CANCEL_TEXT.byCalendar)
     assertSays(page, CANCEL_TEXT.notHeld)
-    assert.equal(cancellationEmails(), 0)
+    await eventually(() => cancellationEmails() === 1)
   })
 
   it('finishes it at anybody’s visit, with no toast, and on the way to an edit', async () => {

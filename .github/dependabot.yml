@@ -20,6 +20,12 @@ updates:
         update-types:
           - minor
           - patch
+    # Prisma 8 is a different ORM: no generated client, no `schema.prisma`, and SQLite only in
+    # early access. The web stays on 7 until its rewrite leaves Prisma (logs 0173, 0176).
+    ignore:
+      - dependency-name: prisma
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /

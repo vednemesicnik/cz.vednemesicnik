@@ -1,3 +1,5 @@
+import type { ArrangementChange } from '../domain/guest-news.ts'
+
 /*
  * The line the app's e-mails leave by, as Schůzky asks it: each e-mail as data, which the line
  * renders and hands to the mail service of `schuzky@` (`architecture.md` § E-mail). The app's is
@@ -107,9 +109,9 @@ export type DatesChanged = {
 }
 
 /**
- * The organiser cancelled the meeting before its date was confirmed (`14u`), to everybody invited
- * but them, whether they voted or not. It counts against the organiser's e-mails of the day, and
- * leaves even when none is left.
+ * The organiser cancelled the meeting (`14u`): to everybody invited but them, whether they voted or
+ * not, or only to the guests when Google deleted its event and told everybody. It counts against
+ * the organiser's e-mails of the day, and leaves even when none is left.
  */
 export type Cancellation = {
   /**
@@ -120,6 +122,8 @@ export type Cancellation = {
   dates: { end: string; start: string }[]
   idempotencyKey: string
   isGuest: boolean
+  /** Google deleted the meeting's event, and may write to the reader too. */
+  isToldByCalendar: boolean
   kind: 'cancellation'
   /** The meeting's page, or a guest's new personal link to it, which holds 14 days. */
   link: string
@@ -127,6 +131,42 @@ export type Cancellation = {
   /** Who cancels: the name the e-mail is signed with, and the address replies go to. */
   organiser: { email: string; name: string }
   to: string
+}
+
+/** When and where a confirmed meeting is; `place` is as typed, empty for none. */
+export type NoticeArrangement = { end: string; hasMeet: boolean; place: string; start: string }
+
+/**
+ * What every e-mail to a guest outside the domain about a confirmed meeting carries. People on the
+ * domain have only Google's. Each counts against the organiser's e-mails of the day, and leaves
+ * even when none is left, since the reader would otherwise come at a wrong time.
+ */
+type GuestNotice = {
+  idempotencyKey: string
+  isGuest: true
+  /** The guest's new personal link, beside the ones they have. */
+  link: string
+  meeting: NoticeMeeting
+  /** Who organises the meeting, as an invitation names them. */
+  organiser: { email: string; name: string }
+  to: string
+}
+
+/** The meeting has a confirmed date, the first the guest hears of (`14ah`). */
+export type DateConfirmed = GuestNotice & { kind: 'date-confirmed'; now: NoticeArrangement }
+
+/** The date or the place is another than the guest heard last (`14ai`). */
+export type MeetingChanged = GuestNotice & {
+  before: { end: string; place: string; start: string }
+  change: ArrangementChange
+  kind: 'meeting-changed'
+  now: NoticeArrangement
+}
+
+/** The event was deleted in the calendar, so the confirmed date holds no more (`14aj`). */
+export type DateDropped = GuestNotice & {
+  date: { end: string; start: string }
+  kind: 'date-dropped'
 }
 
 /**
@@ -165,9 +205,12 @@ export type CancellationWarning = {
 export type Notice =
   | Cancellation
   | CancellationWarning
+  | DateConfirmed
+  | DateDropped
   | DatesChanged
   | Invitation
   | LinkAgain
+  | MeetingChanged
   | PickDate
   | Reminder
   | VoteConfirmation

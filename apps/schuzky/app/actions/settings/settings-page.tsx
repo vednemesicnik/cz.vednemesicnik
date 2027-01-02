@@ -48,6 +48,7 @@ import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administra
 import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
 import { ACCOUNT_WORDS, MAILBOX_CARD_TEXT } from '../../domain/app-account.ts'
+import { mailboxAddress } from '../../domain/app-accounts.ts'
 import { historyTime } from '../../domain/time.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -265,7 +266,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 connectHref={routes.settings.account.connect.href()}
               />
               <MailboxCard
-                email={`schuzky@${accountDomain(account.expectedEmail)}`}
+                email={mailboxAddress(accountDomain(account.expectedEmail))}
                 text={MAILBOX_CARD_TEXT}
               />
             </AccountsSection>

@@ -18,7 +18,7 @@ import {
 } from './cancel-text.ts'
 import { ALREADY_CANCELLED_MESSAGE, NOT_SAVED_MESSAGE, notSavedText } from './edit-text.ts'
 import { INVITE_TEXT } from './invitation-text.ts'
-import { UNREACHED_TEXT } from './unreached-text.ts'
+import { UNREACHED_ONCE, UNREACHED_TEXT } from './unreached-text.ts'
 import {
   assertSays,
   type Browser,
@@ -297,7 +297,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assert.equal(cancellations().length, 2)
   })
 
-  it('cancels all the same when no e-mail leaves, and gives the addresses once (14t)', async () => {
+  it('cancels all the same when no e-mail leaves, and keeps giving the addresses (14t)', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, KAREL] }))
     testApp.notices.setMode('fails')
@@ -310,7 +310,9 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     assert.doesNotMatch(page, /E-mail o zrušení odešel/)
     let callout = page.slice(page.indexOf(plain(UNREACHED_TEXT.cancellation))).slice(0, 2000)
     assert.ok(callout.includes(EVA.email) && callout.includes(KAREL))
-    assert.ok(!(await textOf(jakub.get(show))).includes(plain(UNREACHED_TEXT.cancellation)))
+    let again = await textOf(jakub.get(show))
+    assertSays(again, UNREACHED_TEXT.cancellation)
+    assert.ok(!again.includes(plain(UNREACHED_ONCE)))
     let reported = testApp.errors.map(({ error }) => String(error)).join(' ')
     assert.ok(!reported.includes(EVA.email))
   })

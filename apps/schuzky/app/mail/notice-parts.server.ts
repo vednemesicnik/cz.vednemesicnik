@@ -8,12 +8,13 @@ import { houseEnding } from '@vednemesicnik/server-kit/mail/house-ending.server.
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { lineDay, wallTime, zoneName } from '../domain/time.ts'
-import type { Notice, NoticeMeeting } from './send-notice.server.ts'
+import type { ArrangementChange } from '../domain/guest-news.ts'
+import { lineDay, longDay, wallTime, zoneName } from '../domain/time.ts'
+import type { Notice, NoticeArrangement, NoticeMeeting } from './send-notice.server.ts'
 
 /*
- * What the app's e-mails are put together from (`10b`, `14h`, `14u`, `17f`). A title and a name
- * are somebody's text: they are escaped and never tied, so they read as typed.
+ * What the app's e-mails are put together from (`10b`, `14h`, `14u`, `14ah`–`14aj`, `17f`). A
+ * title, a name and a place are somebody's text: they are escaped and never tied, so they read as typed.
  */
 
 /** The display name of `schuzky@`, named for the app as `zadosti@`'s and `publikace@`'s are. */
@@ -55,11 +56,42 @@ export function dateLine({ end, start }: { end: string; start: string }): string
 }
 
 /**
- * `út 1. prosince, 18:00–19:30 SEČ`: a date the reader is to vote on. Only here does the zone help:
- * once a date is confirmed, the event shows it in the reader's own time.
+ * `út 1. prosince, 18:00–19:30 SEČ`: a date the reader is to vote on, with the zone for one who
+ * may be abroad.
  */
 export function voteDateLine(date: { end: string; start: string }): string {
   return `${dateLine(date)}\u00a0${zoneName(Temporal.PlainDateTime.from(date.start))}`
+}
+
+/**
+ * `úterý 1. prosince 2026, 18:00–19:30`: a confirmed date in full, which may be the only record of
+ * it a guest keeps.
+ */
+export function fullDateLine({ end, start }: { end: string; start: string }): string {
+  let startsAt = Temporal.PlainDateTime.from(start)
+  let endsAt = Temporal.PlainDateTime.from(end)
+  let day = `${longDay(startsAt.toPlainDate())} ${startsAt.year}`
+  return `${day}, ${wallTime(startsAt)}–${wallTime(endsAt)}`
+}
+
+/**
+ * When and where a confirmed meeting is (`14ah`, `14ai`), what is new of it in bold: the date with
+ * its zone, since the reader may have no event that would show it in their own time; the place as
+ * typed, or that there is none when one was dropped; and where the Meet link is.
+ */
+export function arrangementLines(
+  now: NoticeArrangement,
+  { isDateNew, place }: ArrangementChange,
+): ListLine[] {
+  let date = `${fullDateLine(now)}\u00a0${zoneName(Temporal.PlainDateTime.from(now.start))}`
+  let where = place === 'dropped' ? tied`Nové místo není uvedené.` : now.place
+  return [
+    { isBold: isDateNew, text: date },
+    ...(where === '' ? [] : [{ isBold: place !== 'kept', text: where }]),
+    ...(now.hasMeet
+      ? [tied`Odkaz na Google Meet najdete na stránce schůzky. Může se tam objevit až za chvíli.`]
+      : []),
+  ]
 }
 
 /** A date that starts at `start` and lasts as long as the meeting is to. */
@@ -68,9 +100,15 @@ export function dateOf(meeting: NoticeMeeting, start: string): { end: string; st
   return { end: end.toString({ smallestUnit: 'minute' }), start }
 }
 
-/** A list of lines the app wrote. */
-export function list(lines: readonly string[]): string {
-  let items = lines.map((line) => `<li style="${ITEM_STYLE}">${escapeHtml(line)}</li>`)
+type ListLine = string | { isBold: boolean; text: string }
+
+/** A list of lines, each escaped. */
+export function list(lines: readonly ListLine[]): string {
+  let items = lines.map((line) => {
+    let { isBold, text } = typeof line === 'string' ? { isBold: false, text: line } : line
+    let html = isBold ? `<b>${escapeHtml(text)}</b>` : escapeHtml(text)
+    return `<li style="${ITEM_STYLE}">${html}</li>`
+  })
   return `<ul style="${LIST_STYLE}">${items.join('')}</ul>`
 }
 

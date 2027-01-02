@@ -1,6 +1,7 @@
 # 0137. Schůzky writes that it deletes an event before it does, and lets Google tell of a confirmed meeting's end
 
 - Date: 2026-12-12
+- Later: 0254
 - Issues: #1396, #1383
 
 ## Context

@@ -9,15 +9,20 @@ import { pragueDate, pragueInstant, stamp, startOfPragueDay } from '../domain/ti
 import { inviteesOf } from './invitees.server.ts'
 import { isReadAs, stateIn, stateOf } from './meeting-moves.server.ts'
 import {
-  insertGuestLink,
-  newToken,
   NOTICES_PER_DAY,
   type PendingEmail,
   REMINDER_INTERVAL,
   writeNotice,
 } from './meetings.server.ts'
-import { noticesSince, type NoticeStatus } from './notices.server.ts'
-import { meetings, notices, type NoticesRow } from './schema.generated.ts'
+import {
+  isUnconfirmed,
+  isUnsettled,
+  reopenNotice,
+  type WrittenNotice,
+  writtenNotice,
+} from './notice-attempts.server.ts'
+import { noticesSince } from './notices.server.ts'
+import { meetings, notices } from './schema.generated.ts'
 import { readTimedMeeting } from './timed-meeting.server.ts'
 
 /**
@@ -25,12 +30,8 @@ import { readTimedMeeting } from './timed-meeting.server.ts'
  * meetings have one due and the notice of each. A meeting takes one transaction that reads
  * everything again, so nothing is written for a meeting that changed since the job looked.
  *
- * An e-mail nobody confirmed is written again on its own row: the id and the idempotency key
- * written with it stay, so the mail service can drop a repeat while it remembers the key.
+ * An e-mail nobody confirmed is written again on its own row (`notice-attempts.server.ts`).
  */
-
-/** How long an e-mail without an answer may still be on its way, so no run sends it again. */
-export const NOTICE_SETTLES_AFTER = Temporal.Duration.from({ minutes: 15 })
 
 /** The organiser is asked again to choose a date after this many days. */
 const PICK_DATE_EVERY_DAYS = 2
@@ -67,55 +68,6 @@ export type TimedNoticeStore = {
    * ends. Somebody reminded in the last 24 hours, by hand or by the job, is left out.
    */
   remindVoters(query: { at: Temporal.Instant; key: string }): Promise<VotersReminded>
-}
-
-type WrittenNotice = {
-  createdAt: Temporal.Instant
-  id: string
-  mailKey: string
-  status: NoticeStatus
-}
-
-function writtenNotice(row: NoticesRow): WrittenNotice {
-  return {
-    createdAt: Temporal.Instant.from(row.created_at),
-    id: row.id,
-    mailKey: row.mail_key,
-    status: row.status,
-  }
-}
-
-/** Whether the e-mail is to be sent again: refused, or never answered. */
-function isUnconfirmed(notice: WrittenNotice, at: Temporal.Instant): boolean {
-  if (notice.status === 'sent') return false
-  return (
-    notice.status === 'failed' ||
-    Temporal.Instant.compare(notice.createdAt.add(NOTICE_SETTLES_AFTER), at) <= 0
-  )
-}
-
-/** Whether the e-mail may still be on its way. */
-function isUnsettled(notice: WrittenNotice | null, at: Temporal.Instant): boolean {
-  return notice?.status === 'pending' && !isUnconfirmed(notice, at)
-}
-
-type Recipient = { email: string; inviteeId: string; isGuest: boolean }
-
-/**
- * Opens a notice again for another attempt under the key it was written with, counted in the day
- * of `at`. A guest gets a new link, since the one the first attempt carried is kept only as its
- * hash.
- */
-async function reopenNotice(
-  transaction: Database,
-  notice: WrittenNotice,
-  recipient: Recipient,
-  at: Temporal.Instant,
-): Promise<PendingEmail> {
-  let token = recipient.isGuest ? newToken() : null
-  if (token !== null) await insertGuestLink(transaction, recipient.inviteeId, token, at)
-  await transaction.update(notices, notice.id, { created_at: stamp(at), status: 'pending' })
-  return { ...recipient, mailKey: notice.mailKey, noticeId: notice.id, token }
 }
 
 /** The meeting's newest notice of `kind` written on the Prague day `since` or later. */

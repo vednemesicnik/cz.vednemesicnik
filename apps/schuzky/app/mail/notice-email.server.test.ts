@@ -46,6 +46,7 @@ const CHANGED: DatesChanged = {
 const CANCELLED: Cancellation = {
   ...INVITATION,
   dates: [{ end: '2026-12-01T20:15', start: '2026-12-01T18:00' }],
+  isToldByCalendar: false,
   kind: 'cancellation',
 }
 
@@ -58,6 +59,15 @@ const CONFIRMATION: VoteConfirmation = {
   to: PETR,
 }
 
+const TO_GUEST = {
+  isGuest: true as const,
+  link: `${LINK}/i/token`,
+  meeting: MEETING,
+  organiser: MARIE,
+  to: PETR,
+}
+const DATE = { end: '2026-12-01T19:30', start: '2026-12-01T18:00' }
+
 const TO_ORGANISER = { link: LINK, meeting: MEETING, to: MARIE.email }
 
 const ALL: Notice[] = [
@@ -67,6 +77,21 @@ const ALL: Notice[] = [
   CHANGED,
   CANCELLED,
   CONFIRMATION,
+  {
+    ...TO_GUEST,
+    idempotencyKey: 'k1:date-confirmed:1',
+    kind: 'date-confirmed',
+    now: { ...DATE, hasMeet: true, place: 'Klubovna' },
+  },
+  {
+    ...TO_GUEST,
+    before: { ...DATE, place: 'Klubovna' },
+    change: { isDateNew: false, place: 'dropped' },
+    idempotencyKey: 'k1:meeting-changed:1',
+    kind: 'meeting-changed',
+    now: { ...DATE, hasMeet: false, place: '' },
+  },
+  { ...TO_GUEST, date: DATE, idempotencyKey: 'k1:date-dropped:1', kind: 'date-dropped' },
   { ...TO_ORGANISER, dates: CANCELLED.dates, idempotencyKey: 'k1:pick-date:1', kind: 'pick-date' },
   {
     ...TO_ORGANISER,

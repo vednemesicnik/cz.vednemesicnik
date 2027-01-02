@@ -12,9 +12,12 @@ import {
 import { CANCELLED_RETENTION_LINES } from './retention-lines.ts'
 import type { Cancellation } from './send-notice.server.ts'
 
-/** The meeting is cancelled (`14u`); once every date has begun there is none to free. */
+/**
+ * The meeting is cancelled (`14u`); once every date has begun there is none to free. Google may
+ * write too when it deleted the event, and the reader is told so.
+ */
 export function cancellationEmail(notice: Cancellation): MailMessage {
-  let { dates, isGuest, meeting, organiser } = notice
+  let { dates, isGuest, isToldByCalendar, meeting, organiser } = notice
   return noticeMessage(notice, {
     button: 'Otevřít schůzku',
     middle: [
@@ -24,6 +27,9 @@ export function cancellationEmail(notice: Cancellation): MailMessage {
             label`${dates.length === 1 ? 'Zrušený termín:' : 'Zrušené termíny:'}`,
             list(dates.map(dateLine)),
           ]
+        : []),
+      ...(isToldByCalendar
+        ? [prose`O zrušení této schůzky vám může napsat i Kalendář Google.`]
         : []),
     ],
     reason: invitedReason(meeting),

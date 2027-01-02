@@ -1,5 +1,6 @@
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
+import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import type { AccountView } from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import { DetailRowActions } from '@vednemesicnik/ui/public/detail-row-actions/component.tsx'
 import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/component.tsx'
@@ -14,8 +15,9 @@ import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-titl
 import type { Handle } from 'remix/component'
 
 import type { AssociationCalendar } from '../../data/association-calendar.server.ts'
+import { mailboxAddress } from '../../domain/app-accounts.ts'
 import {
-  CALENDAR_LEAD,
+  calendarLead,
   NO_CALENDAR,
   pickNeedsAccountText,
 } from '../../domain/association-calendar.ts'
@@ -51,7 +53,9 @@ export function CalendarSection(handle: Handle<CalendarSectionProps>) {
     return (
       <DetailSection id={CALENDAR_ID} titleId="calendar-title">
         <DetailSectionTitle>Kalendář spolku</DetailSectionTitle>
-        <AccessLead>{CALENDAR_LEAD}</AccessLead>
+        <AccessLead>
+          {calendarLead(mailboxAddress(accountDomain(account.expectedEmail)))}
+        </AccessLead>
         <DetailRows>
           <DetailRow>
             <DetailRowLabel>Kalendář</DetailRowLabel>

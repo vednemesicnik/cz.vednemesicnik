@@ -5,7 +5,10 @@
  * `createFakeCalendars()`.
  */
 
-/** A calendar of nobody in particular, as the account's list in Google Calendar has it. */
+/**
+ * A calendar of no member's, as the account's list in Google Calendar has it: one of nobody in
+ * particular, or the own calendar of the app's mailbox.
+ */
 export type SharedCalendar = {
   /** Whether the app may make changes to its events. */
   canWrite: boolean

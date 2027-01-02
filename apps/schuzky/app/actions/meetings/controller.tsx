@@ -24,9 +24,11 @@ import type { MeetingStore } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
 import type { OpenLinkStore } from '../../data/open-links.server.ts'
 import type { PendingVoteStore } from '../../data/pending-votes.server.ts'
+import type { UnreachedStore } from '../../data/unreached-guests.server.ts'
 import type { Directory } from '../../directory/directory.server.ts'
 import { now } from '../../domain/time.ts'
 import { type Environment, sessionSecrets } from '../../environment.server.ts'
+import type { GuestNews } from '../../mail/guest-news.server.ts'
 import type { SendNotice } from '../../mail/send-notice.server.ts'
 import { routes } from '../../routes.ts'
 import { createEstimatesFor } from './calendar-estimates.ts'
@@ -83,6 +85,8 @@ export type MeetingsDependencies = {
   freeBusy: FreeBusy
   guestCookie: GuestCookie
   guestLinks: GuestLinkStore
+  /** The app's e-mails to guests about a confirmed meeting, which the jobs send by too. */
+  guestNews: GuestNews
   invitableGroups: InvitableGroupStore
   limits: LimitStore
   /** The one the night's closing waits in too. */
@@ -96,6 +100,7 @@ export type MeetingsDependencies = {
   origin: string
   reportError: ReportError
   sendNotice: SendNotice
+  unreachedGuests: UnreachedStore
   /** Where Žádosti is reached, for the link to ask for an account (`13b`). */
   zadostiOrigin: string
 }
@@ -117,6 +122,7 @@ export default function createMeetingsController({
   freeBusy,
   guestCookie,
   guestLinks,
+  guestNews,
   invitableGroups,
   limits,
   meetingQueue: queue,
@@ -128,6 +134,7 @@ export default function createMeetingsController({
   people,
   reportError,
   sendNotice,
+  unreachedGuests,
   zadostiOrigin,
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
@@ -182,7 +189,7 @@ export default function createMeetingsController({
     meetings,
     organiserNameOf,
   })
-  let readCalendar = createReadCalendar({ confirmation, meetings })
+  let readCalendar = createReadCalendar({ confirmation, guestNews, meetings })
   let { pastVoting, votingOrganisedAt } = createWhileVoting({
     confirmation,
     meetings,
@@ -202,6 +209,7 @@ export default function createMeetingsController({
     meetings,
     notices,
     origin,
+    unreachedGuests,
     zadostiOrigin,
   })
   let availabilityAt = createAvailabilityAt({ freeBusy })
@@ -210,7 +218,7 @@ export default function createMeetingsController({
 
   let { askCancel, cancel } = createCancelActions({
     cancellation,
-    deliver,
+    guestNews,
     meetings,
     organisedAt,
     renderMeeting,
@@ -227,6 +235,7 @@ export default function createMeetingsController({
   })
   let { editDetails, saveDetails } = createEditDetailsActions({
     detailsChange,
+    guestNews,
     meetings,
     organisedAt,
     readCalendar,
@@ -261,12 +270,14 @@ export default function createMeetingsController({
     associationCalendar,
     calendarEvents,
     confirmation,
+    guestNews,
     meetings,
     organisedAt,
     renderMeeting,
   })
   let { askChangeDate, changeDate } = createChangeDateActions({
     dateChange,
+    guestNews,
     meetings,
     organisedAt,
     renderMeeting,

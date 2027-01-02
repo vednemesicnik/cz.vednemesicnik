@@ -14,6 +14,7 @@ import { routes } from '../../routes.ts'
 import { CalendarName } from './calendar-name.tsx'
 import { CANCEL_TEXT, cancelOpenLinkText, cancelRecipientsText } from './cancel-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
+import { guestsToldText } from './guest-news-text.ts'
 
 /** `14q`: what cancelling the meeting does, with `14r`'s sentence after one that did not go through. */
 export type CancelQuestion = {
@@ -88,6 +89,7 @@ export function CancelDialog(handle: Handle<CancelDialogProps>) {
                   {question.event.invited === 1
                     ? '.'
                     : tied`. Kalendář Google pošle zrušení ${eventGuestsText(question.event)}.`}
+                  {question.event.guests === 0 ? null : ` ${guestsToldText(question.event.guests)}`}
                 </>
               )}
             </DialogText>

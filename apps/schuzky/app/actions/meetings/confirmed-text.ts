@@ -7,7 +7,7 @@ export const CONFIRMED_TEXT = {
   calendar: tied`v kalendáři spolku`,
   deleted: tied`V kalendáři spolku byla smazána událost na tento termín.`,
   deletedAgain: tied`Vyberte termín znovu.`,
-  guest: tied`Na pozvánku od Kalendáře Google odpovězte přímo v pozvánce.`,
+  guest: tied`Pokud vám přišla pozvánka z Kalendáře Google, odpovězte přímo v ní.`,
   meetPending: tied`Odkaz na Meet se ještě připravuje.`,
   moved: tied`změněno v kalendáři`,
   noDateLeft: tied`Žádný další termín nezbývá.`,

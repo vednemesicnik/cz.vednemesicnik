@@ -7,6 +7,7 @@ import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import type { Details, DetailTexts } from '../domain/detail-texts.ts'
 import { pragueInstant, stamp } from '../domain/time.ts'
 import { isLiveEvent, NO_DELETE_PENDING } from './event-delete.server.ts'
+import { markGuestNews } from './guest-news-mark.server.ts'
 import { stateIn } from './meeting-moves.server.ts'
 import { calendarEvents, eventDetailChanges, meetings } from './schema.generated.ts'
 
@@ -46,7 +47,8 @@ export type EventDetailChangeStore = {
 /**
  * Ends the changes sent under the `etag` the event had until now, inside the transaction that stores
  * the next one: the texts of the one `changeId` names are written into meeting `key`, and every row
- * of the event goes. An id of no such change writes nothing.
+ * of the event goes. An id of no such change writes nothing. Of the texts only another place is news
+ * to the guests (`guest-notices.server.ts`).
  */
 export async function endDetailChanges(
   transaction: Database,
@@ -72,6 +74,9 @@ export async function endDetailChanges(
         title: change.title ?? meeting.title,
       },
     )
+    if (change.place !== null && change.place !== meeting.place) {
+      await markGuestNews(transaction, key)
+    }
   }
   await transaction.deleteMany(eventDetailChanges, { where: isOfEvent })
 }

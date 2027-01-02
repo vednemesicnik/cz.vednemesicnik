@@ -5,6 +5,7 @@ import { FAKE_CALENDAR_ID } from '../../calendar/fake-calendar.server.ts'
 import { now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, MARIE, textOf } from '../../test-app.server.ts'
+import { SLOT_FIELD } from './change-date-dialog.tsx'
 import { MEET_FIELD } from './confirm-dialog.tsx'
 import { CONFIRM_MESSAGES, CONFIRM_TEXT, NO_CALENDAR_TEXT } from './confirm-text.ts'
 import {
@@ -13,6 +14,7 @@ import {
   create,
   drawnFields,
   eventRowOf,
+  inDays,
   keyOf,
   organiser,
   plain,
@@ -25,6 +27,7 @@ import {
 } from './meeting-steps.server.ts'
 
 const EVENTS_ID = 'akce-spolku@group.calendar.vednemesicnik.test'
+const MAILBOX_ID = 'schuzky@vednemesicnik.test'
 
 /** The Meet box, locked and not checked. */
 const meetLocked = new RegExp(
@@ -226,6 +229,35 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     assert.match(await textOf(jakub.get(other.ask)), />Akce spolku<\/strong>/)
     await confirmDate(jakub, other.key, other.first, false)
     assert.equal(testApp.calendar.events.at(-1)?.stored.calendarId, EVENTS_ID)
+  })
+
+  it('moves and cancels an earlier event in its calendar once the mailbox’s own is picked', async () => {
+    let { first, key } = await voting()
+    let [, second] = await slotIdsOf(jakub, key)
+    await pick(FAKE_CALENDAR_ID)
+    await confirmDate(jakub, key, first)
+    testApp.sharedCalendars.change(MAILBOX_ID, { sharing: 'write' })
+    await pick(MAILBOX_ID)
+
+    let action = routes.meetings.changeDate.href({ key })
+    let drawn = drawnFields(
+      await textOf(jakub.get(routes.meetings.askChangeDate.href({ key }))),
+      action,
+    )
+    let moved = await jakub.post(action, { ...drawn, [SLOT_FIELD]: String(second) })
+    assert.equal(moved.status, 303)
+    let [event] = testApp.calendar.events
+    assert.equal(event?.stored.calendarId, FAKE_CALENDAR_ID)
+    assert.equal(event?.stored.start.toString(), `${inDays(14)}T18:00:00`)
+
+    let csrf = await jakub.csrfToken(routes.meetings.askCancel.href({ key }))
+    await jakub.post(routes.meetings.cancel.href({ key }), { _csrf: csrf })
+    assert.equal(await stateOf(key), 'cancelled')
+    assert.equal(testApp.calendar.events[0]?.isDeleted, true)
+
+    let later = await voting()
+    assert.equal((await confirmDate(jakub, later.key, later.first)).status, 303)
+    assert.equal(testApp.calendar.events.at(-1)?.stored.calendarId, MAILBOX_ID)
   })
 
   it('names and finds an attempt whose answer was lost in the calendar it went to', async () => {

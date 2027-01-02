@@ -91,7 +91,7 @@ describe('Účty Schůzek (16a, 16c)', () => {
     assert.match(html, /V Googlu vyberte účet schuzky\.app@vednemesicnik\.test/)
 
     let mailbox = html.slice(html.indexOf('schuzky@'))
-    assert.match(mailbox, /Z této adresy odcházejí e-maily Schůzek\./)
+    assert.match(mailbox, /Z této adresy píšou Schůzky\./)
     assert.doesNotMatch(mailbox, /řipojeno|<button/)
   })
 

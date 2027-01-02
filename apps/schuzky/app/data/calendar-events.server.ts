@@ -15,6 +15,7 @@ import {
   isLiveEvent,
   NO_DELETE_PENDING,
 } from './event-delete.server.ts'
+import { markGuestNews } from './guest-news-mark.server.ts'
 import { endDetailChanges } from './event-detail-changes.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
 import {
@@ -423,6 +424,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
         let today = pragueDate(at).toString()
         let deadline = meeting.deadline < today ? meeting.deadline : today
         if (!(await move(transaction, key, 'confirmed', at, { deadline }))) throw NOT_MOVED
+        await markGuestNews(transaction, key)
       })
     },
 
@@ -480,6 +482,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
             slot_id: chosen === null ? row.slot_id : chosen.id,
             starts_at: start,
           })
+          if (isAtAnotherTime) await markGuestNews(transaction, key)
           /* With the `etag`, which answers `unchanged` from now on: the texts cannot come later. */
           if (event.etag !== previousEtag) {
             await endDetailChanges(transaction, {
@@ -501,6 +504,7 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
         )
         if (marked.affectedRows === 0) throw NOT_MOVED
         if (!(await move(transaction, key, 'pick', at))) throw NOT_MOVED
+        await markGuestNews(transaction, key)
       })
     },
 

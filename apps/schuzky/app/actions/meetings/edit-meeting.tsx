@@ -270,7 +270,7 @@ export function createEditActions({
           at,
           context.get(RequestStart),
         )
-        flashUnreached(context, key, { about: 'dates-changed', noticeIds: failed })
+        flashUnreached(context, key, failed)
         flashToast(context, {
           detail: sent > 0 ? changesSentText(sent) : undefined,
           message: EDIT_TEXT.saved,

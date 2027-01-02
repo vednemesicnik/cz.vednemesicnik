@@ -1,12 +1,14 @@
 import type { Database } from 'remix/data-table'
+import { and, eq, ne } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type AttemptSent, dropAttempt, hasLiveEvent } from './calendar-events.server.ts'
+import { clearGuestNews, markGuestNews } from './guest-news-mark.server.ts'
 import { inviteesOf } from './invitees.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
 import type { PendingEmail, WriteNotice } from './meetings.server.ts'
-import { calendarEvents, meetings } from './schema.generated.ts'
+import { calendarEvents, meetings, notices } from './schema.generated.ts'
 
 export type CancelResult =
   /** `cancellations` is empty when the meeting invites nobody but its organiser. */
@@ -36,7 +38,7 @@ export type CancellationFinish = {
 }
 
 export type FinishResult =
-  /** `cancellations` are the app's e-mails, none where Google has told the guests. */
+  /** `cancellations` are for everybody invited, none where Google has told them. */
   | { cancellations: PendingEmail[]; status: 'cancelled'; toldBy: 'app' | 'calendar' }
   /** The meeting or its event moved on first; a `read` finds so a delete sent again as well. */
   | { status: 'not-open' }
@@ -73,8 +75,9 @@ export function cancelMeeting(
 
 /**
  * Cancels a confirmed meeting whose event is gone from the calendar, for good, and keeps the event's
- * row for the date the meeting had. Google has told the guests, so nobody gets an e-mail but after
- * `gone` without another delete: somebody deleted the event in the calendar, maybe silently.
+ * row for the date the meeting had. Google has told everybody invited, and the guests outside the
+ * domain get the app's e-mail from the mark left here. After `gone` without another delete the app
+ * writes to everybody itself: somebody deleted the event in the calendar, maybe silently.
  *
  * A reader may finish the cancellation while the request that sent the delete still waits. That
  * request then finds the meeting cancelled, and the e-mails it alone knows of are written all the
@@ -104,6 +107,7 @@ export function finishCancellation(
       }
 
       if (known !== 'gone' || !isLastSent) {
+        await markGuestNews(transaction, key)
         return { cancellations: [], status: 'cancelled', toldBy: 'calendar' }
       }
       let cancellations = await writeCancellations(transaction, key, at, writeNotice)
@@ -112,7 +116,11 @@ export function finishCancellation(
   )
 }
 
-/** Writes one cancellation e-mail for everybody invited but the organiser, inside the caller's transaction. */
+/**
+ * Writes one cancellation e-mail for everybody invited but the organiser, inside the caller's
+ * transaction. A guest who has one already, from a reader that learnt of the cancellation first, is
+ * left out, and nothing is left to tell the guests.
+ */
 async function writeCancellations(
   transaction: Database,
   key: string,
@@ -121,9 +129,18 @@ async function writeCancellations(
 ): Promise<PendingEmail[]> {
   let organiser = (await transaction.find(meetings, { key }))?.organiser_email
   if (organiser === undefined) return []
+  let written = await transaction.findMany(notices, {
+    where: and(
+      eq(notices.meeting_key, key),
+      eq(notices.kind, 'cancellation'),
+      ne(notices.status, 'failed'),
+    ),
+  })
+  let told = new Set(written.map((notice) => notice.invitee_id))
+  await clearGuestNews(transaction, key)
   let cancellations: PendingEmail[] = []
   for (let invitee of await inviteesOf(transaction, key)) {
-    if (invitee.email === organiser) continue
+    if (invitee.email === organiser || told.has(invitee.id)) continue
     cancellations.push(
       await writeNotice(transaction, {
         at,
