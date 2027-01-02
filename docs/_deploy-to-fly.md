@@ -739,7 +739,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 1. Sign in at `https://schuzky.vednemesicnik.cz` as `SCHUZKY_INITIAL_ADMIN_EMAIL`, the first
    administrator.
 2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
-3. _Kalendář spolku_: pick the calendar of `schuzky@`, _Schůzky Vedneměsíčník_.
+3. _Kalendář spolku_: pick the own calendar of `schuzky@`.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
    (`vsichni@`).
 

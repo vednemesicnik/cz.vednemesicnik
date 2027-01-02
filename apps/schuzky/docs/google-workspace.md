@@ -318,8 +318,7 @@ already does in the estate: sending from a mailbox and admin-only directory look
    when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
-6. The own calendar of the mailbox `schuzky@` (item 7), which Google names after the account, _Schůzky
-   Vedneměsíčník_:
+6. The own calendar of the mailbox `schuzky@` (item 7):
    - the domain sees its events in full, as our internal default gives it (item 2);
    - it is shared with `schuzky.app@` to make changes and see all event details (_Provádět změny a
      zobrazit všechny podrobnosti událostí_ in Google's Czech, which Settings quotes), and with nobody
