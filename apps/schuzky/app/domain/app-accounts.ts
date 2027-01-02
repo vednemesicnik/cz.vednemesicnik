@@ -15,3 +15,13 @@ export function isAppAccount(email: string, domain: string): boolean {
   let local = email.slice(0, email.indexOf('@')).toLowerCase()
   return local.endsWith('.app') || SENDING_MAILBOXES.has(local)
 }
+
+/**
+ * The address Schůzky writes to people from, lower-cased. Its e-mails leave from it, and so do
+ * Google's about a meeting in its own calendar.
+ *
+ * @param domain Without the `@`.
+ */
+export function mailboxAddress(domain: string): string {
+  return `schuzky@${domain}`
+}

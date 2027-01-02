@@ -96,9 +96,9 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
 | Identity                                                                        | Used for                                                                 | Never used for                        |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
 | The signed-in domain user                                                       | proving who they are (ID token)                                          | any Google API call                   |
-| `schuzky.app@vednemesicnik.cz`                                                  | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
+| `schuzky.app@vednemesicnik.cz`                                                  | free/busy, people and group search, events in the association's calendar | mail, Drive, a person's own calendar  |
 | `admin@` (through the membership script)                                        | group membership checks                                                  | — the app never holds its credentials |
-| The sending mailbox `schuzky@` (through its mail service, `SCRIPT__Mail__Send`) | the app's own e-mails                                                    | — the app never holds its credentials |
+| The sending mailbox `schuzky@` (through its mail service, `SCRIPT__Mail__Send`) | the app's own e-mails; its calendar is the association's (log 0253)      | — the app never holds its credentials |
 
 ## Data model
 
@@ -546,7 +546,7 @@ sequenceDiagram
   C-->>A: event id, etag, Meet pending → success
   A->>A: meeting → confirmed (only now)
   A-->>O: 14e, toast
-  Note over C: Google e-mails every guest, external ones too
+  Note over C: Google tells every guest, external ones too
 ```
 
 **The event goes into the picked calendar** (§ The association's calendar), which the dialog names.
@@ -615,7 +615,7 @@ sequenceDiagram
   alt deleted
     A->>A: meeting → cancelled, the event's row a tombstone
     A-->>O: 14v, toast
-    Note over C: Google e-mails every guest, the app nobody
+    Note over C: Google tells every guest, the app nobody
   else failed
     A->>A: the attempt before it put back
     A-->>O: 14r in the dialog
@@ -666,7 +666,7 @@ sequenceDiagram
   alt changed
     A->>A: the event's row takes the new date
     A-->>O: the meeting, toast
-    Note over C: Google e-mails every guest, the app nobody
+    Note over C: Google tells every guest, the app nobody
   else changed or deleted since the read (412, 410)
     A->>C: events.get, and the whole is decided again
   else failed
@@ -711,7 +711,7 @@ sequenceDiagram
   alt changed
     A->>A: the event's new etag, the meeting's texts
     A-->>O: the meeting, toast
-    Note over C: Google e-mails every guest, the app nobody
+    Note over C: Google tells every guest, the app nobody
   else changed or deleted since the read (412, 410)
     A->>C: events.get, and the whole is decided again
   else failed
@@ -863,7 +863,8 @@ been picked, and a pick is only ever changed. A confirmation reads it with `Asso
   (`app/calendar/google-calendars.server.ts`, 10 seconds at most) and tell from it what the app may
   write into, what has Google Meet and what it no longer sees.
 - **Only calendars the app may write into are offered**, never a member's own
-  (`security.md` § Calendar data). The save reads the list again, so one whose sharing changed
+  (`security.md` § Calendar data). The own calendar of `schuzky@` is the one to pick, since Google's
+  e-mails about an event come from the address of its calendar's owner (log 0253). The save reads the list again, so one whose sharing changed
   meanwhile is refused. The app remembers the last list in memory, only to draw the dialog again when
   Google does not answer the save and to name a calendar that is gone from the list.
 - **A calendar without Google Meet can be picked**, and the dialog says what will not work: a meeting

@@ -10,6 +10,7 @@ const DIALOG_PATH = routes.settings.calendar.ask.href()
 const BACK = `${SETTINGS_PATH}#calendar`
 const ACCOUNTS = `${SETTINGS_PATH}#accounts`
 const EVENTS_ID = 'akce-spolku@group.calendar.vednemesicnik.test'
+const MAILBOX_ID = 'schuzky@vednemesicnik.test'
 const TRIAL_ID = 'zkusebni@group.calendar.vednemesicnik.test'
 const SAME_NAME_ID =
   'c_0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9@group.calendar.vednemesicnik.test'
@@ -109,6 +110,15 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     assert.match(dialog, /nemůže je ani měnit nebo rušit\./)
     await pick(marie, EVENTS_ID)
     assert.match(await section(marie), />Akce spolku</)
+  })
+
+  it('picks the own calendar of the app’s mailbox', async () => {
+    let marie = await administrator()
+    await pick(marie, FAKE_CALENDAR_ID)
+    testApp.sharedCalendars.change(MAILBOX_ID, { sharing: 'write' })
+    assert.match(await dialogOf(marie.get(DIALOG_PATH)), /Schůzky Vedneměsíčník/)
+    assert.equal((await pick(marie, MAILBOX_ID)).status, 303)
+    assert.match(await section(marie), />Schůzky Vedneměsíčník</)
   })
 
   it('says how a calendar gets shared while there is none, or no other', async () => {

@@ -36,7 +36,7 @@ export const ACCOUNT_WORDS: AccountWords = {
   },
 }
 
-export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí e-maily Schůzek. Odpovědi chodí organizátorovi schůzky. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
+export const MAILBOX_CARD_TEXT = tied`Z této adresy píšou Schůzky. Pokud vyberete kalendář tohoto účtu, posílá z ní pozvánky i Google. Organizátorovi přijdou jen odpovědi na e-maily Schůzek. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
 
 /** What the banner says does not work until the account is connected. */
 export const WITHOUT_ACCOUNT = tied`Bez něj se u termínů neukáže obsazenost, při pozvání se nenabídnou lidé ani skupiny z adresáře a schůzku nelze zapsat do kalendáře spolku.`

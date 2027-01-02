@@ -290,7 +290,7 @@ order, since it would stand over their own vote and advise them which date to jo
 | _Připomenout_ by the organiser (once in 24 hours, `14j`)        | invitees who have not voted      | e-mail from the app                                | same                                                   |
 | Voting deadline passed, no date chosen, at 8:00                 | the organiser, then every 2 days | e-mail from the app                                | same mail service, no Reply-To                         |
 | The meeting will be cancelled the next night, at 8:00           | the organiser, once              | e-mail from the app                                | same mail service, no Reply-To                         |
-| Date confirmed, meeting changed or cancelled after that         | every invitee                    | Google Calendar invitation / update / cancellation | Google                                                 |
+| Date confirmed, meeting changed or cancelled after that         | every invitee                    | Google Calendar invitation / update / cancellation | Google, from `schuzky@`                                |
 | Meeting cancelled before confirmation, or its event gone before | every invitee but the organiser  | e-mail from the app                                | same                                                   |
 | Personal link requested again (`10c`)                           | that address, if invited         | e-mail from the app                                | same                                                   |
 | A visitor sends the open link's form (`17c`, `17f`)             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                    |
@@ -298,6 +298,12 @@ order, since it would stand over their own vote and advise them which date to jo
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody
 reads; the two e-mails to the organiser say nothing of a reply.
+
+**Google's own e-mails come from `schuzky@` too**, since the events stand in that account's calendar,
+and they are not promised to everybody. Somebody who uses Google Calendar may get the event straight
+into it with no e-mail, and hears of a change or a cancellation by e-mail only when their own
+calendar is set so (`google-workspace.md` § Calendar events). The app sends nothing beside them. An
+event in a calendar picked earlier keeps that calendar's sender.
 
 **What the app sends by itself** goes out in the morning (`architecture.md` § Background jobs).
 Somebody who voted and lacks a choice at a date added later is not reminded: the e-mail about the
