@@ -249,12 +249,18 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   not take place. It is bounded by the meeting instead: cancelling is final, so a meeting sends it
   once, to at most 59 people, and only to people already invited. Its e-mails count in the day's
   300, so everything else the organiser sends stops sooner.
+- **So do the app's e-mails to guests about a confirmed meeting** (log 0254), since a refusal would leave
+  a guest with a wrong date. An organiser who keeps changing the date or the place can repeat them, as
+  they can Google's: always to the same guests, at most 59 and already invited. They carry the title, the
+  date and the place, never the description, a vote or anybody else's address.
 - **Google's own e-mails are outside the 300.** An invitation, a changed date, a changed title,
   description or place and a deleted event are e-mailed by Google Calendar, and the app neither counts
   nor limits them, so an organiser can repeat a new text to their guests by saving again and again.
   That is accepted: the event's guests are the meeting's invitees, at most 60, each let in under the
-  limits above, so a loop reaches nobody new; nobody is invited to a confirmed meeting; and every
-  organiser was in an organiser group when they created it (log 0139).
+  limits above, so a loop reaches nobody new; the app invites nobody to a confirmed meeting; and every
+  organiser was in an organiser group when they created it (log 0139). In Google Calendar a guest may
+  invite others to the event, since the app leaves Google's default on. Google writes to them, and the
+  app, which does not know them, does not.
 - The open link's vote confirmations are a budget of their own, left out of the organiser's 300:
   100 a day per meeting, one per address every 5 minutes and 20 sends an hour per client IP
   (§ The open link).
