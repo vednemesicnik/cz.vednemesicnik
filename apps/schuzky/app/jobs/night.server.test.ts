@@ -195,6 +195,17 @@ describe('checking the events', () => {
 })
 
 describe('closing a meeting that took place', () => {
+  it('tells the guests what waits, of a date moved past the stored end too', async () => {
+    await confirm()
+    fake.move(fake.events[0]!.asked.id, { days: 2 })
+    assert.equal(await run('closing', '2026-12-11T02:30'), null)
+    assert.equal(await stateOf(), 'confirmed')
+    assert.deepEqual(
+      notices.outbox.map(({ kind, to }) => [kind, to]),
+      [['date-confirmed', GUEST]],
+    )
+  })
+
   it('moves it to the archive only after its end, and a second run changes nothing', async () => {
     await confirm()
     assert.equal(await run('closing', '2026-12-10T19:29'), null)
