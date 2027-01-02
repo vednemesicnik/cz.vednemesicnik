@@ -524,8 +524,8 @@ importers:
         specifier: 31.3.0
         version: 31.3.0(@noble/hashes@2.0.1)
       json-schema-to-typescript:
-        specifier: 17.0.2
-        version: 17.0.2
+        specifier: 18.2.0
+        version: 18.2.0
       postcss:
         specifier: 8.5.35
         version: 8.5.35
@@ -621,12 +621,6 @@ importers:
         version: 7.1.2
 
 packages:
-
-  '@apidevtools/json-schema-ref-parser@16.1.12':
-    resolution: {integrity: sha512-Y+H3dDL5qLQLn3PGRXANVfqPb8d/T270HqWZ+sROy6yhfFlUCaCLyO8Mx4uJiTxCgc0JX4src9Q/1vMu4JI56A==}
-    engines: {node: '>=22.19.0'}
-    peerDependencies:
-      '@types/json-schema': ^7.0.15
 
   '@aws-sdk/checksums@3.1003.2':
     resolution: {integrity: sha512-KM0zIX9WaJ2ELuyE96d9044Od1PMLNZODD2HJXqPW1hFwyRPbGxQr8NQIZixcKUcc4GDR3LjOz3F4kEYYA4bww==}
@@ -4067,8 +4061,8 @@ packages:
   json-bigint@1.0.0:
     resolution: {integrity: sha512-SiPv/8VpZuWbvLSMtTDU8hEfrZWg/mH/nV/b4o0CYbSxu1UIQPLdwKOCIyLQX+VIPO5vrLX3i8qtqFyhdPSUSQ==}
 
-  json-schema-to-typescript@17.0.2:
-    resolution: {integrity: sha512-qFGDQBaOLB+/gcCrtG4NkNHRYlbSZxtQFE80wDQMuqhRn/wI/B7oXGvKAFSbdRdQM3hIlRRiCzXj1wJz4ZHRWg==}
+  json-schema-to-typescript@18.2.0:
+    resolution: {integrity: sha512-yV8jBJ4t078xI+l6IJ7f4xK/0Up9n/gyW1U5ZujfCUvHB5SjJLnPsh9I9/XgRymwnhw+CwXEy+IjeqR7WRWJYA==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
@@ -5054,11 +5048,6 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
-
-  '@apidevtools/json-schema-ref-parser@16.1.12(@types/json-schema@7.0.15)':
-    dependencies:
-      '@types/json-schema': 7.0.15
-      js-yaml: 5.6.2
 
   '@aws-sdk/checksums@3.1003.2':
     dependencies:
@@ -8085,15 +8074,11 @@ snapshots:
     dependencies:
       bignumber.js: 9.3.1
 
-  json-schema-to-typescript@17.0.2:
+  json-schema-to-typescript@18.2.0:
     dependencies:
-      '@apidevtools/json-schema-ref-parser': 16.1.12(@types/json-schema@7.0.15)
       '@types/json-schema': 7.0.15
-      '@types/lodash': 4.17.25
       js-yaml: 5.6.2
-      lodash: 4.18.1
       minimist: 1.2.8
-      prettier: 3.10.1
       tinyglobby: 0.2.17
 
   json-schema-traverse@1.0.0: {}
@@ -8588,7 +8573,8 @@ snapshots:
       tar-fs: 2.1.4
       tunnel-agent: 0.6.0
 
-  prettier@3.10.1: {}
+  prettier@3.10.1:
+    optional: true
 
   pretty-format@27.5.1:
     dependencies:
