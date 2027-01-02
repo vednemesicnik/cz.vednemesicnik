@@ -145,6 +145,18 @@ describe('what guests are told', () => {
     assert.equal(changed.now.start, '2026-12-10T20:00')
   })
 
+  it('is the date for a guest of a meeting confirmed before the app told any', async () => {
+    await confirm()
+    await opened!.database.update(meetingsTable, { key }, { has_guest_news: false })
+    await news.tellWaiting(AT)
+    assert.deepEqual(kinds(), [])
+    await moveEvent(1, later(1))
+    await news.tellWaiting(later(1))
+    let [notice] = mail.outbox
+    assert.ok(notice?.kind === 'date-confirmed')
+    assert.equal(notice.now.start, '2026-12-10T19:00')
+  })
+
   it('leaves again under its own key after the app stopped before it heard back', async () => {
     await confirm()
     let [lost] = await store.claim({ at: AT, key })
@@ -210,6 +222,78 @@ describe('what guests are told', () => {
   })
 })
 
+describe('a page that waits for the e-mails', () => {
+  /** When a page that can wait no longer sent its request. */
+  let longAgo = () => performance.now() - 40_000
+
+  /** The mail service holds every e-mail until `release`. */
+  function held(): { release(): void; slow: GuestNews } {
+    let gate = Promise.withResolvers<void>()
+    let slow = createGuestNews({
+      clock: () => later(1),
+      database: opened!.database,
+      origin: ORIGIN,
+      reportError: () => {},
+      async sendNotice(notice) {
+        await gate.promise
+        return mail.send(notice)
+      },
+    })
+    return { release: gate.resolve, slow }
+  }
+
+  it('says how many left, and after 40 seconds nothing, while they still go', async () => {
+    await confirm()
+    let { release, slow } = held()
+    assert.equal(await slow.tell(key, longAgo()), 0)
+    assert.deepEqual(kinds(), [])
+    release()
+    await slow.idle()
+    assert.deepEqual(kinds(), ['date-confirmed'])
+    let notice = await opened!.database.findOne(noticesTable, {
+      where: { kind: 'date-confirmed', meeting_key: key },
+    })
+    assert.equal(notice?.status, 'sent')
+
+    await moveEvent(1, later(1))
+    assert.equal(await slow.tell(key, performance.now()), 1)
+  })
+
+  it('has its cancellation leave after the e-mail a visit is still sending', async () => {
+    await confirm()
+    await news.tellWaiting(AT)
+    calendar.remove(calendar.events.at(-1)!.asked.id)
+    await confirmation.keepHonest((await meetings.find(key, later(1)))!, later(1))
+    let { release, slow } = held()
+    slow.tellSoon(key)
+    /* Once it is claimed, the visit's e-mail is on its way. */
+    while (await isMarked()) await new Promise((resolve) => setTimeout(resolve, 1))
+
+    let result = await meetings.cancel({ at: later(2), dropping: null, key })
+    assert.ok(result.status === 'cancelled')
+    let sent = slow.sendInTurn(
+      key,
+      'Cancellation',
+      result.cancellations,
+      (email, link) => ({
+        dates: [],
+        idempotencyKey: email.mailKey,
+        isGuest: email.isGuest,
+        isToldByCalendar: false,
+        kind: 'cancellation',
+        link,
+        meeting: mail.outbox[0]!.meeting,
+        organiser: { email: JAKUB, name: 'Jakub Novák' },
+        to: email.email,
+      }),
+      performance.now(),
+    )
+    release()
+    assert.equal(await sent, 2)
+    assert.deepEqual(kinds(), ['date-confirmed', 'date-dropped', 'cancellation', 'cancellation'])
+  })
+})
+
 describe('the mark', () => {
   it('is set by another place alone, not by a title or a description', async () => {
     await confirm()
@@ -260,6 +344,16 @@ describe('the mark', () => {
 })
 
 describe('whom an e-mail did not reach', () => {
+  it('counts a cancellation to everybody that nobody answered for 15 minutes', async () => {
+    let { unreached } = createUnreachedStore(opened!.database)
+    await meetings.cancel({ at: AT, dropping: null, key })
+    assert.equal(await unreached(key, later(14)), null)
+    assert.deepEqual(await unreached(key, later(15)), {
+      about: 'cancellation',
+      addresses: [EVA, GUEST],
+    })
+  })
+
   it('ends with the meeting, and 14 days after a cancellation', async () => {
     let { unreached } = createUnreachedStore(opened!.database)
     mail.setMode('fails')

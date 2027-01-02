@@ -59,14 +59,15 @@ function stillHolds(told: ToldNews, standing: Standing): boolean {
 
 /**
  * The e-mail the guest's knowledge is counted from: the last one they heard. When the meeting
- * stands as it said but a newer one failed, that one counts: it may have arrived, and then the
- * guest believes something that holds no more.
+ * stands as it said but a newer one that failed says otherwise, that one counts: it may have
+ * arrived, and then the guest believes something that holds no more.
  */
 function lastKnown(told: readonly ToldNews[], standing: Standing): ToldNews | null {
-  let heard = told.find((each) => each.isHeard)
+  let index = told.findIndex((each) => each.isHeard)
+  let heard = told[index]
   if (heard === undefined) return null
-  let [newest] = told
-  return newest !== undefined && stillHolds(heard, standing) ? newest : heard
+  if (!stillHolds(heard, standing)) return heard
+  return told.slice(0, index).find((each) => !stillHolds(each, standing)) ?? heard
 }
 
 /** Whether `date` has ended at `at`, so that nothing about it helps any more. */
@@ -93,8 +94,9 @@ export function guestNews(
     }
     case 'open': {
       if (known !== null && stillHolds(known, standing)) return null
-      /* The date the guest knows. One never told a date may have it from Google. */
-      let date = known !== null && 'arrangement' in known ? known.arrangement : standing.date
+      /* The date the guest knows, unless it is over. One never told a date may have it from Google. */
+      let knownDate = known !== null && 'arrangement' in known ? known.arrangement : null
+      let date = knownDate === null || isOver(knownDate, at) ? standing.date : knownDate
       return date === null || isOver(date, at)
         ? null
         : { date: { endsAt: date.endsAt, startsAt: date.startsAt }, kind: 'date-dropped' }

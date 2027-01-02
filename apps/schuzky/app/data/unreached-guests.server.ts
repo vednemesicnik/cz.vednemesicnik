@@ -5,6 +5,7 @@ import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { isOver } from '../domain/guest-news.ts'
 import { CANCELLED_LINK_DAYS } from '../domain/guest-link-end.ts'
 import { inviteesOf } from './invitees.server.ts'
+import { isUnconfirmed, writtenNotice } from './notice-attempts.server.ts'
 import { notices, type NoticesRow } from './schema.generated.ts'
 import { readStanding } from './standing.server.ts'
 
@@ -31,12 +32,18 @@ function isNews(row: NoticesRow): boolean {
 
 /**
  * The newest news e-mail among `rows`, the newest first, when it failed and nothing has left since:
- * any later e-mail leads its reader to the meeting's page.
+ * any later e-mail leads its reader to the meeting's page. A cancellation that went to everybody is
+ * sent once, so one without an answer counts as failed; the others are sent again
+ * (`guest-notices.server.ts`).
  */
-function failedNews(rows: readonly NoticesRow[]): NoticesRow | null {
+function failedNews(rows: readonly NoticesRow[], at: Temporal.Instant): NoticesRow | null {
   let index = rows.findIndex(isNews)
   let news = rows[index]
-  if (news?.status !== 'failed') return null
+  if (news === undefined) return null
+  let isFailed =
+    news.status === 'failed' ||
+    (news.told_starts_at === null && isUnconfirmed(writtenNotice(news), at))
+  if (!isFailed) return null
   return rows.slice(0, index).some((row) => row.status === 'sent') ? null : news
 }
 
@@ -61,7 +68,7 @@ export function createUnreachedStore(database: Database): UnreachedStore {
       let written = Map.groupBy(readTableRows(notices, found), (row) => row.invitee_id)
       let people = (await inviteesOf(database, key)).flatMap(({ email, id }) => {
         let rows = written.get(id) ?? []
-        let failed = failedNews(rows)
+        let failed = failedNews(rows, at)
         if (failed === null || (failed.kind === 'cancellation') !== isCancelled) return []
         return [{ email, failed, rows }]
       })

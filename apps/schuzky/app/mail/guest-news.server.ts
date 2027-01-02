@@ -4,7 +4,7 @@ import type { Database } from 'remix/data-table'
 
 import { createMeetingQueue } from '../calendar/meeting-queue.server.ts'
 import { createGuestNoticeStore, type GuestEmail } from '../data/guest-notices.server.ts'
-import { createMeetingStore, type Meeting } from '../data/meetings.server.ts'
+import { createMeetingStore, type Meeting, type PendingEmail } from '../data/meetings.server.ts'
 import { createNoticeStore } from '../data/notices.server.ts'
 import { arrangementChange, type NewsDate } from '../domain/guest-news.ts'
 import { now } from '../domain/time.ts'
@@ -16,16 +16,29 @@ import type { Notice, SendNotice } from './send-notice.server.ts'
 /**
  * The sending of the app's e-mails to guests outside the domain about a confirmed meeting
  * (`architecture.md` § E-mail), after whatever wrote its outcome: the organiser's action waits for
- * it, a visit that only learnt of it does not, and the night's jobs send what is left.
+ * it, a visit that only learnt of it does not, and the night's jobs send what is left. One
+ * meeting's e-mails leave in the order they were written, or an older one could come last.
  */
 export type GuestNews = {
-  /** Resolves once nothing sent in the background is on its way. */
+  /** Resolves once nothing is on its way. */
   idle(): Promise<void>
+  /**
+   * Sends `emails` that the caller wrote about meeting `key`, such as its cancellation to everybody,
+   * once those before them have left. Answers as `tell` does.
+   */
+  sendInTurn<Email extends PendingEmail>(
+    key: string,
+    name: string,
+    emails: readonly Email[],
+    noticeOf: (email: Email, link: string) => Notice,
+    startedAt: number | undefined,
+  ): Promise<number>
   /**
    * Sends what the guests of meeting `key` are to be told and answers how many e-mails left. Never
    * throws: the action before it has succeeded, and the meeting's mark keeps what was not written.
    *
-   * @param startedAt When the page's request began, past which no e-mail starts too late.
+   * @param startedAt When the page's request began. The page waits until 40 seconds after it; what
+   * has not left by then goes on in the background, and the answer is 0.
    */
   tell(key: string, startedAt: number | undefined): Promise<number>
   /** The same in the background, for a page that does not wait. */
@@ -89,11 +102,14 @@ function noticeOf(
 }
 
 export function createGuestNews({
+  clock = now,
   database,
   origin,
   reportError,
   sendNotice,
 }: {
+  /** The time now; the suite hands in its own. */
+  clock?: () => Temporal.Instant
   database: Database
   /** Where the app is reached, which every link in an e-mail starts with. */
   origin: string
@@ -104,37 +120,49 @@ export function createGuestNews({
   let meetings = createMeetingStore(database)
   let organiserNameOf = createOrganiserNameOf({ people: createPeopleStore(database) })
   let sending = { notices: createNoticeStore(database), origin, reportError, sendNotice }
-  let onPage = createEmailSending({ ...sending, lastStartMs: PAGE_LAST_START_MS })
-  let inBackground = createEmailSending(sending)
-  /* One meeting's e-mails leave in the order they were written, or an older date could come last. */
+  let { deliver } = createEmailSending(sending)
   let queue = createMeetingQueue()
   let running = new Set<Promise<number>>()
 
-  async function send(
-    key: string,
-    at: Temporal.Instant,
-    { deliver }: Pick<typeof onPage, 'deliver'>,
-    startedAt?: number,
-  ): Promise<number> {
-    try {
-      return await queue(key, async () => {
-        let emails = await guestNotices.claim({ at, key })
-        if (emails.length === 0) return 0
-        let meeting = await meetings.find(key, at)
-        if (meeting === null) return 0
-        let about = { at, meeting, organiserName: await organiserNameOf(meeting) }
-        let { sent } = await deliver(
-          key,
-          'News to a guest',
-          emails,
-          (email, link) => noticeOf(email, link, about),
-          startedAt,
-        )
-        return sent
-      })
-    } catch (error) {
+  /** Runs `send` after the meeting's earlier e-mails and answers how many left. Never throws. */
+  function inTurn(key: string, send: () => Promise<number>): Promise<number> {
+    let sent = queue(key, send).catch((error: unknown) => {
       reportError(error, 'mail')
       return 0
+    })
+    running.add(sent)
+    void sent.finally(() => running.delete(sent))
+    return sent
+  }
+
+  function tellGuests(key: string, at: Temporal.Instant): Promise<number> {
+    return inTurn(key, async () => {
+      let emails = await guestNotices.claim({ at, key })
+      if (emails.length === 0) return 0
+      let meeting = await meetings.find(key, at)
+      if (meeting === null) return 0
+      let about = { at, meeting, organiserName: await organiserNameOf(meeting) }
+      let { sent } = await deliver(key, 'News to a guest', emails, (email, link) =>
+        noticeOf(email, link, about),
+      )
+      return sent
+    })
+  }
+
+  /** What `sent` answers, or 0 once the page that began at `startedAt` cannot wait any longer. */
+  async function whilePageWaits(
+    sent: Promise<number>,
+    startedAt = performance.now(),
+  ): Promise<number> {
+    let timer: NodeJS.Timeout | undefined
+    let left = Math.max(0, startedAt + PAGE_LAST_START_MS - performance.now())
+    let tooLong = new Promise<number>((resolve) => {
+      timer = setTimeout(() => resolve(0), left)
+    })
+    try {
+      return await Promise.race([sent, tooLong])
+    } finally {
+      clearTimeout(timer)
     }
   }
 
@@ -143,16 +171,19 @@ export function createGuestNews({
       while (running.size > 0) await Promise.allSettled(running)
     },
 
-    tell: (key, startedAt) => send(key, now(), onPage, startedAt),
+    sendInTurn(key, name, emails, noticeOf, startedAt) {
+      let sent = inTurn(key, async () => (await deliver(key, name, emails, noticeOf)).sent)
+      return whilePageWaits(sent, startedAt)
+    },
+
+    tell: (key, startedAt) => whilePageWaits(tellGuests(key, clock()), startedAt),
 
     tellSoon(key) {
-      let sent = send(key, now(), inBackground)
-      running.add(sent)
-      void sent.finally(() => running.delete(sent))
+      void tellGuests(key, clock())
     },
 
     async tellWaiting(at) {
-      for (let key of await guestNotices.waiting(at)) await send(key, at, inBackground)
+      for (let key of await guestNotices.waiting(at)) await tellGuests(key, at)
     },
   }
 }

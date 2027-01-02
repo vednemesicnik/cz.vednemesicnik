@@ -8,6 +8,7 @@ import {
   createEventDeleteStore,
   type EventDeleteStore,
 } from '../data/event-delete.server.ts'
+import { createGuestNoticeStore } from '../data/guest-notices.server.ts'
 import { createMeetingStore, type Meeting, type MeetingStore } from '../data/meetings.server.ts'
 import { calendarEvents, meetings as meetingsTable, notices } from '../data/schema.generated.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
@@ -192,6 +193,25 @@ describe('cancelling a confirmed meeting', () => {
     let result = await raced.cancel(key)
     assert.equal(result.status === 'cancelled' && result.toldBy, 'app')
     assert.equal(await emails(), 2)
+  })
+
+  it('leaves out a guest who has the e-mail from a visit that was first', async () => {
+    let raced = cancellationOver(async (reference, options) => {
+      fake.remove(reference.eventId)
+      await visit()
+      let told = await createGuestNoticeStore(opened!.database).claim({ at: clock, key })
+      assert.deepEqual(
+        told.map(({ email }) => email),
+        [GUEST],
+      )
+      return fake.calendar.delete(reference, options)
+    })
+    let result = await raced.cancel(key)
+    assert.ok(result.status === 'cancelled')
+    assert.deepEqual(
+      result.cancellations.map(({ email }) => email),
+      [EVA],
+    )
   })
 
   it('cancels nothing once the event has ended, and sends no delete', async () => {

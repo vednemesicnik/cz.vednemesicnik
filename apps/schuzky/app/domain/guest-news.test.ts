@@ -76,6 +76,15 @@ describe('what a guest is told of a confirmed meeting', () => {
     )
   })
 
+  it('counts from any failed e-mail that says otherwise, not from the newest alone', () => {
+    let heard = [told(FIRST, false), told(SECOND, false, 'meeting-changed'), told(FIRST)]
+    assert.equal(
+      shown(guestNews(confirmed(FIRST), heard, AT)),
+      'meeting-changed 2026-12-09T18:00:00 > 2026-12-08T18:00:00',
+    )
+    assert.equal(guestNews(confirmed(FIRST), [told(FIRST, false), told(FIRST)], AT), null)
+  })
+
   it('is nothing once the meeting is over', () => {
     let end = Temporal.Instant.from('2026-12-08T18:30:00Z')
     assert.equal(guestNews(confirmed(FIRST), [], end), null)
@@ -89,6 +98,14 @@ describe('what a guest is told of a date that fell', () => {
   it('is the date they heard last, or the deleted one for a guest never told any', () => {
     assert.equal(shown(guestNews(open, [told(FIRST)], AT)), 'date-dropped 2026-12-08T18:00:00')
     assert.equal(shown(guestNews(open, [], AT)), 'date-dropped 2026-12-09T18:00:00')
+  })
+
+  it('is the deleted date once the one they heard last is over', () => {
+    let between = Temporal.Instant.from('2026-12-09T09:00:00Z')
+    assert.equal(
+      shown(guestNews(open, [told(SECOND, false, 'meeting-changed'), told(FIRST)], between)),
+      'date-dropped 2026-12-09T18:00:00',
+    )
   })
 
   it('is nothing twice, nor for a meeting that had no date', () => {

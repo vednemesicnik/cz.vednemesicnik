@@ -218,7 +218,6 @@ export default function createMeetingsController({
 
   let { askCancel, cancel } = createCancelActions({
     cancellation,
-    deliver,
     guestNews,
     meetings,
     organisedAt,
