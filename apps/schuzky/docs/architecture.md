@@ -1064,11 +1064,13 @@ since the organiser is their reader.
   everybody among them, so that no older e-mail comes last. The organiser's action waits and says how
   many left. Past 40 seconds from its request it answers without a count and they go on in the
   background. A visit does not wait, and the two night jobs send the rest. On shutdown the app waits up
-  to 3 seconds for those on their way. One cut off there is sent again under its own key, and arrives
+  to 3 seconds for those on their way. One of the guests' e-mails cut off there is sent again under its own key, and arrives
   twice when the mail service took the first and has forgotten the key by then, as a reminder can.
 - **An e-mail without an answer for 15 minutes is settled** by the next visit or night: sent again under
   its own key when it still says what holds, otherwise marked failed and replaced. One that failed is not
   repeated. It counts as possibly received, so a change taken back after it is told.
+- **A cancellation to everybody is sent once.** One without an answer for 15 minutes is not repeated:
+  the organiser sees its address on the meeting's page, as after one that failed.
 
 **Every e-mail's idempotency key is its notice's `mail_key`** (`app/mail/notice-key.ts`, logs 0147
 and 0166): `{key}:{kind}:{noticeId}`, made once when the row is written and read back on every
