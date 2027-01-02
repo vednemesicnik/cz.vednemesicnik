@@ -96,9 +96,9 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
 | Identity                                                                        | Used for                                                                 | Never used for                        |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
 | The signed-in domain user                                                       | proving who they are (ID token)                                          | any Google API call                   |
-| `schuzky.app@vednemesicnik.cz`                                                  | free/busy, people and group search, events in the association's calendar | mail, Drive, anybody's own calendar   |
+| `schuzky.app@vednemesicnik.cz`                                                  | free/busy, people and group search, events in the association's calendar | mail, Drive, a person's own calendar  |
 | `admin@` (through the membership script)                                        | group membership checks                                                  | — the app never holds its credentials |
-| The sending mailbox `schuzky@` (through its mail service, `SCRIPT__Mail__Send`) | the app's own e-mails                                                    | — the app never holds its credentials |
+| The sending mailbox `schuzky@` (through its mail service, `SCRIPT__Mail__Send`) | the app's own e-mails; its calendar is the association's (log 0253)      | — the app never holds its credentials |
 
 ## Data model
 
@@ -863,7 +863,8 @@ been picked, and a pick is only ever changed. A confirmation reads it with `Asso
   (`app/calendar/google-calendars.server.ts`, 10 seconds at most) and tell from it what the app may
   write into, what has Google Meet and what it no longer sees.
 - **Only calendars the app may write into are offered**, never a member's own
-  (`security.md` § Calendar data). The save reads the list again, so one whose sharing changed
+  (`security.md` § Calendar data). The own calendar of `schuzky@` is the one to pick, since Google's
+  e-mails about an event come from the address of its calendar's owner (log 0253). The save reads the list again, so one whose sharing changed
   meanwhile is refused. The app remembers the last list in memory, only to draw the dialog again when
   Google does not answer the save and to name a calendar that is gone from the list.
 - **A calendar without Google Meet can be picked**, and the dialog says what will not work: a meeting

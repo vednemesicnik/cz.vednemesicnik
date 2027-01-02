@@ -155,16 +155,40 @@ stays turned down: it would make the app account an administrator, which the est
 
 ## Calendar events
 
-- `events.insert` takes `calendar.events`; `sendUpdates=all` e-mails every guest, external ones
-  too. ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
-- **What was tried**, on 14 Dec 2026 in the association's calendar with two events deleted since, one
-  without guests and one that invited a single account on the domain (#1449), is said at each point
-  below. What other people and guests see and get was tried on 15 Dec 2026 (#1450), with one guest on
-  the domain and one with a Gmail address, in Google Calendar, Gmail and Apple's Calendar; those events
-  are cancelled too.
-- **In the association's calendar** the calendar itself is the organiser and `schuzky.app@` the
-  creator (tried). The meeting's organiser is a guest of the event and, without edit rights on
-  the calendar, changes it only through Schůzky.
+- `events.insert` takes `calendar.events`; `sendUpdates=all` has Google tell every guest, external
+  ones too, though not always by e-mail (below). ([14](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert))
+- **What was tried**, on 14 Dec 2026 in a calendar of nobody in particular with two events deleted
+  since, one without guests and one that invited a single account on the domain (#1449), is said at each
+  point below. What other people and guests see and get was tried there on 15 Dec 2026 (#1450), with one
+  guest on the domain and one with a Gmail address, in Google Calendar, Gmail and Apple's Calendar; those
+  events are cancelled too. The own calendar of `schuzky@` was tried on 2 Jan 2027 (#2107), with the
+  same two kinds of guests and two events deleted since.
+- **The owner of the calendar is the organiser of its events, and Google's e-mails come from the
+  organiser's address** (tried). The API has no field for the sender, and [an alias does not
+  help](https://support.google.com/a/answer/7504451). So the events stand in the own calendar of
+  `schuzky@`, shared with `schuzky.app@`, which stays their creator: the invitation, a change and the
+  cancellation all came from `schuzky@`, and passed SPF and DKIM as the domain's own. An event in a
+  calendar of nobody in particular has that calendar for its organiser, and its e-mails come from
+  `schuzky.app@`.
+  - `Reply-To` is `schuzky.app@` even so (tried), a mailbox nobody reads, and the API has no field for
+    it either.
+  - Meet, and a new time that sets the answers back, work there as below (tried). `If-Match` in this
+    calendar has not been tried.
+  - Google e-mails each guest's answer to the organiser, so to `schuzky@`, unless that calendar's
+    settings turn it off (§ Admin console checklist). What `schuzky.app@` writes brings `schuzky@` no
+    e-mail (both tried).
+- The meeting's organiser is a guest of the event and, without edit rights on the calendar, changes it
+  only through Schůzky.
+- **A guest who uses Google Calendar may get no e-mail** (tried with a Gmail guest): their own calendar
+  decides, and Workspace's e-mail log shows that Google sent none.
+  - **The invitation** goes straight into the calendar of a guest who knows the sender, and [is e-mailed
+    when it was not added](https://support.google.com/calendar/answer/13159188). On 15 Dec 2026 the same
+    guest got it by e-mail, headed as from an unknown sender.
+  - **A change and a cancellation** are e-mailed only when the guest has them on in the _Other
+    notifications_ of their calendar. With both off none came; once they were on, the cancellation
+    did, from `schuzky@`. The event in the calendar changed either way.
+  - **A reminder cannot stand in for it**: reminders belong to each person and [are not
+    shared](https://developers.google.com/workspace/calendar/api/concepts/reminders) with the guests.
 - **Who sees the guests and their answers** (tried): **everybody the calendar is shared with**, so
   everybody on the domain sees each guest of an event in the association's calendar by name, the
   address on hover, and the answers, invited or not. A guest of an ordinary meeting sees the other
@@ -206,10 +230,7 @@ stays turned down: it would make the app account an administrator, which the est
   `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates
   and deletes, and `patch` obeys it too (tried). An event deleted meanwhile is a 412 as well, not a 410. A
   new time keeps Meet, and an empty `location` clears the place (both tried). A new time sets every
-  guest's answer back to _needsAction_; a change of the texts alone keeps them (both tried). **Google's
-  e-mail of a change reached the guest on the domain but not the Gmail guest**, not even in spam, whose
-  Gmail adds invitations only from known senders; the change still showed in that guest's Google
-  Calendar, where they could answer it (tried). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
+  guest's answer back to _needsAction_; a change of the texts alone keeps them (both tried). ([21](https://developers.google.com/workspace/calendar/api/guides/version-resources))
 - **The retention strips a past meeting's event** with `events.get` of `status,etag,description,attendees`
   and an `events.patch` under that `etag` with `sendUpdates=none`, carrying the guests it keeps and an
   empty description. Google replaces the whole list of guests on a patch, so the kept ones go back with
@@ -297,13 +318,21 @@ already does in the estate: sending from a mailbox and admin-only directory look
    when that is meant.
 5. A user `schuzky.app@vednemesicnik.cz` with a strong password and 2-step verification by a
    hardware key or the admin's backup codes, no mailbox use.
-6. A new calendar of the association (_Schůzky_, since the newsroom meets through it too), shared with the domain to see and with
-   `schuzky.app@` to make changes and see all event details (_Provádět změny a zobrazit všechny
-   podrobnosti událostí_ in Google's Czech, which Settings quotes), and with nobody else to change; Meet allowed on it. Then
-   `schuzky.app@` accepts the sharing through the link in Google's e-mail, and an administrator picks
-   the calendar in Settings › _Kalendář spolku_. Organisers need no right to it: the app makes every
-   change of theirs. The lesser right, _Provádět změny událostí_, would do as well (tried); the full
-   one stays the setup, the one Settings names.
+6. The own calendar of the mailbox `schuzky@` (item 7), which Google names after the account, _Schůzky
+   Vedneměsíčník_:
+   - the domain sees its events in full, as our internal default gives it (item 2);
+   - it is shared with `schuzky.app@` to make changes and see all event details (_Provádět změny a
+     zobrazit všechny podrobnosti událostí_ in Google's Czech, which Settings quotes), and with nobody
+     else to change; the lesser right, _Provádět změny událostí_, would do as well (tried);
+   - in its settings, _Jiná oznámení_ › _Odpovědi na události_ is _Žádná_, or every guest's answer
+     comes to `schuzky@` as an e-mail;
+   - `schuzky.app@` accepts the sharing through the link in Google's e-mail, and an administrator picks
+     the calendar in Settings › _Kalendář spolku_.
+
+   Organisers need no right to it: the app makes every change of theirs. **The calendar used before,
+   _Schůzky_, stays shared** until the retention has stripped the last meeting confirmed into it, 12
+   months after that meeting ended: the app changes, cancels and strips its events there.
+
 7. A mailbox `schuzky@vednemesicnik.cz` with its own `SCRIPT__Mail__Send` deployment that may write
    outside the domain and remembers an idempotency key for 3 days
    (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64); its address and secret in `fly secrets` as

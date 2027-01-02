@@ -284,3 +284,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0250](0250-the-link-up-in-the-remix-apps-is-a-step-back-when-the-page-above-is-the-one-before.md) | The link up in the Remix apps is a step back when the page above is the one before | 2026-12-30 |  |
 | [0251](0251-one-question-of-a-few-fixed-answers-is-a-state-filter-and-every-other-filter-is-a-menu.md) | One question of a few fixed answers is a state filter, and every other filter is a menu | 2026-12-31 |  |
 | [0252](0252-an-article-ends-with-two-equal-ways-on-joining-the-newsroom-and-supporting-the-magazine.md) | An article ends with two equal ways on, joining the newsroom and supporting the magazine | 2027-01-01 |  |
+| [0253](0253-schuzkys-events-stand-in-the-own-calendar-of-its-mailbox-so-google-writes-from-it.md) | Schůzky's events stand in the own calendar of its mailbox, so Google writes from it | 2027-01-02 |  |

@@ -739,7 +739,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 1. Sign in at `https://schuzky.vednemesicnik.cz` as `SCHUZKY_INITIAL_ADMIN_EMAIL`, the first
    administrator.
 2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
-3. _Kalendář spolku_: pick the calendar _Schůzky_.
+3. _Kalendář spolku_: pick the calendar of `schuzky@`, _Schůzky Vedneměsíčník_.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
    (`vsichni@`).
 
@@ -750,8 +750,8 @@ Then the round trip:
    in their archive until the retention deletes it 12 months later, and the app cannot delete it
    sooner.
 2. The member votes signed in; the guest votes through the link from the invitation.
-3. Confirm a date: the event with Meet appears in _Schůzky_, and the guest gets Google's
-   invitation.
+3. Confirm a date: the event with Meet appears in that calendar, and the guest gets Google's
+   invitation from `schuzky@`, or the event straight in their Google Calendar.
 4. In Gmail, read one e-mail of each kind from `schuzky@`.
 5. Cancel the meeting with its event, so the test leaves nothing in the calendar.
 
@@ -762,7 +762,8 @@ Schůzky sends every e-mail from its own mailbox, `schuzky@vednemesicnik.cz`, th
 Vedneměsíčník_. `SCHUZKY_GAS_MAIL_SEND_URL` is that deployment's `/exec` and
 `SCHUZKY_GAS_MAIL_SEND_SECRET` its shared secret. To set it up:
 
-1. **The mailbox**: the user `schuzky@` in the Admin console, holding nothing but its Mailer.
+1. **The mailbox**: the user `schuzky@` in the Admin console, holding nothing but its Mailer and the
+   calendar of the confirmed meetings.
    `schuzky.app@` is a different account and never sends mail.
 2. **The Mailer**: deploy `SCRIPT__Mail__Send` under `schuzky@` as a new web app with a fresh
    secret, recipients off the domain allowed (the guests' addresses), in a version that keeps an
