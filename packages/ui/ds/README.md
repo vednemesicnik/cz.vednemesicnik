@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798822401-c55a`** on 1 January 2027.
+**Copied from version `1798894895-80d0`** on 2 January 2027.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -169,7 +169,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
-  `.vdm-tabs` into `public/tabs/` and `__tab` into `public/tab/`; `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
+  `.vdm-tabs` into `public/tabs/` and `__tab` into `public/tab/`; `.vdm-num` into `public/tabular-figure/`; `.vdm-chip` and `--muted` into
+  `public/chip/`, `__note` into `public/chip-note/`, `__remove` into `public/chip-remove/`; `.vdm-changed` with its `::before` and `> *` into
   `public/change-slab.ts`, which `public/change-tint/`, `public/table-row/`, `public/order-row/` and `public/task-card/` draw with,
   `--overhang` into `public/change-tint/` and its rules on an outline button into `public/button-style.ts`; `.vdm-access` into `public/access-list/`, `__heading` into
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into

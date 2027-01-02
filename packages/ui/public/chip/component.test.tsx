@@ -23,6 +23,11 @@ describe('Chip', () => {
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
 
+  it('keeps one corner however many lines its name takes', async () => {
+    let html = await renderToString(<Chip>Redakční rada</Chip>)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*border-radius: var\(--radius-2xl\)/)
+  })
+
   it('reads its tone from an attribute of its one style', async () => {
     let html = await renderToString(<Chip tone="muted">Čeká</Chip>)
     assert.match(html, /data-tone="muted"/)
