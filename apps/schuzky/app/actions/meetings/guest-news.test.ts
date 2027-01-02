@@ -39,8 +39,8 @@ let show: string
 let slots: string[]
 
 /** A meeting with dates in 7 and 14 days at 18:00–19:30, voting. */
-async function meeting(invitee = [EVA.email, GUEST]): Promise<void> {
-  key = keyOf(await create(jakub, { group: [], invitee, place: 'Klubovna' }))
+async function meeting(invitee = [EVA.email, GUEST], place = 'Klubovna'): Promise<void> {
+  key = keyOf(await create(jakub, { group: [], invitee, place }))
   show = routes.meetings.show.href({ key })
   slots = await slotIdsOf(jakub, key)
 }
@@ -229,5 +229,12 @@ describe('E-mails to guests about a confirmed meeting', () => {
     assertSays(page, `${EVA.email}, ${GUEST}`)
     let reported = testApp.errors.map(({ error }) => String(error)).join(' ')
     assert.ok(!reported.includes(GUEST))
+  })
+
+  it('asks in the callout for the time alone where there is no place and no Meet', async () => {
+    await meeting([GUEST], '')
+    testApp.notices.setMode('fails')
+    await confirmDate(jakub, key, slots[0]!, false)
+    assertSays(await textOf(jakub.get(show)), UNREACHED_TEXT.when)
   })
 })
