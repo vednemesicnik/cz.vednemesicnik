@@ -167,13 +167,16 @@ stays turned down: it would make the app account an administrator, which the est
   organiser's address** (tried). The API has no field for the sender, and [an alias does not
   help](https://support.google.com/a/answer/7504451). So the events stand in the own calendar of
   `schuzky@`, shared with `schuzky.app@`, which stays their creator: the invitation, a change and the
-  cancellation all came from `schuzky@`, and passed SPF and DKIM as the domain's own. An event in a
+  cancellation of an event written through the API all reached the guest on the domain from `schuzky@`,
+  and passed SPF and DKIM as the domain's own. The Gmail guest got none of the three (below); the one
+  e-mail they did get from `schuzky@` was the cancellation of an event made by hand in Google Calendar. An event in a
   calendar of nobody in particular has that calendar for its organiser, and its e-mails come from
   `schuzky.app@`.
   - `Reply-To` is `schuzky.app@` even so (tried), a mailbox nobody reads, and the API has no field for
     it either.
-  - Meet, and a new time that sets the answers back, work there as below (tried). `If-Match` in this
-    calendar has not been tried.
+  - Meet, and a new time that sets the answers back, work there as below (tried). Not tried in this
+    calendar: `If-Match`, a change of the texts alone with the private property, and the retention's
+    strip.
   - Google e-mails each guest's answer to the organiser, so to `schuzky@`, unless that calendar's
     settings turn it off (§ Admin console checklist). What `schuzky.app@` writes brings `schuzky@` no
     e-mail (both tried).
@@ -219,14 +222,14 @@ stays turned down: it would make the app account an administrator, which the est
   change and the cancellation draw it the same way in Gmail (tried). **Apple's Calendar shows an escape as
   it stands** (`&amp;`, `&lt;b&gt;`) and breaks a link that carries one, while a lone `&` reads as typed
   in Google Calendar and Gmail too (tried), so `&` is sent as typed. The title is plain text to the app.
-- **`events.delete` with `sendUpdates=all`** e-mails the cancellation to every guest and takes the same
+- **`events.delete` with `sendUpdates=all`** has Google tell every guest of the cancellation and takes the same
   scope; a success is a 204 without a body. A deleted event answers 410 (tried), and Google does not say who deleted it
   nor whether the guests were told. A 404 may also mean that the app lost access to the calendar, so
   it counts as a failure. The retention deletes with `sendUpdates=none`, which Google documents as
   telling nobody, only the event a cancelled meeting still has.
   ([20](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete))
 - **`events.patch` with `sendUpdates=all`** changes only the fields it carries, so the guests and Meet
-  stay, and e-mails the change to every guest under the same scope. With `If-Match` and the event's
+  stay, and has Google tell every guest of the change, under the same scope. With `If-Match` and the event's
   `etag`, Google answers 412 when the event has changed since and writes nothing; the guide names updates
   and deletes, and `patch` obeys it too (tried). An event deleted meanwhile is a 412 as well, not a 410. A
   new time keeps Meet, and an empty `location` clears the place (both tried). A new time sets every
@@ -309,7 +312,8 @@ already does in the estate: sending from a mailbox and admin-only directory look
    OAuth client returns to `<APP_ORIGIN>/sign-in/google/callback` and
    `<APP_ORIGIN>/settings/account/callback`.
 2. Calendar › Sharing: the internal default is not _No sharing_. Ours is _Share all information_ for
-   every organisational unit (read on 14 Dec 2026) and stays so; the app needs free/busy only.
+   every organisational unit (read on 14 Dec 2026) and stays so. The app itself needs free/busy only, but the association's calendar (item 6) is
+   seen by the domain through this default, so narrowing it hides the meetings from everybody.
 3. Directory › Contact sharing on.
 4. Groups: each group to invite, and every group nested in it, has _Who can view members_ and _Who
    can view member email addresses_ set to the whole organisation, as the test group of #1454 had
@@ -336,4 +340,5 @@ already does in the estate: sending from a mailbox and admin-only directory look
    outside the domain and remembers an idempotency key for 3 days
    (vednemesicnik/SCRIPT\_\_Mail\_\_Send#64); its address and secret in `fly secrets` as
    `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`. The app names the sender itself,
-   _Schůzky Vedneměsíčník_.
+   _Schůzky Vedneměsíčník_. The account holds the association's calendar too (item 6), so deleting
+   it would take the meetings' events with it.

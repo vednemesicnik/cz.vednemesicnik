@@ -546,7 +546,7 @@ sequenceDiagram
   C-->>A: event id, etag, Meet pending → success
   A->>A: meeting → confirmed (only now)
   A-->>O: 14e, toast
-  Note over C: Google e-mails every guest, external ones too
+  Note over C: Google tells every guest, external ones too
 ```
 
 **The event goes into the picked calendar** (§ The association's calendar), which the dialog names.
@@ -615,7 +615,7 @@ sequenceDiagram
   alt deleted
     A->>A: meeting → cancelled, the event's row a tombstone
     A-->>O: 14v, toast
-    Note over C: Google e-mails every guest, the app nobody
+    Note over C: Google tells every guest, the app nobody
   else failed
     A->>A: the attempt before it put back
     A-->>O: 14r in the dialog
@@ -666,7 +666,7 @@ sequenceDiagram
   alt changed
     A->>A: the event's row takes the new date
     A-->>O: the meeting, toast
-    Note over C: Google e-mails every guest, the app nobody
+    Note over C: Google tells every guest, the app nobody
   else changed or deleted since the read (412, 410)
     A->>C: events.get, and the whole is decided again
   else failed
@@ -711,7 +711,7 @@ sequenceDiagram
   alt changed
     A->>A: the event's new etag, the meeting's texts
     A-->>O: the meeting, toast
-    Note over C: Google e-mails every guest, the app nobody
+    Note over C: Google tells every guest, the app nobody
   else changed or deleted since the read (412, 410)
     A->>C: events.get, and the whole is decided again
   else failed
