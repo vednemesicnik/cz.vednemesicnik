@@ -1042,7 +1042,7 @@ guest's link in it is a new personal one beside the invitation's. A cancellation
 fall through, each with its own start and end, and says whether Google Calendar may write of it too. Of
 a confirmed meeting it goes to the guests outside the domain, and to everybody invited when its event was
 gone before. The three e-mails about a confirmed meeting add the date and, but for a date that fell, the
-place and whether there is a Meet link; a change adds what held before. None carries the description. It is written past the organiser's 300, as the organiser's own two
+place and whether there is a Meet link; a change adds what held before. None carries the description. A cancellation and these three are written past the organiser's 300, as the organiser's own two
 e-mails below are (`security.md` § The app as a mailer). The open link's vote confirmation carries
 only the recipient, the organiser, the meeting and the link: nothing the visitor typed. The
 organiser's two e-mails carry the meeting and the link: the choice of a date the dates still to

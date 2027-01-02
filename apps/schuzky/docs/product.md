@@ -314,7 +314,7 @@ guest whom Google e-mails too gets two: the app cannot learn whom Google reached
 get Google's alone. Each e-mail says how the meeting stands against what that guest heard last. Changes
 that meet before it leaves make one e-mail, a change taken back before then makes none, and neither does
 a new title or description alone. A guest who was never told a date gets the confirmed one, whatever the
-change was. Nothing is sent once the event has ended. The e-mails leave after the organiser's action, in
+change was, or the news that it no longer holds. Nothing is sent once the event has ended. The e-mails leave after the organiser's action, in
 the background after a visit that found the change in the calendar, and otherwise at night. One that
 failed is not repeated: the organiser sees its address on the meeting's page (`14al`) until a newer
 e-mail leaves for that person, the event ends or, after a cancellation, 14 days pass. Somebody added to

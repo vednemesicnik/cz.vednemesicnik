@@ -45,14 +45,15 @@ k pozvání neobjevují.
   (Ano, Ne, Možná). Aplikace neví, kdo přijde.
 - **Pozvánky z kalendáře posílá Google, ne aplikace.** Aplikace posílá jen svoje e-maily
   (pozvánka k hlasování, připomínka, odkaz znovu, zrušení, změna termínů, potvrzení hlasu
-  z otevřeného odkazu; organizátorovi připomínka výběru termínu a upozornění před automatickým
+  z otevřeného odkazu, hostům i zprávy o potvrzené schůzce: potvrzený termín, změna termínu nebo
+  místa, termín přestal platit; organizátorovi připomínka výběru termínu a upozornění před automatickým
   zrušením).
 - **Google neposílá e-mail každému.** Komu pozvánka přijde e-mailem, tomu přijde ze
   `schuzky@vednemesicnik.cz`, dokud je v Nastavení vybraný kalendář tohoto účtu; u jiného kalendáře
   chodí z jiné adresy. Kdo na e-mail od Googlu odepíše, píše do schránky, kterou nikdo nečte. Kdo
   používá Kalendář Google, tomu se ale událost může přidat rovnou do kalendáře bez e-mailu a o změně
   nebo zrušení dostane e-mail, jen když to má v kalendáři zapnuté. Aplikace to neovlivní ani
-  nezjistí a sama po potvrzení nic neposílá. Text tedy neslibuje e-mail; _Google pošle pozvánku do
+  nezjistí, a hostům proto po potvrzení píše i sama. Text tedy neslibuje e-mail; _Google pošle pozvánku do
   kalendáře_ pravda je.
 - **O nepotvrzeném e-mailu neví, jestli odešel.** Když odeslání nikdo nepotvrdí, mohl e-mail
   odejít i neodejít: _nepodařilo se potvrdit odeslání_, ne _nepodařilo se odeslat_.
@@ -145,9 +146,9 @@ v Publikaci).
   18:00–19:30_, v řádku zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu včetně_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
   smí stát _út 1. 12._ a _do pá 27. 11. včetně_
 - **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
-- Všechny časy jsou pražské. Pásmo se píše zkratkou a jen tam, kde se hlasuje, protože hlasující
-  může být v cizině. E-mail ho uvádí u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový
-  termín): _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_, a hostovi i u termínu potvrzené schůzky. Formulář hlasu ho řekne jednou, řádkem
+- Všechny časy jsou pražské. Pásmo se píše zkratkou, a to jen tam, kde se hlasuje, a v e-mailech
+  hostům o potvrzené schůzce, protože čtenář může být v cizině. E-mail ho uvádí u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový
+  termín): _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_, stejně jako u termínu potvrzené schůzky. Formulář hlasu ho řekne jednou, řádkem
   nad termíny _Časy v SEČ_; když termíny leží před změnou času i po ní, řádek tam není a zkratka
   stojí u každého času. Ostatní obrazovky píšou časy bez pásma. Věta _Časy jsou pražské._ se
   nepoužívá.
