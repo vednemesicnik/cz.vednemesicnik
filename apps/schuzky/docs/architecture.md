@@ -1060,9 +1060,12 @@ since the organiser is their reader.
   (`domain/guest-news.ts`), writes the notice with a new personal link beside the earlier ones and what
   it tells (`told_*`), and takes the mark away. Two visits at once therefore tell nobody twice. While a
   cancellation waits for the calendar it writes nothing and the mark stays.
-- **`mail/guest-news.server.ts` sends them**, one meeting's after one another: the organiser's action
-  waits and says how many left, a visit does not wait, and the two night jobs send the rest. On shutdown
-  the app waits for those on their way.
+- **`mail/guest-news.server.ts` sends them**, one meeting's after one another, a cancellation to
+  everybody among them, so that no older e-mail comes last. The organiser's action waits and says how
+  many left. Past 40 seconds from its request it answers without a count and they go on in the
+  background. A visit does not wait, and the two night jobs send the rest. On shutdown the app waits up
+  to 3 seconds for those on their way. One cut off there is sent again under its own key, and arrives
+  twice when the mail service took the first and has forgotten the key by then, as a reminder can.
 - **An e-mail without an answer for 15 minutes is settled** by the next visit or night: sent again under
   its own key when it still says what holds, otherwise marked failed and replaced. One that failed is not
   repeated. It counts as possibly received, so a change taken back after it is told.
@@ -1076,8 +1079,8 @@ repeat under the same key is the same e-mail, which the mail service drops while
 starts no other one 40 seconds after its request began (`app/middleware/request-start.server.ts`),
 whatever the groups, the directory, a new token and the calendar took before, and what is left is
 recorded as failed: a send gives up after 15 seconds, so the page answers before the proxy closes the
-silent connection after a minute. The reminders have nobody waiting and send
-every one.
+silent connection after a minute. The reminders have nobody waiting and send every one, and so do the
+e-mails about a confirmed meeting and a cancellation, whose page stops waiting instead.
 
 **No e-mail says what the reader's calendar holds**: free/busy is not stored, and an e-mail would keep
 it (`security.md` § Calendar data).

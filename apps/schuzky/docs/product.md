@@ -281,23 +281,23 @@ order, since it would stand over their own vote and advise them which date to jo
 
 ## Notifications
 
-| Event                                                                          | To                               | Channel                                            | Sender                                                 |
-| ------------------------------------------------------------------------------ | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
-| Meeting created                                                                | every invitee but the organiser  | e-mail from the app (`10b`)                        | the mail service of `schuzky@`, Reply-To the organiser |
-| Invitee added later                                                            | that invitee                     | e-mail from the app                                | same                                                   |
-| Date added or removed while voting                                             | invitees who already voted       | e-mail from the app                                | same                                                   |
-| One day before the voting deadline, at 8:00                                    | invitees who have not voted      | e-mail from the app                                | same                                                   |
-| _Připomenout_ by the organiser (once in 24 hours, `14j`)                       | invitees who have not voted      | e-mail from the app                                | same                                                   |
-| Voting deadline passed, no date chosen, at 8:00                                | the organiser, then every 2 days | e-mail from the app                                | same mail service, no Reply-To                         |
-| The meeting will be cancelled the next night, at 8:00                          | the organiser, once              | e-mail from the app                                | same mail service, no Reply-To                         |
-| Date confirmed, meeting changed or cancelled after that                        | every invitee                    | Google Calendar invitation / update / cancellation | Google, from `schuzky@`                                |
-| Date confirmed, also again after its event was deleted (`14ah`)                | every guest outside the domain   | e-mail from the app                                | the mail service of `schuzky@`, Reply-To the organiser |
-| The confirmed date or the place changed, also by hand in the calendar (`14ai`) | every guest outside the domain   | e-mail from the app                                | same                                                   |
-| The confirmed date fell: its event was deleted in the calendar (`14aj`)        | every guest outside the domain   | e-mail from the app                                | same                                                   |
-| Confirmed meeting cancelled (`14u`)                                            | every guest outside the domain   | e-mail from the app                                | same                                                   |
-| Meeting cancelled before confirmation, or its event gone before                | every invitee but the organiser  | e-mail from the app                                | same                                                   |
-| Personal link requested again (`10c`)                                          | that address, if invited         | e-mail from the app                                | same                                                   |
-| A visitor sends the open link's form (`17c`, `17f`)                            | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                    |
+| Event                                                                           | To                               | Channel                                            | Sender                                                 |
+| ------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| Meeting created                                                                 | every invitee but the organiser  | e-mail from the app (`10b`)                        | the mail service of `schuzky@`, Reply-To the organiser |
+| Invitee added later                                                             | that invitee                     | e-mail from the app                                | same                                                   |
+| Date added or removed while voting                                              | invitees who already voted       | e-mail from the app                                | same                                                   |
+| One day before the voting deadline, at 8:00                                     | invitees who have not voted      | e-mail from the app                                | same                                                   |
+| _Připomenout_ by the organiser (once in 24 hours, `14j`)                        | invitees who have not voted      | e-mail from the app                                | same                                                   |
+| Voting deadline passed, no date chosen, at 8:00                                 | the organiser, then every 2 days | e-mail from the app                                | same mail service, no Reply-To                         |
+| The meeting will be cancelled the next night, at 8:00                           | the organiser, once              | e-mail from the app                                | same mail service, no Reply-To                         |
+| Date confirmed, meeting changed or cancelled after that                         | every invitee                    | Google Calendar invitation / update / cancellation | Google, from `schuzky@`                                |
+| Date confirmed, also again after its event was deleted (`14ah`)                 | every guest outside the domain   | e-mail from the app                                | the mail service of `schuzky@`, Reply-To the organiser |
+| The confirmed date changed, also by hand in the calendar, or the place (`14ai`) | every guest outside the domain   | e-mail from the app                                | same                                                   |
+| The confirmed date fell: its event was deleted in the calendar (`14aj`)         | every guest outside the domain   | e-mail from the app                                | same                                                   |
+| Confirmed meeting cancelled (`14u`)                                             | every guest outside the domain   | e-mail from the app                                | same                                                   |
+| Meeting cancelled before confirmation, or its event gone before                 | every invitee but the organiser  | e-mail from the app                                | same                                                   |
+| Personal link requested again (`10c`)                                           | that address, if invited         | e-mail from the app                                | same                                                   |
+| A visitor sends the open link's form (`17c`, `17f`)                             | the address the visitor typed    | e-mail from the app, carrying nothing typed        | same, on the open link's own budget                    |
 
 Every e-mail from the app carries the head from the design system (logo 36 px), the meeting
 title and a single button. Replies go to the organiser (`Reply-To`), never to a mailbox nobody
