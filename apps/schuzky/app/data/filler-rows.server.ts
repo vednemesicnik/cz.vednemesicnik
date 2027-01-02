@@ -29,6 +29,9 @@ export async function insertSentNotices(
       meeting_key: sent.key,
       organiser_email: sent.organiser,
       status: 'sent',
+      told_ends_at: null,
+      told_place: null,
+      told_starts_at: null,
     }
   })
   await database.createMany(notices, rows)

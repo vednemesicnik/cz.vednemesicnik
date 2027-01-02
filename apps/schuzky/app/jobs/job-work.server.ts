@@ -9,6 +9,7 @@ import { createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { createEventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingClosingStore } from '../data/meeting-closing.server.ts'
 import { createMeetingStore } from '../data/meetings.server.ts'
+import type { GuestNews } from '../mail/guest-news.server.ts'
 import type { SendNotice } from '../mail/send-notice.server.ts'
 import { createClosing } from './closing.server.ts'
 import { createEventCheck } from './event-check.server.ts'
@@ -26,6 +27,7 @@ export function createJobWork({
   calendar,
   database,
   domain,
+  guestNews,
   meetingQueue,
   origin,
   reportError,
@@ -36,6 +38,8 @@ export function createJobWork({
   database: Database
   /** `AUTHORIZED_DOMAIN`, whose members stay on a past meeting's event. */
   domain: string
+  /** The app's e-mails to guests about a confirmed meeting, which the pages send by too. */
+  guestNews: GuestNews
   /** The one the organisers' changes of an event wait in. */
   meetingQueue: MeetingQueue
   /** Where the app is reached, which every link in an e-mail starts with. */
@@ -57,11 +61,12 @@ export function createJobWork({
     closing: createClosing({
       closing: createMeetingClosingStore(database),
       confirmation,
+      guestNews,
       meetings,
       queue: meetingQueue,
       reportError,
     }),
-    'event-check': createEventCheck({ confirmation, events, meetings, reportError }),
+    'event-check': createEventCheck({ confirmation, events, guestNews, meetings, reportError }),
     'limit-sweep': async (at) => {
       await sweepLimits(database, at)
       return undefined

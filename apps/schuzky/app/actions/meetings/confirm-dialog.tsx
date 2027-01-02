@@ -17,6 +17,7 @@ import { routes } from '../../routes.ts'
 import { CalendarName } from './calendar-name.tsx'
 import { CONFIRM_TEXT } from './confirm-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
+import { guestsToldText } from './guest-news-text.ts'
 
 /** The field of `14c`'s Meet box. */
 export const MEET_FIELD = 'meet'
@@ -105,6 +106,7 @@ export function ConfirmDialog(handle: Handle<ConfirmDialogProps>) {
             </Check>
             <DialogText>
               {tied`Kalendář Google pošle pozvánku ${eventGuestsText(question)}. Na pozvánku odpovídají v kalendáři.`}
+              {question.guests === 0 ? null : ` ${guestsToldText(question.guests)}`}
             </DialogText>
           </DialogBody>
           <DialogActions>

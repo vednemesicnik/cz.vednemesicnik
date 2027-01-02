@@ -10,6 +10,7 @@ import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { deletedText, DETAILS_TEXT, saveUnknownText, saveWaitsText } from './edit-details-text.ts'
 import { ALREADY_CANCELLED_MESSAGE, EDIT_TEXT, notSavedText, UNSAVED_TITLE } from './edit-text.ts'
+import { guestsSentText } from './guest-news-text.ts'
 import {
   assertSays,
   type Browser,
@@ -114,7 +115,10 @@ describe('Changing a confirmed meeting’s texts', () => {
     assertSays(html, `${longDay(day)} ${day.year}, 18:00–19:30`)
     assertSays(html, DETAILS_TEXT.noDateLeft)
     assert.ok(!html.includes(routes.meetings.askChangeDate.href({ key })))
-    assert.match(html, /Kalendář Google ji pošle všem 3 pozvaným včetně 1 hosta\./)
+    assertSays(
+      html,
+      'Kalendář Google ji pošle všem 3 pozvaným včetně 1 hosta. Schůzky pošlou hostovi e-mail jen při změně místa.',
+    )
     assert.doesNotMatch(html, /name="slot_day"/)
     assert.match(html, new RegExp(`href="${show}"[^>]*>(<[^>]+>)*Zpět na schůzku<`))
     assert.doesNotMatch(html, />Zrušit</)
@@ -141,7 +145,20 @@ describe('Changing a confirmed meeting’s texts', () => {
     let page = await textOf(jakub.get(show))
     assertSays(page, EDIT_TEXT.saved)
     assertSays(page, DETAILS_TEXT.byCalendar)
+    assertSays(page, guestsSentText(1))
     await assertSaved(1, texts)
+    assert.deepEqual(
+      testApp.notices.outbox.slice(sent).map(({ kind, to }) => [kind, to]),
+      [['meeting-changed', GUEST]],
+    )
+  })
+
+  it('writes to no guest about a title and a description alone', async () => {
+    let sent = testApp.notices.outbox.length
+    await send(await openForm(), { description: 'Program: volby.', title: 'Porada výboru' })
+    let page = await textOf(jakub.get(show))
+    assertSays(page, DETAILS_TEXT.byCalendar)
+    assert.doesNotMatch(plain(page), /Schůzky odeslaly/)
     assert.equal(testApp.notices.outbox.length, sent)
   })
 

@@ -8,6 +8,7 @@ import { stamp } from '../domain/time.ts'
 import { noticeKey } from '../mail/notice-key.ts'
 import type { Notice } from '../mail/send-notice.server.ts'
 import { notices } from './schema.generated.ts'
+import { wallClock } from './slots.server.ts'
 
 /**
  * The record of every e-mail the app sends on an organiser's behalf: the daily cap of
@@ -16,6 +17,16 @@ import { notices } from './schema.generated.ts'
  */
 
 export type NoticeStatus = 'failed' | 'pending' | 'sent'
+
+/**
+ * What an e-mail about a confirmed meeting says of it, for the next one to the same guest to be
+ * counted from. `place` is `null` where the e-mail names a date that holds no more.
+ */
+export type ToldArrangement = {
+  endsAt: Temporal.PlainDateTime
+  place: string | null
+  startsAt: Temporal.PlainDateTime
+}
 
 /** A notice as it was written: its row, and the key every attempt at its e-mail is sent under. */
 export type InsertedNotice = { mailKey: string; noticeId: string }
@@ -66,6 +77,7 @@ export function confirmationsSince(
  * idempotency key made once here and kept in `mail_key`.
  *
  * @param notice.inviteeId `null` only for a vote's confirmation, which goes to no invitee.
+ * @param notice.told Left out for an e-mail that `guest-notices.server.ts` does not write.
  */
 export async function insertNotice(
   database: Database,
@@ -75,6 +87,7 @@ export async function insertNotice(
     kind: Notice['kind']
     meetingKey: string
     organiser: string
+    told?: ToldArrangement
   },
 ): Promise<InsertedNotice> {
   let noticeId = newRowId()
@@ -88,6 +101,13 @@ export async function insertNotice(
     meeting_key: notice.meetingKey,
     organiser_email: notice.organiser,
     status: 'pending',
+    ...(notice.told === undefined
+      ? {}
+      : {
+          told_ends_at: wallClock(notice.told.endsAt),
+          told_place: notice.told.place,
+          told_starts_at: wallClock(notice.told.startsAt),
+        }),
   })
   return { mailKey, noticeId }
 }

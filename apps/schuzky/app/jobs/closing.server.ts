@@ -7,23 +7,27 @@ import { ATTEMPT_SETTLES_AFTER } from '../data/calendar-events.server.ts'
 import type { MeetingClosingStore } from '../data/meeting-closing.server.ts'
 import type { MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
+import type { GuestNews } from '../mail/guest-news.server.ts'
 import { countUnmanaged } from './each-meeting.server.ts'
 
 /**
  * _Uzavírání a rušení schůzek_: a confirmed meeting moves to _Proběhlo_ after its event, one
  * without a date to _Zrušeno_ 14 days after the last proposed one. The calendar is read first and
  * the store decides on what it holds then, so an event moved to a later day keeps its meeting
- * open. A meeting the calendar says nothing of waits for the next night and fails the run.
+ * open. A meeting the calendar says nothing of waits for the next night and fails the run. The
+ * guests are then told whatever the calendar said, as after the check of the events.
  */
 export function createClosing({
   closing,
   confirmation,
+  guestNews,
   meetings,
   queue,
   reportError,
 }: {
   closing: MeetingClosingStore
   confirmation: Pick<DateConfirmation, 'keepHonest' | 'settle'>
+  guestNews: Pick<GuestNews, 'tellWaiting'>
   meetings: Pick<MeetingStore, 'find'>
   queue: MeetingQueue
   reportError: ReportError
@@ -74,6 +78,7 @@ export function createClosing({
       (key) => queue(key, () => cancelAbandoned(key, at)),
       reporting,
     )
+    await guestNews.tellWaiting(at)
     return { error: left === 0 ? null : `Meetings not closed: ${left}`, summary: null }
   }
 }

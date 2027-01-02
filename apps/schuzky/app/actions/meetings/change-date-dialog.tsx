@@ -23,6 +23,7 @@ import { CalendarName } from './calendar-name.tsx'
 import { CHANGE_DATE_TEXT, votersText } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
+import { guestsToldText } from './guest-news-text.ts'
 import { totalsText } from './totals-text.ts'
 
 /** The field of the new date, by the proposed date's id. */
@@ -208,6 +209,7 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
               {question.invited === 1
                 ? '.'
                 : tied`. Kalendář Google pošle změnu termínu ${eventGuestsText(question)}.`}
+              {question.guests === 0 ? null : ` ${guestsToldText(question.guests)}`}
             </DialogText>
           </DialogBody>
           <DialogActions>

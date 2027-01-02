@@ -300,6 +300,15 @@ export async function leaveEmails(key: string, left: number): Promise<void> {
   )
 }
 
+/** Waits for what a page left to the background, an e-mail to a guest. */
+export async function eventually(isDone: () => boolean): Promise<void> {
+  let until = performance.now() + 2000
+  while (!isDone()) {
+    assert.ok(performance.now() < until, 'it happened within two seconds')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
 /** Whether `html` has `sentence`, both read through `plain`. */
 export function assertSays(html: string, sentence: string): void {
   assert.ok(plain(html).includes(plain(sentence)), `the page says: ${plain(sentence)}`)
