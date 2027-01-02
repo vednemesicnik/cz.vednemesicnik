@@ -169,7 +169,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
-  `.vdm-tabs` into `public/tabs/` and `__tab` into `public/tab/`; `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
+  `.vdm-tabs` into `public/tabs/` and `__tab` into `public/tab/`; `.vdm-num` into `public/tabular-figure/`; `.vdm-chip` and `--muted` into
+  `public/chip/`, `__note` into `public/chip-note/`, `__remove` into `public/chip-remove/`; `.vdm-changed` with its `::before` and `> *` into
   `public/change-slab.ts`, which `public/change-tint/`, `public/table-row/`, `public/order-row/` and `public/task-card/` draw with,
   `--overhang` into `public/change-tint/` and its rules on an outline button into `public/button-style.ts`; `.vdm-access` into `public/access-list/`, `__heading` into
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
