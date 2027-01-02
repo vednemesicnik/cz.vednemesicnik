@@ -13,7 +13,9 @@ const chipStyle = css({
   alignItems: 'center',
   backgroundColor: 'var(--bg-tertiary)',
   border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-full)',
+  /* More than half of one line's height, so one line is a pill and a name over several lines
+     keeps the same corners. */
+  borderRadius: 'var(--radius-2xl)',
   boxSizing: 'border-box',
   color: 'var(--text-primary)',
   display: 'inline-flex',

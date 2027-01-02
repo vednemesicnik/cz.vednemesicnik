@@ -14,7 +14,9 @@
     overflow-wrap: anywhere;
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
-    border-radius: var(--radius-full);
+    /* More than half of one line's height, so one line is a pill and a label
+       over several lines keeps the same corners. */
+    border-radius: var(--radius-2xl);
 
     /* Without the ×, the padding is even. */
     &:not(:has(.remove)) {

@@ -521,7 +521,8 @@
 .vdm-status--muted .vdm-status__tag { background: var(--state-draft-bg); color: var(--state-draft-text); border-color: var(--state-draft-border); }
 
 /* ---------- Chip ---------- */
-.vdm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); border: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); }
+/* 16px, not --radius-full: one line is a pill either way, a name over several lines keeps the same corners */
+.vdm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; border-radius: var(--radius-2xl); background: var(--bg-tertiary); border: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); }
 .vdm-chip--muted { background: var(--bg-primary); border-style: dashed; border-color: var(--border-strong); color: var(--text-secondary); }
 .vdm-chip__note { font-size: var(--font-size-xs); color: var(--text-tertiary); }
 .vdm-chip__remove { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; cursor: pointer; }
