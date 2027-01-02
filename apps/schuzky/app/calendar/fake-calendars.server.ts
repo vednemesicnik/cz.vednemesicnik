@@ -14,14 +14,22 @@ const LATE_MS = 4_000
 export type FakeSharedCalendar = Omit<SharedCalendar, 'canWrite'> & { sharing: FakeSharing }
 
 /*
- * The calendars somebody could share. Only the first is shared at the start, as on the association's
- * own domain; the last has its name, and so is told apart by its id alone.
+ * The calendars somebody could share. Only the first is shared at the start; the second is the own
+ * calendar of the app's mailbox, which Google's invitations come from; the last has the first one's
+ * name, and so is told apart by its id alone.
  */
 const CALENDARS: readonly FakeSharedCalendar[] = [
   {
     ...FAKE_CALENDAR,
     description: 'Schůzky výboru, redakce a celého spolku',
     sharing: 'write',
+  },
+  {
+    description: null,
+    hasMeet: true,
+    id: 'schuzky@vednemesicnik.test',
+    name: 'Schůzky Vedneměsíčník',
+    sharing: 'not-shared',
   },
   {
     description: null,

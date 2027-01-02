@@ -108,6 +108,33 @@ describe('createGoogleCalendars', () => {
     assert.deepEqual(await list(), { calendars: [], status: 'ok' })
   })
 
+  it("lets the own calendar of the app's mailbox through, and no other on the domain", async (testContext) => {
+    let mailbox = { ...SPOLEK, id: `schuzky@${DOMAIN}`, summary: 'Schůzky Vedneměsíčník' }
+    let { list } = start(testContext, [
+      () =>
+        Response.json({
+          items: [
+            mailbox,
+            { ...SPOLEK, id: `zadosti@${DOMAIN}` },
+            { ...SPOLEK, id: `schuzky.app@${DOMAIN}` },
+            { ...SPOLEK, id: `jan.schuzky@${DOMAIN}` },
+          ],
+        }),
+    ])
+    assert.deepEqual(await list(), {
+      calendars: [
+        {
+          canWrite: true,
+          description: SPOLEK.description,
+          hasMeet: true,
+          id: mailbox.id,
+          name: mailbox.summary,
+        },
+      ],
+      status: 'ok',
+    })
+  })
+
   it('does not take an answer without a list for no calendar, and reports it', async (testContext) => {
     let { list, reported } = start(testContext, [
       () => Response.json({ kind: 'calendar#calendarList' }),

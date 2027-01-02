@@ -1,6 +1,7 @@
 import type { AccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import { mailboxAddress } from '../domain/app-accounts.ts'
 import { isOnDomainOf } from '../domain/public/invitees.ts'
 import { recordIn, recordsIn, textIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 import { createGoogleRead } from '../google/google-read.server.ts'
@@ -17,12 +18,14 @@ export const WRITING_ROLES = new Set(['owner', 'writer', 'writerWithoutPrivateAc
 /**
  * A calendar of the list, or `null` for one that belongs to somebody on the domain: its id is
  * their address, the account's own included. The association's calendar is never a member's, whatever
- * they share.
+ * they share. The one let through is the own calendar of the app's mailbox: Google announces an
+ * event from the address of the calendar's owner.
  */
 function readCalendar(record: Record<string, unknown>, domain: string): SharedCalendar | null {
   let id = textIn(record['id'])
   if (id === null || record['primary'] === true || record['deleted'] === true) return null
-  if (isOnDomainOf(id.toLowerCase(), domain)) return null
+  let address = id.toLowerCase()
+  if (isOnDomainOf(address, domain) && address !== mailboxAddress(domain)) return null
   let solutions = recordIn(record['conferenceProperties'])['allowedConferenceSolutionTypes']
   return {
     canWrite: WRITING_ROLES.has(textIn(record['accessRole']) ?? ''),
