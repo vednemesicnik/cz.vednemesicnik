@@ -13,10 +13,13 @@ import { isCancellationPending } from '../../domain/cancellation.ts'
 import { canChangeDate, datesToChangeTo } from '../../domain/date-change.ts'
 import { now, pragueInstant } from '../../domain/time.ts'
 import { leadingSlots, slotTotals } from '../../domain/votes.ts'
+import type { GuestNews } from '../../mail/guest-news.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { type ChangeDateQuestion, FROM_FIELD, SLOT_FIELD } from './change-date-dialog.tsx'
 import { CHANGE_DATE_TEXT, changeUnknownText, changeWaitsText } from './change-date-text.ts'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
+import { toldDetail } from './guest-news-text.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import type { RenderMeeting } from './render-meeting.tsx'
 
@@ -117,11 +120,13 @@ function refusal(meeting: Meeting, result: DateChangeResult, at: Temporal.Instan
 /** _Změnit termín_ of a confirmed meeting: the dialog (`14w`) and the change it sends. */
 export function createChangeDateActions({
   dateChange,
+  guestNews,
   meetings,
   organisedAt,
   renderMeeting,
 }: {
   dateChange: DateChange
+  guestNews: Pick<GuestNews, 'tell'>
   meetings: Pick<MeetingStore, 'find'>
   organisedAt: MeetingAccess['organisedAt']
   renderMeeting: RenderMeeting
@@ -160,11 +165,10 @@ export function createChangeDateActions({
         let at = now()
         let meeting = (await meetings.find(key, at)) ?? found.meeting
         if (result.status === 'changed') {
+          let isToldByCalendar = result.isSent && meeting.invitees.length > 1
+          let sent = await guestNews.tell(key, context.get(RequestStart))
           flashToast(context, {
-            detail:
-              result.isSent && meeting.invitees.length > 1
-                ? CHANGE_DATE_TEXT.byCalendar
-                : undefined,
+            detail: toldDetail(isToldByCalendar ? CHANGE_DATE_TEXT.byCalendar : null, sent),
             message: CHANGE_DATE_TEXT.done,
             tone: 'neutral',
           })

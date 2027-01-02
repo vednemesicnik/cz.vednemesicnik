@@ -197,6 +197,7 @@ export const meetings = table({
     submission_key: column.text(),
     cancelled_at: column.text().nullable(),
     is_abandoned: column.boolean(),
+    has_guest_news: column.boolean(),
   },
   primaryKey: ['key'],
 })
@@ -219,10 +220,16 @@ export const notices = table({
       'vote-confirmation',
       'pick-date',
       'cancellation-warning',
+      'date-confirmed',
+      'meeting-changed',
+      'date-dropped',
     ] as const),
     status: column.enum(['pending', 'sent', 'failed'] as const),
     created_at: column.text(),
     mail_key: column.text(),
+    told_starts_at: column.text().nullable(),
+    told_ends_at: column.text().nullable(),
+    told_place: column.text().nullable(),
   },
 })
 

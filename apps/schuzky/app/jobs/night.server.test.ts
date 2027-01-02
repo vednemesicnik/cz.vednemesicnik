@@ -29,6 +29,7 @@ import {
 } from '../data/schema.generated.ts'
 import { stamp } from '../domain/time.ts'
 import { createFakeNotices, type FakeNotices } from '../mail/fake-notices.server.ts'
+import { createGuestNews } from '../mail/guest-news.server.ts'
 import { createJobWork, type JobWork } from './job-work.server.ts'
 
 const JAKUB = 'jakub.novak@vednemesicnik.test'
@@ -123,6 +124,12 @@ beforeEach(async () => {
     calendar: fake.calendar,
     database,
     domain: 'vednemesicnik.test',
+    guestNews: createGuestNews({
+      database,
+      origin: ORIGIN,
+      reportError: () => {},
+      sendNotice: notices.send,
+    }),
     meetingQueue: queue,
     origin: ORIGIN,
     reportError: () => {},
@@ -147,6 +154,14 @@ describe('checking the events', () => {
     let meeting = await meetings.find(key, on('2026-12-09T02:00'))
     assert.equal(meeting?.confirmedEvent?.isMoved, true)
     assert.equal(await stateOf(other), 'pick')
+    /* The guest of each hears of both changes of theirs at once. */
+    assert.deepEqual(
+      notices.outbox.map((notice) => [notice.kind, notice.to, notice.meeting.key]),
+      [
+        ['date-confirmed', GUEST, key],
+        ['date-dropped', GUEST, other],
+      ],
+    )
   })
 
   it('finishes a confirmation that lost its answer', async () => {
@@ -156,6 +171,16 @@ describe('checking the events', () => {
     fake.setMode('answers')
     assert.equal(await run('event-check', '2026-12-09T02:00'), null)
     assert.equal(await stateOf(), 'confirmed')
+    assert.deepEqual(
+      notices.outbox.map(({ kind, to }) => [kind, to]),
+      [['date-confirmed', GUEST]],
+    )
+  })
+
+  it('does not fail over an e-mail that did not leave', async () => {
+    await confirm()
+    notices.setMode('fails')
+    assert.equal(await run('event-check', '2026-12-09T02:00'), null)
   })
 
   it('fails when the calendar does not answer, for either kind', async () => {
@@ -170,6 +195,17 @@ describe('checking the events', () => {
 })
 
 describe('closing a meeting that took place', () => {
+  it('tells the guests what waits, of a date moved past the stored end too', async () => {
+    await confirm()
+    fake.move(fake.events[0]!.asked.id, { days: 2 })
+    assert.equal(await run('closing', '2026-12-11T02:30'), null)
+    assert.equal(await stateOf(), 'confirmed')
+    assert.deepEqual(
+      notices.outbox.map(({ kind, to }) => [kind, to]),
+      [['date-confirmed', GUEST]],
+    )
+  })
+
   it('moves it to the archive only after its end, and a second run changes nothing', async () => {
     await confirm()
     assert.equal(await run('closing', '2026-12-10T19:29'), null)

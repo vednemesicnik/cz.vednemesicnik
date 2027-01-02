@@ -17,12 +17,15 @@ import { canChangeEvent, hasEventToCome } from '../../domain/event-change.ts'
 import { checkTexts } from '../../domain/meeting-form.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
+import type { GuestNews } from '../../mail/guest-news.server.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { flashFinished, type ReadCalendar } from './calendar-reading.ts'
 import { EditDetailsPage, type SaveCallout, type TextErrors } from './edit-details-page.tsx'
 import { deletedText, DETAILS_TEXT, saveUnknownText, saveWaitsText } from './edit-details-text.ts'
 import { EDIT_TEXT } from './edit-text.ts'
+import { toldDetail } from './guest-news-text.ts'
 import { labelledTexts } from './labelled-texts.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import type { PageContext } from './page-context.ts'
@@ -54,11 +57,13 @@ function saveCallout(
 /** _Upravit schůzku_ once its date is confirmed: the form of its texts and its save. */
 export function createEditDetailsActions({
   detailsChange,
+  guestNews,
   meetings,
   organisedAt,
   readCalendar,
 }: {
   detailsChange: DetailsChange
+  guestNews: Pick<GuestNews, 'tell'>
   meetings: Pick<MeetingStore, 'find'>
   organisedAt: MeetingAccess['organisedAt']
   readCalendar: ReadCalendar
@@ -160,9 +165,10 @@ export function createEditDetailsActions({
         /* As the change left it: the event may have moved, changed or gone meanwhile. */
         let meeting = (await meetings.find(key, now())) ?? found.meeting
         if (result.status === 'saved') {
+          let isToldByCalendar = result.isSent && meeting.invitees.length > 1
+          let sent = await guestNews.tell(key, context.get(RequestStart))
           flashToast(context, {
-            detail:
-              result.isSent && meeting.invitees.length > 1 ? DETAILS_TEXT.byCalendar : undefined,
+            detail: toldDetail(isToldByCalendar ? DETAILS_TEXT.byCalendar : null, sent),
             message: EDIT_TEXT.saved,
             tone: 'neutral',
           })

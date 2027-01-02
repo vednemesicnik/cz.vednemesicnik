@@ -67,6 +67,7 @@ import { createNoticeStore } from './data/notices.server.ts'
 import { createOpenLinkStore } from './data/open-links.server.ts'
 import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createPendingVoteStore } from './data/pending-votes.server.ts'
+import { createUnreachedStore } from './data/unreached-guests.server.ts'
 import { createAssociationCalendarStore } from './data/association-calendar.server.ts'
 import type { ListCalendars } from './calendar/shared-calendars.server.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
@@ -83,6 +84,7 @@ import {
   zadostiOrigin,
 } from './environment.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
+import type { GuestNews } from './mail/guest-news.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
@@ -201,6 +203,8 @@ export type AppDependencies = {
   jobRunner: JobRunner<JobKey>
   /** The runs of the background jobs. */
   jobRuns: JobRunStore
+  /** The app's e-mails to guests about a confirmed meeting, which the jobs send by too. */
+  guestNews: GuestNews
   /** Where the changes of one meeting's event wait for one another, the jobs' among them. */
   meetingQueue: MeetingQueue
   reportError?: ReportError
@@ -334,6 +338,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       freeBusy: dependencies.freeBusy,
       guestCookie: createGuestCookie(environment),
       guestLinks: createGuestLinkStore(database),
+      guestNews: dependencies.guestNews,
       invitableGroups,
       limits: createLimitStore(database),
       meetingQueue: dependencies.meetingQueue,
@@ -344,6 +349,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
+      unreachedGuests: createUnreachedStore(database),
       zadostiOrigin: zadostiOrigin(environment),
       people,
     }),

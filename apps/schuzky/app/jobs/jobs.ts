@@ -7,7 +7,7 @@
 import type { ScheduledJob } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { NOTICE_SETTLES_AFTER } from '../data/timed-notices.server.ts'
+import { NOTICE_SETTLES_AFTER } from '../data/notice-attempts.server.ts'
 import { reminderFailureNote, reminderRunCallout, reminderRunEvent } from './reminder-run.ts'
 
 export type JobKey =

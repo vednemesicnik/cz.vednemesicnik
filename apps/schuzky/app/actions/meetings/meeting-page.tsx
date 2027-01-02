@@ -4,7 +4,6 @@ import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
 import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
 import { DetailHeaderActions } from '@vednemesicnik/ui/public/detail-header-actions/component.tsx'
@@ -80,7 +79,7 @@ import { OpenLinkDialog, type OpenLinkQuestion } from './open-link-dialog.tsx'
 import { RemoveInviteeDialog, type RemoveInviteeQuestion } from './remove-invitee-dialog.tsx'
 import { FillByCalendar } from './public/fill-by-calendar.tsx'
 import { SelectOnLoad } from './public/select-on-load.tsx'
-import { UNREACHED_TEXT, type UnreachedAbout } from './unreached-text.ts'
+import { UnreachedCallout, type UnreachedPeople } from './unreached-callout.tsx'
 import { isVoteFormShown } from './vote-form-shown.ts'
 
 /** The viewer's own vote as the page draws it. */
@@ -168,8 +167,8 @@ export type OrganiserParts = {
   question?: MeetingQuestion
   /** What stands in place of _Připomenout_ while it cannot go (`14j`); `null` for the button. */
   reminderRefusal: string | null
-  /** Whom an e-mail did not reach, right after what sent it (`14o`, `14t`); `null` for nobody. */
-  unreached: { about: UnreachedAbout; addresses: string[] } | null
+  /** Whom an e-mail did not reach (`14al`, `14o`, `14t`); `null` for nobody. */
+  unreached: UnreachedPeople | null
 }
 
 /** The organiser's questions over the meeting's page. */
@@ -264,11 +263,6 @@ const linksStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap'
 
 /* A sentence's own line inside a block of them, as the date of a deleted event (`14b`, `13g`). */
 const lineStyle = css({ display: 'block' })
-
-/* `14o`: every address in one value to copy, and that it is here only now. */
-const addressesStyle = css({ display: 'block', marginTop: '8px' })
-
-const onceStyle = css({ display: 'block', fontSize: 'var(--font-size-sm)', marginTop: '8px' })
 
 /* Plain text as typed: its line breaks kept, nothing turned into a link (`security.md`). */
 const descriptionStyle = css({
@@ -654,6 +648,11 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     /* The facts belong to the date or to _Schůzka se nekoná._, so they stand under that line, and in
        the header only where there is none (`14e`, `14v`). */
     let hasDateBlock = event !== null || isCancelled
+    /* Above the event's links; without an event under the callout that asks for a new date. */
+    let unreached =
+      organiserParts?.unreached == null ? null : (
+        <UnreachedCallout people={organiserParts.unreached} />
+      )
 
     let content = (
       <div mix={columnStyle}>
@@ -708,6 +707,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             meetingKey={meeting.key}
           />
         )}
+        {event === null ? null : unreached}
         {event === null ? null : (
           <div mix={linesStyle}>
             <div mix={linksStyle}>
@@ -751,18 +751,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
             <span mix={lineStyle}>{dateWindow(deleted.startsAt, deleted.endsAt)}</span>
           </Callout>
         ) : null}
-        {organiserParts?.unreached == null ? null : (
-          <Callout tone="error">
-            {UNREACHED_TEXT[organiserParts.unreached.about]}
-            <span mix={addressesStyle}>
-              <CopyButton
-                shown={organiserParts.unreached.addresses.join(', ')}
-                value={organiserParts.unreached.addresses.join(', ')}
-              />
-            </span>
-            <span mix={onceStyle}>{UNREACHED_TEXT.once}</span>
-          </Callout>
-        )}
+        {event === null ? unreached : null}
         {organiserParts?.openLink == null ? null : (
           <OpenLinkBlock
             createdAt={organiserParts.openLink.createdAt}

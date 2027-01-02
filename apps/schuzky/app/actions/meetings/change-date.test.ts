@@ -15,6 +15,7 @@ import {
 } from './change-date-text.ts'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
+import { guestsSentText } from './guest-news-text.ts'
 import {
   assertSays,
   type Browser,
@@ -135,7 +136,10 @@ describe('Changing a confirmed date (14w–14y)', () => {
           `${windowIn(9)}Nejvíc Můžu1 Můžu · 0 Když to bude nutné · 0 Nemůžu`,
       ),
     )
-    assertSays(text, 'Kalendář Google pošle změnu termínu všem 3 pozvaným včetně 1 hosta.')
+    assertSays(
+      text,
+      'Kalendář Google pošle změnu termínu všem 3 pozvaným včetně 1 hosta. Hostovi pošlou e-mail i Schůzky.',
+    )
     assert.doesNotMatch(dialog, /type="radio"[^>]* checked/)
     assert.doesNotMatch(dialog, / checked[^>]*type="radio"/)
     /* The focus starts on the first date. */
@@ -161,11 +165,14 @@ describe('Changing a confirmed date (14w–14y)', () => {
     assert.equal(answer.status, 303)
     assert.equal(answer.headers.get('Location'), show)
     assertEventStands(9, 1)
-    assert.equal(testApp.notices.outbox.length, sent)
+    assert.deepEqual(
+      testApp.notices.outbox.slice(sent).map(({ kind, to }) => [kind, to]),
+      [['meeting-changed', GUEST]],
+    )
 
     let page = await textOf(jakub.get(show))
     assertSays(page, CHANGE_DATE_TEXT.done)
-    assertSays(page, CHANGE_DATE_TEXT.byCalendar)
+    assertSays(page, `${CHANGE_DATE_TEXT.byCalendar} ${guestsSentText(1)}`)
     for (let browser of [jakub, await signedIn(EVA), await guestBrowser(key)]) {
       let drawn = plain(await textOf(browser.get(show)))
       let day = Temporal.PlainDate.from(inDays(9))

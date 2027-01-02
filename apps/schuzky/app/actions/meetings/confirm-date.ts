@@ -11,9 +11,12 @@ import type { CalendarEventStore } from '../../data/calendar-events.server.ts'
 import type { Meeting, MeetingStore } from '../../data/meetings.server.ts'
 import { canConfirm } from '../../domain/meeting-state.ts'
 import { now } from '../../domain/time.ts'
+import type { GuestNews } from '../../mail/guest-news.server.ts'
+import { RequestStart } from '../../middleware/request-start.server.ts'
 import { routes } from '../../routes.ts'
 import { type ConfirmQuestion, MEET_FIELD, MEET_WANTED_FIELD } from './confirm-dialog.tsx'
 import { CONFIRM_MESSAGES } from './confirm-text.ts'
+import { toldDetail } from './guest-news-text.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import type { NoCalendarQuestion } from './no-calendar-dialog.tsx'
 import type { PageContext } from './page-context.ts'
@@ -90,6 +93,7 @@ export function createConfirmActions({
   associationCalendar,
   calendarEvents,
   confirmation,
+  guestNews,
   meetings,
   organisedAt,
   renderMeeting,
@@ -97,6 +101,7 @@ export function createConfirmActions({
   associationCalendar: Pick<ConfirmingCalendar, 'find'>
   calendarEvents: Pick<CalendarEventStore, 'pending'>
   confirmation: Pick<DateConfirmation, 'confirm'>
+  guestNews: Pick<GuestNews, 'tell'>
   meetings: Pick<MeetingStore, 'find'>
   organisedAt: MeetingAccess['organisedAt']
   renderMeeting: RenderMeeting
@@ -158,7 +163,9 @@ export function createConfirmActions({
         if (result.status === 'confirmed') {
           /* An earlier attempt's event, found now, confirms the date that attempt asked for. */
           let isAsked = result.startsAt.equals(asked.startsAt)
+          let sent = await guestNews.tell(meeting.key, context.get(RequestStart))
           flashToast(context, {
+            detail: toldDetail(null, sent),
             message: isAsked ? CONFIRM_MESSAGES.confirmed : CONFIRM_MESSAGES.already,
             tone: 'neutral',
           })

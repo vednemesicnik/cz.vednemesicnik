@@ -35,7 +35,7 @@ import {
 import { keepInvitedPerson } from './invited-people.server.ts'
 import { inviteesOf } from './invitees.server.ts'
 import { effectiveState, isReadAs, move, stateIn, stateOf } from './meeting-moves.server.ts'
-import { insertNotice, noticesSince } from './notices.server.ts'
+import { insertNotice, noticesSince, type ToldArrangement } from './notices.server.ts'
 import { holdingLink, insertLink, linkIdsOf, type OpenLink } from './open-links.server.ts'
 import {
   calendarEvents,
@@ -413,11 +413,15 @@ export async function writeNotice(
     kind:
       | 'cancellation'
       | 'cancellation-warning'
+      | 'date-confirmed'
+      | 'date-dropped'
       | 'dates-changed'
       | 'invitation'
+      | 'meeting-changed'
       | 'pick-date'
       | 'reminder'
     organiser: string
+    told?: ToldArrangement
   },
 ): Promise<PendingEmail> {
   let { email, inviteeId, isGuest } = notice
@@ -429,6 +433,7 @@ export async function writeNotice(
     kind: notice.kind,
     meetingKey: notice.key,
     organiser: notice.organiser,
+    told: notice.told,
   })
   return { email, inviteeId, isGuest, ...written, token }
 }

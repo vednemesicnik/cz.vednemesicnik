@@ -23,7 +23,7 @@ export type GuestLinkEnd =
   | { ending: LinkEnding; status: 'ended' }
 
 /** Days a link outlives a cancellation. */
-const CANCELLED_LINK_DAYS = 14
+export const CANCELLED_LINK_DAYS = 14
 
 type EndingMeeting = Pick<Meeting, 'deadline' | 'durationMinutes' | 'slots' | 'state'> & {
   cancelledAt?: Temporal.Instant | null

@@ -28,6 +28,7 @@ import { datedWindow } from './date-window.ts'
 import { DETAILS_TEXT } from './edit-details-text.ts'
 import { EDIT_TEXT } from './edit-text.ts'
 import { eventGuestsText } from './event-guests-text.ts'
+import { guestsToldOfPlaceText } from './guest-news-text.ts'
 import { actionsStyle, columnStyle, headStyle, noteStyle, partStyle } from './form-style.ts'
 import { FreshOnReturn } from './public/fresh-on-return.tsx'
 
@@ -87,7 +88,7 @@ const buttonsStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px'
 /**
  * _Upravit schůzku_ of a confirmed meeting (`14z`, `14aa`): its title, description and place. The
  * date stands over the form as text, since it is changed elsewhere, and the sentence over the
- * buttons says whom Google tells.
+ * buttons says whom Google tells, and when the app writes to the guests too.
  */
 export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
   return () => {
@@ -170,6 +171,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
                     {invited === 1
                       ? '.'
                       : tied`. Kalendář Google ji pošle ${eventGuestsText({ guests, invited })}.`}
+                    {guests === 0 ? null : ` ${guestsToldOfPlaceText(guests)}`}
                   </p>
                 )}
                 <div mix={actionsStyle}>

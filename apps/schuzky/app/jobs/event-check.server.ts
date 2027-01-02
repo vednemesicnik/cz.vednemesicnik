@@ -4,22 +4,26 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { DateConfirmation } from '../calendar/confirm-date.server.ts'
 import type { CalendarEventStore } from '../data/calendar-events.server.ts'
 import type { MeetingStore } from '../data/meetings.server.ts'
+import type { GuestNews } from '../mail/guest-news.server.ts'
 import { countUnmanaged } from './each-meeting.server.ts'
 
 /**
  * _Kontrola událostí_: what a visit to a meeting does, done every night for the meetings nobody
  * opened. Each confirmed meeting takes what changed of its event in the calendar, and a
  * confirmation that lost its answer is finished when its event turns out to exist. A calendar that
- * does not answer fails the run.
+ * does not answer fails the run. The guests are then told what it found; an e-mail that did not
+ * leave fails nothing here, since the meeting's page names its address (`14al`).
  */
 export function createEventCheck({
   confirmation,
   events,
+  guestNews,
   meetings,
   reportError,
 }: {
   confirmation: Pick<DateConfirmation, 'keepHonest' | 'settle'>
   events: Pick<CalendarEventStore, 'toRead'>
+  guestNews: Pick<GuestNews, 'tellWaiting'>
   meetings: Pick<MeetingStore, 'find'>
   reportError: ReportError
 }): (at: Temporal.Instant) => Promise<JobReport> {
@@ -44,6 +48,7 @@ export function createEventCheck({
       },
       reporting,
     )
+    await guestNews.tellWaiting(at)
     return { error: unread === 0 ? null : `Events not checked: ${unread}`, summary: null }
   }
 }

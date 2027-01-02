@@ -36,6 +36,7 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 14 Změna termínu            | `14-Vysledky-zmena-terminu.dc.html`      | 14w–14y              |
 | 14 Úprava potvrzené schůzky | `14-Vysledky-uprava-potvrzene.dc.html`   | 14z, 14aa, 14ab      |
 | 14 Potvrzení a kalendář     | `14-Vysledky-potvrzeni-kalendar.dc.html` | 14ae, 14af           |
+| 14 E-maily hostům           | `14-Vysledky-emaily-hostum.dc.html`      | 14ah–14al            |
 | 15 Účet na doméně           | `15-Ucet-na-domene.dc.html`              | 15a–15e              |
 | 16 Nastavení                | `16-Nastaveni.dc.html`                   | 16a–16e              |
 | 16 Skupiny v Nastavení      | `16-Nastaveni-skupiny.dc.html`           | 16f, 16g             |

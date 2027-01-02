@@ -1,14 +1,19 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/** Which e-mail did not reach somebody: the one about changed dates (`14o`) or `14t`'s. */
-export type UnreachedAbout = 'cancellation' | 'dates-changed'
+import type { Unreached } from '../../data/unreached-guests.server.ts'
 
-/*
- * The callout on the meeting's page with the addresses an e-mail did not reach: what to tell them
- * first, by the e-mail it was, and that the addresses are here only now.
- */
-export const UNREACHED_TEXT: Readonly<Record<UnreachedAbout | 'once', string>> = {
+/** What an e-mail that did not reach somebody was about: changed dates (`14o`), or how the meeting stands. */
+export type UnreachedAbout = Unreached['about'] | 'dates-changed'
+
+/** The callout's first sentence (`14al`, `14o`, `14t`): what to tell these people. */
+export const UNREACHED_TEXT: Readonly<Record<UnreachedAbout, string>> = {
   cancellation: tied`Dejte těmto lidem vědět, že se schůzka nekoná. Odeslání e-mailu se nepodařilo potvrdit.`,
+  'date-dropped': tied`Dejte těmto lidem vědět, že původní termín už neplatí. Odeslání e-mailu se nepodařilo potvrdit.`,
   'dates-changed': tied`Dejte těmto lidem vědět o změně termínů. Odeslání e-mailu se nepodařilo potvrdit.`,
-  once: tied`Adresy si zkopírujte teď. Až stránku otevřete znovu, už tu nebudou.`,
+  'place-dropped': tied`Dejte těmto lidem vědět, kdy se schůzka koná a že původní místo už neplatí. Odeslání e-mailu se nepodařilo potvrdit.`,
+  when: tied`Dejte těmto lidem vědět, kdy se schůzka koná. Odeslání e-mailu se nepodařilo potvrdit.`,
+  'when-and-where': tied`Dejte těmto lidem vědět, kdy a kde se schůzka koná. Odeslání e-mailu se nepodařilo potvrdit.`,
 }
+
+/** Under the addresses after changed dates, the only ones shown once. */
+export const UNREACHED_ONCE = tied`Adresy si zkopírujte teď. Až stránku otevřete znovu, už tu nebudou.`

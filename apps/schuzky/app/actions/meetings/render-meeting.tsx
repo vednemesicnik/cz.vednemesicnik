@@ -5,6 +5,7 @@ import type { AskRequestStatus } from '../../accounts/request-status.server.ts'
 import { canOrganise } from '../../auth/organiser.server.ts'
 import type { MeetingStore, VoteValue } from '../../data/meetings.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
+import type { UnreachedStore } from '../../data/unreached-guests.server.ts'
 import { hasAccountPrompt } from '../../domain/account-prompt.ts'
 import { canChangeDate } from '../../domain/date-change.ts'
 import { canChangeEvent } from '../../domain/event-change.ts'
@@ -25,6 +26,7 @@ import { takeOpenLinkFresh } from './open-link-fresh.ts'
 import type { PageContext } from './page-context.ts'
 import { reminderBlock } from './reminder-text.ts'
 import { takeUnreached } from './unreached.ts'
+import type { UnreachedPeople } from './unreached-callout.tsx'
 import { takeVoteConfirmed } from './vote-arrival.ts'
 import { canExtend } from './while-voting.ts'
 
@@ -37,6 +39,7 @@ export function createRenderMeeting({
   meetings,
   notices,
   origin,
+  unreachedGuests,
   zadostiOrigin,
 }: {
   /** Whether a guest's request for an account waits in Žádosti (`13d`). */
@@ -47,9 +50,25 @@ export function createRenderMeeting({
   notices: Pick<NoticeStore, 'failedAddresses'>
   /** Where the app is reached, which the open link starts with. */
   origin: string
+  unreachedGuests: UnreachedStore
   /** Where Žádosti is reached, for the link to ask for an account (`13b`). */
   zadostiOrigin: string
 }) {
+  /**
+   * Whom an e-mail did not reach. Those of changed dates come first, since they are told only now.
+   */
+  async function unreachedPeople(
+    context: PageContext,
+    key: string,
+    at: Temporal.Instant,
+  ): Promise<UnreachedPeople | null> {
+    let noticeIds = takeUnreached(context, key)
+    let addresses = noticeIds === null ? [] : await notices.failedAddresses(key, noticeIds)
+    return addresses.length > 0
+      ? { about: 'dates-changed', addresses }
+      : unreachedGuests.unreached(key, at)
+  }
+
   /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `14s`, `17b`). */
   async function organiserPartsOf(
     context: PageContext,
@@ -63,9 +82,6 @@ export function createRenderMeeting({
     let isVoting = meeting.state === 'voting'
     let link = isVoting ? meeting.openLink : null
     let isFresh = takeOpenLinkFresh(context, meeting.key)
-    let unreached = takeUnreached(context, meeting.key)
-    let addresses =
-      unreached === null ? [] : await notices.failedAddresses(meeting.key, unreached.noticeIds)
     let waiting = withoutVote(meeting)
     let recipients = waiting.domain.length + waiting.guests.length
     let reminder =
@@ -103,8 +119,7 @@ export function createRenderMeeting({
               url: sharedLink(origin, meeting.key, link.key),
             },
       question,
-      unreached:
-        unreached === null || addresses.length === 0 ? null : { about: unreached.about, addresses },
+      unreached: await unreachedPeople(context, meeting.key, at),
     }
   }
 

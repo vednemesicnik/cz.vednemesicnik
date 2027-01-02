@@ -45,14 +45,15 @@ k pozvání neobjevují.
   (Ano, Ne, Možná). Aplikace neví, kdo přijde.
 - **Pozvánky z kalendáře posílá Google, ne aplikace.** Aplikace posílá jen svoje e-maily
   (pozvánka k hlasování, připomínka, odkaz znovu, zrušení, změna termínů, potvrzení hlasu
-  z otevřeného odkazu; organizátorovi připomínka výběru termínu a upozornění před automatickým
+  z otevřeného odkazu, hostům i zprávy o potvrzené schůzce: potvrzený termín, změna termínu nebo
+  místa, termín přestal platit; organizátorovi připomínka výběru termínu a upozornění před automatickým
   zrušením).
 - **Google neposílá e-mail každému.** Komu pozvánka přijde e-mailem, tomu přijde ze
   `schuzky@vednemesicnik.cz`, dokud je v Nastavení vybraný kalendář tohoto účtu; u jiného kalendáře
   chodí z jiné adresy. Kdo na e-mail od Googlu odepíše, píše do schránky, kterou nikdo nečte. Kdo
   používá Kalendář Google, tomu se ale událost může přidat rovnou do kalendáře bez e-mailu a o změně
   nebo zrušení dostane e-mail, jen když to má v kalendáři zapnuté. Aplikace to neovlivní ani
-  nezjistí a sama po potvrzení nic neposílá. Text tedy neslibuje e-mail; _Google pošle pozvánku do
+  nezjistí, a hostům proto po potvrzení píše i sama. Text tedy neslibuje e-mail; _Google pošle pozvánku do
   kalendáře_ pravda je.
 - **O nepotvrzeném e-mailu neví, jestli odešel.** Když odeslání nikdo nepotvrdí, mohl e-mail
   odejít i neodejít: _nepodařilo se potvrdit odeslání_, ne _nepodařilo se odeslat_.
@@ -80,7 +81,7 @@ k pozvání neobjevují.
 | **pozvaný**                                  | Kdokoli pozvaný na schůzku, s účtem i bez.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **organizátor**                              | Kdo schůzku založil. Aplikace nezná rod: ne „organizátorka“.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **host**                                     | Pozvaný bez účtu na doméně.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **osobní odkaz**                             | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje. Nový odkaz ruší předchozí; jen odkaz z připomínky, ze změny termínů, ze zrušení a z potvrzení hlasu dosavadní osobní odkaz neruší. Po zrušení schůzky platí ještě 14 dní.                                                                                                                                                                                                                                                                                                                                      |
+| **osobní odkaz**                             | Odkaz z e-mailu, kterým host otevře jednu schůzku. Ne „přihlašovací odkaz“: host se nepřihlašuje. Nový odkaz ruší předchozí; jen odkaz z připomínky, ze změny termínů, z e-mailu o potvrzené schůzce, ze zrušení a z potvrzení hlasu dosavadní osobní odkaz neruší. Po zrušení schůzky platí ještě 14 dní.                                                                                                                                                                                                                                                                                                       |
 | **otevřený odkaz**                           | Jeden odkaz na schůzku pro skupinový chat nebo e-mailovou konferenci, ne pro jednoho člověka. Organizátor ho zapíná, vydává nový (starý přestane platit) a vypíná. Kdo bez přihlášení vyplní formulář, dostane e-mail _Potvrďte hlas_ a hlas se zaznamená, až odkaz z něj otevře; do té doby ho nikdo nevidí. Kdo přes něj přišel, má u jména _přes odkaz_.                                                                                                                                                                                                                                                      |
 | **účet na doméně**, **účet**                 | Účet `@vednemesicnik.cz`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **skupina k pozvání**                        | Skupina Google ze seznamu v Nastavení, kterou jde pozvat celou. Na seznam jde přidat jen skupinu, jejíž členy i členy skupin uvnitř vidí celá doména.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -116,7 +117,10 @@ v Publikaci).
   odkaz, uživateli domény odkaz, kde se přihlásí.
 - **Pozvánka, změna a zrušení v Kalendáři Google** jsou Googlu: jejich text aplikace nepíše. Když
   přijdou e-mailem, přijdou také ze `schuzky@vednemesicnik.cz`. Změnu
-  potvrzené schůzky (termín, název, popis, místo) tak oznamuje Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
+  potvrzené schůzky (termín, název, popis, místo) tak oznamuje všem Google; e-mail aplikace o _změně termínů_ patří jen k hlasování.
+- **Hostům píše o potvrzené schůzce i aplikace**: když se potvrdí termín, změní termín nebo místo, když
+  termín přestane platit a když se schůzka zruší. O změně samotného názvu nebo popisu ne. Aplikace neví,
+  komu Google e-mail poslal, proto text říká, že Google napsat _může_. Lidem na doméně píše jen Google.
 
 ## Hlas
 
@@ -142,9 +146,9 @@ v Publikaci).
   18:00–19:30_, v řádku zkráceně _út 1. prosince, 18:00–19:30_, _hlasujte do pátku 27. listopadu včetně_. Kdy něco nastalo (záznam): číslem, _hlasování skončilo 22. 11. 2026_, _odesláno 23. 11. 2026_, _čeká od 23. 11. 2026_. V úzkých místech (hlavička sloupce, řádek na telefonu)
   smí stát _út 1. 12._ a _do pá 27. 11. včetně_
 - **Kalendář Google**, ne „Google Kalendář“: _v Kalendáři Google_, _z Kalendáře Google_.
-- Všechny časy jsou pražské. Pásmo se píše zkratkou a jen tam, kde se hlasuje, protože hlasující
-  může být v cizině. E-mail ho uvádí u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový
-  termín): _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_. Formulář hlasu ho řekne jednou, řádkem
+- Všechny časy jsou pražské. Pásmo se píše zkratkou, a to jen tam, kde se hlasuje, a v e-mailech
+  hostům o potvrzené schůzce, protože čtenář může být v cizině. E-mail ho uvádí u termínu, o kterém se má hlasovat (pozvánka, připomínka, nový
+  termín): _út 1. prosince, 18:00–19:30 SEČ_, v létě _SELČ_, stejně jako u termínu potvrzené schůzky. Formulář hlasu ho řekne jednou, řádkem
   nad termíny _Časy v SEČ_; když termíny leží před změnou času i po ní, řádek tam není a zkratka
   stojí u každého času. Ostatní obrazovky píšou časy bez pásma. Věta _Časy jsou pražské._ se
   nepoužívá.

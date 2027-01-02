@@ -185,6 +185,7 @@ erDiagram
     instant created_at
     instant cancelled_at "null in every other state"
     bool is_abandoned "cancelled by the app, not its organiser"
+    bool has_guest_news "guests outside the domain may have something to be told"
     text submission_key "unique per organiser"
   }
   SLOT {
@@ -247,10 +248,13 @@ erDiagram
     text meeting_key FK
     text invitee_id FK "null for vote-confirmation alone"
     text organiser_email
-    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation, pick-date, cancellation-warning"
+    text kind "invitation, reminder, link-again, cancellation, dates-changed, vote-confirmation, pick-date, cancellation-warning, date-confirmed, meeting-changed, date-dropped"
     text status "pending, sent, failed"
     instant created_at
     text mail_key UK "the e-mail's idempotency key"
+    plain_datetime told_starts_at "the date an e-mail to a guest told, else null"
+    plain_datetime told_ends_at
+    text told_place "null where it told no place"
   }
   CALENDAR_EVENT {
     text id PK
@@ -401,8 +405,10 @@ a change of the length replaces, and so is a date marked _Odebrat_. When the bro
 of a sent form back from its back/forward cache, the page loads again if the meeting has changed
 (`FreshOnReturn`): the values it was drawn with are from before the save. Removed dates, their
 votes, new dates, a guest's new link and the pending notices are written together, and the e-mails
-leave after the commit. The addresses an e-mail about changed dates or a cancellation may not have
-reached are shown to the organiser once: the session keeps the notices' ids, never an address.
+leave after the commit. The addresses an e-mail about changed dates may not have
+reached are shown to the organiser once: the session keeps the notices' ids, never an address. Those of
+an e-mail about a confirmed meeting or a cancellation stay on its page and are read from the notices
+(`data/unreached-guests.server.ts`), since that e-mail may leave at night.
 
 ## Flows
 
@@ -546,7 +552,8 @@ sequenceDiagram
   C-->>A: event id, etag, Meet pending → success
   A->>A: meeting → confirmed (only now)
   A-->>O: 14e, toast
-  Note over C: Google tells every guest, external ones too
+  Note over C: Google tells every guest
+  Note over A: and the app those outside the domain
 ```
 
 **The event goes into the picked calendar** (§ The association's calendar), which the dialog names.
@@ -615,7 +622,8 @@ sequenceDiagram
   alt deleted
     A->>A: meeting → cancelled, the event's row a tombstone
     A-->>O: 14v, toast
-    Note over C: Google tells every guest, the app nobody
+    Note over C: Google tells every guest
+    Note over A: and the app those outside the domain
   else failed
     A->>A: the attempt before it put back
     A-->>O: 14r in the dialog
@@ -628,15 +636,15 @@ The event goes first and the state second, the mirror of a confirmation
 (`app/calendar/cancel-meeting.server.ts`, log 0137). The intent is written before the call, so whoever
 reads the event later knows whose deletion they see. `cancelled_at` is the time the delete was sent.
 
-| The calendar says                       | No delete of the app's unanswered                                  | The app's delete unanswered                                      |
-| --------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| read: deleted                           | _Vyberte termín_ (§ Keeping the event honest)                      | cancelled, also past the stored end; Google has told the guests  |
-| read: there                             | nothing                                                            | failed once 5 minutes (`ATTEMPT_SETTLES_AFTER`) have passed      |
-| read: missing, or no answer             | nothing                                                            | still unknown                                                    |
-| delete: done                            | cancelled; Google tells the guests                                 | the same                                                         |
-| delete: gone already (410)              | cancelled; the app sends its own e-mail, since Google may have not | cancelled; the earlier delete did it, and Google told the guests |
-| delete: refused, unavailable, not found | nothing changes, and the dialog says so                            | still unknown: the earlier one may have deleted the event        |
-| delete: no answer                       | unknown until the next read                                        | unknown until the next read                                      |
+| The calendar says                       | No delete of the app's unanswered                                            | The app's delete unanswered                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| read: deleted                           | _Vyberte termín_ (§ Keeping the event honest)                                | cancelled, also past the stored end; Google has told everybody, and the app tells the guests outside the domain |
+| read: there                             | nothing                                                                      | failed once 5 minutes (`ATTEMPT_SETTLES_AFTER`) have passed                                                     |
+| read: missing, or no answer             | nothing                                                                      | still unknown                                                                                                   |
+| delete: done                            | cancelled; Google tells everybody, and the app the guests outside the domain | the same                                                                                                        |
+| delete: gone already (410)              | cancelled; the app writes to everybody invited, since Google may have not    | cancelled; the earlier delete did it, and the two tell as after one that is done                                |
+| delete: refused, unavailable, not found | nothing changes, and the dialog says so                                      | still unknown: the earlier one may have deleted the event                                                       |
+| delete: no answer                       | unknown until the next read                                                  | unknown until the next read                                                                                     |
 
 A 404 is never taken for a deleted event: the app may have lost the calendar. The cancellations of
 one meeting go one after another in the process, so a second tab's knows how the first one ended. A
@@ -646,9 +654,9 @@ after it counts as that delete's work.
 
 A visit may finish the cancellation while the request still waits for Google. Whatever the request
 then learns, it answers that the meeting is cancelled; a 410, or a failure with no earlier delete
-unanswered, means that somebody deleted the event by hand, so it still writes the app's e-mails.
-When its answer is lost, nothing tells the two deletions apart: the app takes the deletion for its
-own, and nobody is told if it was not.
+unanswered, means that somebody deleted the event by hand, so it still writes the app's e-mails to everybody, but for
+a guest who got one from that visit. When its answer is lost, nothing tells the two deletions apart: the
+app takes the deletion for its own, and nobody on the domain is told if it was not.
 
 **Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
 (`domain/cancellation.ts`; `NO_DELETE_PENDING` in a query), since the event may go any moment.
@@ -666,7 +674,8 @@ sequenceDiagram
   alt changed
     A->>A: the event's row takes the new date
     A-->>O: the meeting, toast
-    Note over C: Google tells every guest, the app nobody
+    Note over C: Google tells every guest
+    Note over A: and the app those outside the domain
   else changed or deleted since the read (412, 410)
     A->>C: events.get, and the whole is decided again
   else failed
@@ -711,7 +720,8 @@ sequenceDiagram
   alt changed
     A->>A: the event's new etag, the meeting's texts
     A-->>O: the meeting, toast
-    Note over C: Google tells every guest, the app nobody
+    Note over C: Google tells every guest
+    Note over A: and the app those outside the domain
   else changed or deleted since the read (412, 410)
     A->>C: events.get, and the whole is decided again
   else failed
@@ -902,13 +912,15 @@ _ended_ card without a read; the nightly check catches that move for them:
   tombstone, and the organiser's page says so until a date is confirmed again or voting is
   extended; once the stored end has passed, the meeting keeps the date it took place on.
 
+Either way the guests outside the domain get the app's e-mail (§ E-mail).
+
 ## Background jobs
 
 | Job                | When           | Does                                                                                                                                                                                                                                                                                                                         |
 | ------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                                                                                         |
-| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                                                                                                   |
-| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                                                                                                      |
+| Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer; then the e-mails to guests about a confirmed meeting that still wait                                                                                                                             |
+| Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day; then the same e-mails                                                                                                                               |
 | Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the people no session, no change of Settings and no administrator names                                                                                                                                                                                                 |
 | Retention          | every day 3:10 | deletes meetings and all that is theirs 12 months after the end, a past one after its event lost its guests from outside the domain and its description, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
 | Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                                                                                         |
@@ -961,9 +973,10 @@ meeting's e-mails in one transaction that reads the meeting again, and send them
 - **One meeting's error does not stop the others.** The run is then _S chybou_, as it is when an e-mail
   was not confirmed.
 
-**The event check** (`app/jobs/event-check.server.ts`) does at night what a visit to the meeting does, so
-a change in the calendar shows also in a meeting nobody opened. It fails when the calendar does not
-answer.
+**The event check** (`app/jobs/event-check.server.ts`) does at night what a visit to the meeting does, so a change in the calendar shows also in a meeting nobody opened. It fails when the calendar does not
+answer. At its end, and at the end of the next job, the guests outside the domain are told what waits in
+any meeting (§ E-mail), whatever the calendar answered. An e-mail that did not leave fails neither run:
+it is reported, and the meeting's page names its address.
 
 **Past and abandoned** (`app/jobs/closing.server.ts`, `app/data/meeting-closing.server.ts`) reads the
 calendar and then decides in one transaction that reads the meeting again (log 0146).
@@ -1026,13 +1039,38 @@ wall-clock times, and the link (a guest's personal one, or the meeting's page). 
 the same. A change of dates adds the added starts, the removed ones, also one that has begun, with
 how the recipient had voted there and whether they still have a vote at a date that stayed; a
 guest's link in it is a new personal one beside the invitation's. A cancellation adds the dates that
-fall through, each with its own start and end; a confirmed meeting has none, unless its event was
-gone before the cancellation. It is written past the organiser's 300, as the organiser's own two
+fall through, each with its own start and end, and says whether Google Calendar may write of it too. Of
+a confirmed meeting it goes to the guests outside the domain, and to everybody invited when its event was
+gone before. The three e-mails about a confirmed meeting add the date and, but for a date that fell, the
+place and whether there is a Meet link; a change adds what held before. None carries the description. A cancellation and these three are written past the organiser's 300, as the organiser's own two
 e-mails below are (`security.md` § The app as a mailer). The open link's vote confirmation carries
 only the recipient, the organiser, the meeting and the link: nothing the visitor typed. The
 organiser's two e-mails carry the meeting and the link: the choice of a date the dates still to
 come, and the warning the day the meeting is cancelled. They name no organiser and set no Reply-To,
 since the organiser is their reader.
+
+**Guests outside the domain are told of a confirmed meeting from a mark, not from the click**
+(log 0254). What happened may be learnt by the organiser's request, by anybody's visit or by a job, so:
+
+- **Whoever records the outcome sets `has_guest_news`** in the same transaction
+  (`data/guest-news-mark.server.ts`): a date confirmed, an event moved or deleted, a place changed, the
+  meeting cancelled. The mark outlives a process that stops before anything is sent.
+- **One transaction claims what is to be said** (`data/guest-notices.server.ts`). For each guest it
+  compares how the meeting stands with the last e-mail that left or may be on its way
+  (`domain/guest-news.ts`), writes the notice with a new personal link beside the earlier ones and what
+  it tells (`told_*`), and takes the mark away. Two visits at once therefore tell nobody twice. While a
+  cancellation waits for the calendar it writes nothing and the mark stays.
+- **`mail/guest-news.server.ts` sends them**, one meeting's after one another, a cancellation to
+  everybody among them, so that no older e-mail comes last. The organiser's action waits and says how
+  many left. Past 40 seconds from its request it answers without a count and they go on in the
+  background. A visit does not wait, and the two night jobs send the rest. On shutdown the app waits up
+  to 3 seconds for those on their way. One of the guests' e-mails cut off there is sent again under its own key, and arrives
+  twice when the mail service took the first and has forgotten the key by then, as a reminder can.
+- **An e-mail without an answer for 15 minutes is settled** by the next visit or night: sent again under
+  its own key when it still says what holds, otherwise marked failed and replaced. One that failed is not
+  repeated. It counts as possibly received, so a change taken back after it is told.
+- **A cancellation to everybody is sent once.** One without an answer for 15 minutes is not repeated:
+  the organiser sees its address on the meeting's page, as after one that failed.
 
 **Every e-mail's idempotency key is its notice's `mail_key`** (`app/mail/notice-key.ts`, logs 0147
 and 0166): `{key}:{kind}:{noticeId}`, made once when the row is written and read back on every
@@ -1043,13 +1081,13 @@ repeat under the same key is the same e-mail, which the mail service drops while
 starts no other one 40 seconds after its request began (`app/middleware/request-start.server.ts`),
 whatever the groups, the directory, a new token and the calendar took before, and what is left is
 recorded as failed: a send gives up after 15 seconds, so the page answers before the proxy closes the
-silent connection after a minute. The reminders have nobody waiting and send
-every one.
+silent connection after a minute. The reminders have nobody waiting and send every one, and so do the
+e-mails about a confirmed meeting and a cancellation, whose page stops waiting instead.
 
 **No e-mail says what the reader's calendar holds**: free/busy is not stored, and an e-mail would keep
 it (`security.md` § Calendar data).
 
-The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation, the choice of a date
+The limits (60 recipients a meeting, 300 a day per organiser, which a cancellation, the e-mails about a confirmed meeting, the choice of a date
 and the warning count in and are never refused by, and the open link's own 100 a day per meeting) are the app's alone
 (`security.md` § The app as a mailer).
 

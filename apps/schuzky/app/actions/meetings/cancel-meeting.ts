@@ -17,12 +17,11 @@ import type { CancelQuestion } from './cancel-dialog.tsx'
 import { CANCEL_TEXT, cancellingWaitsText, cancelUnknownText } from './cancel-text.ts'
 import { flashCancelled } from './cancelled-toast.ts'
 import { dateWindow } from './date-window.ts'
-import type { EmailSending } from '../../mail/email-sending.ts'
+import type { GuestNews } from '../../mail/guest-news.server.ts'
 import type { MeetingAccess } from './meeting-access.tsx'
 import { noticeMeetingOf } from '../../mail/notice-meeting.ts'
 import type { PageContext } from './page-context.ts'
 import type { RenderMeeting } from './render-meeting.tsx'
-import { flashUnreached } from './unreached.ts'
 
 /** `14q`'s question: who tells people, whom, and whether an open link will show it. */
 function cancelQuestion(meeting: Meeting, error?: string): CancelQuestion {
@@ -77,13 +76,13 @@ function cancelRefused(context: PageContext, meeting: Meeting): Response {
 /** _Zrušit schůzku_: the dialog (`14q`) and what it sends. */
 export function createCancelActions({
   cancellation,
-  deliver,
+  guestNews,
   meetings,
   organisedAt,
   renderMeeting,
 }: {
   cancellation: MeetingCancellation
-  deliver: EmailSending['deliver']
+  guestNews: Pick<GuestNews, 'sendInTurn' | 'tell'>
   meetings: Pick<MeetingStore, 'find'>
   organisedAt: MeetingAccess['organisedAt']
   renderMeeting: RenderMeeting
@@ -95,13 +94,13 @@ export function createCancelActions({
     cancellations: readonly PendingEmail[],
     at: Temporal.Instant,
     startedAt: number | undefined,
-  ): Promise<{ failed: string[]; sent: number }> {
+  ): Promise<number> {
     let carried = noticeMeetingOf(meeting, at)
     let dates = cancelledDates(meeting, at).map(({ endsAt, startsAt }) => ({
       end: endsAt.toString({ smallestUnit: 'minute' }),
       start: startsAt.toString({ smallestUnit: 'minute' }),
     }))
-    return deliver(
+    return guestNews.sendInTurn(
       meeting.key,
       'Cancellation',
       cancellations,
@@ -109,6 +108,7 @@ export function createCancelActions({
         dates,
         idempotencyKey: cancellation.mailKey,
         isGuest: cancellation.isGuest,
+        isToldByCalendar: false,
         kind: 'cancellation',
         link,
         meeting: carried,
@@ -156,16 +156,16 @@ export function createCancelActions({
         }
 
         if (result.toldBy === 'calendar') {
-          flashCancelled(context, meeting, { by: 'calendar' })
+          let sent = await guestNews.tell(key, context.get(RequestStart))
+          flashCancelled(context, meeting, { by: 'calendar', sent })
         } else {
-          let { failed, sent } = await sendCancellations(
+          let sent = await sendCancellations(
             meeting,
             { email: organiser, name: found.organiserName },
             result.cancellations,
             at,
             context.get(RequestStart),
           )
-          flashUnreached(context, key, { about: 'cancellation', noticeIds: failed })
           flashCancelled(context, meeting, { by: 'app', sent })
         }
         return redirect(routes.meetings.show.href({ key }), 303)

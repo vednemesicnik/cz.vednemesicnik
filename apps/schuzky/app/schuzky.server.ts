@@ -64,6 +64,7 @@ import {
 } from './environment.server.ts'
 import { createJobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
+import { createGuestNews } from './mail/guest-news.server.ts'
 import { createNoticeLine } from './mail/notice-line.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import { errorWay } from './error-way.ts'
@@ -262,6 +263,12 @@ export async function createSchuzky(
       host.sendNotice ??
       createNoticeLine(mailbox === null ? mailerUnavailable : createMailer(mailbox))
     let meetingQueue = createMeetingQueue()
+    let guestNews = createGuestNews({
+      database: database.database,
+      origin: appOrigin(environment),
+      reportError,
+      sendNotice,
+    })
     let jobRuns = createJobRunStore(database.database)
     let jobRunner = createJobRunner({
       jobs: JOBS,
@@ -274,6 +281,7 @@ export async function createSchuzky(
           calendar,
           database: database.database,
           domain: authorizedDomain(environment),
+          guestNews,
           meetingQueue,
           origin: appOrigin(environment),
           reportError,
@@ -298,6 +306,7 @@ export async function createSchuzky(
       fakeGoogle: host.fakeGoogle,
       freeBusy,
       groupAnswers,
+      guestNews,
       jobRunner,
       jobRuns,
       listCalendars,
@@ -315,12 +324,13 @@ export async function createSchuzky(
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The jobs and the questions about groups first: either still writes into the database. */
+    /* The jobs, the questions about groups and the e-mails to guests first: each still writes into
+       the database. */
     async function close(): Promise<void> {
       await Promise.allSettled([
         ticking.stop(),
         jobRunner.stop(),
-        settleBeforeClosing([groupAnswers.idle()]),
+        settleBeforeClosing([groupAnswers.idle(), guestNews.idle()]),
       ])
       await Promise.allSettled([openAssets.close(), database.close()])
     }
