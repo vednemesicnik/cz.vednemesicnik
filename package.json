@@ -5,7 +5,7 @@
     "@remix-run/logger-middleware": "1.0.3",
     "@remix-run/node-fetch-server": "1.2.0",
     "@remix-run/static-middleware": "1.0.5",
-    "@sentry/react-router": "11.29.0",
+    "@sentry/react-router": "11.30.0",
     "react-router": "8.5.5"
   },
   "devDependencies": {
